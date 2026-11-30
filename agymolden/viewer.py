@@ -807,14 +807,20 @@ class MoleculeViewer(ViewerInteractionMixin, QOpenGLWidget):
         self.shader_program = self._build_shader(VERTEX_SHADER_SRC, FRAGMENT_SHADER_SRC)
         self.surface_program = self._build_shader(SURFACE_VERTEX_SHADER, SURFACE_FRAGMENT_SHADER)
 
-        # Adaptive LOD for software renderers (no dedicated GPU)
+        # Adaptive LOD for software renderers and integrated GPUs (per-pixel Phong shading
+        # keeps 24x32 spheres visually smooth while cutting vertex load 4x vs 48x64)
         try:
             raw_renderer = glGetString(GL_RENDERER)
-            renderer_str = (raw_renderer.decode("utf-8", errors="ignore") if isinstance(raw_renderer, bytes) else str(raw_renderer or "")).lower()
+            renderer_str = (raw_renderer.decode("utf-8", errors="ignore") if isinstance(raw_renderer, bytes) else str(raw_renderer or ""))
         except Exception:
             renderer_str = ""
-        is_software_gl = any(k in renderer_str for k in ("llvmpipe", "swiftshader", "gdi generic", "softpipe"))
-        sphere_stacks, sphere_sectors = (16, 24) if is_software_gl else (48, 64)
+        self.gl_renderer_name = renderer_str
+        is_software_gl = any(k in renderer_str.lower() for k in ("llvmpipe", "swiftshader", "gdi generic", "softpipe"))
+        self.is_software_gl = is_software_gl
+        if renderer_str:
+            logging.getLogger("agymolden").info("OpenGL renderer: %s (software=%s)", renderer_str, is_software_gl)
+        sphere_stacks, sphere_sectors = (16, 24) if is_software_gl else (24, 32)
+        cyl_sectors = 16 if is_software_gl else 24
 
         # Build sphere geometry
         s_verts, s_inds = create_sphere_mesh(stacks=sphere_stacks, sectors=sphere_sectors)
@@ -862,7 +868,7 @@ class MoleculeViewer(ViewerInteractionMixin, QOpenGLWidget):
         glVertexAttribDivisor(5, 1)
 
         # Build cylinder geometry
-        c_verts, c_inds = create_cylinder_mesh(sectors=36)
+        c_verts, c_inds = create_cylinder_mesh(sectors=cyl_sectors)
         self.cyl_indices_count = len(c_inds)
 
         self.cyl_vao = glGenVertexArrays(1)
@@ -1103,7 +1109,8 @@ class MoleculeViewer(ViewerInteractionMixin, QOpenGLWidget):
         return prog
 
     def resizeGL(self, w: int, h: int):
-        glViewport(0, 0, w, h)
+        dpr = float(self.devicePixelRatioF()) if hasattr(self, "devicePixelRatioF") else 1.0
+        glViewport(0, 0, max(1, int(round(w * dpr))), max(1, int(round(h * dpr))))
 
     def _get_projection_matrix(self) -> QtGui.QMatrix4x4:
         mat = QtGui.QMatrix4x4()
@@ -1210,15 +1217,25 @@ class MoleculeViewer(ViewerInteractionMixin, QOpenGLWidget):
 
             recent_paths: List[str] = []
             try:
-                from .session_state import get_settings
-                raw_rec = get_settings("AgyMolden").value("recent_files", []) or []
-                if isinstance(raw_rec, str):
-                    raw_rec = [raw_rec]
-                for rp in raw_rec:
-                    if isinstance(rp, str) and os.path.isfile(rp) and rp not in recent_paths:
-                        recent_paths.append(rp)
-                    if len(recent_paths) >= 3:
-                        break
+                import time as _time
+                now_t = _time.monotonic()
+                if (
+                    not hasattr(self, "_cached_recent_paths")
+                    or (now_t - getattr(self, "_cached_recent_paths_t", 0.0)) > 5.0
+                ):
+                    from .session_state import get_settings
+                    raw_rec = get_settings("AgyMolden").value("recent_files", []) or []
+                    if isinstance(raw_rec, str):
+                        raw_rec = [raw_rec]
+                    found: List[str] = []
+                    for rp in raw_rec:
+                        if isinstance(rp, str) and os.path.isfile(rp) and rp not in found:
+                            found.append(rp)
+                        if len(found) >= 3:
+                            break
+                    self._cached_recent_paths = found
+                    self._cached_recent_paths_t = now_t
+                recent_paths = list(self._cached_recent_paths)
             except Exception:
                 logging.getLogger(__name__).debug("Ignored exception reading recent_files", exc_info=True)
 

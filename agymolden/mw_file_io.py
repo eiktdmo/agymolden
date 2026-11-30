@@ -987,7 +987,12 @@ class FileIOMixin:
                 if target_code.lower() in dlg.combo_qm_code.itemText(i).lower():
                     dlg.combo_qm_code.setCurrentIndex(i)
                     break
-        dlg.exec()
+        dlg.setModal(False)
+        dlg.setAttribute(QtCore.Qt.WidgetAttribute.WA_DeleteOnClose, True)
+        self._qm_calc_dialog = dlg
+        dlg.show()
+        dlg.raise_()
+        dlg.activateWindow()
         return dlg
 
     def _on_open_brorsen_dialog(self):
@@ -1006,7 +1011,12 @@ class FileIOMixin:
             zatoms=self.zatoms,
             variables=self.variables,
         )
-        dlg.exec()
+        dlg.setModal(False)
+        dlg.setAttribute(QtCore.Qt.WidgetAttribute.WA_DeleteOnClose, True)
+        self._brorsen_dialog = dlg
+        dlg.show()
+        dlg.raise_()
+        dlg.activateWindow()
 
     def _apply_imported_cartesian_molecule(self, syms: List[str], crds: np.ndarray, path: str, label: str = "Input"):
         """Helper to commit imported Cartesian coordinates into the active viewer and Z-matrix."""

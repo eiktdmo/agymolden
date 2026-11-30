@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import sys
 from typing import Dict, List, Optional, Tuple
-from PyQt6 import QtWidgets
+from PyQt6 import QtCore, QtWidgets
 try:
     from PyQt6 import QtNetwork
 except ImportError:
@@ -29,6 +29,8 @@ def _clean_subprocess_env() -> Dict[str, str]:
         "QT_SCALE_FACTOR",
         "QT_SCREEN_SCALE_FACTORS",
         "QT_AUTO_SCREEN_SCALE_FACTOR",
+        "QT_ENABLE_HIGHDPI_SCALING",
+        "QT_SCALE_FACTOR_ROUNDING_POLICY",
         "_AGYMOLDEN_LIBSTDCPP_CHECKED",
         "_MEIPASS",
         "_MEIPASS2",
@@ -161,6 +163,32 @@ def find_agemacs_command(extra_dirs: Optional[List[str]] = None) -> Optional[Tup
     return None
 
 
+def _release_active_qt_grabs() -> None:
+    """Close any open popup menus and release mouse/keyboard grabs before raising/launching agemacs.
+
+    On Linux Wayland/XWayland, raising or spawning a native Wayland window while an XWayland
+    QMenu still holds an un-flushed X11 pointer grab can wedge mouse input.
+    """
+    app = QtWidgets.QApplication.instance()
+    if app is None:
+        return
+    try:
+        for _ in range(8):
+            popup = app.activePopupWidget()
+            if popup is None:
+                break
+            popup.close()
+        grabber = QtWidgets.QWidget.mouseGrabber()
+        if grabber is not None:
+            grabber.releaseMouse()
+        kb_grabber = QtWidgets.QWidget.keyboardGrabber()
+        if kb_grabber is not None:
+            kb_grabber.releaseKeyboard()
+        app.processEvents(QtCore.QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
+    except Exception:
+        pass
+
+
 def send_to_agemacs(targets: List[str], parent: Optional[QtWidgets.QWidget] = None) -> bool:
     """Open target files in a running agemacs instance via IPC, or launch agemacs (including AppImage)."""
     import logging
@@ -169,18 +197,21 @@ def send_to_agemacs(targets: List[str], parent: Optional[QtWidgets.QWidget] = No
     if not clean_targets:
         return False
 
+    _release_active_qt_grabs()
+
     if QtNetwork is not None:
         sock = QtNetwork.QLocalSocket()
         sock.connectToServer("agemacs_companion_ipc")
-        if sock.waitForConnected(400):
+        if sock.waitForConnected(150):
             payload = json.dumps({"action": "open", "files": clean_targets}).encode("utf-8")
             sock.write(payload)
             sock.flush()
-            sock.waitForBytesWritten(400)
+            sock.waitForBytesWritten(150)
             sock.disconnectFromServer()
             if sock.state() != QtNetwork.QLocalSocket.LocalSocketState.UnconnectedState:
-                sock.waitForDisconnected(150)
+                sock.waitForDisconnected(80)
             sock.deleteLater()
+            _release_active_qt_grabs()
             return True
         sock.deleteLater()
 
@@ -198,6 +229,7 @@ def send_to_agemacs(targets: List[str], parent: Optional[QtWidgets.QWidget] = No
             popen_kwargs["start_new_session"] = True
         try:
             subprocess.Popen(cmd + clean_targets, **popen_kwargs)  # type: ignore[arg-type]
+            _release_active_qt_grabs()
             return True
         except OSError as exc:
             logging.getLogger(__name__).warning("Failed to launch agemacs (%s): %s", cmd, exc)
@@ -251,10 +283,13 @@ def start_agymolden_ipc(window: QtWidgets.QMainWindow) -> None:
             if msg.get("action") == "open":
                 path = msg.get("file") or (msg.get("files") or [None])[0]
                 if path and os.path.isfile(path):
-                    window.open_path(path)
-                    window.showNormal()
-                    window.raise_()
-                    window.activateWindow()
+                    def _open_and_raise(p: str = path) -> None:
+                        _release_active_qt_grabs()
+                        window.open_path(p)
+                        window.showNormal()
+                        window.raise_()
+                        window.activateWindow()
+                    QtCore.QTimer.singleShot(0, _open_and_raise)
 
     server.newConnection.connect(_on_connection)
     server.listen(server_name)

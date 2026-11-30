@@ -66,6 +66,50 @@ def _install_window_resize_filter(app, QtCore, QtWidgets) -> None:
     app.installEventFilter(flt)
 
 
+def _install_linux_grab_guard(app, QtCore, QtWidgets) -> None:
+    """Prevent stuck X11/XWayland/Wayland pointer & popup grabs when switching apps on Linux."""
+    class _LinuxGrabGuard(QtCore.QObject):
+        def eventFilter(self, obj, event):
+            etype = event.type()
+            if etype in (
+                QtCore.QEvent.Type.ApplicationDeactivate,
+                QtCore.QEvent.Type.WindowDeactivate,
+            ):
+                try:
+                    for _ in range(8):
+                        popup = app.activePopupWidget()
+                        if popup is None:
+                            break
+                        popup.close()
+                    grabber = QtWidgets.QWidget.mouseGrabber()
+                    if grabber is not None:
+                        grabber.releaseMouse()
+                    kb_grabber = QtWidgets.QWidget.keyboardGrabber()
+                    if kb_grabber is not None:
+                        kb_grabber.releaseKeyboard()
+                    if etype == QtCore.QEvent.Type.ApplicationDeactivate:
+                        for top in app.topLevelWidgets():
+                            viewer = getattr(top, "viewer", None)
+                            if viewer is not None:
+                                for flag in (
+                                    "atom_move_drag_active",
+                                    "torsion_drag_active",
+                                    "band_active",
+                                    "right_dragged",
+                                ):
+                                    if getattr(viewer, flag, False):
+                                        setattr(viewer, flag, False)
+                                if getattr(viewer, "active_gizmo_axis", None) is not None:
+                                    viewer.active_gizmo_axis = None
+                except Exception:
+                    pass
+            return False
+
+    guard = _LinuxGrabGuard(app)
+    app._linux_grab_guard = guard
+    app.installEventFilter(guard)
+
+
 def _check_dependencies() -> None:
     """Exit with a readable message if a required package is missing."""
     import importlib
@@ -239,10 +283,15 @@ def main(argv=None):
     parser.add_argument("--version", action="version", version=f"AgyMolden {__version__}")
     args, qt_args = parser.parse_known_args(sys.argv[1:] if argv is None else argv)
 
-    # Guard against Conda's bundled libstdc++.so.6 lacking GLIBCXX symbols needed by Mesa/OpenGL on Linux
+    # Guard against Conda's bundled libstdc++.so.6 lacking GLIBCXX symbols needed by Mesa/OpenGL on Linux.
+    # Only re-exec when Conda's Python or LD_LIBRARY_PATH is actually active — a standard .venv launched
+    # from a shell with (base) CONDA_PREFIX set uses system libstdc++ directly and needs no restart.
+    _exe_real = os.path.realpath(sys.executable).lower()
+    _ld_lib_path = os.environ.get("LD_LIBRARY_PATH", "").lower()
+    _using_conda_runtime = ("conda" in _exe_real) or ("conda" in _ld_lib_path)
     if (
         sys.platform.startswith("linux")
-        and (os.environ.get("CONDA_PREFIX") or "conda" in os.path.realpath(sys.executable).lower())
+        and _using_conda_runtime
         and not os.environ.get("_AGYMOLDEN_LIBSTDCPP_CHECKED")
         and not os.environ.get("PYTEST_CURRENT_TEST")
         and os.environ.get("QT_QPA_PLATFORM") != "offscreen"
@@ -327,6 +376,8 @@ def main(argv=None):
     # Standard application font + live font-size scaling across stylesheets
     install_ui_scale_filter(app)
     _install_window_resize_filter(app, QtCore, QtWidgets)
+    if sys.platform.startswith("linux"):
+        _install_linux_grab_guard(app, QtCore, QtWidgets)
     init_pt = args.font_size if args.font_size is not None else get_saved_font_size()
     apply_live_font_size(init_pt, app=app, persist=(args.font_size is not None))
 

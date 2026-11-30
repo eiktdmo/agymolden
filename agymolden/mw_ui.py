@@ -1690,6 +1690,7 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
         self.tab_builder = scroll_builder
         self.tab_builder_widget = tab_builder
         self.tabs.addTab(scroll_builder, "Presets & Fragments")
+        self.tabs.setCurrentWidget(scroll_builder)
 
         # Tabs 4, 5, 6 (Vibrations, Symmetry, Molecular Orbitals) via UIInspectorTabsMixin
         self._init_vibrations_tab()

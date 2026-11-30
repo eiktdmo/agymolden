@@ -474,4 +474,79 @@ def test_wayland_xcb_sets_pyopengl_glx(monkeypatch):
     assert os.environ.get("PYOPENGL_PLATFORM") == "glx"
 
 
+def test_mainwindow_does_not_open_with_zmatrix_tab_active(qapp):
+    """MainWindow should open on Presets & Fragments rather than the Z-Matrix table."""
+    from agymolden.main_window import MainWindow
+
+    win = MainWindow()
+    try:
+        active_label = win.tabs.tabText(win.tabs.currentIndex())
+        assert active_label != "Z-Matrix"
+        assert active_label == "Presets & Fragments"
+    finally:
+        win.close()
+
+
+def test_hover_picking_is_throttled_on_rapid_mouse_moves(qapp, monkeypatch):
+    """Rapid mouse hover moves over the 3D viewer should throttle _pick_atom calls."""
+    from PyQt6 import QtCore, QtGui
+
+    from agymolden.viewer import MoleculeViewer
+
+    viewer = MoleculeViewer()
+    pick_calls = []
+    monkeypatch.setattr(viewer, "_pick_atom", lambda *a, **kw: (pick_calls.append(1), None)[1])
+    monkeypatch.setattr(viewer, "_pick_bond", lambda *a, **kw: None)
+
+    try:
+        for i in range(10):
+            ev = QtGui.QMouseEvent(
+                QtCore.QEvent.Type.MouseMove,
+                QtCore.QPointF(20.0 + i * 5.0, 20.0),
+                QtCore.QPointF(20.0 + i * 5.0, 20.0),
+                QtCore.Qt.MouseButton.NoButton,
+                QtCore.Qt.MouseButton.NoButton,
+                QtCore.Qt.KeyboardModifier.NoModifier,
+            )
+            viewer.mouseMoveEvent(ev)
+        # 10 rapid sub-millisecond hover events should trigger at most 1 pick
+        assert len(pick_calls) == 1
+    finally:
+        viewer.close()
+
+
+def test_qm_calc_dialog_opens_non_modally(main_win):
+    """_on_open_qm_dialog must open QMCalculationDialog non-modally so switching to agemacs never locks."""
+    from agymolden.zmatrix import ZAtom
+
+    _app, win = main_win
+    win.set_molecule_from_zatoms([ZAtom("H", 0, 0.0, 0, 0.0, 0, 0.0)])
+    dlg = win._on_open_qm_dialog()
+    try:
+        assert dlg is not None
+        assert not dlg.isModal()
+    finally:
+        if dlg is not None:
+            dlg.close()
+
+
+def test_viewer_resizegl_scales_glviewport_by_dpr(qapp, monkeypatch):
+    """MoleculeViewer.resizeGL must scale glViewport by devicePixelRatioF()."""
+    import agymolden.viewer as viewer_mod
+    from agymolden.viewer import MoleculeViewer
+
+    viewer = MoleculeViewer()
+    calls = []
+    monkeypatch.setattr(viewer, "devicePixelRatioF", lambda: 1.5)
+    monkeypatch.setattr(viewer_mod, "glViewport", lambda x, y, w, h: calls.append((x, y, w, h)))
+
+    try:
+        viewer.resizeGL(800, 600)
+        assert calls == [(0, 0, 1200, 900)]
+    finally:
+        viewer.close()
+
+
+
+
 

@@ -291,25 +291,37 @@ class ViewerInteractionMixin:
                 self.gizmo_hover_axis = hover_ax
                 self.update()
 
-            # Set intuitive cursor shape on hover
+            # Set intuitive cursor shape on hover (throttled so fast mouse motion doesn't peg CPU)
             if hover_ax is not None:
                 self.setCursor(QtCore.Qt.CursorShape.SizeAllCursor)
-            elif getattr(self, "tweezers_active", False):
-                hover_atom = self._pick_atom(event.pos(), tolerance_px=45.0)
-                if hover_atom is not None:
-                    self.setCursor(QtCore.Qt.CursorShape.OpenHandCursor)
-                else:
-                    self.setCursor(QtCore.Qt.CursorShape.CrossCursor)
             else:
-                hover_atom = self._pick_atom(event.pos(), tolerance_px=28.0)
-                if hover_atom is not None:
-                    self.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
-                else:
-                    hover_bond = self._pick_bond(event.pos(), tolerance_px=14.0)
-                    if hover_bond is not None:
-                        self.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
+                import time as _time
+                now_t = _time.monotonic()
+                last_t = getattr(self, "_last_hover_pick_t", 0.0)
+                last_p = getattr(self, "_last_hover_pick_pos", None)
+                moved_enough = (
+                    last_p is None
+                    or (abs(event.pos().x() - last_p.x()) + abs(event.pos().y() - last_p.y())) >= 2
+                )
+                if moved_enough and (now_t - last_t) >= 0.035:
+                    self._last_hover_pick_t = now_t
+                    self._last_hover_pick_pos = QtCore.QPoint(event.pos())
+                    if getattr(self, "tweezers_active", False):
+                        hover_atom = self._pick_atom(event.pos(), tolerance_px=45.0)
+                        if hover_atom is not None:
+                            self.setCursor(QtCore.Qt.CursorShape.OpenHandCursor)
+                        else:
+                            self.setCursor(QtCore.Qt.CursorShape.CrossCursor)
                     else:
-                        self.setCursor(QtCore.Qt.CursorShape.ArrowCursor)
+                        hover_atom = self._pick_atom(event.pos(), tolerance_px=28.0)
+                        if hover_atom is not None:
+                            self.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
+                        else:
+                            hover_bond = self._pick_bond(event.pos(), tolerance_px=14.0)
+                            if hover_bond is not None:
+                                self.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
+                            else:
+                                self.setCursor(QtCore.Qt.CursorShape.ArrowCursor)
 
         if getattr(self, "band_active", False):
             self.band_current = event.pos()
