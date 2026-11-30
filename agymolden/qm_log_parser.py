@@ -185,19 +185,24 @@ def _zopt_trajectory(text: str, zatoms) -> Optional[Tuple[List[str], List[np.nda
     from .zmatrix import zmatrix_to_cartesian
     if not zatoms or "ZOPT" not in text:
         return None
+    # Chained jobs restart "Eval 1" in every stage; a --resume repeats the same stage
+    # (same "[STAGE n]" number, "[cached]" evals). Key evaluations on (stage, eval).
+    stage_marks = [(m.start(), int(m.group(1)))
+                   for m in re.finditer(r'\[STAGE\s+(\d+)\]\s+EXECUTING', text, re.IGNORECASE)]
     evals = []
     for m in _ZOPT_EVAL_RE.finditer(text):
         vals = dict((k, float(v)) for k, v in re.findall(r'([A-Za-z_]\w*)\s*=\s*([+-]?\d+(?:\.\d*)?)', m.group(2)))
         if vals:
-            evals.append((int(m.group(1)), vals, float(m.group(3)), "<- best" in m.group(4)))
+            stage = max([st for pos, st in stage_marks if pos < m.start()] or [1])
+            evals.append(((stage, int(m.group(1))), vals, float(m.group(3)), "<- best" in m.group(4)))
     if not evals:
         return None
     seen, path = set(), []
-    for ev in evals:  # resumed runs repeat evaluations; keep the first copy of each
+    for ev in evals:  # keep the first copy of each (stage, eval)
         if ev[0] in seen:
             continue
         seen.add(ev[0])
-        if not path or ev[3] or ev[0] == 1:
+        if not path or ev[3] or ev[0][1] == 1:
             path.append(ev)
     keep = [i for i, a in enumerate(zatoms) if a.symbol.upper() not in ("X", "XX", "BQ", "DU")]
     symbols = [zatoms[i].symbol for i in keep]

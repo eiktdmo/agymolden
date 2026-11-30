@@ -40,3 +40,18 @@ def test_zopt_frames_rebuilt_from_zmatrix(tmp_path):
     for frame, (r1, r2) in zip(res.trajectory_coords, [(2.10, 2.80), (2.05, 3.20), (2.01, 4.49)]):
         assert np.isclose(np.linalg.norm(frame[0] - frame[1]), 2 * r1, atol=1e-6)
         assert np.isclose(np.linalg.norm(frame[0] - frame[2]), np.hypot(r1, r2), atol=1e-6)
+
+
+def test_zopt_resume_and_second_stage(tmp_path):
+    (tmp_path / "zjob.inp").write_text(INP)
+    head = "newBRORSEN v04.10\n  input: zjob.inp\n"
+    st1 = "[STAGE 1] EXECUTING: zjob\n" + OUT.split("\n", 2)[2]
+    resumed = st1.replace("[computed]", "[cached  ]")  # --resume replays stage 1
+    st2 = ("[STAGE 2] EXECUTING: zjob_s2\n"
+           "  Eval   1 [computed] R1=2.010000  R2=4.490000   E = -1019.8770000000 Ha   (start; 1.0 s)  <- best\n"
+           "  Eval   2 [computed] R1=2.000000  R2=4.600000   E = -1019.8780000000 Ha   (model step; 1.0 s)  <- best\n")
+    out = tmp_path / "zjob.out"
+    out.write_text(head + st1 + resumed + st2)
+    res = parse_qm_logfile(str(out))
+    e = np.array(res.trajectory_energies) / 27.211386245988
+    assert np.allclose(e, [-1019.86, -1019.87, -1019.876, -1019.877, -1019.878])

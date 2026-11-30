@@ -34,7 +34,7 @@ def test_slurm_script_generation():
 
     assert "#!/bin/bash" in script
     assert "#SBATCH --job-name=ch4_opt" in script
-    assert "#SBATCH --output=CH4.out" in script
+    assert "#SBATCH --output=CH4.slurm.out" in script
     assert "#SBATCH --error=CH4.err" in script
     assert "#SBATCH --cpus-per-task=8" in script
     assert "#SBATCH --mem=16GB" in script
@@ -42,7 +42,7 @@ def test_slurm_script_generation():
     assert "#SBATCH --partition=chem_cluster" in script
     # sbatch runs from inside the workdir, so a relative workdir must not be cd'd into again
     assert "cd scratch_dir" not in script
-    assert "nice -n 10 /opt/conda/bin/python -u newBRORSEN.v04.09.py --resume CH4.inp" in script
+    assert "nice -n 10 /opt/conda/bin/python -u -W ignore newBRORSEN.v04.09.py --resume CH4.inp" in script
 
 
 def test_slurm_script_multiword_launcher_and_absolute_dir():
@@ -54,7 +54,7 @@ def test_slurm_script_multiword_launcher_and_absolute_dir():
         remote_workdir="/scratch/me/run",
     )
     assert "cd /scratch/me/run\n" in script
-    assert "singularity exec '/opt/img dir/x.sif' python3 -u /opt/w/newBRORSEN.v04.10.py --decimal-comma h2.inp" in script
+    assert "singularity exec '/opt/img dir/x.sif' python3 -u -W ignore /opt/w/newBRORSEN.v04.10.py --decimal-comma h2.inp" in script
 
 
 def test_remote_host_config_slurm_defaults():
