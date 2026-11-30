@@ -169,6 +169,54 @@ def can_parse_with_cclib() -> bool:
     return cclib is not None
 
 
+_ZOPT_EVAL_RE = re.compile(
+    r'^\s*Eval\s+(\d+)\s+\[[^\]]*\]\s+(.*?)\s+E\s*=\s*([+-]?\d+\.\d+)\s*Ha(.*)$', re.MULTILINE)
+
+
+def _zopt_trajectory(text: str, zatoms) -> Optional[Tuple[List[str], List[np.ndarray], List[float]]]:
+    """Rebuild a newBRORSEN ZOPT (Z-matrix, energy-only) optimization path.
+
+    The log prints only the optimized Z-matrix variables per energy evaluation
+    ("Eval  7 [computed] R1=2.119091  R2=2.875929   E = -1019.865 Ha (...)  <- best").
+    Frames are the start point plus every evaluation that improved the energy,
+    converted with the input's Z-matrix; dummy atoms are dropped. Energies in Hartree.
+    """
+    import copy
+    from .zmatrix import zmatrix_to_cartesian
+    if not zatoms or "ZOPT" not in text:
+        return None
+    evals = []
+    for m in _ZOPT_EVAL_RE.finditer(text):
+        vals = dict((k, float(v)) for k, v in re.findall(r'([A-Za-z_]\w*)\s*=\s*([+-]?\d+(?:\.\d*)?)', m.group(2)))
+        if vals:
+            evals.append((int(m.group(1)), vals, float(m.group(3)), "<- best" in m.group(4)))
+    if not evals:
+        return None
+    seen, path = set(), []
+    for ev in evals:  # resumed runs repeat evaluations; keep the first copy of each
+        if ev[0] in seen:
+            continue
+        seen.add(ev[0])
+        if not path or ev[3] or ev[0] == 1:
+            path.append(ev)
+    keep = [i for i, a in enumerate(zatoms) if a.symbol.upper() not in ("X", "XX", "BQ", "DU")]
+    symbols = [zatoms[i].symbol for i in keep]
+    frames, energies = [], []
+    for _, vals, energy, _ in path:
+        za = copy.deepcopy(zatoms)
+        for a in za:
+            for attr in ("dist", "angle", "dihedral"):
+                name = getattr(a, attr + "_var")
+                if not name:
+                    continue
+                key, sign = (name[1:], -1.0) if name.startswith("-") else (name, 1.0)
+                if key in vals:
+                    setattr(a, attr, sign * vals[key])
+        frames.append(np.asarray(zmatrix_to_cartesian(za), dtype=np.float64)[keep])
+        energies.append(energy)
+    return symbols, frames, energies
+
+
 def parse_brorsen_logfile(path: str) -> Optional[QMLogParseResult]:
     """Dedicated parser for newBRORSEN and direct PySCF calculations (.out, .log, _summary.txt)."""
     if not os.path.isfile(path):
@@ -405,13 +453,21 @@ def parse_brorsen_logfile(path: str) -> Optional[QMLogParseResult]:
                 elif geom.get("format") == "zmat":
                     from .zmatrix import parse_zmatrix_text, zmatrix_to_cartesian
                     zatoms_in, _ = parse_zmatrix_text("\n".join(lines))
-                    if zatoms_in:
+                    zopt = _zopt_trajectory(text, zatoms_in)
+                    if zopt and len(zopt[1]) > 1:
+                        symbols, traj_coords, zopt_e = zopt
+                        final_coords = traj_coords[-1]
+                        traj_energies = [e * ha_to_ev for e in zopt_e]
+                        cycle_energy_matches = [str(e) for e in zopt_e]
+                    elif zatoms_in:
                         init_coords = zmatrix_to_cartesian(zatoms_in)
                         if not symbols:
                             symbols = [a.symbol for a in zatoms_in]
         except Exception:
             logging.getLogger(__name__).debug("Ignored exception", exc_info=True)
 
+    if traj_coords and init_coords is not None and len(init_coords) != len(traj_coords[0]):
+        init_coords = None  # e.g. Z-matrix start with dummy atoms vs. dummy-free frames
     if final_coords is None and init_coords is not None:
         final_coords = init_coords
 
