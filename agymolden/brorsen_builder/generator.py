@@ -38,6 +38,8 @@ class BrorsenStage:
         self.frozen: str = "0"
         self.jkfit_aux_e: str = "auto"
         self.auxbasis_e: str = "default"
+        self.aux_conditioning: str = ""
+        self.df_mem_cap: str = ""
         self.xc: str = "b3lyp"
         
         # Positron options
@@ -218,6 +220,12 @@ class BrorsenStage:
             lines.append(f"%density_map{type_str}")
             if self.density_map_plane and self.density_map_plane != "AUTO":
                 lines.append(f"%density_map_plane {self.density_map_plane}")
+
+        # v04.09+ Density Fitting conditioning & memory cap
+        if getattr(self, "aux_conditioning", ""):
+            lines.append(f"%aux_conditioning {self.aux_conditioning}")
+        if getattr(self, "df_mem_cap", ""):
+            lines.append(f"%df_mem_cap {self.df_mem_cap}")
 
         return lines
 

@@ -28,6 +28,11 @@ UI_SCALE_PRESETS = (1.0, 1.15, 1.25, 1.4, 1.5, 1.75)
 FONT_SIZE_PRESETS = (10, 12, 14, 16, 18)
 
 _FONT_SIZE_RE = re.compile(r"(font-size\s*:\s*)(\d+(?:\.\d+)?)(px|pt)", re.IGNORECASE)
+_WHEEL_FONT_RULE_RE = re.compile(
+    r"\n?QPlainTextEdit\s*,\s*QTextEdit\s*,\s*QTextBrowser\s*"
+    r"\{\s*font-size\s*:\s*\d+(?:\.\d+)?pt\s*;?\s*\}",
+    re.IGNORECASE,
+)
 _current_font_pt: int = DEFAULT_FONT_PT
 
 
@@ -128,6 +133,10 @@ def _apply_qss_scale(obj: QtCore.QObject, ratio: float) -> None:
         return
     if obj.property("_agymolden_qss_scaling"):
         return
+    # Per-widget Ctrl+Wheel zoom is already expressed in final points; scaling it
+    # again by the global UI ratio would make 15 pt render as 21 pt at 1.4x.
+    if obj.property("_wheel_zoom_pt") is not None:
+        return
 
     cur_qss = obj.styleSheet() or ""
     if not cur_qss:
@@ -156,6 +165,42 @@ def _apply_qss_scale(obj: QtCore.QObject, ratio: float) -> None:
             obj.setProperty("_agymolden_qss_scaling", False)
 
 
+def set_widget_font_pt(widget: QtWidgets.QWidget, pt: int) -> None:
+    """Apply a widget-local text font size without losing its theme stylesheet.
+
+    The font rule is appended to the widget's existing stylesheet (background,
+    colours, border) and marked as final so the global font scaler does not
+    multiply it a second time.
+    """
+    base = widget.property("_wheel_zoom_base_ss")
+    if base is None:
+        base = widget.styleSheet() or ""
+        widget.setProperty("_wheel_zoom_base_ss", base)
+    base = _WHEEL_FONT_RULE_RE.sub("", base).rstrip()
+    if base and "{" not in base:
+        base = f"* {{ {base} }}"
+    qss = f"{base}\nQPlainTextEdit, QTextEdit, QTextBrowser {{ font-size: {pt}pt; }}"
+    widget.setProperty("_agymolden_qss_scaling", True)
+    try:
+        widget.setStyleSheet(qss)
+    finally:
+        widget.setProperty("_agymolden_qss_scaling", False)
+    widget.setProperty("_agymolden_base_qss", qss)
+    widget.setProperty("_agymolden_scaled_qss", qss)
+    widget.setProperty("_wheel_zoom_pt", pt)
+
+
+def reset_widget_font_tracking(widget: QtWidgets.QWidget) -> None:
+    """Forget per-widget Ctrl+Wheel/A+/A- zoom state after a theme stylesheet reset."""
+    for prop in (
+        "_wheel_zoom_pt",
+        "_wheel_zoom_base_ss",
+        "_agymolden_base_qss",
+        "_agymolden_scaled_qss",
+    ):
+        widget.setProperty(prop, None)
+
+
 class FontScaleEventFilter(QtCore.QObject):
     """Application-wide filter that scales stylesheets on newly polished/restyled widgets."""
 
@@ -165,6 +210,44 @@ class FontScaleEventFilter(QtCore.QObject):
             if isinstance(obj, QtWidgets.QWidget):
                 if _current_font_pt != DEFAULT_FONT_PT or obj.property("_agymolden_base_qss") is not None:
                     _apply_qss_scale(obj, _current_font_pt / float(DEFAULT_FONT_PT))
+        elif etype == QtCore.QEvent.Type.Wheel and isinstance(event, QtGui.QWheelEvent):
+            mods = event.modifiers() | QtWidgets.QApplication.keyboardModifiers()
+            if mods & QtCore.Qt.KeyboardModifier.ControlModifier:
+                target = obj.parent() if isinstance(obj, QtWidgets.QWidget) and isinstance(
+                    obj.parent(),
+                    (
+                        QtWidgets.QPlainTextEdit,
+                        QtWidgets.QTextEdit,
+                        QtWidgets.QAbstractItemView,
+                    ),
+                ) else obj
+                if isinstance(target, (QtWidgets.QPlainTextEdit, QtWidgets.QTextEdit, QtWidgets.QAbstractItemView)):
+                    dy = event.angleDelta().y() or event.pixelDelta().y()
+                    if dy != 0:
+                        delta = 1 if dy > 0 else -1
+                        cur_pt = target.property("_wheel_zoom_pt")
+                        if cur_pt is None:
+                            f_pt = target.font().pointSize()
+                            cur_pt = f_pt if f_pt > 0 else _current_font_pt
+                        new_pt = max(7, min(28, int(cur_pt) + delta))
+                        if isinstance(target, (QtWidgets.QPlainTextEdit, QtWidgets.QTextEdit)):
+                            set_widget_font_pt(target, new_pt)
+                        else:
+                            f = target.font()
+                            f.setPointSize(new_pt)
+                            target.setFont(f)
+                            target.setProperty("_wheel_zoom_pt", new_pt)
+                        event.accept()
+                        return True
+                elif isinstance(obj, QtWidgets.QWidget) and obj.metaObject().className() != "MoleculeViewer":
+                    dy = event.angleDelta().y() or event.pixelDelta().y()
+                    if dy != 0:
+                        delta = 1 if dy > 0 else -1
+                        new_pt = max(MIN_FONT_PT, min(MAX_FONT_PT, _current_font_pt + delta))
+                        if new_pt != _current_font_pt:
+                            apply_live_font_size(new_pt)
+                        event.accept()
+                        return True
         return super().eventFilter(obj, event)
 
 

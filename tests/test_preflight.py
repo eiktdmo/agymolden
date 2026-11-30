@@ -98,6 +98,46 @@ def test_preflight_gaussian_specific_basis_and_dispersion_normalization_notes():
     assert any("Becke-Johnson Damping Adjusted" in t for t in info_titles)
 
 
+def test_preflight_warns_when_parallel_orca_missing_mpi(monkeypatch):
+    """Multi-core ORCA without an MPI launcher must produce an actionable warning."""
+    from agymolden.calc_runner import preflight
+
+    monkeypatch.setattr(
+        preflight, "_check_orca_mpi", lambda: (False, "OpenMPI mpirun not found")
+    )
+    symbols = ["O", "H", "H"]
+    coords = np.array([[0.0, 0.0, 0.1173], [0.0, 0.7572, -0.4692], [0.0, -0.7572, -0.4692]])
+    params = QMCalculationParameters(
+        job_type="SP", method="B3LYP", basis="def2-SVP", charge=0, multiplicity=1, n_procs=4
+    )
+
+    report = validate_qm_calculation("orca", symbols, coords, params)
+
+    titles = [issue.title for issue in report.issues]
+    assert "Parallel ORCA Needs MPI" in titles
+    issue = next(i for i in report.issues if i.title == "Parallel ORCA Needs MPI")
+    assert issue.severity == "warning"
+    assert "openmpi" in issue.remedy.lower()
+
+
+def test_preflight_skips_mpi_warning_for_serial_orca(monkeypatch):
+    """A single-core ORCA job must not be nagged about MPI."""
+    from agymolden.calc_runner import preflight
+
+    monkeypatch.setattr(
+        preflight, "_check_orca_mpi", lambda: (False, "OpenMPI mpirun not found")
+    )
+    symbols = ["O", "H", "H"]
+    coords = np.array([[0.0, 0.0, 0.1173], [0.0, 0.7572, -0.4692], [0.0, -0.7572, -0.4692]])
+    params = QMCalculationParameters(
+        job_type="SP", method="B3LYP", basis="def2-SVP", charge=0, multiplicity=1, n_procs=1
+    )
+
+    report = validate_qm_calculation("orca", symbols, coords, params)
+
+    assert all(issue.title != "Parallel ORCA Needs MPI" for issue in report.issues)
+
+
 def test_preflight_dialog_gui_smoke(qapp):
     symbols = ["O", "H", "H"]
     coords = np.array([[0.0, 0.0, 0.1173], [0.0, 0.7572, -0.4692], [0.0, -0.7572, -0.4692]])

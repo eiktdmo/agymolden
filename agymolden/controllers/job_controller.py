@@ -46,10 +46,19 @@ class JobController:
 
         from ..dialog_quick_orca import QuickOrcaDialog
         dlg = QuickOrcaDialog(self.mw, self.mw.zatoms, self.mw.coords)
-        if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+        dlg.setModal(False)
+        dlg.setAttribute(QtCore.Qt.WidgetAttribute.WA_DeleteOnClose, True)
+
+        def _on_accepted():
             saved_path = getattr(dlg, "saved_input_path", None)
             if saved_path and os.path.isfile(saved_path):
                 self.launch_calculation_job(saved_path, runner_type="orca")
+
+        dlg.accepted.connect(_on_accepted)
+        self.mw._quick_orca_dlg = dlg
+        dlg.show()
+        dlg.raise_()
+        dlg.activateWindow()
 
     def open_preflight_check_dialog(self) -> None:
         """Perform comprehensive pre-flight verification and display detailed inspection dialog."""

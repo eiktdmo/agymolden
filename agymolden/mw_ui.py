@@ -674,6 +674,68 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
             btn.clicked.connect(lambda _c=False, o=order: self._on_quick_bond_order(o))
             draw_flow.addWidget(btn)
 
+        for label, tip, slot, bg in (
+            ("💧 +H", "Complete valence with hydrogens (Ctrl+H)", self._on_add_hydrogens, "#0284c7"),
+            ("🔗 Bond", "Form bond between 2 selected atoms", self._on_close_ring_clicked, "#0d9488"),
+            ("🗑️ Del", "Delete selected atom(s) (Del)", self._on_delete_selected_atom, "#dc2626"),
+        ):
+            qb = QtWidgets.QPushButton(label)
+            qb.setMinimumHeight(28)
+            qb.setToolTip(tip)
+            qb.setStyleSheet(
+                f"QPushButton {{ background-color: {bg}; color: #ffffff; padding: 3px 8px; font-weight: bold; font-size: 11px; border-radius: 3px; }}"
+            )
+            qb.clicked.connect(slot)
+            draw_flow.addWidget(qb)
+
+        self.btn_opt_build = QtWidgets.QPushButton("⚡ Opt")
+        self.btn_opt_build.setMinimumHeight(28)
+        self.btn_opt_build.setToolTip("Optimize geometry (Ctrl+M)")
+        self.btn_opt_build.setStyleSheet(
+            "QPushButton { background-color: #7c3aed; color: #ffffff; padding: 3px 8px; font-weight: bold; font-size: 11px; border-radius: 3px; }"
+        )
+        self.btn_opt_build.clicked.connect(self._on_optimize_geometry)
+        draw_flow.addWidget(self.btn_opt_build)
+
+        self.combo_opt_method_build = QtWidgets.QComboBox()
+        self.combo_opt_method_build.setMinimumHeight(28)
+        self.combo_opt_method_build.addItems([
+            "UFF / MMFF94s",
+            "Auto (MMFF/UFF)",
+            "GFN0-xTB",
+            "MLIP (ANI/MACE)",
+        ])
+        self.combo_opt_method_build.setToolTip("Select geometry optimization method")
+        self.combo_opt_method_build.currentIndexChanged.connect(
+            lambda i: self.combo_opt_method.setCurrentIndex(i) if hasattr(self, "combo_opt_method") else None
+        )
+        draw_flow.addWidget(self.combo_opt_method_build)
+
+        self.btn_toggle_build_sliders = QtWidgets.QPushButton("🎛️ Sliders")
+        self.btn_toggle_build_sliders.setCheckable(True)
+        self.btn_toggle_build_sliders.setChecked(False)
+        self.btn_toggle_build_sliders.setMinimumHeight(28)
+        self.btn_toggle_build_sliders.setToolTip("Show/hide Bond, Angle, Dihedral sliders & displacement mode here (without opening Z-Matrix pane)")
+        self.btn_toggle_build_sliders.setStyleSheet(
+            "QPushButton { padding: 3px 8px; font-weight: bold; font-size: 11px; border-radius: 3px; }"
+            "QPushButton:checked { background-color: #0284c7; color: #ffffff; }"
+        )
+        def _on_toggle_build_sliders(checked: bool):
+            if not hasattr(self, "grp_adjust"):
+                return
+            if checked:
+                idx = left_layout.indexOf(self.draw_palette_bar) + 1
+                left_layout.insertWidget(idx, self.grp_adjust)
+                self.grp_adjust.setVisible(True)
+            else:
+                if hasattr(self, "_zmat_bottom_layout"):
+                    self._zmat_bottom_layout.addWidget(self.grp_adjust)
+                    self.grp_adjust.setVisible(True)
+                else:
+                    self.grp_adjust.setVisible(False)
+        self.btn_toggle_build_sliders.toggled.connect(_on_toggle_build_sliders)
+        draw_flow.addWidget(self.btn_toggle_build_sliders)
+
         self.draw_palette_bar.setSizePolicy(QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Minimum)
         left_layout.addWidget(self.draw_palette_bar)
 
@@ -701,6 +763,26 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
         self.spin_live_geom.setVisible(False)
         self.spin_live_geom.valueChanged.connect(self._on_live_geom_spin_changed)
         meas_row.addWidget(self.spin_live_geom)
+
+        self.slider_live_geom = QtWidgets.QSlider(QtCore.Qt.Orientation.Horizontal)
+        self.slider_live_geom.setFixedWidth(120)
+        self.slider_live_geom.setRange(0, 1000)
+        self.slider_live_geom.setToolTip("Drag to tune the selected Distance (Å), Angle (°), or Dihedral (°)")
+        self.slider_live_geom.setVisible(False)
+        def _on_live_slider_moved(val: int):
+            lo, hi = self.spin_live_geom.minimum(), self.spin_live_geom.maximum()
+            if hi > lo:
+                self.spin_live_geom.setValue(lo + (hi - lo) * (val / 1000.0))
+        def _sync_live_slider(val: float):
+            lo, hi = self.spin_live_geom.minimum(), self.spin_live_geom.maximum()
+            self.slider_live_geom.setVisible(self.spin_live_geom.isVisible())
+            if hi > lo and not self.slider_live_geom.isSliderDown():
+                self.slider_live_geom.blockSignals(True)
+                self.slider_live_geom.setValue(int(round(1000.0 * (val - lo) / (hi - lo))))
+                self.slider_live_geom.blockSignals(False)
+        self.slider_live_geom.valueChanged.connect(_on_live_slider_moved)
+        self.spin_live_geom.valueChanged.connect(_sync_live_slider)
+        meas_row.addWidget(self.slider_live_geom)
 
         self.btn_scan_selected_coord = QtWidgets.QPushButton("📈 Scan...")
         self.btn_scan_selected_coord.setStyleSheet("background-color: #0284c7; color: white; font-weight: bold; padding: 2px 8px;")
@@ -1230,6 +1312,7 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
         self.slider_dihedral.valueChanged.connect(self._on_slider_dihedral_changed)
         adjust_layout.addWidget(self.slider_dihedral, 4, 2)
 
+        self._zmat_bottom_layout = bottom_layout
         bottom_layout.addWidget(self.grp_adjust)
 
         # Z-Matrix Symbolic Variable Sliders (ZOPT Coordinate Inspection)

@@ -4,6 +4,20 @@ All notable changes to **AgyMolden** are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **Gaussian executable detection**: broad install globs no longer mistake helper binaries such as `grate` for `g16`, which previously produced a false "Gaussian found" result and failed launches.
+- **Agemacs launch environment**: `companion.py` now strips inherited `PYOPENGL_PLATFORM`, `QT_SCALE_FACTOR`, `QT_SCREEN_SCALE_FACTORS`, and `QT_AUTO_SCREEN_SCALE_FACTOR` alongside `QT_QPA_PLATFORM`, so the companion initializes its own HiDPI/OpenGL state.
+- **Output Viewer text zoom**: `A+` / `A-` and `Ctrl+Wheel` now preserve theme background/border colours and no longer double-scale the font when the global UI font size is above 10 pt.
+- **Density & Integration menu label**: renders the literal "Density & Integration" text instead of hiding the ampersand as a mnemonic.
+
+### Added
+- **Density & Integration / Space Partitioning**: cutting planes, slabs, spheres, and Yu–Trinkle QTAIM/ELF basins with plane, basin, and PySCF Becke quadrature integration; accessible from **Tools → Electronic Structure & Spectroscopy** and the Volumetric dialog.
+
+### Documentation
+- Documented Density & Integration, `Ctrl+Wheel` text zoom, and `Ctrl+Arrow` pane resizing in the README, User Manual, and Student Guide.
+
 ## [0.8.0] - 2026-11-06
 
 ### Added

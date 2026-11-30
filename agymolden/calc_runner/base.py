@@ -6,6 +6,10 @@ parses geometry/energy updates on the fly, and emits Qt signals for UI component
 """
 
 import os
+import re
+
+_ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+
 import sys
 import enum
 import logging
@@ -124,7 +128,7 @@ class BaseCalcRunner(QtCore.QObject):
             return
         while self.process.canReadLine():
             line_bytes = self.process.readLine()
-            line = bytes(line_bytes).decode("utf-8", errors="replace").rstrip("\r\n")
+            line = _ANSI_RE.sub("", bytes(line_bytes).decode("utf-8", errors="replace").rstrip("\r\n"))
             self._raw_log_buffer.append(line)
             self.line_received.emit(line, False)
             self._parse_line(line)
@@ -134,6 +138,7 @@ class BaseCalcRunner(QtCore.QObject):
             return
         raw = bytes(self.process.readAllStandardError()).decode("utf-8", errors="replace")
         for line in raw.splitlines():
+            line = _ANSI_RE.sub("", line)
             self._raw_log_buffer.append(line)
             self.line_received.emit(line, True)
             if hasattr(self, "_out_fh") and getattr(self, "_out_fh") is not None:

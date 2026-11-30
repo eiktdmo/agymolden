@@ -74,6 +74,9 @@ class VolumetricSurfaceDialog(QtWidgets.QDialog):
         super().__init__(parent)
         self.setWindowTitle("Volumetric Grid & Isosurface Viewer (.cube / .molden)")
         self.resize(520, 480)
+        if parent is not None:
+            pg = parent.frameGeometry()
+            self.move(pg.right() - self.width() - 20, pg.top() + 60)
         self.viewer = viewer
 
         self.current_vol_data: Optional[VolumetricData] = None
@@ -119,6 +122,12 @@ class VolumetricSurfaceDialog(QtWidgets.QDialog):
         btn_export_cube.setToolTip("Export currently evaluated 3D volumetric grid (orbital, density, ESP, or math difference) to a standard Gaussian .cube file")
         btn_export_cube.clicked.connect(self._on_export_current_cube)
         f_layout.addWidget(btn_export_cube)
+
+        btn_integrate_density = QtWidgets.QPushButton("📐 Integrate (Planes/QTAIM)...")
+        btn_integrate_density.setStyleSheet("background-color: #0284c7; font-weight: bold; padding: 6px;")
+        btn_integrate_density.setToolTip("Partition space with cutting planes, slabs, or QTAIM/ELF basins and integrate density")
+        btn_integrate_density.clicked.connect(self._on_open_density_integration)
+        f_layout.addWidget(btn_integrate_density)
 
         layout.addWidget(grp_file)
 
@@ -1470,6 +1479,29 @@ class VolumetricSurfaceDialog(QtWidgets.QDialog):
         from .dialog_multiwfn import MultiwfnAnalysisDialog
         dlg = MultiwfnAnalysisDialog(self, molden_path=self.current_molden_path, viewer=self.viewer)
         dlg.exec()
+
+    def _on_open_density_integration(self):
+        """Open the Density Integration & Space Partitioning Dialog."""
+        from .dialog_density_integration import DensityIntegrationDialog
+
+        dlg = getattr(self, "_density_integration_dlg", None)
+        if dlg is None:
+            dlg = DensityIntegrationDialog(
+                parent=self,
+                vol_data=self.current_vol_data,
+                molden_path=self.current_molden_path,
+            )
+            dlg.surface_updated.connect(lambda meshes, op: self.surface_updated.emit(meshes, op))
+            self._density_integration_dlg = dlg
+        else:
+            if self.current_vol_data is not None:
+                dlg.primary_vol = self.current_vol_data
+            if self.current_molden_path is not None:
+                dlg.molden_path = self.current_molden_path
+        dlg.setModal(False)
+        dlg.show()
+        dlg.raise_()
+        dlg.activateWindow()
 
     def _on_compute_elf(self):
         """Compute Becke-Edgecombe Electron Localization Function (ELF) 3D grid."""

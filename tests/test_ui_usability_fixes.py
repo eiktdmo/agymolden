@@ -26,6 +26,34 @@ def test_mainwindow_maximizable_without_finite_cap(main_win):
     assert flags & QtCore.Qt.WindowType.WindowMinimizeButtonHint
 
 
+def test_muted_label_uses_theme_qss_instead_of_dark_only_inline_colour(qapp):
+    """Muted secondary labels must follow the active theme, not hardcoded #94a3b8."""
+    from agymolden.dialog_base import apply_style_variant
+    from agymolden.theme import DARK_THEME_QSS, LIGHT_THEME_QSS
+
+    lbl = QtWidgets.QLabel("hint")
+    apply_style_variant(lbl, "muted")
+    assert lbl.property("agyVariant") == "muted"
+    assert lbl.styleSheet() == ""
+    assert 'QLabel[agyVariant="muted"]' in DARK_THEME_QSS
+    assert 'QLabel[agyVariant="muted"]' in LIGHT_THEME_QSS
+    assert "#64748b" in LIGHT_THEME_QSS
+
+
+def test_density_integration_menu_label_uses_literal_ampersand(main_win):
+    """The menu label must show 'Density & Integration', not a hidden mnemonic."""
+    from PyQt6 import QtGui
+
+    _, win = main_win
+    matches = [
+        action.text()
+        for action in win.findChildren(QtGui.QAction)
+        if "Density" in action.text() and "Space Partitioning" in action.text()
+    ]
+    assert matches
+    assert "Density && Integration" in matches[0]
+
+
 def test_onboarding_dialog_theme_contrast_and_maximize(qapp):
     """OnboardingTourDialog cards must use readable contrast in both light and dark themes and allow maximize."""
     from agymolden.dialog_onboarding import OnboardingTourDialog

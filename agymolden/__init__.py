@@ -17,6 +17,55 @@ _REQUIRED = {
 }
 
 
+def _install_window_resize_filter(app, QtCore, QtWidgets) -> None:
+    """Enable size grips on dialogs and Ctrl+Arrow width/height resizing on all windows."""
+    class _WindowResizeFilter(QtCore.QObject):
+        def eventFilter(self, obj, event):
+            etype = event.type()
+            if etype == QtCore.QEvent.Type.Show and isinstance(obj, QtWidgets.QDialog):
+                obj.setSizeGripEnabled(True)
+            elif etype in (QtCore.QEvent.Type.ShortcutOverride, QtCore.QEvent.Type.KeyPress):
+                mods = event.modifiers()
+                ctrl_only = (
+                    (mods & QtCore.Qt.KeyboardModifier.ControlModifier)
+                    and not (mods & QtCore.Qt.KeyboardModifier.AltModifier)
+                    and not (mods & QtCore.Qt.KeyboardModifier.ShiftModifier)
+                )
+                active = QtWidgets.QApplication.activeWindow()
+                focus = QtWidgets.QApplication.focusWidget()
+                in_text = isinstance(focus, (QtWidgets.QLineEdit, QtWidgets.QTextEdit,
+                                             QtWidgets.QPlainTextEdit, QtWidgets.QAbstractSpinBox))
+                if (ctrl_only and isinstance(active, QtWidgets.QDialog) and not in_text
+                        and event.key() in (
+                    QtCore.Qt.Key.Key_Left,
+                    QtCore.Qt.Key.Key_Right,
+                    QtCore.Qt.Key.Key_Up,
+                    QtCore.Qt.Key.Key_Down,
+                )):
+                    if etype == QtCore.QEvent.Type.ShortcutOverride:
+                        event.accept()
+                        return True
+                    key = event.key()
+                    step = 30
+                    win = QtWidgets.QApplication.activeWindow()
+                    if win is not None:
+                        w, h = win.width(), win.height()
+                        if key == QtCore.Qt.Key.Key_Left:
+                            win.resize(max(win.minimumWidth(), w - step), h)
+                        elif key == QtCore.Qt.Key.Key_Right:
+                            win.resize(w + step, h)
+                        elif key == QtCore.Qt.Key.Key_Up:
+                            win.resize(w, max(win.minimumHeight(), h - step))
+                        elif key == QtCore.Qt.Key.Key_Down:
+                            win.resize(w, h + step)
+                        return True
+            return False
+
+    flt = _WindowResizeFilter(app)
+    app._window_resize_filter = flt
+    app.installEventFilter(flt)
+
+
 def _check_dependencies() -> None:
     """Exit with a readable message if a required package is missing."""
     import importlib
@@ -141,11 +190,11 @@ def _configure_linux_display_platform(force_in_pytest: bool = False) -> None:
     ):
         os.environ["QT_QPA_PLATFORM"] = "xcb"
 
-    if (
-        os.environ.get("QT_QPA_PLATFORM", "").lower() == "xcb"
-        and not os.environ.get("PYOPENGL_PLATFORM")
-    ):
-        os.environ["PYOPENGL_PLATFORM"] = "glx"
+    if os.environ.get("QT_QPA_PLATFORM", "").lower() == "xcb":
+        if not os.environ.get("PYOPENGL_PLATFORM"):
+            os.environ["PYOPENGL_PLATFORM"] = "glx"
+        os.environ.setdefault("QT_ENABLE_HIGHDPI_SCALING", "1")
+        os.environ.setdefault("QT_SCALE_FACTOR_ROUNDING_POLICY", "PassThrough")
 
 
 def main(argv=None):
@@ -277,6 +326,7 @@ def main(argv=None):
 
     # Standard application font + live font-size scaling across stylesheets
     install_ui_scale_filter(app)
+    _install_window_resize_filter(app, QtCore, QtWidgets)
     init_pt = args.font_size if args.font_size is not None else get_saved_font_size()
     apply_live_font_size(init_pt, app=app, persist=(args.font_size is not None))
 

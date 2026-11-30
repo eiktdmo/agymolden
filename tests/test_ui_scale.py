@@ -160,3 +160,114 @@ def test_mainwindow_actions_and_preferences_dialog(qapp):
     win.close()
     win.deleteLater()
     qapp.processEvents()
+
+
+def test_ctrl_wheel_zoom_text_and_table(qapp):
+    """Verify Ctrl+Wheel zooms QPlainTextEdit, QTextBrowser, and QTableWidget."""
+    from PyQt6 import QtCore, QtGui, QtWidgets
+
+    filt = install_ui_scale_filter(qapp)
+
+    def _send_ctrl_wheel(widget, dy=120):
+        ev = QtGui.QWheelEvent(
+            QtCore.QPointF(10, 10),
+            QtCore.QPointF(10, 10),
+            QtCore.QPoint(0, 0),
+            QtCore.QPoint(0, dy),
+            QtCore.Qt.MouseButton.NoButton,
+            QtCore.Qt.KeyboardModifier.ControlModifier,
+            QtCore.Qt.ScrollPhase.NoScrollPhase,
+            False,
+        )
+        return filt.eventFilter(widget, ev)
+
+    txt = QtWidgets.QPlainTextEdit("hello")
+    assert _send_ctrl_wheel(txt.viewport(), 120) is True
+    pt_up = txt.property("_wheel_zoom_pt")
+    assert pt_up is not None
+    assert _send_ctrl_wheel(txt.viewport(), -120) is True
+    assert txt.property("_wheel_zoom_pt") == pt_up - 1
+
+    tbl = QtWidgets.QTableWidget(2, 2)
+    assert _send_ctrl_wheel(tbl.viewport(), 120) is True
+    assert tbl.font().pointSize() == tbl.property("_wheel_zoom_pt")
+
+
+def test_ctrl_wheel_zoom_not_double_scaled_by_live_font(qapp):
+    """A 15 pt wheel zoom must render as 15 pt even when the global UI font is 14 pt."""
+    from PyQt6 import QtGui
+
+    from agymolden.ui_scale import apply_live_font_size, install_ui_scale_filter
+
+    filt = install_ui_scale_filter(qapp)
+    apply_live_font_size(14, app=qapp, persist=False)
+
+    txt = QtWidgets.QPlainTextEdit("hello")
+    txt.setStyleSheet(
+        "QPlainTextEdit { background-color: #101010; color: #ffffff; font-size: 13px; }"
+    )
+    txt.show()
+    qapp.processEvents()
+
+    ev = QtGui.QWheelEvent(
+        QtCore.QPointF(10, 10),
+        QtCore.QPointF(10, 10),
+        QtCore.QPoint(0, 0),
+        QtCore.QPoint(0, 120),
+        QtCore.Qt.MouseButton.NoButton,
+        QtCore.Qt.KeyboardModifier.ControlModifier,
+        QtCore.Qt.ScrollPhase.NoScrollPhase,
+        False,
+    )
+    assert filt.eventFilter(txt.viewport(), ev) is True
+    qapp.processEvents()
+
+    pt = txt.property("_wheel_zoom_pt")
+    assert pt == 15
+    assert f"font-size: {pt}pt" in txt.styleSheet()
+    assert "font-size: 21pt" not in txt.styleSheet()
+    assert "background-color: #101010" in txt.styleSheet()
+    txt.close()
+    txt.deleteLater()
+
+
+def test_output_viewer_font_buttons_preserve_theme(qapp):
+    """A+/A- must not replace the theme stylesheet (background, border, colours)."""
+    from agymolden.dialog_output_viewer import QMOutputViewerDialog
+
+    dlg = QMOutputViewerDialog()
+    try:
+        assert "background-color" in dlg.txt_viewer.styleSheet()
+        dlg._adjust_font_size(1)
+        assert "background-color" in dlg.txt_viewer.styleSheet()
+        assert "font-size: 11pt" in dlg.txt_viewer.styleSheet()
+    finally:
+        dlg.close()
+        dlg.deleteLater()
+
+
+def test_ctrl_wheel_zoom_output_viewer(qapp):
+    """Verify Ctrl+Wheel zooms OutputViewerDialog.txt_viewer."""
+    from PyQt6 import QtCore, QtGui
+    from agymolden.dialog_output_viewer import QMOutputViewerDialog
+
+    filt = install_ui_scale_filter(qapp)
+    dlg = QMOutputViewerDialog()
+    try:
+        ev_up = QtGui.QWheelEvent(
+            QtCore.QPointF(10, 10),
+            QtCore.QPointF(10, 10),
+            QtCore.QPoint(0, 0),
+            QtCore.QPoint(0, 120),
+            QtCore.Qt.MouseButton.NoButton,
+            QtCore.Qt.KeyboardModifier.ControlModifier,
+            QtCore.Qt.ScrollPhase.NoScrollPhase,
+            False,
+        )
+        assert filt.eventFilter(dlg.txt_viewer.viewport(), ev_up) is True
+        pt_up = dlg.txt_viewer.property("_wheel_zoom_pt")
+        assert pt_up is not None
+        assert f"font-size: {pt_up}pt" in dlg.txt_viewer.styleSheet()
+    finally:
+        dlg.close()
+        dlg.deleteLater()

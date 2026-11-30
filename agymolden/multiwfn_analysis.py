@@ -1075,3 +1075,63 @@ def compute_nci_analysis(
     res_rdg = compute_grid_cube(input_path, grid_type="RDG", quality=quality, output_cube=rdg_path)
     res_dens = compute_grid_cube(input_path, grid_type="Density", quality=quality, output_cube=dens_path)
     return res_rdg, res_dens
+
+
+def compute_qtaim_basins_multiwfn(molden_path: str, grid_quality: int = 2) -> Dict[str, Any]:
+    """
+    Run external Multiwfn Option 17 (Basin analysis -> QTAIM -> integrate electron density).
+
+    Args:
+        molden_path: Path to .molden / .molden.input file.
+        grid_quality: Multiwfn grid quality (1=low, 2=medium, 3=high).
+    """
+    multiwfn_bin = detect_multiwfn_executable()
+    if not multiwfn_bin:
+        raise MultiwfnNotFoundError("QTAIM basin integration")
+
+    # Multiwfn Option 17 -> 1 (Generate basins and locate attractors) -> 1 (Electron density)
+    # -> grid_quality -> 2 (Integrate real space functions in the basins) -> 1 (Electron density) -> 0 -> q
+    commands = f"17\n1\n1\n{int(grid_quality)}\n2\n1\n0\n0\nq\n"
+    proc = subprocess.run(
+        [multiwfn_bin],
+        input=f"{molden_path}\n{commands}",
+        text=True,
+        capture_output=True,
+        timeout=300,
+    )
+    stdout = proc.stdout or ""
+    if proc.returncode != 0 and "Basin" not in stdout:
+        raise RuntimeError(
+            f"Multiwfn Option 17 failed (exit code {proc.returncode}): {proc.stderr or stdout[-400:]}"
+        )
+
+    atoms_out: List[Dict[str, Any]] = []
+    # Parse lines such as: "   1 (O   1)      8.812345      12.345678" or "#  1  Integral:  8.8123  Volume:  82.12"
+    for line in stdout.splitlines():
+        m = re.match(
+            r"^\s*(\d+)\s+\(\s*([A-Za-z]+)\s*\d*\)\s+([-+]?\d+\.\d+)\s+([-+]?\d+\.\d+)",
+            line,
+        )
+        if m:
+            idx = int(m.group(1)) - 1
+            sym = m.group(2).capitalize()
+            pop = float(m.group(3))
+            vol_bohr3 = float(m.group(4))
+            vol_ang3 = vol_bohr3 * (0.529177210903 ** 3)
+            atoms_out.append(
+                {
+                    "atom_index": idx,
+                    "symbol": sym,
+                    "population": pop,
+                    "charge": None,
+                    "volume_ang3": vol_ang3,
+                }
+            )
+
+    total_int = float(sum(a["population"] for a in atoms_out))
+    return {
+        "mode": "multiwfn_option_17",
+        "total_integral": total_int,
+        "atoms": atoms_out,
+        "raw_output": stdout,
+    }

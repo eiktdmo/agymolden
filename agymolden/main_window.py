@@ -141,6 +141,19 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
         # Install event filter on this window so Ctrl+Z / Ctrl+Y always fire regardless of focused child widget
         self.installEventFilter(self)
 
+        # Agemacs-style Ctrl+Arrow pane width/height shortcuts across all child widgets
+        self._pane_resize_shortcuts = []
+        for seq, direction in (
+            ("Ctrl+Left", "left"),
+            ("Ctrl+Right", "right"),
+            ("Ctrl+Up", "up"),
+            ("Ctrl+Down", "down"),
+        ):
+            sc = QtGui.QShortcut(QtGui.QKeySequence(seq), self)
+            sc.setContext(QtCore.Qt.ShortcutContext.ApplicationShortcut)
+            sc.activated.connect(lambda d=direction: self._on_ctrl_arrow_resize(d))
+            self._pane_resize_shortcuts.append(sc)
+
         # Restore window geometry & state from previous session
         self._restore_window_state()
         if not os.environ.get("PYTEST_CURRENT_TEST"):
@@ -1123,6 +1136,14 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
             self.spin_live_geom.setVisible(False)
         if hasattr(self, "btn_scan_selected_coord"):
             self.btn_scan_selected_coord.setVisible(k in (2, 3, 4))
+        if hasattr(self, "slider_live_geom"):
+            self.slider_live_geom.blockSignals(True)
+            self.slider_live_geom.setVisible(k in (2, 3, 4))
+            if k in (2, 3, 4):
+                lo, hi = self.spin_live_geom.minimum(), self.spin_live_geom.maximum()
+                if hi > lo:
+                    self.slider_live_geom.setValue(int(round(1000.0 * (self.spin_live_geom.value() - lo) / (hi - lo))))
+            self.slider_live_geom.blockSignals(False)
         self.spin_live_geom.blockSignals(False)
 
     def _on_live_geom_spin_changed(self, val: float):
@@ -2438,9 +2459,65 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
 
         super().keyPressEvent(event)
 
+    def _on_ctrl_arrow_resize(self, direction: str) -> None:
+        """Handle Window-wide Ctrl+Arrow pane resizing unless typing in an editable text box."""
+        focus_w = QtWidgets.QApplication.focusWidget()
+        if isinstance(focus_w, (QtWidgets.QLineEdit, QtWidgets.QTextEdit, QtWidgets.QPlainTextEdit)):
+            if not focus_w.isReadOnly():
+                return
+        if self._resize_active_pane(direction):
+            self.statusBar().showMessage(f"Resized active pane ({direction})", 1500)
+
+    def equalize_panes(self) -> None:
+        """Equalize visible pane sizes in main_splitter and zmat_splitter (Agemacs-style)."""
+        for sp_name in ("main_splitter", "zmat_splitter"):
+            sp = getattr(self, sp_name, None)
+            if sp is None or sp.count() < 2:
+                continue
+            vis = [i for i in range(sp.count()) if not sp.widget(i).isHidden()]
+            if len(vis) >= 2:
+                sp.setSizes([1000 if not sp.widget(i).isHidden() else 0 for i in range(sp.count())])
+
     def _resize_active_pane(self, direction: str, step: int = 48) -> bool:
         """Agemacs-style Ctrl+Arrow pane/dock resizing for active splits and docked panels."""
         focus_w = QtWidgets.QApplication.focusWidget()
+        main_sp = getattr(self, "main_splitter", None)
+        zmat_sp = getattr(self, "zmat_splitter", None)
+
+        # Priority 1: Focused inner QSplitter of matching orientation (Agemacs-style)
+        target_orient = (
+            QtCore.Qt.Orientation.Horizontal
+            if direction in ("left", "right")
+            else QtCore.Qt.Orientation.Vertical
+        )
+        w = focus_w
+        while w is not None and w is not self:
+            p = w.parentWidget()
+            if (
+                isinstance(p, QtWidgets.QSplitter)
+                and p is not main_sp
+                and p is not zmat_sp
+                and p.orientation() == target_orient
+                and p.count() >= 2
+            ):
+                idx = p.indexOf(w)
+                sizes = p.sizes()
+                visible_others = [
+                    i for i in range(p.count())
+                    if i != idx and not p.widget(i).isHidden() and sizes[i] > 0
+                ]
+                if visible_others:
+                    other = min(visible_others, key=lambda i: abs(i - idx))
+                    delta = -step if direction in ("left", "up") else step
+                    new_cur = max(100, sizes[idx] + delta)
+                    diff = new_cur - sizes[idx]
+                    if sizes[other] - diff >= 100:
+                        sizes[idx] = new_cur
+                        sizes[other] -= diff
+                        p.setSizes(sizes)
+                        return True
+            w = p
+
         docks = [
             d for d in self.findChildren(QtWidgets.QDockWidget)
             if d.isVisible() and not d.isFloating()
@@ -2457,6 +2534,8 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
                     return d
             return None
 
+        # Priority 2 & 3: Focused dock, then main splitters, then fallback docks
+        # Divider-direction convention: Ctrl+Left/Up moves divider left/up (-step), Ctrl+Right/Down moves divider right/down (+step)
         if direction in ("left", "right"):
             fdock = _focused_dock(right_docks + left_docks)
             if fdock is not None:
@@ -2467,16 +2546,15 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
                 self.resizeDocks([fdock], [new_w], QtCore.Qt.Orientation.Horizontal)
                 return True
 
-            sp = getattr(self, "main_splitter", None)
-            if sp is not None and sp.count() >= 2:
-                right_w = getattr(self, "right_stack", None) or sp.widget(1)
+            if main_sp is not None and main_sp.count() >= 2:
+                right_w = getattr(self, "right_stack", None) or main_sp.widget(1)
                 if right_w is not None and not right_w.isHidden():
-                    sizes = sp.sizes()
+                    sizes = main_sp.sizes()
                     if len(sizes) >= 2 and sum(sizes[:2]) > 0:
                         total = sizes[0] + sizes[1]
                         delta = -step if direction == "left" else step
                         new_left = max(160, min(total - 160, sizes[0] + delta))
-                        sp.setSizes([new_left, total - new_left])
+                        main_sp.setSizes([new_left, total - new_left])
                         return True
 
             if right_docks or left_docks:
@@ -2491,8 +2569,7 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
 
         if direction in ("up", "down"):
             fdock = _focused_dock(bottom_docks)
-            zsp = getattr(self, "zmat_splitter", None)
-            in_zmat = zsp is not None and focus_w is not None and (zsp is focus_w or zsp.isAncestorOf(focus_w))
+            in_zmat = zmat_sp is not None and focus_w is not None and (zmat_sp is focus_w or zmat_sp.isAncestorOf(focus_w))
             if fdock is not None or (bottom_docks and not in_zmat):
                 d = fdock or bottom_docks[0]
                 grow = direction == "up"
@@ -2501,13 +2578,13 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
                 self.resizeDocks([d], [new_h], QtCore.Qt.Orientation.Vertical)
                 return True
 
-            if zsp is not None and zsp.isVisibleTo(self) and zsp.count() >= 2:
-                sizes = zsp.sizes()
+            if zmat_sp is not None and zmat_sp.isVisibleTo(self) and zmat_sp.count() >= 2:
+                sizes = zmat_sp.sizes()
                 if len(sizes) >= 2 and sum(sizes[:2]) > 0:
                     total = sizes[0] + sizes[1]
                     delta = -step if direction == "up" else step
                     new_top = max(100, min(total - 100, sizes[0] + delta))
-                    zsp.setSizes([new_top, total - new_top])
+                    zmat_sp.setSizes([new_top, total - new_top])
                     return True
             return False
         return False

@@ -11,7 +11,7 @@ import os
 import logging
 from typing import Optional, Any, Tuple
 import numpy as np
-from PyQt6 import QtWidgets
+from PyQt6 import QtCore, QtWidgets
 
 from ..volumetric import (
     compute_molden_annihilation_density_grid,

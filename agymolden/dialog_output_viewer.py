@@ -76,6 +76,21 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
         self.btn_toggle_float.clicked.connect(self._on_toggle_float_clicked)
         top_bar.addWidget(self.btn_toggle_float)
 
+        self.btn_font_dec = QtWidgets.QPushButton("A-")
+        self.btn_font_dec.setToolTip("Decrease output font size (Ctrl+-)")
+        self.btn_font_dec.clicked.connect(lambda: self._adjust_font_size(-1))
+        top_bar.addWidget(self.btn_font_dec)
+
+        self.btn_font_inc = QtWidgets.QPushButton("A+")
+        self.btn_font_inc.setToolTip("Increase output font size (Ctrl++)")
+        self.btn_font_inc.clicked.connect(lambda: self._adjust_font_size(1))
+        top_bar.addWidget(self.btn_font_inc)
+
+        for seq, delta in (("Ctrl++", 1), ("Ctrl+=", 1), ("Ctrl+-", -1), ("Ctrl+0", 0)):
+            sc = QtGui.QShortcut(QtGui.QKeySequence(seq), self)
+            sc.setContext(QtCore.Qt.ShortcutContext.WidgetWithChildrenShortcut)
+            sc.activated.connect(lambda d=delta: self._adjust_font_size(d))
+
         layout.addLayout(top_bar)
 
         search_bar = QtWidgets.QHBoxLayout()
@@ -248,6 +263,28 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
                 "QListWidget::item:selected { background-color: #3b82f6; color: #ffffff; } "
                 "QListWidget::item:hover:!selected { background-color: #2e2e38; }"
             )
+
+        # Re-apply a user-selected text zoom on top of the fresh theme stylesheet.
+        if hasattr(self, "txt_viewer"):
+            from .ui_scale import reset_widget_font_tracking, set_widget_font_pt
+
+            reset_widget_font_tracking(self.txt_viewer)
+            zoom_pt = getattr(self, "_viewer_font_pt", 10)
+            if zoom_pt != 10:
+                set_widget_font_pt(self.txt_viewer, zoom_pt)
+
+    def _adjust_font_size(self, delta: int):
+        """Adjust (or reset when delta == 0) the output viewer font size."""
+        if not hasattr(self, "txt_viewer"):
+            return
+        from .ui_scale import set_widget_font_pt
+
+        cur_pt = getattr(self, "_viewer_font_pt", 10)
+        new_pt = 10 if delta == 0 else max(7, min(28, cur_pt + delta))
+        self._viewer_font_pt = new_pt
+        # Append the rule instead of replacing the stylesheet so theme colours
+        # (background, border, selection) survive A+/A- and Ctrl+Wheel zoom.
+        set_widget_font_pt(self.txt_viewer, new_pt)
 
     def _on_toggle_float_clicked(self):
         p = self.parent()
@@ -574,6 +611,14 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
         mw = self._find_main_window()
         if mw is not None:
             mw.open_path(self.file_path)
+            mw.raise_()
+            mw.activateWindow()
+        else:
+            QtWidgets.QMessageBox.warning(
+                self._dialog_parent(),
+                "Load in 3D",
+                "Could not locate the main AgyMolden 3D window.",
+            )
 
     def _on_open_file_clicked(self):
         start_dir = os.path.dirname(self.file_path) if self.file_path else ""

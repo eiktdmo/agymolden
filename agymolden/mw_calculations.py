@@ -1991,6 +1991,39 @@ class CalculationsMixin:
         dlg = QTAIMDialog(parent=self, molden_path=molden_path)
         dlg.exec()
 
+    def _on_open_density_integration_dialog(self):
+        """Open Density Integration & Space Partitioning Dialog (non-modal)."""
+        from .dialog_density_integration import DensityIntegrationDialog
+
+        vol_dlg = getattr(self, "_volumetric_dlg", None)
+        vol_data = getattr(vol_dlg, "current_vol_data", None) if vol_dlg is not None else None
+        molden_path = getattr(self, "_active_molden_path", None) or getattr(self, "current_file", "") or getattr(self, "last_open_file", "")
+        if not (molden_path and os.path.exists(molden_path) and molden_path.lower().endswith((".molden", ".input"))):
+            molden_path = None
+
+        dlg = getattr(self, "_density_integration_dlg", None)
+        if dlg is None:
+            dlg = DensityIntegrationDialog(parent=self, vol_data=vol_data, molden_path=molden_path)
+            self._density_integration_dlg = dlg
+
+            def on_surface_updated(meshes, opacity):
+                self.viewer.active_isosurfaces = meshes
+                self.viewer.surface_opacity = opacity
+                self.viewer.update()
+
+            dlg.surface_updated.connect(on_surface_updated)
+        else:
+            if vol_data is not None:
+                dlg.primary_vol = vol_data
+            if molden_path is not None:
+                dlg.molden_path = molden_path
+            dlg._refresh_source_banner()
+
+        dlg.setModal(False)
+        dlg.show()
+        dlg.raise_()
+        dlg.activateWindow()
+
     def _on_open_quasiharmonic_dialog(self):
         """Open Quasi-Harmonic Thermochemistry Dialog."""
         from .dialog_quasiharmonic import QuasiHarmonicDialog

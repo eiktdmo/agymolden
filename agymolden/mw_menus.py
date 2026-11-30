@@ -347,6 +347,11 @@ class MenusMixin:
         act_add_h.triggered.connect(self._on_add_hydrogens)
         menu_edit_struct.addAction(act_add_h)
 
+        act_form_bond = QtGui.QAction("🔗 &Form Bond (Selected 2 Atoms)", self)
+        act_form_bond.setToolTip("Select 2 atoms and click to bond them (ring closure or new bond), removing replaced H and verifying valence")
+        act_form_bond.triggered.connect(self._on_close_ring_clicked)
+        menu_edit_struct.addAction(act_form_bond)
+
         act_cycle_welder = QtGui.QAction("💍 &Weld / Fuse Molecular Rings...", self)
         act_cycle_welder.setShortcut("Ctrl+Shift+W")
         act_cycle_welder.setToolTip("Fuse aromatic or saturated rings onto selected bonds, or create bicyclic bridgeheads (Ctrl+Shift+W)")
@@ -403,6 +408,24 @@ class MenusMixin:
         act_opt.setToolTip("Optimize molecular geometry using force field / xTB (Ctrl+M or Ctrl+Shift+O)")
         act_opt.triggered.connect(self._on_optimize_geometry)
         menu_edit_model.addAction(act_opt)
+
+        if hasattr(self, "combo_opt_method"):
+            menu_opt_method = menu_edit_model.addMenu("⚙️ Optimization &Method")
+            opt_method_group = QtGui.QActionGroup(self)
+            opt_method_group.setExclusive(True)
+            for idx in range(self.combo_opt_method.count()):
+                label = self.combo_opt_method.itemText(idx)
+                act_m = QtGui.QAction(label, self)
+                act_m.setCheckable(True)
+                act_m.setChecked(idx == self.combo_opt_method.currentIndex())
+                act_m.triggered.connect(lambda _checked=False, i=idx: self.combo_opt_method.setCurrentIndex(i))
+                opt_method_group.addAction(act_m)
+                menu_opt_method.addAction(act_m)
+            self.combo_opt_method.currentIndexChanged.connect(
+                lambda i, acts=opt_method_group.actions(): (
+                    acts[i].setChecked(True) if 0 <= i < len(acts) else None
+                )
+            )
 
         self.act_tweezers = QtGui.QAction("🧲 Interactive Molecular Tweezers (Live UFF Drag)", self)
         self.act_tweezers.setCheckable(True)
@@ -669,6 +692,11 @@ class MenusMixin:
         act_qtaim.setToolTip("Locate (3, -1) Bond Critical Points, ρ_BCP, and ∇²ρ_BCP from Molden wavefunctions via Bader AIM theory")
         act_qtaim.triggered.connect(self._on_open_qtaim_dialog)
         menu_tools_elec.addAction(act_qtaim)
+
+        act_density_integration = QtGui.QAction("📐 Density && Integration / Space Partitioning (Planes && QTAIM Basins)...", self)
+        act_density_integration.setToolTip("Partition 3D space with cutting planes, slabs, or QTAIM/ELF basins and integrate electron/difference/spin densities")
+        act_density_integration.triggered.connect(self._on_open_density_integration_dialog)
+        menu_tools_elec.addAction(act_density_integration)
 
         act_quasiharmonic = QtGui.QAction("🌡️ &Quasi-Harmonic Thermochemistry (Grimme mRRHO & Truhlar)...", self)
         act_quasiharmonic.setToolTip("Evaluate Grimme mRRHO and Truhlar quasi-harmonic vibrational entropy corrections for low-frequency modes")

@@ -300,7 +300,13 @@ class EditingMixin:
         Places the atom at the 3D position in the camera view plane,
         completing valence with hydrogens if 'Adjust Hydrogens' is active.
         """
-        if not getattr(self, "pending_add_atom_mode", False):
+        in_build_empty_canvas = (
+            len(self.zatoms) == 0
+            and drag_d < 6
+            and getattr(self.viewer, "interaction_mode", "build") == "build"
+            and getattr(self.viewer, "selected_bond", None) is None
+        )
+        if not getattr(self, "pending_add_atom_mode", False) and not in_build_empty_canvas:
             return
         self.pending_add_atom_mode = False
 

@@ -605,7 +605,15 @@ class ViewerInteractionMixin:
 
     def mouseDoubleClickEvent(self, event: QtGui.QMouseEvent):
         if event.button() == QtCore.Qt.MouseButton.LeftButton:
-            # Check bond double-click first with a focused screen tolerance around the bond cylinder
+            is_tweezers = bool(getattr(self, "tweezers_active", False))
+            # Check atom double-click FIRST so clicking a small terminal atom (like H) near a bond
+            # is not hijacked by bond double-click.
+            clicked_atom = self._pick_atom(event.pos(), tolerance_px=60.0 if is_tweezers else 32.0)
+            if clicked_atom is not None:
+                self.atom_double_clicked.emit(clicked_atom)
+                return
+
+            # Check bond double-click with a focused screen tolerance around the bond cylinder
             clicked_bond = self._pick_bond(event.pos(), tolerance_px=18.0)
             if clicked_bond is not None:
                 self.bond_double_clicked.emit(clicked_bond[0], clicked_bond[1])

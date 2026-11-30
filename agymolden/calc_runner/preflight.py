@@ -21,6 +21,29 @@ from ..qm_detect import detect_qm_executable, QMExecutableInfo
 log = logging.getLogger(__name__)
 
 
+def _check_orca_mpi() -> Tuple[bool, str]:
+    """Return (available, message) for the MPI launcher ORCA needs for multi-core runs.
+
+    A missing or Conda-provided ``mpirun`` is the most common reason a parallel
+    ORCA job dies immediately after launch, so pre-flight surfaces it as an
+    actionable warning instead of letting the job fail silently.
+    """
+    if os.name == "nt":
+        launcher = shutil.which("mpiexec.exe") or shutil.which("mpiexec")
+        if not launcher:
+            cand = r"C:\Program Files\Microsoft MPI\Bin\mpiexec.exe"
+            launcher = cand if os.path.isfile(cand) else ""
+        return (bool(launcher), launcher or "MS-MPI (mpiexec.exe) not found")
+
+    mpirun = shutil.which("mpirun") or shutil.which("mpiexec")
+    if not mpirun:
+        return (False, "OpenMPI mpirun not found")
+    lowered = mpirun.replace("\\", "/").lower()
+    if "/conda" in lowered or "/anaconda" in lowered or "/miniconda" in lowered:
+        return (False, f"mpirun resolves to a Conda install ({mpirun})")
+    return (True, mpirun)
+
+
 @dataclass
 class ValidationIssue:
     severity: str  # "error", "warning", "info"
@@ -316,8 +339,23 @@ def validate_qm_calculation(
     # ORCA Specifics
     elif "orca" in code:
         if params.n_procs > 1:
-            # Check MPI
-            pass
+            mpi_ok, mpi_detail = _check_orca_mpi()
+            if not mpi_ok:
+                issues.append(
+                    ValidationIssue(
+                        severity="warning",
+                        title="Parallel ORCA Needs MPI",
+                        message=(
+                            f"{params.n_procs} cores were requested, but {mpi_detail}. "
+                            "ORCA will fall back to serial execution or fail to start."
+                        ),
+                        remedy=(
+                            "Install Open MPI (Linux: sudo apt install openmpi-bin; "
+                            "macOS: brew install openmpi) or set Cores (%pal nprocs) to 1."
+                        ),
+                        field="n_procs",
+                    )
+                )
         if params.dispersion == "D4" and params.method.upper().startswith("HF"):
             issues.append(
                 ValidationIssue(

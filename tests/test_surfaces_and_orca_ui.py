@@ -912,6 +912,11 @@ def test_companion_finds_agemacs_appimage(tmp_path, monkeypatch):
     fake_appimage.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
     monkeypatch.setenv("APPIMAGE", str(tmp_path / "AgyMolden-x86_64.AppImage"))
     monkeypatch.setenv("APPDIR", "/tmp/.mount_agymolXYZ")
+    monkeypatch.setenv("QT_QPA_PLATFORM", "xcb")
+    monkeypatch.setenv("PYOPENGL_PLATFORM", "glx")
+    monkeypatch.setenv("QT_SCALE_FACTOR", "1.5")
+    monkeypatch.setenv("QT_SCREEN_SCALE_FACTORS", "1.5")
+    monkeypatch.setenv("QT_AUTO_SCREEN_SCALE_FACTOR", "1")
     monkeypatch.delenv("AGEMACS_BIN", raising=False)
     monkeypatch.delenv("AGEMACS_APPIMAGE", raising=False)
     monkeypatch.setattr(shutil, "which", lambda _name: None)
@@ -925,6 +930,14 @@ def test_companion_finds_agemacs_appimage(tmp_path, monkeypatch):
     clean_env = _clean_subprocess_env()
     assert "APPIMAGE" not in clean_env
     assert "APPDIR" not in clean_env
+    for inherited in (
+        "QT_QPA_PLATFORM",
+        "PYOPENGL_PLATFORM",
+        "QT_SCALE_FACTOR",
+        "QT_SCREEN_SCALE_FACTORS",
+        "QT_AUTO_SCREEN_SCALE_FACTOR",
+    ):
+        assert inherited not in clean_env
 
 
 

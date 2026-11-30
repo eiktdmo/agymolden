@@ -14,12 +14,16 @@ _VARIANT_STYLES = {
     "primary": "background-color: #2563eb; color: #ffffff; font-weight: bold; padding: 5px 12px; border-radius: 4px;",
     "success": "background-color: #059669; color: #ffffff; font-weight: bold; padding: 5px 12px; border-radius: 4px;",
     "danger": "background-color: #dc2626; color: #ffffff; font-weight: bold; padding: 5px 12px; border-radius: 4px;",
-    "muted": "color: #94a3b8; font-size: 11px;",
 }
 
 
 def apply_style_variant(widget: QtWidgets.QWidget, variant: str) -> None:
-    """Apply a standard semantic style variant to a Qt widget."""
+    """Apply a standard semantic style variant to a Qt widget.
+
+    ``muted`` is intentionally styled through the active theme QSS
+    (``QLabel[agyVariant="muted"]``) rather than an inline dark-only colour, so
+    secondary text stays readable in both the dark and white themes.
+    """
     widget.setProperty("agyVariant", variant)
     qss = _VARIANT_STYLES.get(variant)
     if qss:

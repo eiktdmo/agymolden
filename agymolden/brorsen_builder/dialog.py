@@ -1187,9 +1187,12 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         pos_p_layout = QtWidgets.QVBoxLayout(grp_pos_presets)
         pos_p_info = QtWidgets.QLabel(
             "<span style='color: #64748b; font-size: 11px;'>"
-            "Like <code>%basis</code>, <code>%pos_basis</code> accepts per-element and per-atom sets on one line.<br>"
-            "Examples: <code>PSX-TZ H PSX-DZ</code> (triple-zeta on H, double-zeta on others), or "
-            "<code>PSX-TZ [1,5] PSX-DZ</code> (triple-zeta on atoms 1–5, double-zeta on others).</span>"
+            "<b>Which atoms carry positron functions (<code>%pos_atom</code>):</b> "
+            "<code>all</code> (all atoms), single atom/element (<code>1</code>, <code>O</code>), or list (<code>1,3</code>, <code>C,O</code>).<br>"
+            "<b>Different basis sets per atom/element (<code>%pos_basis</code>):</b> "
+            "<code>PSX-TZ H PSX-DZ</code> (PSX-TZ on H, PSX-DZ on others), "
+            "<code>PSX-TZ {1} PSX-DZ</code> (PSX-TZ on atom 1, PSX-DZ on others), or "
+            "<code>PSX-TZ [1,5] PSX-DZ</code> (PSX-TZ on atoms 1–5).</span>"
         )
         pos_p_info.setWordWrap(True)
         pos_p_layout.addWidget(pos_p_info)
@@ -1214,7 +1217,13 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         form.addRow("PSX Basis Family (%psx_set):", self.txt_psx_set)
 
         self.txt_pos_atom = QtWidgets.QLineEdit("all")
-        self.txt_pos_atom.setToolTip("Atom symbols or numbers carrying positron functions")
+        self.txt_pos_atom.setPlaceholderText("all | 1 | O | 1,3 | C,O")
+        self.txt_pos_atom.setToolTip(
+            "Which atoms carry positron functions:\n"
+            "• all — all atoms\n"
+            "• 1 or 1,3 — specific 1-based atom index/indices\n"
+            "• O or C,O — specific element(s)"
+        )
         self.txt_pos_atom.textChanged.connect(self._on_field_changed)
         form.addRow("Positron Centers (%pos_atom):", self.txt_pos_atom)
 
@@ -1235,6 +1244,25 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         self.txt_quantum_site.setPlaceholderText("Atom index (1-based) of H replaced by particle")
         self.txt_quantum_site.textChanged.connect(self._on_field_changed)
         form.addRow("Quantum Site (%quantum_site):", self.txt_quantum_site)
+
+        self.combo_aux_conditioning = QtWidgets.QComboBox()
+        self.combo_aux_conditioning.setEditable(True)
+        self.combo_aux_conditioning.addItems([
+            "",
+            "{'policy': 'pivoted', 'minimum_rcond': 1e-12}",
+            "pivoted",
+            "fixed",
+            "none",
+        ])
+        self.combo_aux_conditioning.setToolTip("Auxiliary basis conditioning policy for POSITRON DF stages (v04.09+)")
+        self.combo_aux_conditioning.currentTextChanged.connect(self._on_field_changed)
+        form.addRow("Aux Conditioning (%aux_conditioning):", self.combo_aux_conditioning)
+
+        self.txt_df_mem_cap = QtWidgets.QLineEdit()
+        self.txt_df_mem_cap.setPlaceholderText("e.g. 70 (GB; default 32, recommended 70 for triplet-pair)")
+        self.txt_df_mem_cap.setToolTip("Density-fitting memory cap in GB (v04.09+)")
+        self.txt_df_mem_cap.textChanged.connect(self._on_field_changed)
+        form.addRow("DF Memory Cap (%df_mem_cap):", self.txt_df_mem_cap)
 
         # Positron-specific wavefunction output options
         pos_wave_box = QtWidgets.QGroupBox("Positron Wavefunction & Density Export")
@@ -1519,6 +1547,8 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         # Positron
         self.spin_npos.setValue(st.n_pos)
         self.combo_pos_basis.setEditText(st.pos_basis)
+        self.combo_aux_conditioning.setEditText(getattr(st, "aux_conditioning", ""))
+        self.txt_df_mem_cap.setText(getattr(st, "df_mem_cap", ""))
         self.txt_psx_set.setText(st.psx_set)
         self.txt_pos_atom.setText(st.pos_atom)
         self._set_combo_by_data(self.combo_pos_mult, st.pos_mult)
@@ -1596,6 +1626,8 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         # Positron
         st.n_pos = self.spin_npos.value()
         st.pos_basis = self.combo_pos_basis.currentText().strip()
+        st.aux_conditioning = self.combo_aux_conditioning.currentText().strip()
+        st.df_mem_cap = self.txt_df_mem_cap.text().strip()
         st.psx_set = self.txt_psx_set.text().strip()
         st.pos_atom = self.txt_pos_atom.text().strip()
         pmult = self.combo_pos_mult.currentData()

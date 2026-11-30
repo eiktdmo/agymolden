@@ -269,6 +269,18 @@ def _check_python_pyscf(python_path: str) -> Tuple[bool, str]:
     return False, ""
 
 
+def _candidate_name_matches(path: str, key: str) -> bool:
+    """Return True when *path* is the expected executable for *key*.
+
+    Broad install globs such as ``~/Programs/gaussian*/g*/g*`` can match
+    unrelated Gaussian helper binaries (for example ``grate``).  Filtering by
+    the final filename prevents a false-positive "Gaussian found" result that
+    then fails when a job is launched.
+    """
+    allowed = {name.lower() for name in _target_binary_names(key)}
+    return os.path.basename(path).lower() in allowed
+
+
 def _target_binary_names(key: str) -> Tuple[str, ...]:
     """Return executable filenames to look for during filesystem search."""
     if key == "orca":
@@ -573,7 +585,7 @@ def detect_qm_executable(code_key: str, custom_route: Optional[str] = None) -> Q
                     version_str=ver,
                     message=f"✔ Found {ver} at: {cand}",
                 )
-        elif _check_binary(cand):
+        elif _candidate_name_matches(cand, key) and _check_binary(cand):
             # Try to grab version if orca or g16
             ver_str = ""
             if key == "orca":

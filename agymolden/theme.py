@@ -23,6 +23,10 @@ QMainWindow, QDialog {
 QLabel {
     color: #e0e0e0;
 }
+QLabel[agyVariant="muted"] {
+    color: #94a3b8;
+    font-size: 11px;
+}
 QCheckBox, QRadioButton {
     color: #f1f5f9;
     spacing: 6px;
@@ -334,6 +338,10 @@ QMainWindow, QDialog {
 }
 QLabel {
     color: #1e293b;
+}
+QLabel[agyVariant="muted"] {
+    color: #64748b;
+    font-size: 11px;
 }
 QCheckBox, QRadioButton {
     color: #0f172a;

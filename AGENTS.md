@@ -26,10 +26,14 @@
 
 1. **No Conda / Anaconda**:
    - All Linux, macOS, and Windows student installers (`setup.sh`, `windows-installer.bat`) must work with standard Python `>=3.9` and `.venv` — never require Conda or Anaconda.
-2. **Qt6 Dark & Light Themes**:
+2. **Qt6 Dark & Light Themes, Wayland HiDPI & Non-Modal Dialogs**:
    - Every dialog and widget must respect live theme switching (`theme.py`).
    - Avoid QSS double-padding on spinboxes/comboboxes and light-on-white labels.
    - Preserve beginner-friendly menus and full-height right-docked Output Viewer / QM input generators.
+   - When `QT_QPA_PLATFORM=xcb` is forced on Wayland, keep `QT_ENABLE_HIGHDPI_SCALING=1` and `QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough` (`__init__.py`)—even if `PYOPENGL_PLATFORM` is already set—so the UI renders at full DPI instead of blurry 1x upscaling.
+   - When launching `agymol` from `agemacs` (`chem_tools.py`) or `agemacs` from `agymol` (`companion.py`), always strip inherited Qt/OpenGL display & scale overrides (`QT_QPA_PLATFORM`, `PYOPENGL_PLATFORM`, `QT_SCALE_FACTOR`, `QT_SCREEN_SCALE_FACTORS`, `QT_AUTO_SCREEN_SCALE_FACTOR`) so each app initializes its own stable HiDPI and OpenGL environment.
+   - Dialogs that can launch `agemacs` (e.g., `QuickOrcaDialog`) must be **non-modal** (`setModal(False)` + `show()`) so switching between `agymol` and `agemacs` never locks the main window.
+   - In Build mode, clicking an empty 3D canvas (`len(zatoms) == 0`) must place the first atom (`mw_editing.py`).
 3. **QM Subprocess Isolation**:
    - Never leak GUI `LD_PRELOAD` / `libstdc++` or AppImage/PyInstaller environment variables (`APPIMAGE`, `APPDIR`, `LD_LIBRARY_PATH` mounts, `PYTHONHOME`, `_MEIPASS`) into QM engine or companion subprocesses (`calc_runner/base.py`, `companion.py`).
    - Always quote and properly handle file paths containing spaces (especially for ORCA).
@@ -53,6 +57,7 @@
     - Only generate, update, or upload distribution `.zip` files to GitHub when the user explicitly requests it.
 11. **Stringent Testing & Regression Discipline**:
     - Always run stringent tests before declaring work complete. Whenever a bug or issue is found and fixed, **add a targeted regression test** (with isolated state/`QSettings`) so it never recurs.
+    - **Never declare a UI, shortcut, or mouse-wheel fix complete based only on synthetic helper calls**: verify with real Qt event delivery (`QApplication.sendEvent` / `QShortcut` / live widget hierarchy) and check QSS selector validity when appending rules.
 12. **Clean, Extensible Architecture (Refactor Early)**:
     - Keep code modular and easily extensible; do not wait to refactor when files, mixins, or dialogs become entangled.
 13. **Anti-Clutter, Small-Screen & Intuitive Menu Policy**:

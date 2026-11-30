@@ -974,6 +974,9 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
 
         if saved_py:
             idx = self.combo_conda.findData(saved_py)
+            if idx < 0 and os.path.isfile(saved_py):
+                self.combo_conda.addItem(f"Custom: {saved_py}", saved_py)
+                idx = self.combo_conda.count() - 1
             if idx >= 0:
                 self.combo_conda.setCurrentIndex(idx)
         else:
@@ -992,6 +995,9 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
 
         if saved_wrap:
             idx = self.combo_wrapper.findData(saved_wrap)
+            if idx < 0 and os.path.isfile(saved_wrap):
+                self.combo_wrapper.addItem(f"{os.path.basename(saved_wrap)} ({saved_wrap})", saved_wrap)
+                idx = self.combo_wrapper.count() - 1
             if idx >= 0:
                 self.combo_wrapper.setCurrentIndex(idx)
         else:
@@ -1039,6 +1045,7 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
             settings.setValue("python_bin", py_bin)
         if wrapper:
             settings.setValue("brorsen_wrapper", wrapper)
+        settings.sync()
 
     def _on_launch(self):
         is_remote = (self.tab_targets.currentIndex() == 1)

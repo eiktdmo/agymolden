@@ -19,32 +19,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
-    name: Build on ${{ matrix.os }}
-    if: >-
-      inputs.target_os == 'all' ||
-      (inputs.target_os == 'linux' && matrix.key == 'linux') ||
-      (inputs.target_os == 'windows' && matrix.key == 'windows') ||
-      (inputs.target_os == 'macos' && matrix.key == 'macos')
-    runs-on: ${{ matrix.os }}
+  build-linux:
+    name: Build on ubuntu-latest
+    if: inputs.target_os == 'all' || inputs.target_os == 'linux'
+    runs-on: ubuntu-latest
     timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - key: linux
-            os: ubuntu-latest
-            artifact_name: agymolden-linux-x64
-            archive_file: dist/agymolden-linux-x64.tar.gz
-          - key: windows
-            os: windows-latest
-            artifact_name: agymolden-windows-x64
-            archive_file: dist/agymolden-windows-x64.zip
-          - key: macos
-            os: macos-latest
-            artifact_name: agymolden-macos
-            archive_file: dist/agymolden-macos.tar.gz
-
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -56,7 +35,6 @@ jobs:
           cache: 'pip'
 
       - name: Install System Dependencies (Linux)
-        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libgl1 libglx-mesa0 libegl1 libxkbcommon-x11-0 libxcb-cursor0
@@ -69,25 +47,84 @@ jobs:
         run: |
           pyinstaller agymolden.spec --noconfirm --clean
 
-      - name: Archive Bundle (Windows)
-        if: runner.os == 'Windows'
-        run: |
-          Compress-Archive -Path dist/agymolden.exe -DestinationPath dist/agymolden-windows-x64.zip
-
       - name: Archive Bundle (Linux)
-        if: runner.os == 'Linux'
         run: |
           tar -czvf dist/agymolden-linux-x64.tar.gz -C dist agymolden
 
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: agymolden-linux-x64
+          path: dist/agymolden-linux-x64.tar.gz
+          retention-days: 1
+          if-no-files-found: error
+
+  build-windows:
+    name: Build on windows-latest
+    if: inputs.target_os == 'all' || inputs.target_os == 'windows'
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install Python Dependencies & PyInstaller
+        run: |
+          pip install -e ".[all]" pyinstaller
+
+      - name: Build Standalone Bundle with PyInstaller
+        run: |
+          pyinstaller agymolden.spec --noconfirm --clean
+
+      - name: Archive Bundle (Windows)
+        run: |
+          Compress-Archive -Path dist/agymolden.exe -DestinationPath dist/agymolden-windows-x64.zip
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: agymolden-windows-x64
+          path: dist/agymolden-windows-x64.zip
+          retention-days: 1
+          if-no-files-found: error
+
+  build-macos:
+    name: Build on macos-latest
+    if: inputs.target_os == 'all' || inputs.target_os == 'macos'
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install Python Dependencies & PyInstaller
+        run: |
+          pip install -e ".[all]" pyinstaller
+
+      - name: Build Standalone Bundle with PyInstaller
+        run: |
+          pyinstaller agymolden.spec --noconfirm --clean
+
       - name: Archive Bundle (macOS)
-        if: runner.os == 'macOS'
         run: |
           tar -czvf dist/agymolden-macos.tar.gz -C dist agymolden.app
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.artifact_name }}
-          path: ${{ matrix.archive_file }}
+          name: agymolden-macos
+          path: dist/agymolden-macos.tar.gz
           retention-days: 1
           if-no-files-found: error
