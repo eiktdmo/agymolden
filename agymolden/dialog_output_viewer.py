@@ -296,8 +296,107 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
                 return
             p = p.parent()
 
-    def load_file(self, path: str):
-        """Read and parse the output file into the text view and index sections."""
+    # ------------------------------------------------------------------ live follow (tail -f)
+    _FOLLOW_INTERVAL_MS = 500
+    _REINDEX_INTERVAL_S = 2.0
+
+    def _ensure_follow_timer(self):
+        if getattr(self, "_follow_timer", None) is None:
+            self._follow_timer = QtCore.QTimer(self)
+            self._follow_timer.setInterval(self._FOLLOW_INTERVAL_MS)
+            self._follow_timer.timeout.connect(self._poll_file)
+        self._follow_offset = 0
+        self._follow_pending = ""  # trailing partial line not yet shown
+        self._follow_text_len = 0
+        self._last_reindex = 0.0
+        self._follow_timer.start()
+
+    def stop_following(self):
+        t = getattr(self, "_follow_timer", None)
+        if t is not None:
+            t.stop()
+
+    def _at_bottom(self) -> bool:
+        sb = self.txt_viewer.verticalScrollBar()
+        return sb.value() >= sb.maximum() - 4
+
+    def _poll_file(self):
+        """Append whatever the running program wrote since the last poll."""
+        import time
+        path = self.file_path
+        if not path:
+            return
+        try:
+            size = os.path.getsize(path)
+        except OSError:
+            return  # not created yet: keep waiting
+        if self._follow_offset == 0 and self._follow_text_len == 0 and size > 0:
+            self.txt_viewer.clear()  # drop the "waiting for output" note
+        if size < self._follow_offset:  # truncated / rewritten (e.g. rerun): reload from scratch
+            self._follow_offset = 0
+            self._follow_pending = ""
+            self._follow_text_len = 0
+            self.txt_viewer.clear()
+        if size == self._follow_offset:
+            return
+        try:
+            with open(path, "rb") as f:
+                f.seek(self._follow_offset)
+                chunk = f.read(size - self._follow_offset)
+        except OSError:
+            return
+        self._follow_offset += len(chunk)
+        text = self._follow_pending + chunk.decode("utf-8", errors="replace")
+        complete, sep, self._follow_pending = text.rpartition("\n")
+        if not sep:  # no full line yet
+            self._follow_pending = text
+            return
+        stick = self._at_bottom()
+        sb = self.txt_viewer.verticalScrollBar()
+        keep = sb.value()
+        cur = QtGui.QTextCursor(self.txt_viewer.document())
+        cur.movePosition(QtGui.QTextCursor.MoveOperation.End)
+        doc = self.txt_viewer.document()
+        need_sep = not doc.isEmpty() and doc.lastBlock().text() != ""
+        cur.insertText(("\n" if need_sep else "") + complete + "\n")
+        self._follow_text_len += len(complete) + 1
+        if stick:
+            sb.setValue(sb.maximum())
+        else:
+            sb.setValue(keep)
+        now = time.monotonic()
+        if now - self._last_reindex >= self._REINDEX_INTERVAL_S:
+            self._last_reindex = now
+            self._index_sections(self.txt_viewer.toPlainText())
+
+    def closeEvent(self, event):
+        self.stop_following()
+        super().closeEvent(event)
+
+    def follow_file(self, path: str):
+        """Show `path` and keep appending as it grows, like `tail -f` on a running ORCA job.
+
+        The file may not exist yet (job just launched); the view waits for it.
+        """
+        self.file_path = os.path.abspath(path)
+        self.setWindowTitle(f"QM Output Viewer – {os.path.basename(self.file_path)} (live)")
+        if hasattr(self, "lbl_path"):
+            self.lbl_path.setText(f"<b>File:</b> {os.path.basename(self.file_path)} <i>(live)</i>")
+            self.lbl_path.setToolTip(self.file_path)
+        if hasattr(self, "btn_load_in_3d"):
+            self.btn_load_in_3d.setEnabled(True)
+        self.list_sections.clear()
+        self.line_indices.clear()
+        self.txt_viewer.setPlainText(f"Waiting for output: {self.file_path}")
+        self._ensure_follow_timer()
+        self._poll_file()
+
+    def load_file(self, path: str, follow: bool = True):
+        """Read and parse the output file into the text view and index sections.
+
+        With follow=True (default) the view keeps updating while the file grows.
+        """
+        self.stop_following()
         if not os.path.isfile(path):
             self.txt_viewer.setPlainText(f"Error: File not found: {path}")
             return
@@ -319,6 +418,24 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
 
         self.txt_viewer.setPlainText(content)
         self._index_sections(content)
+        if follow:
+            import time
+            self._ensure_follow_timer()
+            raw_len = len(content.encode("utf-8", errors="replace"))
+            self._follow_offset = os.path.getsize(self.file_path) if raw_len else 0
+            self._follow_text_len = len(content)
+            self._follow_pending = ""
+            if content and not content.endswith("\n"):
+                # last line may still be in progress: re-read it on the next poll
+                tail = content.rsplit("\n", 1)[-1]
+                self._follow_offset -= len(tail.encode("utf-8", errors="replace"))
+                self._follow_pending = ""
+                cur = QtGui.QTextCursor(self.txt_viewer.document())
+                cur.movePosition(QtGui.QTextCursor.MoveOperation.End)
+                cur.movePosition(QtGui.QTextCursor.MoveOperation.StartOfBlock, QtGui.QTextCursor.MoveMode.KeepAnchor)
+                cur.removeSelectedText()
+                self._follow_text_len = len(content) - len(tail)
+            self._last_reindex = time.monotonic()
 
     def _index_sections(self, content: str):
         """Scan file lines for key milestones (Energies, Energy Breakdown, Correlation, MOs, Vibrations, Convergence)."""

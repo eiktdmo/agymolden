@@ -161,7 +161,7 @@ class JobController:
                 identity_file=settings.value(f"{last_prof}/identity_file", ""),
                 remote_workdir=settings.value(f"{last_prof}/remote_workdir", "~/agymolden_scratch"),
                 remote_python=settings.value(f"{last_prof}/remote_python", "python3"),
-                remote_wrapper=settings.value(f"{last_prof}/remote_wrapper", "newBRORSEN.v04.09.py"),
+                remote_wrapper=settings.value(f"{last_prof}/remote_wrapper", "newBRORSEN.v04.10.py"),
             )
         elif hosts:
             host_cfg = hosts[0]
@@ -224,12 +224,38 @@ class JobController:
         if runner_type == "brorsen" and isinstance(monitor.runner, BrorsenRunner):
             if py_bin and wrapper_path:
                 monitor.runner.configure(python_bin=py_bin, wrapper_path=wrapper_path, extra_flags=extra_flags)
-                idx_py = monitor.combo_conda.findData(py_bin)
-                if idx_py >= 0:
-                    monitor.combo_conda.setCurrentIndex(idx_py)
-                idx_wr = monitor.combo_wrapper.findData(wrapper_path)
-                if idx_wr >= 0:
-                    monitor.combo_wrapper.setCurrentIndex(idx_wr)
+                # Mirror the launch dialog's choice in the monitor (adding browsed paths), so the
+                # monitor's own _save_settings() in run_calculation() keeps it instead of a default.
+                monitor.select_or_add(monitor.combo_conda, py_bin)
+                monitor.select_or_add(monitor.combo_wrapper, wrapper_path)
 
         monitor.chk_live_3d.setChecked(live_3d)
         monitor.run_calculation(input_file, runner_type=runner_type)
+        self.open_live_output(monitor.runner, input_file)
+
+    def open_live_output(self, runner, input_file: str) -> None:
+        """Open the Output Viewer on the job's log and follow it while it is written (ORCA-style).
+
+        Local runs only: ORCA/Gaussian/xTB/... and newBRORSEN (whose wrapper writes <stem>.out itself).
+        Remote runs keep their log on the remote host, so the Job Monitor stays the live view there.
+        """
+        try:
+            from ..calc_runner.remote_ssh import RemoteSshRunner
+            if isinstance(runner, RemoteSshRunner):
+                return
+        except Exception:
+            pass
+        proc = getattr(runner, "process", None)
+        if proc is None:  # launch failed; the monitor already reported it
+            return
+        log = getattr(runner, "log_file", "") or (os.path.splitext(input_file)[0] + ".out")
+        if not os.path.isabs(log):
+            log = os.path.join(os.path.dirname(os.path.abspath(input_file)), log)
+        dm = getattr(self.mw, "dock_manager", None)
+        if dm is None:
+            return
+        dock = dm.get_or_create_output_viewer()
+        dock.viewer_dlg.follow_file(log)
+        dock.setWindowTitle(f"📄 QM Output – {os.path.basename(log)} (live)")
+        dock.show()
+        dock.raise_()

@@ -317,11 +317,19 @@ def test_trajectory_slider_min_width_and_tab_restore(main_win):
 
 
 def test_brorsen_env_detection_excludes_conda():
-    """detect_conda_environments must never return Conda/Anaconda/Mamba interpreters."""
+    """detect_conda_environments must not return generic Conda/Anaconda/Mamba interpreters.
+
+    Exception: newBRORSEN's own conda envs (MCCC*, *brorsen*), since the production wrapper
+    (v04.10) runs in the conda env MCCC_1105_stock.
+    """
+    import os
     from agymolden.calc_runner.brorsen_runner import detect_conda_environments
 
     envs = detect_conda_environments(force_refresh=True)
     for label, path in envs:
+        env_name = os.path.basename(os.path.dirname(os.path.dirname(path)))
+        if env_name.upper().startswith("MCCC") or "brorsen" in env_name.lower():
+            continue
         low = f"{label} {path}".lower()
         assert "conda" not in low
         assert "anaconda" not in low

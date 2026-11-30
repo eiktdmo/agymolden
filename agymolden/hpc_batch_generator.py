@@ -182,7 +182,8 @@ def generate_cluster_script(
         lines.append(f'python3 -u {input_file} > {stem}.out')
 
     elif "BRORSEN" in code_upper:
-        lines.append(f'python3 -u newBRORSEN.v04.09.py {input_file} > {stem}.out')
+        # newBRORSEN writes <stem>.out itself (v04.10 production wrapper); keep stdout separate
+        lines.append(f'python3 -u -W ignore newBRORSEN.v04.10.py {input_file} --decimal-comma > {stem}.stdout.log 2>&1')
 
     elif "XTB" in code_upper:
         lines.append(f'xtb {input_file} --opt > {stem}.out')

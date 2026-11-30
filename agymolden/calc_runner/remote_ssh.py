@@ -38,7 +38,7 @@ class RemoteHostConfig:
     port: int = 22
     remote_workdir: str = ""
     remote_python: str = "python3"
-    remote_wrapper: str = "newBRORSEN.v04.09.py"
+    remote_wrapper: str = "newBRORSEN.v04.10.py"
     vpn_command: str = ""
     use_nice: bool = True
     nice_value: int = 10
@@ -165,7 +165,7 @@ def get_all_remote_hosts() -> List[RemoteHostConfig]:
                 identity_file=settings.value(f"{group}/identity_file", ""),
                 remote_workdir=settings.value(f"{group}/remote_workdir", "~/agymolden_scratch"),
                 remote_python=settings.value(f"{group}/remote_python", "python3"),
-                remote_wrapper=settings.value(f"{group}/remote_wrapper", "newBRORSEN.v04.09.py"),
+                remote_wrapper=settings.value(f"{group}/remote_wrapper", "newBRORSEN.v04.10.py"),
                 vpn_command=settings.value(f"{group}/vpn_command", ""),
                 use_nice=(str(settings.value(f"{group}/use_nice", "true")).lower() == "true"),
                 nice_value=int(settings.value(f"{group}/nice_value", 10)),
@@ -308,7 +308,8 @@ def generate_slurm_script(
     return (
         "#!/bin/bash\n"
         f"#SBATCH --job-name={safe_job_name}\n"
-        f"#SBATCH --output={stem}.out\n"
+        # the wrapper writes <stem>.out itself; keep batch stdout separate so they don't collide
+        f"#SBATCH --output={stem}.slurm.out\n"
         f"#SBATCH --error={stem}.err\n"
         "#SBATCH --nodes=1\n"
         f"#SBATCH --cpus-per-task={int(cpus)}\n"
@@ -317,7 +318,7 @@ def generate_slurm_script(
         f"{part_line}"
         "\n"
         f"{cd_line}"
-        f"{nice_prefix}{q_py} -u {q_script} {q_flags} {q_in}\n"
+        f"{nice_prefix}{q_py} -u -W ignore {q_script} {q_flags} {q_in}\n"
     )
 
 
@@ -327,13 +328,13 @@ class RemoteSshRunner(BaseCalcRunner):
     def __init__(self, parent: Optional[QtCore.QObject] = None):
         super().__init__(parent)
         self.host_cfg: Optional[RemoteHostConfig] = None
-        self.remote_script: str = "newBRORSEN.v04.09.py"
+        self.remote_script: str = "newBRORSEN.v04.10.py"
         self.extra_flags: List[str] = []
         self._curr_cycle: int = 0
         self._geom_buffer: List[Tuple[str, float, float, float]] = []
         self._parsing_geom: bool = False
 
-    def configure_remote(self, host_cfg: RemoteHostConfig, remote_script: str = "newBRORSEN.v04.09.py", extra_flags: Optional[List[str]] = None):
+    def configure_remote(self, host_cfg: RemoteHostConfig, remote_script: str = "newBRORSEN.v04.10.py", extra_flags: Optional[List[str]] = None):
         self.host_cfg = host_cfg
         self.remote_script = remote_script
         self.extra_flags = extra_flags or []
@@ -504,9 +505,9 @@ class RemoteSshRunner(BaseCalcRunner):
                 q_py = quote_command(self.host_cfg.remote_python)
                 q_script = shlex.quote(self.remote_script)
                 if self.host_cfg.use_nohup:
-                    exec_body = f"nohup {nice_prefix}{q_py} -u {q_script} {flags_str} {q_base_in} 2>&1 | tee {q_remote_log}"
+                    exec_body = f"nohup {nice_prefix}{q_py} -u -W ignore {q_script} {flags_str} {q_base_in} 2>&1 | tee {shlex.quote(stem + '.stdout.log')}"
                 else:
-                    exec_body = f"{nice_prefix}{q_py} -u {q_script} {flags_str} {q_base_in}"
+                    exec_body = f"{nice_prefix}{q_py} -u -W ignore {q_script} {flags_str} {q_base_in}"
                 remote_cmd = f"cd {q_rem_dir} && {exec_body}"
 
             ssh_args.extend([target, remote_cmd])

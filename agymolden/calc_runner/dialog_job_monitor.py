@@ -276,17 +276,39 @@ class JobMonitorDialog(QtWidgets.QDialog):
                 dlg = main_win._on_open_qm_dialog(target_code=target_code)
 
     def _populate_conda_envs(self):
+        # Signals blocked: refilling must not save the first entry over the user's saved choice.
+        self.combo_conda.blockSignals(True)
         self.combo_conda.clear()
         envs = detect_conda_environments()
         for name, path in envs:
             self.combo_conda.addItem(name, path)
+        self.combo_conda.blockSignals(False)
 
     def _populate_wrappers(self):
+        from .brorsen_runner import wrapper_version_info
+        self.combo_wrapper.blockSignals(True)
         self.combo_wrapper.clear()
         wrappers = find_brorsen_wrappers()
         for w in wrappers:
-            label = f"{os.path.basename(w)} ({os.path.dirname(w)})"
+            dev = "" if wrapper_version_info(w)[1] else " (dev)"
+            label = f"{os.path.basename(w)}{dev} ({os.path.dirname(w)})"
             self.combo_wrapper.addItem(label, w)
+        self.combo_wrapper.blockSignals(False)
+
+    @staticmethod
+    def select_or_add(combo: QtWidgets.QComboBox, path: str) -> bool:
+        """Select `path` in `combo`, adding it as a "Custom:" entry if it is not listed
+        (browsed interpreters/wrappers, e.g. a conda env the auto-detection skips)."""
+        if not path:
+            return False
+        idx = combo.findData(path)
+        if idx < 0:
+            if not os.path.isfile(path):
+                return False
+            combo.addItem(f"Custom: {path}", path)
+            idx = combo.count() - 1
+        combo.setCurrentIndex(idx)
+        return True
 
     def _on_browse_python(self):
         path, _ = QtWidgets.QFileDialog.getOpenFileName(
@@ -313,14 +335,8 @@ class JobMonitorDialog(QtWidgets.QDialog):
         saved_py = settings.value("python_bin", "")
         saved_wrap = settings.value("brorsen_wrapper", "")
 
-        if saved_py:
-            idx = self.combo_conda.findData(saved_py)
-            if idx >= 0:
-                self.combo_conda.setCurrentIndex(idx)
-        if saved_wrap:
-            idx = self.combo_wrapper.findData(saved_wrap)
-            if idx >= 0:
-                self.combo_wrapper.setCurrentIndex(idx)
+        self.select_or_add(self.combo_conda, saved_py)
+        self.select_or_add(self.combo_wrapper, saved_wrap)
 
     def _save_settings(self):
         from agymolden.session_state import get_settings

@@ -1021,6 +1021,14 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         self.chk_molden.toggled.connect(self._on_field_changed)
         form.addRow("", self.chk_molden)
 
+        self.chk_conv_check = QtWidgets.QCheckBox("CONV cross-check of the final OPT stage (%conv_check)")
+        self.chk_conv_check.setToolTip(
+            "Re-runs the converged geometry without density fitting and reports DF-vs-CONV.\n"
+            "Written only in the input's last OPT stage, never in pre-optimization stages.\n"
+            "Memory-hungry; ignored by v04.10 for SP/SCAN stages and positron/NEO MP2.")
+        self.chk_conv_check.toggled.connect(self._on_field_changed)
+        form.addRow("", self.chk_conv_check)
+
         self.chk_cube = QtWidgets.QCheckBox("Generate 3D Cube grids (%cube: density & orbitals)")
         self.chk_cube.setToolTip("Export 3D volumetric .cube files (electron and positron density grids) for viewing in AGYMolden")
         self.chk_cube.toggled.connect(self._on_field_changed)
@@ -1295,7 +1303,8 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         form.addRow("Nuclear Basis (%nuc_basis):", self.combo_nuc_basis)
 
         self.txt_quantum_nuc = QtWidgets.QLineEdit()
-        self.txt_quantum_nuc.setPlaceholderText("0-based atom indices, comma-separated (e.g. 0, 1)")
+        self.txt_quantum_nuc.setPlaceholderText("1-based atom numbers, comma-separated (e.g. 1, 2)")
+        self.txt_quantum_nuc.setToolTip("Atom numbers are 1-based in newBRORSEN v04.10 (a list containing 0 is read as 0-based, with a warning)")
         self.txt_quantum_nuc.textChanged.connect(self._on_field_changed)
         form.addRow("Quantum Nuclei (%quantum_nuc):", self.txt_quantum_nuc)
 
@@ -1537,6 +1546,7 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         self.combo_frozen.setEditText(st.frozen)
         self.combo_xc.setEditText(st.xc)
         self.chk_molden.setChecked(st.molden)
+        self.chk_conv_check.setChecked(getattr(st, "conv_check", True))
         self.chk_cube.setChecked(st.cube)
         self.spin_cube_points.setValue(st.cube_points)
         self.chk_chelpg.setChecked(getattr(st, "chelpg", False))
@@ -1616,6 +1626,7 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         st.frozen = self.combo_frozen.currentText().strip()
         st.xc = self.combo_xc.currentText().strip()
         st.molden = self.chk_molden.isChecked()
+        st.conv_check = self.chk_conv_check.isChecked()
         st.cube = self.chk_cube.isChecked()
         st.cube_points = self.spin_cube_points.value()
         st.chelpg = self.chk_chelpg.isChecked()

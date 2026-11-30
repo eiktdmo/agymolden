@@ -82,6 +82,9 @@ class BrorsenStage:
         self.cube: bool = False
         self.cube_points: int = 80
         self.molden: bool = True
+        # CONV-vs-DF cross-check. Convention: only in the final, reported OPT stage (never in
+        # pre-optimization stages that just seed a later one); see last_opt_stage_index().
+        self.conv_check: bool = True
         self.chelpg: bool = False
         self.density_map: bool = False
         self.density_map_type: str = "both"  # "electron", "positron", "both", "esp"
@@ -117,8 +120,8 @@ class BrorsenStage:
         tokens = [self.run_type, self.method, self.sector, self.integrals, self.coords_unit]
         return "! " + " ".join(tokens)
 
-    def generate_directives(self) -> List[str]:
-        """Generate directive lines (%key value)."""
+    def generate_directives(self, final_opt: bool = False) -> List[str]:
+        """Generate directive lines (%key value). final_opt: this is the input's last OPT stage."""
         lines = []
         if self.jobname:
             lines.append(f"%jobname {self.jobname}")
@@ -169,6 +172,8 @@ class BrorsenStage:
         if self.run_type == "OPT":
             lines.append(f"%opt_engine {self.opt_engine.lower()}")
             lines.append(f"%opt_max_cycles {self.opt_max_cycles}")
+            if final_opt and self.conv_check:
+                lines.append("%conv_check true")
             if self.opt_engine.upper() == "ZOPT":
                 lines.append(f"%zopt_max_evals {self.zopt_max_evals}")
                 lines.append(f"%zopt_etol {self.zopt_etol}")
@@ -254,6 +259,13 @@ class BrorsenInputGenerator:
                 s.jobname = f"Stage_{i + 1}"
         return True
 
+    def last_opt_stage_index(self) -> int:
+        """Index of the final OPT stage (the one whose geometry is reported), or -1."""
+        for i in range(len(self.stages) - 1, -1, -1):
+            if self.stages[i].run_type == "OPT":
+                return i
+        return -1
+
     def generate_input_text(
         self,
         symbols: List[str],
@@ -263,6 +275,7 @@ class BrorsenInputGenerator:
     ) -> str:
         """Generate the complete newBRORSEN input string."""
         blocks = []
+        final_opt_idx = self.last_opt_stage_index()
         for i, st in enumerate(self.stages):
             lines = []
             if i > 0:
@@ -273,7 +286,7 @@ class BrorsenInputGenerator:
                 lines.append("%next")
             
             lines.append(st.build_bang_line())
-            lines.extend(st.generate_directives())
+            lines.extend(st.generate_directives(final_opt=(i == final_opt_idx)))
 
             # Geometry block
             if st.has_own_geometry or i == 0:
@@ -321,6 +334,7 @@ class BrorsenInputGenerator:
                 continue
 
             st = BrorsenStage(number=len(parsed_stages) + 1)
+            st.conv_check = False  # imported inputs: only what the file says
             st.jobname = f"Stage_{st.number}"
 
             in_geom = False
@@ -491,6 +505,8 @@ class BrorsenInputGenerator:
                             st.cube_points = int(v)
                         except ValueError:
                             pass
+                    elif k == "conv_check":
+                        st.conv_check = v.lower() in ("true", "1", "yes", "on")
                     elif k == "molden":
                         st.molden = v.lower() in ("true", "1", "yes")
                     elif k == "chelpg":

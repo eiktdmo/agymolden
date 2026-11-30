@@ -38,12 +38,12 @@ def detect_conda_environments(force_refresh: bool = False) -> List[Tuple[str, st
     envs: List[Tuple[str, str]] = []
     seen_paths = set()
 
-    def add_env(label: str, path: str):
+    def add_env(label: str, path: str, allow_conda: bool = False):
         if not path:
             return
         abs_p = os.path.abspath(path)
         low_segs = [s for s in abs_p.replace("\\", "/").lower().split("/") if s]
-        if any(k in seg for seg in low_segs for k in ("conda", "anaconda", "miniconda", "mambaforge", "miniforge")):
+        if not allow_conda and any(k in seg for seg in low_segs for k in ("conda", "anaconda", "miniconda", "mambaforge", "miniforge")):
             return
         if abs_p not in seen_paths and os.path.isfile(abs_p) and os.access(abs_p, os.X_OK):
             seen_paths.add(abs_p)
@@ -84,8 +84,47 @@ def detect_conda_environments(force_refresh: bool = False) -> List[Tuple[str, st
                 env_title = os.path.basename(os.path.dirname(os.path.dirname(py_path)))
             add_env(f"venv: {env_title}", py_path)
 
+    # 4. Named newBRORSEN conda envs (generic conda envs stay excluded). The production wrapper
+    #    (v04.10) needs pyscf_neo_cc 0.1.0.post20261105 in MCCC_1105_stock; list that one first.
+    conda_roots = [os.path.join(home, d, "envs") for d in (".conda", "anaconda3", "miniconda3", "miniforge3", "mambaforge")]
+    named = []
+    for root in conda_roots:
+        for env_dir in glob.glob(os.path.join(root, "*")):
+            name = os.path.basename(env_dir)
+            if name.upper().startswith("MCCC") or "brorsen" in name.lower():
+                py = os.path.join(env_dir, "python.exe") if os.name == "nt" else os.path.join(env_dir, "bin", "python")
+                named.append((name, py))
+    named.sort(key=lambda t: (t[0] != PRODUCTION_ENV, t[0]))
+    for name, py in named:
+        tag = " (production, v04.10)" if name == PRODUCTION_ENV else ""
+        add_env(f"conda: {name}{tag}", py, allow_conda=True)
+
     _ENV_CACHE = envs
     return list(envs)
+
+
+PRODUCTION_WRAPPER = "newBRORSEN.v04.10.py"
+PRODUCTION_ENV = "MCCC_1105_stock"
+
+
+def wrapper_version_info(path: str) -> Tuple[Tuple[int, ...], bool]:
+    """Return ((major, minor), released) for a newBRORSEN script; dev builds have RELEASED = False."""
+    m = re.search(r"v(\d+)\.(\d+)", os.path.basename(path))
+    ver = (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+    released = True
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as f:
+            for _ in range(300):
+                line = f.readline()
+                if not line:
+                    break
+                mr = re.match(r"\s*RELEASED\s*=\s*(True|False)", line)
+                if mr:
+                    released = mr.group(1) == "True"
+                    break
+    except OSError:
+        pass
+    return ver, released
 
 
 def find_brorsen_wrappers(force_refresh: bool = False) -> List[str]:
@@ -106,7 +145,7 @@ def find_brorsen_wrappers(force_refresh: bool = False) -> List[str]:
     home = os.path.expanduser("~")
     # 0. Always check the current working directory / repo root first for local newBRORSEN scripts
     cwd = os.path.abspath(".")
-    for fn in ("newBRORSEN.v04.09.py", "newBRORSEN.v04.08.py"):
+    for fn in (PRODUCTION_WRAPPER, "newBRORSEN.v04.09.py", "newBRORSEN.v04.08.py"):
         local_target = os.path.join(cwd, fn)
         if os.path.isfile(local_target):
             add_wrap(local_target)
@@ -120,14 +159,20 @@ def find_brorsen_wrappers(force_refresh: bool = False) -> List[str]:
         os.path.join(home, "Desktop", "*", "newBRORSEN*.py"),
         os.path.join(home, "Desktop", "newBRORSEN*.py"),
         os.path.join(home, "Downloads", "newBRORSEN*.py"),
+        os.path.join(home, "brorsenMCCC", "wrapper", "unified", "newBRORSEN.v*.py"),
+        os.path.join(home, "newBRORSEN_v*_deploy", "**", "newBRORSEN.v*.py"),
     ]
     for pat in patterns:
-        for p in glob.glob(pat):
+        for p in glob.glob(pat, recursive=True):
             bn = os.path.basename(p)
             if "newBRORSEN" in bn or "input_builder" in bn:
                 add_wrap(p)
 
-    _WRAPPER_CACHE = sorted(wrappers, reverse=True)
+    # Released builds first, newest version first; dev builds (RELEASED = False) last.
+    def _rank(p):
+        ver, released = wrapper_version_info(p)
+        return (not released, tuple(-x for x in ver), p)
+    _WRAPPER_CACHE = sorted(wrappers, key=_rank)
     return list(_WRAPPER_CACHE)
 
 
@@ -173,7 +218,10 @@ class BrorsenRunner(BaseCalcRunner):
         self._parsing_geom = False
         self._geom_buffer.clear()
 
-        args = [self.wrapper_path] + self.extra_flags + [self.input_file]
+        # The wrapper tees everything to <stem>.out in the job folder (v04.x); expose it as the log.
+        self.log_file = os.path.splitext(self.input_file)[0] + ".out"
+        # -u: unbuffered live output; -W ignore: project launch convention
+        args = ["-u", "-W", "ignore", self.wrapper_path] + self.extra_flags + [self.input_file]
         self._setup_process(self.python_bin, args, self.work_dir)
         self._set_status(JobStatus.RUNNING, f"Running newBRORSEN on {os.path.basename(input_file)}...")
         return True

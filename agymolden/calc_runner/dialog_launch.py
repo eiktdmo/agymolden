@@ -65,7 +65,7 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
         # 2. Wrapper Script
         wrapper_layout = QtWidgets.QHBoxLayout()
         self.combo_wrapper = QtWidgets.QComboBox()
-        self.combo_wrapper.setToolTip("Select newBRORSEN wrapper script (e.g. v04.08, v04.09)")
+        self.combo_wrapper.setToolTip("Select newBRORSEN wrapper script (production: v04.10; builds marked (dev) are unreleased)")
         self._populate_wrappers()
         wrapper_layout.addWidget(self.combo_wrapper, stretch=1)
 
@@ -153,8 +153,8 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
         self.txt_remote_py.setPlaceholderText("e.g. python3 or ~/venvs/brorsen/bin/python")
         r_form.addRow("Remote Python:", self.txt_remote_py)
 
-        self.txt_remote_wrap = QtWidgets.QLineEdit("newBRORSEN.v04.09.py")
-        self.txt_remote_wrap.setPlaceholderText("e.g. newBRORSEN.v04.09.py or path on remote server")
+        self.txt_remote_wrap = QtWidgets.QLineEdit("newBRORSEN.v04.10.py")
+        self.txt_remote_wrap.setPlaceholderText("e.g. newBRORSEN.v04.10.py or path on remote server")
         r_form.addRow("Remote Wrapper:", self.txt_remote_wrap)
 
         # Buttons to test remote environment & upload local wrapper
@@ -173,7 +173,7 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
 
         self.btn_upload_wrapper = QtWidgets.QPushButton("📤 Upload Wrapper")
         self.btn_upload_wrapper.setStyleSheet("background-color: #0d9488; color: #fff; font-weight: bold; padding: 4px 8px;")
-        self.btn_upload_wrapper.setToolTip("Transfers your local newBRORSEN.v04.09.py directly into the remote workdir via SCP")
+        self.btn_upload_wrapper.setToolTip("Transfers your local newBRORSEN.v04.10.py directly into the remote workdir via SCP")
         self.btn_upload_wrapper.clicked.connect(self._on_upload_wrapper_to_remote)
         env_actions_row.addWidget(self.btn_upload_wrapper)
 
@@ -250,6 +250,11 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
         self.chk_live_3d.setChecked(True)
         opt_layout.addWidget(self.chk_live_3d)
 
+        self.chk_decimal_comma = QtWidgets.QCheckBox("--decimal-comma (Comma decimals in report/table files)")
+        self.chk_decimal_comma.setChecked(True)
+        self.chk_decimal_comma.setToolTip("newBRORSEN convention: always launch with --decimal-comma")
+        opt_layout.addWidget(self.chk_decimal_comma)
+
         self.chk_resume = QtWidgets.QCheckBox("--resume (Skip finished stages)")
         opt_layout.addWidget(self.chk_resume)
 
@@ -298,8 +303,10 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
     def _populate_wrappers(self):
         self.combo_wrapper.clear()
         wrappers = find_brorsen_wrappers()
+        from .brorsen_runner import wrapper_version_info
         for w in wrappers:
-            label = f"{os.path.basename(w)} ({os.path.dirname(w)})"
+            dev = "" if wrapper_version_info(w)[1] else " (dev)"
+            label = f"{os.path.basename(w)}{dev} ({os.path.dirname(w)})"
             self.combo_wrapper.addItem(label, w)
 
     def _on_browse_python(self):
@@ -489,7 +496,7 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
                 port=data_cfg.port,
                 remote_workdir=self.txt_remote_workdir.text().strip() or "~/agymolden_scratch",
                 remote_python=self.txt_remote_py.text().strip() or "python3",
-                remote_wrapper=self.txt_remote_wrap.text().strip() or "newBRORSEN.v04.09.py",
+                remote_wrapper=self.txt_remote_wrap.text().strip() or "newBRORSEN.v04.10.py",
                 vpn_command=self.txt_vpn_cmd.text().strip(),
                 use_nice=use_nice,
                 nice_value=10,
@@ -518,7 +525,7 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
             password=pwd,
             remote_workdir=self.txt_remote_workdir.text().strip() or "~/agymolden_scratch",
             remote_python=self.txt_remote_py.text().strip() or "python3",
-            remote_wrapper=self.txt_remote_wrap.text().strip() or "newBRORSEN.v04.09.py",
+            remote_wrapper=self.txt_remote_wrap.text().strip() or "newBRORSEN.v04.10.py",
             vpn_command=self.txt_vpn_cmd.text().strip(),
             use_nice=use_nice,
             nice_value=10,
@@ -540,7 +547,7 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
         # Locate local wrapper
         local_cand = os.path.join(os.getcwd(), host_cfg.remote_wrapper)
         if not os.path.isfile(local_cand):
-            local_cand = os.path.join(os.getcwd(), "newBRORSEN.v04.09.py")
+            local_cand = os.path.join(os.getcwd(), "newBRORSEN.v04.10.py")
 
         local_path, _ = QtWidgets.QFileDialog.getOpenFileName(
             self,
@@ -980,10 +987,10 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
             if idx >= 0:
                 self.combo_conda.setCurrentIndex(idx)
         else:
-            # Prioritize andres-venv with latest Brorsen distribution first, then MCCC conda
+            # Prefer the production newBRORSEN env (MCCC_1105_stock), then andres-venv, then any MCCC env
             for i in range(self.combo_conda.count()):
                 text = self.combo_conda.itemText(i)
-                if "andres-venv" in text:
+                if "MCCC_1105_stock" in text or "andres-venv" in text:
                     self.combo_conda.setCurrentIndex(i)
                     break
             else:
@@ -1001,18 +1008,13 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
             if idx >= 0:
                 self.combo_wrapper.setCurrentIndex(idx)
         else:
-            # Default to v04.09 (matching andres-venv latest Brorsen distribution) or v04.08
+            # Default to the newest released wrapper (v04.10 production); never a dev build.
+            from .brorsen_runner import wrapper_version_info
             for i in range(self.combo_wrapper.count()):
-                text = self.combo_wrapper.itemText(i)
-                if "v04.09" in text:
+                path = self.combo_wrapper.itemData(i) or ""
+                if path and wrapper_version_info(path)[1]:
                     self.combo_wrapper.setCurrentIndex(i)
                     break
-            else:
-                for i in range(self.combo_wrapper.count()):
-                    text = self.combo_wrapper.itemText(i)
-                    if "v04.08" in text:
-                        self.combo_wrapper.setCurrentIndex(i)
-                        break
 
         # Load last verified remote profile if exists
         from agymolden.session_state import get_settings
@@ -1025,7 +1027,7 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
                 self.txt_ssh_key.setText(rem_settings.value(f"{last_prof}/identity_file", ""))
                 self.txt_remote_workdir.setText(rem_settings.value(f"{last_prof}/remote_workdir", "~/agymolden_scratch"))
                 self.txt_remote_py.setText(rem_settings.value(f"{last_prof}/remote_python", "python3"))
-                self.txt_remote_wrap.setText(rem_settings.value(f"{last_prof}/remote_wrapper", "newBRORSEN.v04.09.py"))
+                self.txt_remote_wrap.setText(rem_settings.value(f"{last_prof}/remote_wrapper", "newBRORSEN.v04.10.py"))
                 self.txt_vpn_cmd.setText(rem_settings.value(f"{last_prof}/vpn_command", ""))
                 if hasattr(self, "grp_slurm"):
                     self.grp_slurm.setChecked(str(rem_settings.value(f"{last_prof}/use_slurm", "false")).lower() == "true")
@@ -1069,6 +1071,25 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
             QtWidgets.QMessageBox.warning(self, "Invalid Wrapper", "Please select a valid newBRORSEN wrapper script.")
             return
 
+        # One job per folder: <jobname>_* stage files and the .out log collide between inputs.
+        job_dir = os.path.dirname(os.path.abspath(self.input_file))
+        me = os.path.basename(self.input_file)
+        try:
+            others = sorted(f for f in os.listdir(job_dir) if f.lower().endswith(".inp") and f != me)
+        except OSError:
+            others = []
+        if others:
+            shown = ", ".join(others[:5]) + (" ..." if len(others) > 5 else "")
+            ans = QtWidgets.QMessageBox.question(
+                self, "Another job in this folder",
+                f"{job_dir}\nalso contains: {shown}\n\nnewBRORSEN jobs should each have their own folder; "
+                "stage files (<jobname>_summary.txt, molden files, ...) from both jobs can overwrite each other.\n\n"
+                "Launch here anyway?",
+                QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No,
+                QtWidgets.QMessageBox.StandardButton.No)
+            if ans != QtWidgets.QMessageBox.StandardButton.Yes:
+                return
+
         self._save_settings()
         self.accept()
 
@@ -1076,6 +1097,8 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
         """Returns (python_bin, wrapper_path, extra_flags, live_3d_update, remote_host_cfg_or_None)."""
         is_remote = (self.tab_targets.currentIndex() == 1)
         flags = []
+        if self.chk_decimal_comma.isChecked():
+            flags.append("--decimal-comma")
         if self.chk_resume.isChecked():
             flags.append("--resume")
         if self.chk_dry_run.isChecked():

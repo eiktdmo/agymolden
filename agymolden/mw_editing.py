@@ -225,15 +225,21 @@ class EditingMixin:
 
         if n == 1:
             new_atom = ZAtom(symbol=elem, ref1=ref1, dist=def_dist)
-        elif n == 2:
-            ref2 = self.picked_references[1]
-            if ref2 >= n:
-                ref2 = 1 if ref1 == 0 else 0
-            new_atom = ZAtom(symbol=elem, ref1=ref1, dist=def_dist, ref2=ref2, angle=109.5)
         else:
-            ref2 = self.picked_references[1] if self.picked_references[1] < n else (0 if ref1 != 0 else 1)
-            ref3 = self.picked_references[2] if self.picked_references[2] < n else (next((k for k in range(n) if k not in (ref1, ref2)), 0))
-            new_atom = ZAtom(symbol=elem, ref1=ref1, dist=def_dist, ref2=ref2, angle=109.5, ref3=ref3, dihedral=120.0)
+            # Use the picked atoms; if fewer were picked than the Z-matrix row needs (the molecule
+            # grew after picking started, or a 1-click bond pick), fill the rest with other atoms.
+            picks = [r for r in self.picked_references[1:] if 0 <= r < n and r != ref1]
+            refs = [ref1] + list(dict.fromkeys(picks))
+            for k in range(n):
+                if len(refs) >= min(n, 3):
+                    break
+                if k not in refs:
+                    refs.append(k)
+            if n == 2:
+                new_atom = ZAtom(symbol=elem, ref1=ref1, dist=def_dist, ref2=refs[1], angle=109.5)
+            else:
+                new_atom = ZAtom(symbol=elem, ref1=ref1, dist=def_dist, ref2=refs[1], angle=109.5,
+                                 ref3=refs[2], dihedral=120.0)
 
         # Reset picking mode
         self.viewer.picking_active = False
