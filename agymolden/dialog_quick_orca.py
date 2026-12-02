@@ -15,6 +15,24 @@ from agymolden.zmatrix import ZAtom
 
 COURSE_PRESETS = [
     {
+        "name": "⚡ Fast Semi-empirical Tight-Binding (GFN2-xTB)",
+        "route": "! GFN2-xTB Opt",
+        "method": "GFN2-xTB",
+        "basis": "",
+        "job": "Opt",
+        "desc": "Extremely fast geometry optimization for large molecules using Grimme's xTB method.",
+        "icon": "⚡"
+    },
+    {
+        "name": "🌐 Molecular Orbitals / HOMO-LUMO (B3LYP / def2-SVP SP)",
+        "route": "! B3LYP def2-SVP SP",
+        "method": "B3LYP",
+        "basis": "def2-SVP",
+        "job": "SP",
+        "desc": "Single point energy to calculate molecular orbital energies, HOMO-LUMO gap, and dipole moment.",
+        "icon": "🌐"
+    },
+    {
         "name": "⚡ Geometry Optimization (B3LYP / def2-SVP)",
         "route": "! B3LYP def2-SVP Opt",
         "method": "B3LYP",
@@ -33,24 +51,6 @@ COURSE_PRESETS = [
         "icon": "🎵"
     },
     {
-        "name": "⚡ Transition State Search (OptTS + NumFreq)",
-        "route": "! B3LYP def2-SVP OptTS NumFreq",
-        "method": "B3LYP",
-        "basis": "def2-SVP",
-        "job": "OptTS NumFreq",
-        "desc": "Optimizes to a first-order saddle point transition state and calculates frequencies to confirm 1 imaginary mode.",
-        "icon": "⚡"
-    },
-    {
-        "name": "🌐 Molecular Orbitals / HOMO-LUMO (B3LYP / def2-SVP SP)",
-        "route": "! B3LYP def2-SVP SP",
-        "method": "B3LYP",
-        "basis": "def2-SVP",
-        "job": "SP",
-        "desc": "Single point energy to calculate molecular orbital energies, HOMO-LUMO gap, and dipole moment.",
-        "icon": "🌐"
-    },
-    {
         "name": "🌌 Anions & Diffuse Orbitals (ma-def2-SVP)",
         "route": "! B3LYP ma-def2-SVP Opt",
         "method": "B3LYP",
@@ -60,12 +60,12 @@ COURSE_PRESETS = [
         "icon": "🌌"
     },
     {
-        "name": "⚡ Fast Semi-empirical Tight-Binding (GFN2-xTB)",
-        "route": "! GFN2-xTB Opt",
-        "method": "GFN2-xTB",
-        "basis": "",
-        "job": "Opt",
-        "desc": "Extremely fast geometry optimization for large molecules using Grimme's xTB method.",
+        "name": "⚡ Transition State Search (OptTS + NumFreq)",
+        "route": "! B3LYP def2-SVP OptTS NumFreq",
+        "method": "B3LYP",
+        "basis": "def2-SVP",
+        "job": "OptTS NumFreq",
+        "desc": "Optimizes to a first-order saddle point transition state and calculates frequencies to confirm 1 imaginary mode.",
         "icon": "⚡"
     },
     {
@@ -80,30 +80,21 @@ COURSE_PRESETS = [
 ]
 
 ORCA_METHODS = [
+    ("GFN2-xTB (Semi-empirical Tight-Binding - Ultrafast)", "GFN2-xTB"),
+    ("HF (Hartree-Fock - Wavefunction baseline)", "HF"),
+    ("BP86 (Pure GGA - Organometallics & rapid opt)", "BP86"),
+    ("B97-3c (Composite GGA - Excellent speed/accuracy)", "B97-3c"),
+    ("r2SCAN-3c (Composite meta-GGA - Fast, highly accurate)", "r2SCAN-3c"),
     ("B3LYP (Hybrid GGA - Standard general purpose)", "B3LYP"),
     ("PBE0 (Hybrid GGA - Accurate structures & gaps)", "PBE0"),
-    ("wB97X-D3 (Range-separated hybrid - Best non-covalent)", "wB97X-D3"),
-    ("r2SCAN-3c (Composite meta-GGA - Fast, highly accurate)", "r2SCAN-3c"),
-    ("B97-3c (Composite GGA - Excellent speed/accuracy)", "B97-3c"),
-    ("M06-2X (Minnesota meta-hybrid - Thermochemistry & kinetics)", "M06-2X"),
     ("CAM-B3LYP (Coulomb-attenuated hybrid)", "CAM-B3LYP"),
-    ("BP86 (Pure GGA - Organometallics & rapid opt)", "BP86"),
-    ("HF (Hartree-Fock - Wavefunction baseline)", "HF"),
+    ("wB97X-D3 (Range-separated hybrid - Best non-covalent)", "wB97X-D3"),
+    ("M06-2X (Minnesota meta-hybrid - Thermochemistry & kinetics)", "M06-2X"),
     ("MP2 (Second-order Møller-Plesset perturbation)", "MP2"),
     ("DLPNO-CCSD(T) (Coupled Cluster - Gold standard energetics)", "DLPNO-CCSD(T)"),
-    ("GFN2-xTB (Semi-empirical Tight-Binding - Ultrafast)", "GFN2-xTB"),
 ]
 
 ORCA_BASIS_SETS = [
-    ("def2-SVP (Split valence polarized - Fast & standard)", "def2-SVP"),
-    ("def2-SV(P) (Split valence heavy-atom polarized)", "def2-SV(P)"),
-    ("def2-TZVP (Triple-zeta polarized - Publication quality)", "def2-TZVP"),
-    ("def2-TZVPP (Triple-zeta valence double-polarization)", "def2-TZVPP"),
-    ("def2-QZVP (Quadruple-zeta - Benchmark accuracy)", "def2-QZVP"),
-    ("def2-QZVPP (Quadruple-zeta double-polarization)", "def2-QZVPP"),
-    ("ma-def2-SVP (Minimally augmented diffuse - Anions/Rydberg)", "ma-def2-SVP"),
-    ("ma-def2-TZVP (Augmented triple-zeta diffuse)", "ma-def2-TZVP"),
-    ("ma-def2-TZVPP (Augmented triple-zeta double-pol)", "ma-def2-TZVPP"),
     ("STO-3G (Slater-type minimal - 3 Gaussians, fast teaching)", "STO-3G"),
     ("STO-6G (Slater-type minimal - 6 Gaussians)", "STO-6G"),
     ("3-21G (Pople split-valence minimal/fast)", "3-21G"),
@@ -113,28 +104,37 @@ ORCA_BASIS_SETS = [
     ("6-31+G(d,p) (Pople diffuse & polarized)", "6-31+G(d,p)"),
     ("6-311G(d,p) (Pople triple-zeta polarized)", "6-311G(d,p)"),
     ("6-311++G(d,p) (Pople triple-zeta diffuse)", "6-311++G(d,p)"),
-    ("cc-pVDZ (Dunning correlation consistent double-zeta)", "cc-pVDZ"),
-    ("cc-pVTZ (Dunning correlation consistent triple-zeta)", "cc-pVTZ"),
-    ("cc-pVQZ (Dunning correlation consistent quadruple-zeta)", "cc-pVQZ"),
-    ("aug-cc-pVDZ (Augmented Dunning double-zeta)", "aug-cc-pVDZ"),
-    ("aug-cc-pVTZ (Augmented Dunning triple-zeta)", "aug-cc-pVTZ"),
-    ("aug-cc-pVQZ (Augmented Dunning quadruple-zeta)", "aug-cc-pVQZ"),
+    ("def2-SV(P) (Split valence heavy-atom polarized)", "def2-SV(P)"),
+    ("def2-SVP (Split valence polarized - Fast & standard)", "def2-SVP"),
+    ("ma-def2-SVP (Minimally augmented diffuse - Anions/Rydberg)", "ma-def2-SVP"),
+    ("def2-TZVP (Triple-zeta polarized - Publication quality)", "def2-TZVP"),
+    ("def2-TZVPP (Triple-zeta valence double-polarization)", "def2-TZVPP"),
+    ("ma-def2-TZVP (Augmented triple-zeta diffuse)", "ma-def2-TZVP"),
+    ("ma-def2-TZVPP (Augmented triple-zeta double-pol)", "ma-def2-TZVPP"),
+    ("def2-QZVP (Quadruple-zeta - Benchmark accuracy)", "def2-QZVP"),
+    ("def2-QZVPP (Quadruple-zeta double-polarization)", "def2-QZVPP"),
     ("pc-1 (Jensen polarization-consistent double-zeta)", "pc-1"),
-    ("pc-2 (Jensen polarization-consistent triple-zeta)", "pc-2"),
     ("aug-pc-1 (Augmented Jensen double-zeta)", "aug-pc-1"),
+    ("pc-2 (Jensen polarization-consistent triple-zeta)", "pc-2"),
     ("aug-pc-2 (Augmented Jensen triple-zeta)", "aug-pc-2"),
-    ("DKH-def2-SVP (Relativistic Douglas-Kroll-Hess SVP)", "DKH-def2-SVP"),
-    ("DKH-def2-TZVP (Relativistic Douglas-Kroll-Hess TZVP)", "DKH-def2-TZVP"),
+    ("cc-pVDZ (Dunning correlation consistent double-zeta)", "cc-pVDZ"),
+    ("aug-cc-pVDZ (Augmented Dunning double-zeta)", "aug-cc-pVDZ"),
+    ("cc-pVTZ (Dunning correlation consistent triple-zeta)", "cc-pVTZ"),
+    ("aug-cc-pVTZ (Augmented Dunning triple-zeta)", "aug-cc-pVTZ"),
+    ("cc-pVQZ (Dunning correlation consistent quadruple-zeta)", "cc-pVQZ"),
+    ("aug-cc-pVQZ (Augmented Dunning quadruple-zeta)", "aug-cc-pVQZ"),
     ("ZORA-def2-SVP (Relativistic ZORA SVP)", "ZORA-def2-SVP"),
     ("ZORA-def2-TZVP (Relativistic ZORA TZVP)", "ZORA-def2-TZVP"),
+    ("DKH-def2-SVP (Relativistic Douglas-Kroll-Hess SVP)", "DKH-def2-SVP"),
+    ("DKH-def2-TZVP (Relativistic Douglas-Kroll-Hess TZVP)", "DKH-def2-TZVP"),
 ]
 
 ORCA_JOBS = [
-    ("⚡ Geometry Optimization (! Opt)", "Opt"),
-    ("🎵 Optimization + Frequencies (! Opt Freq)", "Opt Freq"),
     ("🌐 Single Point Energy (! SP)", "SP"),
-    ("⚡ Transition State Search (! OptTS NumFreq)", "OptTS NumFreq"),
+    ("⚡ Geometry Optimization (! Opt)", "Opt"),
     ("🎵 Harmonic Frequencies Only (! Freq)", "Freq"),
+    ("🎵 Optimization + Frequencies (! Opt Freq)", "Opt Freq"),
+    ("⚡ Transition State Search (! OptTS NumFreq)", "OptTS NumFreq"),
 ]
 
 
@@ -196,6 +196,9 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         self.combo_job = QtWidgets.QComboBox()
         for label, val in ORCA_JOBS:
             self.combo_job.addItem(label, val)
+        idx_job = self.combo_job.findData("Opt")
+        if idx_job >= 0:
+            self.combo_job.setCurrentIndex(idx_job)
         self.combo_job.currentIndexChanged.connect(self._on_combo_options_changed)
         theory_grid.addWidget(self.combo_job, 0, 1)
 
@@ -203,6 +206,9 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         self.combo_method = QtWidgets.QComboBox()
         for label, val in ORCA_METHODS:
             self.combo_method.addItem(label, val)
+        idx_meth = self.combo_method.findData("B3LYP")
+        if idx_meth >= 0:
+            self.combo_method.setCurrentIndex(idx_meth)
         self.combo_method.currentIndexChanged.connect(self._on_combo_options_changed)
         theory_grid.addWidget(self.combo_method, 1, 1)
 
@@ -215,6 +221,9 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         self.combo_basis.setInsertPolicy(QtWidgets.QComboBox.InsertPolicy.NoInsert)
         for label, val in ORCA_BASIS_SETS:
             self.combo_basis.addItem(label, val)
+        idx_bas = self.combo_basis.findData("def2-SVP")
+        if idx_bas >= 0:
+            self.combo_basis.setCurrentIndex(idx_bas)
         self.combo_basis.currentIndexChanged.connect(self._on_combo_options_changed)
         self.combo_basis.currentTextChanged.connect(self._on_combo_options_changed)
         basis_row.addWidget(self.combo_basis, 1)

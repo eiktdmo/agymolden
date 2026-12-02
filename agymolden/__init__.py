@@ -1,13 +1,19 @@
-"""Package initialization and CLI entrypoint for AgyMolden."""
+"""Package initialization and CLI entrypoint for AgyMolden.
+
+Created in Antigravity by Prof. Andres Reyes, Universidad Nacional de Colombia.
+"""
 
 import argparse
 import logging
 import logging.handlers
 import os
+import platform
 import sys
 import traceback
+from typing import Optional
 
 __version__ = "1.2.1"
+__author__ = "Prof. Andres Reyes, Universidad Nacional de Colombia"
 
 _REQUIRED = {
     "PyQt6": "PyQt6",
@@ -22,16 +28,38 @@ def _install_window_resize_filter(app, QtCore, QtWidgets) -> None:
     class _WindowResizeFilter(QtCore.QObject):
         def eventFilter(self, obj, event):
             etype = event.type()
-            if etype == QtCore.QEvent.Type.Show and isinstance(obj, QtWidgets.QDialog):
+            if etype == QtCore.QEvent.Type.Polish and isinstance(obj, QtWidgets.QDialog) and not obj.isVisible():
+                obj.setSizeGripEnabled(True)
+                flags = obj.windowFlags()
+                want_flags = (
+                    QtCore.Qt.WindowType.WindowMinimizeButtonHint
+                    | QtCore.Qt.WindowType.WindowMaximizeButtonHint
+                )
+                if (flags & want_flags) != want_flags:
+                    obj.setWindowFlags(flags | want_flags)
+            elif etype == QtCore.QEvent.Type.Show and isinstance(obj, QtWidgets.QDialog):
                 obj.setSizeGripEnabled(True)
             elif etype in (QtCore.QEvent.Type.ShortcutOverride, QtCore.QEvent.Type.KeyPress):
+                active = QtWidgets.QApplication.activeWindow()
+                if event.key() == QtCore.Qt.Key.Key_F11 and isinstance(
+                    active, (QtWidgets.QDialog, QtWidgets.QDockWidget)
+                ):
+                    if etype == QtCore.QEvent.Type.ShortcutOverride:
+                        event.accept()
+                        return True
+                    if isinstance(active, QtWidgets.QDockWidget) and not active.isFloating():
+                        active.setFloating(True)
+                    if active.isFullScreen():
+                        active.showNormal()
+                    else:
+                        active.showFullScreen()
+                    return True
                 mods = event.modifiers()
                 ctrl_only = (
                     (mods & QtCore.Qt.KeyboardModifier.ControlModifier)
                     and not (mods & QtCore.Qt.KeyboardModifier.AltModifier)
                     and not (mods & QtCore.Qt.KeyboardModifier.ShiftModifier)
                 )
-                active = QtWidgets.QApplication.activeWindow()
                 focus = QtWidgets.QApplication.focusWidget()
                 in_text = isinstance(focus, (QtWidgets.QLineEdit, QtWidgets.QTextEdit,
                                              QtWidgets.QPlainTextEdit, QtWidgets.QAbstractSpinBox))
@@ -96,6 +124,7 @@ def _install_linux_grab_guard(app, QtCore, QtWidgets) -> None:
                                     "torsion_drag_active",
                                     "band_active",
                                     "right_dragged",
+                                    "_ignore_next_left_release",
                                 ):
                                     if getattr(viewer, flag, False):
                                         setattr(viewer, flag, False)
@@ -216,27 +245,72 @@ def _install_excepthook(QtWidgets) -> None:
     sys.excepthook = hook
 
 
-def _configure_linux_display_platform(force_in_pytest: bool = False) -> None:
-    """Configure Qt and PyOpenGL display backends consistently on Linux Wayland/XWayland.
+def _find_system_libstdcpp() -> Optional[str]:
+    """Return the host system libstdc++.so.6 path across Linux distros/architectures."""
+    machine = (platform.machine() or "").strip()
+    candidates = []
+    if machine:
+        candidates.append(f"/usr/lib/{machine}-linux-gnu/libstdc++.so.6")
+    candidates.extend([
+        "/usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+        "/usr/lib/aarch64-linux-gnu/libstdc++.so.6",
+        "/usr/lib64/libstdc++.so.6",
+        "/usr/lib/libstdc++.so.6",
+    ])
+    for path in candidates:
+        if os.path.isfile(path):
+            return path
+    return None
 
-    Must run before importing OpenGL so PyOpenGL selects GLX rather than EGL
-    when Qt uses XWayland (``xcb``) while ``WAYLAND_DISPLAY`` is present.
+
+def _configure_linux_display_platform(
+    force_in_pytest: bool = False,
+    render_image: bool = False,
+) -> None:
+    """Configure Qt and PyOpenGL display backends consistently on Linux.
+
+    Handles Wayland+XWayland, pure Wayland, pure X11, and headless offscreen
+    rendering before OpenGL or QApplication is initialized.
     """
     if not sys.platform.startswith("linux"):
         return
 
-    if (
-        not os.environ.get("QT_QPA_PLATFORM")
-        and (force_in_pytest or not os.environ.get("PYTEST_CURRENT_TEST"))
-        and os.environ.get("AGYMOLDEN_ALLOW_WAYLAND") != "1"
-        and os.environ.get("XDG_SESSION_TYPE", "").lower() == "wayland"
-        and os.environ.get("DISPLAY")
-    ):
-        os.environ["QT_QPA_PLATFORM"] = "xcb"
+    has_display = bool(os.environ.get("DISPLAY"))
+    has_wayland = bool(os.environ.get("WAYLAND_DISPLAY"))
+    is_wayland_session = (
+        os.environ.get("XDG_SESSION_TYPE", "").lower() == "wayland"
+        or has_wayland
+    )
 
-    if os.environ.get("QT_QPA_PLATFORM", "").lower() == "xcb":
+    if not os.environ.get("QT_QPA_PLATFORM") and (
+        force_in_pytest or not os.environ.get("PYTEST_CURRENT_TEST")
+    ):
+        if not has_display and not has_wayland:
+            if render_image:
+                os.environ["QT_QPA_PLATFORM"] = "offscreen"
+        elif (
+            is_wayland_session
+            and has_display
+            and os.environ.get("AGYMOLDEN_ALLOW_WAYLAND") != "1"
+        ):
+            os.environ["QT_QPA_PLATFORM"] = "xcb"
+
+    qpa_raw = os.environ.get("QT_QPA_PLATFORM", "")
+    qpa_primary = qpa_raw.split(";")[0].strip().lower()
+
+    if qpa_primary == "offscreen":
+        return
+
+    if qpa_primary == "xcb" or (
+        not qpa_primary and has_display and not is_wayland_session
+    ):
         if not os.environ.get("PYOPENGL_PLATFORM"):
             os.environ["PYOPENGL_PLATFORM"] = "glx"
+        os.environ.setdefault("QT_ENABLE_HIGHDPI_SCALING", "1")
+        os.environ.setdefault("QT_SCALE_FACTOR_ROUNDING_POLICY", "PassThrough")
+    elif qpa_primary.startswith("wayland") or (not qpa_primary and is_wayland_session and not has_display):
+        if not os.environ.get("PYOPENGL_PLATFORM"):
+            os.environ["PYOPENGL_PLATFORM"] = "egl"
         os.environ.setdefault("QT_ENABLE_HIGHDPI_SCALING", "1")
         os.environ.setdefault("QT_SCALE_FACTOR_ROUNDING_POLICY", "PassThrough")
 
@@ -297,24 +371,35 @@ def main(argv=None):
         and os.environ.get("QT_QPA_PLATFORM") != "offscreen"
     ):
         os.environ["_AGYMOLDEN_LIBSTDCPP_CHECKED"] = "1"
-        for sys_lib in (
-            "/usr/lib/x86_64-linux-gnu/libstdc++.so.6",
-            "/usr/lib64/libstdc++.so.6",
-            "/usr/lib/libstdc++.so.6",
-        ):
-            if os.path.isfile(sys_lib):
-                cur_preload = os.environ.get("LD_PRELOAD", "")
-                if sys_lib not in cur_preload:
-                    # Remember the user's own value so child engines (ORCA etc.) don't inherit our preload
-                    os.environ["_AGYMOLDEN_ORIG_LD_PRELOAD"] = cur_preload
-                    os.environ["LD_PRELOAD"] = f"{sys_lib}:{cur_preload}".strip(":")
-                    os.execv(sys.executable, [sys.executable, "-m", "agymolden"] + sys.argv[1:])
-                break
+        sys_lib = _find_system_libstdcpp()
+        if sys_lib:
+            cur_preload = os.environ.get("LD_PRELOAD", "")
+            if sys_lib not in cur_preload:
+                # Remember the user's own value so child engines (ORCA etc.) don't inherit our preload
+                os.environ["_AGYMOLDEN_ORIG_LD_PRELOAD"] = cur_preload
+                os.environ["LD_PRELOAD"] = f"{sys_lib}:{cur_preload}".strip(":")
+                os.execv(sys.executable, [sys.executable, "-m", "agymolden"] + sys.argv[1:])
 
-    _configure_linux_display_platform()
+    _configure_linux_display_platform(render_image=bool(args.render_image))
     _setup_logging(args.debug)
     _check_dependencies()
     _log_startup_environment()
+
+    if (
+        sys.platform.startswith("linux")
+        and not args.render_image
+        and not os.environ.get("QT_QPA_PLATFORM")
+        and not os.environ.get("DISPLAY")
+        and not os.environ.get("WAYLAND_DISPLAY")
+    ):
+        sys.stderr.write(
+            "AgyMolden GUI cannot start: no graphical display (DISPLAY or WAYLAND_DISPLAY) detected.\n"
+            "Options on headless Linux / SSH / HPC:\n"
+            "  - Reconnect with X11 forwarding: ssh -X <host> (or use VNC / XPRA)\n"
+            "  - Render offscreen: agymolden mol.xyz --render-image out.png\n"
+            "  - Use headless CLI tools: agymolden doctor | parse | gen | check | convert\n"
+        )
+        sys.exit(1)
 
     # Prevent Conda's bundled libxkbcommon from failing to locate system XKB data on Linux/Wayland
     if (
@@ -400,7 +485,7 @@ def main(argv=None):
         print(f"Successfully rendered {args.width}x{args.height} image ({bg_desc} background) to: {args.render_image}")
         sys.exit(0)
 
-    window.show()
+    window.showMaximized()
     if args.file:
         window.open_path(args.file)
     sys.exit(app.exec())

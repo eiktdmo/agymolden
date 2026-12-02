@@ -302,11 +302,30 @@ class OrcaRunner(BaseCalcRunner):
         ):
             _add_candidate(os.path.join(prefix, "bin"))
 
-        for prefix in ("/usr/lib64/openmpi", "/usr/lib/x86_64-linux-gnu/openmpi"):
+        import platform
+
+        machine = (platform.machine() or "").strip()
+        distro_prefixes = [
+            "/usr/lib64/openmpi",
+            "/usr/lib/x86_64-linux-gnu/openmpi",
+        ]
+        if machine:
+            distro_prefixes.insert(0, f"/usr/lib/{machine}-linux-gnu/openmpi")
+        distro_prefixes.extend(sorted(glob.glob("/usr/lib64/mpi/gcc/openmpi*")))
+        for prefix in distro_prefixes:
             _add_candidate(os.path.join(prefix, "bin"))
 
         # 4. System /usr/bin OpenMPI fallback
-        _add_candidate("/usr/bin", "/usr/lib/x86_64-linux-gnu")
+        sys_lib_candidates = ([f"/usr/lib/{machine}-linux-gnu"] if machine else []) + [
+            "/usr/lib/x86_64-linux-gnu",
+            "/usr/lib64",
+            "/usr/lib",
+        ]
+        sys_lib_dir = next(
+            (d for d in sys_lib_candidates if cls._has_openmpi_lib(d)),
+            "/usr/lib/x86_64-linux-gnu",
+        )
+        _add_candidate("/usr/bin", sys_lib_dir)
 
         best_score = -1
         chosen: Optional[Tuple[str, str]] = None

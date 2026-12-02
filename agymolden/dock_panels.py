@@ -20,7 +20,7 @@ from PyQt6 import QtCore, QtGui, QtWidgets
 
 
 class WorkspaceDockWidget(QtWidgets.QDockWidget):
-    """Base dock widget with standard scientific workstation features."""
+    """Base dock widget with standard scientific workstation features and explicit Detach/Re-dock + Close controls."""
 
     def __init__(self, title: str, parent: Optional[QtWidgets.QWidget] = None, object_name: str = ""):
         super().__init__(title, parent)
@@ -34,9 +34,93 @@ class WorkspaceDockWidget(QtWidgets.QDockWidget):
         )
         self.setAllowedAreas(QtCore.Qt.DockWidgetArea.AllDockWidgetAreas)
 
+        # Custom title bar with clear 1-click Detach/Re-dock (↗/↙) and Close (✕) buttons
+        bar = QtWidgets.QWidget(self)
+        lay = QtWidgets.QHBoxLayout(bar)
+        lay.setContentsMargins(6, 2, 4, 2)
+        lay.setSpacing(4)
+
+        self._title_lbl = QtWidgets.QLabel(title, bar)
+        self._title_lbl.setStyleSheet("font-weight: 600; font-size: 11px;")
+        lay.addWidget(self._title_lbl)
+        lay.addStretch(1)
+
+        self.btn_fullscreen_dock = QtWidgets.QToolButton(bar)
+        self.btn_fullscreen_dock.setText("⛶")
+        self.btn_fullscreen_dock.setToolTip("Toggle full screen (F11)")
+        self.btn_fullscreen_dock.setAutoRaise(True)
+        self.btn_fullscreen_dock.setFixedSize(22, 20)
+        self.btn_fullscreen_dock.clicked.connect(self.toggle_fullscreen)
+        lay.addWidget(self.btn_fullscreen_dock)
+
+        self.btn_detach_dock = QtWidgets.QToolButton(bar)
+        self.btn_detach_dock.setText("↗")
+        self.btn_detach_dock.setToolTip("Detach panel into a floating window (click again to re-dock)")
+        self.btn_detach_dock.setAutoRaise(True)
+        self.btn_detach_dock.setFixedSize(22, 20)
+        self.btn_detach_dock.clicked.connect(self.toggle_floating)
+        lay.addWidget(self.btn_detach_dock)
+
+        self.btn_close_dock = QtWidgets.QToolButton(bar)
+        self.btn_close_dock.setText("✕")
+        self.btn_close_dock.setToolTip("Close panel (Esc / Ctrl+W when detached)")
+        self.btn_close_dock.setAutoRaise(True)
+        self.btn_close_dock.setFixedSize(22, 20)
+        self.btn_close_dock.clicked.connect(self.close)
+        lay.addWidget(self.btn_close_dock)
+
+        self.setTitleBarWidget(bar)
+        self.topLevelChanged.connect(self._sync_detach_button)
+        self.windowTitleChanged.connect(self._title_lbl.setText)
+
+        # Esc / Ctrl+W close this dock panel when detached/floating
+        self._sc_esc_close = QtGui.QShortcut(QtGui.QKeySequence("Escape"), self)
+        self._sc_esc_close.setContext(QtCore.Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        self._sc_esc_close.activated.connect(self._on_escape_detached)
+
+        self._sc_ctrlw_close = QtGui.QShortcut(QtGui.QKeySequence("Ctrl+W"), self)
+        self._sc_ctrlw_close.setContext(QtCore.Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        self._sc_ctrlw_close.activated.connect(self._on_ctrlw_detached)
+
+    def _on_escape_detached(self):
+        if not self.isFloating():
+            return
+        if self.isFullScreen():
+            self.showNormal()
+        else:
+            self.close()
+
+    def _on_ctrlw_detached(self):
+        if self.isFloating():
+            self.close()
+
+    def _sync_detach_button(self, floating: bool):
+        if floating:
+            self.btn_detach_dock.setText("↙")
+            self.btn_detach_dock.setToolTip("Re-dock panel back into the main window")
+        else:
+            self.btn_detach_dock.setText("↗")
+            self.btn_detach_dock.setToolTip("Detach panel into a floating window (click again to re-dock)")
+
     def toggle_floating(self):
         """Toggle between docked in main window and floating separate window."""
+        if self.isFullScreen():
+            self.showNormal()
         self.setFloating(not self.isFloating())
+        self._sync_detach_button(self.isFloating())
+        if self.isFloating():
+            from .ui_safeguards import align_popup_right
+            align_popup_right(self, force=True)
+
+    def toggle_fullscreen(self):
+        """Detach if needed and toggle full-screen mode for this dock panel."""
+        if not self.isFloating():
+            self.setFloating(True)
+            self._sync_detach_button(True)
+        if self.isFullScreen():
+            self.showNormal()
+        else:
+            self.showFullScreen()
 
 
 class JobMonitorDock(WorkspaceDockWidget):

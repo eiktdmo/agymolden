@@ -26,13 +26,13 @@ class UIOptionDef:
 # Bang line options
 RUN_TYPES = [
     ("SP_ENERGY", "Single Point Energy (SP / ENERGY)"),
+    ("GRADIENT", "Energy Gradient (GRAD / SP_GRAD)"),
     ("OPT", "Geometry Optimization (GEOMOPT / OPT)"),
     ("FREQ", "Harmonic Frequencies (HESSIAN / FREQ)"),
-    ("GRADIENT", "Energy Gradient (GRAD / SP_GRAD)"),
-    ("SCAN", "Potential Energy Surface Scan"),
-    ("TS", "Transition State Search (OPTTS / TS)"),
     ("NUMFREQ", "Numerical Frequencies"),
     ("ANFREQ", "Analytical Frequencies"),
+    ("SCAN", "Potential Energy Surface Scan"),
+    ("TS", "Transition State Search (OPTTS / TS)"),
 ]
 
 METHODS = [
@@ -75,8 +75,8 @@ TS_MODES = [
 ]
 
 ELECTRONIC_BASES = [
-    "cc-pvdz", "cc-pvtz", "cc-pvqz", "aug-cc-pvdz", "aug-cc-pvtz", "aug-cc-pvqz", "aug-cc-pv5z",
-    "def2-svp", "def2-tzvp", "def2-tzvpp", "def2-qzvp"
+    "def2-svp", "def2-tzvp", "def2-tzvpp", "def2-qzvp",
+    "cc-pvdz", "aug-cc-pvdz", "cc-pvtz", "aug-cc-pvtz", "cc-pvqz", "aug-cc-pvqz", "aug-cc-pv5z",
 ]
 
 POSITRON_BASES = [
@@ -88,11 +88,11 @@ PROTON_BASES = [
 ]
 
 DFT_FUNCTIONALS = [
-    "b3lyp", "pbe0", "pbe", "wb97x", "wb97x-d", "m06-2x", "cam-b3lyp", "scan"
+    "pbe", "scan", "b3lyp", "pbe0", "cam-b3lyp", "wb97x", "wb97x-d", "m06-2x"
 ]
 
 EPC_FUNCTIONALS = [
-    "17-2", "17-1", "18-1", "18-2", "none"
+    "none", "17-1", "17-2", "18-1", "18-2"
 ]
 
 PARTICLE_MASSES = [

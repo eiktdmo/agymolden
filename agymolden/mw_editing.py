@@ -334,7 +334,7 @@ class EditingMixin:
         curr_bo = self._current_bond_orders()
         n_old = len(curr_syms)
 
-        auto_h = bool(getattr(self, "chk_auto_h", None) and self.chk_auto_h.isChecked() and elem != "H" and elem != "X")
+        auto_h = bool(getattr(self, "chk_auto_h", None) and self.chk_auto_h.isChecked() and elem != "X")
         new_syms = [elem]
         new_coords = [placed_pos]
         new_bonds = []
@@ -1017,7 +1017,7 @@ class EditingMixin:
             return
 
         # Case 2: No fragment in memory - replace or add atom using active element brush
-        elem = getattr(self, "last_added_element", None) or getattr(self.viewer, "brush_element", None)
+        elem = getattr(self.viewer, "brush_element", None) or getattr(self, "last_added_element", None)
         if not elem:
             heavy_atoms = [a.symbol for a in self.zatoms if a.symbol != "H"]
             elem = heavy_atoms[-1] if heavy_atoms else "C"
@@ -1064,7 +1064,7 @@ class EditingMixin:
             msg = f"Double-click replaced {anchor_sym} with {elem}"
         else:
             h_nbs = [j for j in adj[anchor_idx] if symbols[j] == "H"]
-            if h_nbs:
+            if h_nbs and elem != "H":
                 h_idx = h_nbs[-1]
                 v_dir = coords[h_idx] - coords[anchor_idx]
                 nv = np.linalg.norm(v_dir)
@@ -1330,7 +1330,7 @@ class EditingMixin:
         curr_bo = self._current_bond_orders()
         n_old = len(curr_syms)
 
-        auto_h = bool(getattr(self, "chk_auto_h", None) and self.chk_auto_h.isChecked() and elem != "H" and elem != "X")
+        auto_h = bool(getattr(self, "chk_auto_h", None) and self.chk_auto_h.isChecked() and elem != "X")
         new_syms = [elem]
         new_coords = [placed_pos]
         new_bonds = []

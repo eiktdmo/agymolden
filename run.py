@@ -4,19 +4,35 @@
 Uses the local .venv if present, otherwise the current Python.
 """
 import os
+import platform
 import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
-# Fix for Linux (especially with Conda environments):
+# Fix for Linux with Conda environments:
 # Conda ships an older bundled libstdc++.so.6 that lacks recent GLIBCXX symbols required by
 # modern Linux Mesa / Intel / AMD / NVIDIA OpenGL drivers (e.g., libLLVM, libEGL_mesa, libglx_mesa).
-# If running under Linux with an outdated conda libstdc++, re-exec with system libstdc++ preloaded.
+# Only re-exec when Conda's Python or LD_LIBRARY_PATH is actually active.
 if sys.platform.startswith("linux"):
-    if not os.environ.get("_AGYMOLDEN_LIBSTDCPP_CHECKED"):
+    _exe_real = os.path.realpath(sys.executable).lower()
+    _ld_lib_path = os.environ.get("LD_LIBRARY_PATH", "").lower()
+    _using_conda_runtime = ("conda" in _exe_real) or ("conda" in _ld_lib_path)
+    if (
+        _using_conda_runtime
+        and not os.environ.get("_AGYMOLDEN_LIBSTDCPP_CHECKED")
+        and not os.environ.get("PYTEST_CURRENT_TEST")
+        and os.environ.get("QT_QPA_PLATFORM") != "offscreen"
+    ):
         os.environ["_AGYMOLDEN_LIBSTDCPP_CHECKED"] = "1"
-        for sys_lib in ["/usr/lib/x86_64-linux-gnu/libstdc++.so.6", "/usr/lib64/libstdc++.so.6", "/usr/lib/libstdc++.so.6"]:
+        _machine = (platform.machine() or "").strip()
+        _lib_candidates = ([f"/usr/lib/{_machine}-linux-gnu/libstdc++.so.6"] if _machine else []) + [
+            "/usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+            "/usr/lib/aarch64-linux-gnu/libstdc++.so.6",
+            "/usr/lib64/libstdc++.so.6",
+            "/usr/lib/libstdc++.so.6",
+        ]
+        for sys_lib in _lib_candidates:
             if os.path.isfile(sys_lib):
                 current_preload = os.environ.get("LD_PRELOAD", "")
                 if sys_lib not in current_preload:

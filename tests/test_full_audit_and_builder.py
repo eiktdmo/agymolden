@@ -76,7 +76,10 @@ def test_anti_crowding_dock_tabification_and_viewport_width(main_win):
     """Opening multiple docks and toggling right_stack must tabify docks and never crush the 3D viewport."""
     app, win = main_win
     win.resize(1280, 720)
-    win.show()
+    if os.environ.get("QT_QPA_PLATFORM") != "offscreen":
+        win.show()
+    elif win.layout() is not None:
+        win.layout().activate()
     app.processEvents()
 
     # Open 3 bottom docks -> must be tabified

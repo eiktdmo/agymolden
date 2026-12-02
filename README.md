@@ -1,4 +1,4 @@
-# AgyMolden: Modern Quantum Chemistry Workbench & Molecular Builder
+# agymol (AgyMolden): Modern Quantum Chemistry Workbench & Molecular Builder
 
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -195,6 +195,12 @@ pytest tests/test_calc_runner.py tests/test_preflight.py -v
 # Run contract tests against installed Gaussian / ORCA binaries (auto-skipped if binaries are absent)
 pytest tests/test_contract_binaries.py -v
 ```
+
+---
+
+## 👨‍🏫 Author & Attribution
+
+**agymol (AgyMolden)** was created in **Antigravity** by **Prof. Andres Reyes**, Department of Chemistry, **Universidad Nacional de Colombia**.
 
 ---
 

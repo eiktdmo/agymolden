@@ -12,6 +12,8 @@ from .zmatrix import calculate_bond_distance, calculate_angle, calculate_dihedra
 class ViewerInteractionMixin:
     def mousePressEvent(self, event: QtGui.QMouseEvent):
         self.last_mouse_pos = event.pos()
+        if event.button() == QtCore.Qt.MouseButton.LeftButton:
+            self._ignore_next_left_release = False
 
         # Right-Click: Can be atom deletion (click on atom) or camera pan (drag on canvas)
         if event.button() == QtCore.Qt.MouseButton.RightButton:
@@ -243,6 +245,8 @@ class ViewerInteractionMixin:
         self.update()
 
     def mouseMoveEvent(self, event: QtGui.QMouseEvent):
+        if getattr(self, "_ignore_next_left_release", False) and (event.buttons() & QtCore.Qt.MouseButton.LeftButton):
+            return
         # 1. Active 3D Gizmo Drag (Constrained Translation along X, Y, or Z in World Space)
         if getattr(self, "active_gizmo_axis", None) and hasattr(self, "gizmo_drag_start_coords"):
             ax_name = self.active_gizmo_axis
@@ -466,6 +470,9 @@ class ViewerInteractionMixin:
     def mouseReleaseEvent(self, event: QtGui.QMouseEvent):
         # Left-Click release
         if event.button() == QtCore.Qt.MouseButton.LeftButton:
+            if getattr(self, "_ignore_next_left_release", False):
+                self._ignore_next_left_release = False
+                return
             if getattr(self, "active_gizmo_axis", None):
                 self.active_gizmo_axis = None
                 self.gizmo_hover_axis = None
@@ -617,6 +624,16 @@ class ViewerInteractionMixin:
 
     def mouseDoubleClickEvent(self, event: QtGui.QMouseEvent):
         if event.button() == QtCore.Qt.MouseButton.LeftButton:
+            # Cancel any lingering single-click drag/press state and suppress the trailing
+            # mouseMove/mouseRelease of the 2nd click so double-click behaves deterministically.
+            self._ignore_next_left_release = True
+            QtCore.QTimer.singleShot(250, lambda: setattr(self, "_ignore_next_left_release", False))
+            self.atom_add_drag_active = False
+            self.atom_add_drag_anchor_idx = None
+            self.empty_press_pos = None
+            self.atom_move_drag_active = False
+            self.band_active = False
+
             is_tweezers = bool(getattr(self, "tweezers_active", False))
             # Check atom double-click FIRST so clicking a small terminal atom (like H) near a bond
             # is not hijacked by bond double-click.

@@ -59,11 +59,12 @@ SELF=$(readlink -f "$0")
 HERE=${SELF%/*}
 
 export PATH="${HERE}/usr/bin:${PATH}"
+export LD_LIBRARY_PATH_ORIG="${LD_LIBRARY_PATH:-}"
 export LD_LIBRARY_PATH="${HERE}/usr/lib:${HERE}/usr/bin:${LD_LIBRARY_PATH}"
 export XDG_DATA_DIRS="${HERE}/usr/share:${XDG_DATA_DIRS}"
 
-# Check for headless or missing hardware OpenGL, engage llvmpipe Mesa fallback
-if [ -z "${LIBGL_ALWAYS_SOFTWARE:-}" ]; then
+# Check for missing hardware OpenGL when glxinfo is available, engage llvmpipe Mesa fallback
+if [ -z "${LIBGL_ALWAYS_SOFTWARE:-}" ] && command -v glxinfo >/dev/null 2>&1; then
     if ! glxinfo >/dev/null 2>&1; then
         export LIBGL_ALWAYS_SOFTWARE=1
     fi

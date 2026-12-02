@@ -50,26 +50,43 @@ if [ -z "$PYTHON_BIN" ]; then
         echo "Or download from:      https://www.python.org/downloads/macos/"
     else
         echo "Install on Ubuntu/Debian:  sudo apt update && sudo apt install -y python3 python3-venv python3-pip"
+        echo "Install on Fedora/RHEL:    sudo dnf install -y python3 python3-pip"
+        echo "Install on Arch Linux:     sudo pacman -S --needed python python-pip"
+        echo "Install on openSUSE:       sudo zypper install -y python3 python3-pip"
     fi
     exit 1
 fi
 
-# 2. Check recommended Linux OpenGL / Qt system libraries (Debian/Ubuntu)
-if [ "$(uname -s)" = "Linux" ] && command -v apt-get >/dev/null 2>&1; then
-    MISSING_PKGS=""
-    for lib in libgl1 libglx-mesa0 libegl1 libxkbcommon-x11-0 libxcb-cursor0; do
-        if ! dpkg -s "$lib" >/dev/null 2>&1; then
-            MISSING_PKGS="$MISSING_PKGS $lib"
-        fi
-    done
-    if [ -n "$MISSING_PKGS" ]; then
-        echo "Notice: Missing recommended OpenGL/Qt system packages:$MISSING_PKGS"
-        if [ -t 0 ] && [ "${EUID:-$(id -u)}" -ne 0 ]; then
-            read -p "Install them now with sudo apt? [Y/n] " -n 1 -r
-            echo
-            if [[ ${REPLY:-Y} =~ ^[Yy]$ ]] || [ -z "${REPLY:-}" ]; then
-                sudo apt-get update && sudo apt-get install -y $MISSING_PKGS || echo "Continuing without sudo packages..."
+# 2. Check recommended Linux OpenGL / Qt system libraries (multi-distro)
+if [ "$(uname -s)" = "Linux" ]; then
+    if command -v apt-get >/dev/null 2>&1; then
+        MISSING_PKGS=""
+        for lib in libgl1 libglx-mesa0 libegl1 libxkbcommon-x11-0 libxcb-cursor0; do
+            if ! dpkg -s "$lib" >/dev/null 2>&1; then
+                MISSING_PKGS="$MISSING_PKGS $lib"
             fi
+        done
+        if [ -n "$MISSING_PKGS" ]; then
+            echo "Notice: Missing recommended OpenGL/Qt system packages:$MISSING_PKGS"
+            if [ -t 0 ] && [ "${EUID:-$(id -u)}" -ne 0 ]; then
+                read -p "Install them now with sudo apt? [Y/n] " -n 1 -r
+                echo
+                if [[ ${REPLY:-Y} =~ ^[Yy]$ ]] || [ -z "${REPLY:-}" ]; then
+                    sudo apt-get update && sudo apt-get install -y $MISSING_PKGS || echo "Continuing without sudo packages..."
+                fi
+            fi
+        fi
+    elif command -v dnf >/dev/null 2>&1; then
+        if ! rpm -q mesa-libGL xcb-util-cursor libxkbcommon-x11 >/dev/null 2>&1; then
+            echo "Notice: Recommended Fedora/RHEL OpenGL/Qt packages: sudo dnf install -y mesa-libGL mesa-libEGL libxkbcommon-x11 xcb-util-cursor"
+        fi
+    elif command -v pacman >/dev/null 2>&1; then
+        if ! pacman -Qq mesa libxkbcommon-x11 xcb-util-cursor >/dev/null 2>&1; then
+            echo "Notice: Recommended Arch Linux OpenGL/Qt packages: sudo pacman -S --needed mesa libxkbcommon-x11 xcb-util-cursor"
+        fi
+    elif command -v zypper >/dev/null 2>&1; then
+        if ! rpm -q Mesa-libGL1 libxcb-cursor0 libxkbcommon-x11-0 >/dev/null 2>&1; then
+            echo "Notice: Recommended openSUSE OpenGL/Qt packages: sudo zypper install -y Mesa-libGL1 Mesa-libEGL1 libxkbcommon-x11-0 libxcb-cursor0"
         fi
     fi
 fi

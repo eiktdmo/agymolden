@@ -418,15 +418,27 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
             spawn_args = ["xfce4-terminal", "-e", script_path]
         elif shutil.which("gnome-terminal"):
             spawn_args = ["gnome-terminal", "--", script_path]
+        elif shutil.which("kgx"):
+            spawn_args = ["kgx", "--", script_path]
+        elif shutil.which("ptyxis"):
+            spawn_args = ["ptyxis", "--", script_path]
         elif shutil.which("konsole"):
             spawn_args = ["konsole", "-e", script_path]
+        elif shutil.which("alacritty"):
+            spawn_args = ["alacritty", "-e", script_path]
+        elif shutil.which("kitty"):
+            spawn_args = ["kitty", script_path]
+        elif shutil.which("mate-terminal"):
+            spawn_args = ["mate-terminal", "-e", script_path]
         elif shutil.which("xterm"):
             spawn_args = ["xterm", "-e", script_path]
         else:
             spawn_args = [shutil.which("x-terminal-emulator") or "xterm", "-e", script_path]
 
         try:
-            subprocess.Popen(spawn_args)
+            from agymolden.companion import _clean_subprocess_env
+
+            subprocess.Popen(spawn_args, env=_clean_subprocess_env())
             self.lbl_remote_status.setText(
                 "<span style='color: #0284c7;'><b>🚀 VPN Terminal launched:</b> Enter your password in the opened window, "
                 "then click 'Test Connection' below once connected.</span>"

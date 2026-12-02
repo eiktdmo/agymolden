@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
 authors = [
-    { name = "AgyMolden Developers" }
+    { name = "Prof. Andres Reyes (Universidad Nacional de Colombia)" }
 ]
 classifiers = [
     "Programming Language :: Python :: 3",

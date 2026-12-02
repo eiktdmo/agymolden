@@ -875,15 +875,19 @@ class CalculationsMixin:
                     self.btn_positron_overlay.setVisible(True)
                 break
 
-        # Automatically switch to the most informative inspector tab
+        # Automatically reveal & switch to the most informative inspector tab
         if hasattr(self, "tabs"):
             if getattr(self, "vibrational_analysis", None) or getattr(self, "_vib_modes", None):
                 idx = self.tabs.indexOf(getattr(self, "tab_vibrations", None))
                 if idx >= 0:
+                    if hasattr(self, "_on_toggle_right_pane"):
+                        self._on_toggle_right_pane(True)
                     self.tabs.setCurrentIndex(idx)
             elif loaded_molden:
                 idx = self.tabs.indexOf(getattr(self, "tab_orbitals", None))
                 if idx >= 0:
+                    if hasattr(self, "_on_toggle_right_pane"):
+                        self._on_toggle_right_pane(True)
                     self.tabs.setCurrentIndex(idx)
 
         # 3. Present Publication-Ready Calculation Summary Card
@@ -1431,6 +1435,8 @@ class CalculationsMixin:
 
         idx = self.tabs.indexOf(getattr(self, "tab_orbitals", None))
         if idx >= 0:
+            if hasattr(self, "_on_toggle_right_pane"):
+                self._on_toggle_right_pane(True)
             self.tabs.setCurrentIndex(idx)
 
     def _on_quick_view_homo(self):

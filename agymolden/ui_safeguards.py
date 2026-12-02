@@ -98,8 +98,66 @@ def clamp_window_to_screen(
     return changed
 
 
+def align_popup_right(
+    widget: QtWidgets.QWidget,
+    avail: Optional[QtCore.QRect] = None,
+    force: bool = False,
+) -> bool:
+    """Snap a popup QDialog or floating QDockWidget to the top-right quarter (50% W x 50% H) or right half (50% W x 100% H).
+
+    Uses the top-right quarter only when the dialog's minimum and preferred heights
+    comfortably fit inside half the screen height; otherwise uses the full right half
+    so buttons are never squashed or clipped.
+    Returns True if geometry was applied.
+    """
+    if widget.property("_skip_screen_clamp"):
+        return False
+    if not force and widget.property("_right_aligned_once"):
+        return False
+
+    if avail is None:
+        avail = get_available_screen_geometry(widget)
+    if avail is None:
+        return False
+
+    hint = widget.sizeHint()
+    min_hint = widget.minimumSizeHint()
+    pref_h = max(widget.height(), hint.height() if hint.isValid() else 0)
+    min_w = max(widget.minimumWidth(), min_hint.width() if min_hint.isValid() else 0)
+    min_h = max(widget.minimumHeight(), min_hint.height() if min_hint.isValid() else 0)
+
+    half_w = max(_MIN_CLAMP_W, avail.width() // 2)
+    half_h = max(_MIN_CLAMP_H, avail.height() // 2)
+    full_h = max(_MIN_CLAMP_H, avail.height() - _DEFAULT_MARGIN_H)
+
+    fits_quarter = (min_h <= half_h) and (pref_h <= half_h)
+    target_w = min(avail.width() - _DEFAULT_MARGIN_W, max(half_w, min_w))
+    target_h = half_h if fits_quarter else full_h
+
+    widget.resize(target_w, target_h)
+    if not QtGui.QGuiApplication.platformName().startswith("wayland"):
+        target_x = max(avail.left(), avail.right() - target_w + 1)
+        target_y = avail.top()
+        widget.move(target_x, target_y)
+
+        # Re-apply position right after the window manager maps the window (prevents KWin/Mutter re-centering)
+        def _post_map_move(w=widget, x=target_x, y=target_y, tw=target_w, th=target_h):
+            try:
+                if w is not None and w.isVisible() and not w.isFullScreen() and not w.isMaximized():
+                    if w.width() != tw or w.height() != th:
+                        w.resize(tw, th)
+                    w.move(x, y)
+            except RuntimeError:
+                pass
+
+        QtCore.QTimer.singleShot(0, _post_map_move)
+
+    widget.setProperty("_right_aligned_once", True)
+    return True
+
+
 class LowResolutionSafeguardFilter(QtCore.QObject):
-    """Application-wide event filter that clamps QDialog and QMainWindow on Show."""
+    """Application-wide event filter that aligns popup dialogs to the right half/quarter and clamps to screen on Show."""
 
     def eventFilter(self, obj: QtCore.QObject, event: QtCore.QEvent) -> bool:
         if event.type() == QtCore.QEvent.Type.Show:
@@ -109,6 +167,8 @@ class LowResolutionSafeguardFilter(QtCore.QObject):
                 if not obj.property("_ui_safeguard_active"):
                     obj.setProperty("_ui_safeguard_active", True)
                     try:
+                        if isinstance(obj, QtWidgets.QDialog):
+                            align_popup_right(obj)
                         clamp_window_to_screen(obj)
                     finally:
                         obj.setProperty("_ui_safeguard_active", False)

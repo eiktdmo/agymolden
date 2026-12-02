@@ -209,13 +209,15 @@ class QMCalculationDialog(QtWidgets.QDialog):
         t1_layout.setSpacing(8)
 
         self.combo_job_type = QtWidgets.QComboBox()
-        self.combo_job_type.addItems(["Opt + Freq", "Optimization (Opt)", "Single Point Energy (SP)", "Frequencies (Freq)", "Transition State (TS)"])
+        self.combo_job_type.addItems(["Single Point Energy (SP)", "Optimization (Opt)", "Frequencies (Freq)", "Opt + Freq", "Transition State (TS)"])
+        self.combo_job_type.setCurrentText("Opt + Freq")
         self.combo_job_type.currentTextChanged.connect(self._update_preview)
         t1_layout.addRow("Job Type:", self.combo_job_type)
 
         self.combo_method = QtWidgets.QComboBox()
         self.combo_method.setEditable(True)
         self.combo_method.addItems(COMMON_METHODS)
+        self.combo_method.setCurrentText("B3LYP")
         self.combo_method.currentTextChanged.connect(self._update_preview)
         t1_layout.addRow("Method / Functional:", self.combo_method)
 
@@ -225,6 +227,7 @@ class QMCalculationDialog(QtWidgets.QDialog):
         self.combo_basis = QtWidgets.QComboBox()
         self.combo_basis.setEditable(True)
         self.combo_basis.addItems(COMMON_BASIS_SETS)
+        self.combo_basis.setCurrentText("def2-SVP")
         self.combo_basis.currentTextChanged.connect(self._update_preview)
         basis_row.addWidget(self.combo_basis, 1)
 
@@ -235,7 +238,8 @@ class QMCalculationDialog(QtWidgets.QDialog):
         t1_layout.addRow("Basis Set:", basis_row)
 
         self.combo_dispersion = QtWidgets.QComboBox()
-        self.combo_dispersion.addItems(["D3BJ", "D4", "D3Zero", "None"])
+        self.combo_dispersion.addItems(["None", "D3Zero", "D3BJ", "D4"])
+        self.combo_dispersion.setCurrentText("D3BJ")
         self.combo_dispersion.currentTextChanged.connect(self._update_preview)
         t1_layout.addRow("Empirical Dispersion:", self.combo_dispersion)
 

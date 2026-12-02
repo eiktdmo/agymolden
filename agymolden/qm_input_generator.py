@@ -36,15 +36,15 @@ class QMCalculationParameters:
 
 
 COMMON_METHODS = [
-    "B3LYP", "PBE0", "wB97X-D", "M06-2X", "CAM-B3LYP", "B97D3", "HF", "MP2", "CCSD(T)", "GFN2-xTB"
+    "GFN2-xTB", "HF", "B97D3", "B3LYP", "PBE0", "CAM-B3LYP", "wB97X-D", "M06-2X", "MP2", "CCSD(T)"
 ]
 
 COMMON_BASIS_SETS = [
-    "def2-SVP", "def2-SV(P)", "def2-TZVP", "def2-TZVPP", "def2-QZVP",
-    "ma-def2-SVP", "ma-def2-TZVP",
     "STO-3G", "STO-6G", "3-21G", "6-31G", "6-31G*", "6-31G(d,p)", "6-31+G(d,p)", "6-311G(d,p)", "6-311++G(d,p)",
-    "cc-pVDZ", "cc-pVTZ", "cc-pVQZ", "aug-cc-pVDZ", "aug-cc-pVTZ",
-    "pc-1", "pc-2", "LANL2DZ",
+    "def2-SV(P)", "def2-SVP", "ma-def2-SVP", "def2-TZVP", "def2-TZVPP", "ma-def2-TZVP", "def2-QZVP",
+    "pc-1", "pc-2",
+    "cc-pVDZ", "aug-cc-pVDZ", "cc-pVTZ", "aug-cc-pVTZ", "cc-pVQZ",
+    "LANL2DZ",
 ]
 
 COMMON_SOLVENTS = [
@@ -86,12 +86,12 @@ class GaussianGenerator(BaseQMGenerator):
     }
 
     supported_methods = [
-        "B3LYP", "PBE0", "wB97XD", "M062X", "CAM-B3LYP", "B97D3", "HF", "MP2", "CCSD(T)"
+        "HF", "B97D3", "B3LYP", "PBE0", "CAM-B3LYP", "wB97XD", "M062X", "MP2", "CCSD(T)"
     ]
     supported_basis_sets = [
-        "def2SVP", "def2TZVP", "def2TZVPP", "def2QZVP",
         "STO-3G", "STO-6G", "3-21G", "6-31G", "6-31G*", "6-31G(d,p)", "6-31+G(d,p)", "6-311G(d,p)", "6-311++G(d,p)",
-        "cc-pVDZ", "cc-pVTZ", "cc-pVQZ", "aug-cc-pVDZ", "aug-cc-pVTZ",
+        "def2SVP", "def2TZVP", "def2TZVPP", "def2QZVP",
+        "cc-pVDZ", "aug-cc-pVDZ", "cc-pVTZ", "aug-cc-pVTZ", "cc-pVQZ",
         "LANL2DZ", "SDD",
     ]
 
@@ -579,9 +579,8 @@ class OpenLOWDINGenerator(BaseQMGenerator):
     supported_basis_sets = [
         "STO-3G", "STO-6G", "3-21G", "6-31G", "6-31G*", "6-31G**", "6-31+G*",
         "6-311G", "6-311G*", "6-311++G**",
-        "CC-PVDZ", "CC-PVTZ", "CC-PVQZ",
-        "AUG-CC-PVDZ", "AUG-CC-PVTZ", "AUG-CC-PVQZ",
         "DEF2-SVP", "DEF2-TZVP", "DEF2-QZVP",
+        "CC-PVDZ", "AUG-CC-PVDZ", "CC-PVTZ", "AUG-CC-PVTZ", "CC-PVQZ", "AUG-CC-PVQZ",
     ]
 
     # Map general basis names to openLOWDIN basis library conventions

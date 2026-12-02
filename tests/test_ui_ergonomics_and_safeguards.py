@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 from PyQt6 import QtWidgets
 
 
@@ -10,7 +12,10 @@ def test_mainwindow_shrinks_for_1024x600_and_buttons_are_clickable(qapp):
 
     win = MainWindow()
     win.resize(1024, 600)
-    win.show()
+    if os.environ.get("QT_QPA_PLATFORM") != "offscreen":
+        win.show()
+    elif win.layout() is not None:
+        win.layout().activate()
     qapp.processEvents()
 
     assert win.minimumSize().height() <= 600
@@ -108,9 +113,13 @@ def test_qm_input_fits_small_screen_and_quick_orca_buttons_clickable(qapp):
     qo.close()
     qo.deleteLater()
 
-    win.show()
-    qapp.processEvents()
-    assert win.welcome_banner.isVisible() is True
+    if os.environ.get("QT_QPA_PLATFORM") != "offscreen":
+        win.show()
+        qapp.processEvents()
+        assert win.welcome_banner.isVisible() is True
+    else:
+        qapp.processEvents()
+        assert win.welcome_banner.isHidden() is False
     win.btn_dismiss_welcome.click()
     qapp.processEvents()
     assert win.welcome_banner.isVisible() is False

@@ -86,6 +86,11 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
         self.btn_font_inc.clicked.connect(lambda: self._adjust_font_size(1))
         top_bar.addWidget(self.btn_font_inc)
 
+        self.btn_char_table = QtWidgets.QPushButton("📊 Char. Table")
+        self.btn_char_table.setToolTip("Open Point Group Character Table floating on top of Output Viewer")
+        self.btn_char_table.clicked.connect(self._on_open_character_table)
+        top_bar.addWidget(self.btn_char_table)
+
         for seq, delta in (("Ctrl++", 1), ("Ctrl+=", 1), ("Ctrl+-", -1), ("Ctrl+0", 0)):
             sc = QtGui.QShortcut(QtGui.QKeySequence(seq), self)
             sc.setContext(QtCore.Qt.ShortcutContext.WidgetWithChildrenShortcut)
@@ -776,3 +781,20 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
             ok = send_text_to_agemacs("agymolden_output.log", self.txt_viewer.toPlainText(), parent_w)
         if not ok:
             QtWidgets.QMessageBox.information(parent_w, "Open in Agemacs", "Could not launch 'agemacs'.")
+
+    def _on_open_character_table(self):
+        """Open the floating always-on-top Point Group Character Table over Output Viewer."""
+        p = self.parent()
+        while p is not None:
+            if hasattr(p, "_on_open_character_table"):
+                p._on_open_character_table()
+                return
+            p = p.parent()
+        from .dialog_character_table import CharacterTableDialog
+        dlg = getattr(self, "_character_table_dialog", None)
+        if dlg is None:
+            dlg = CharacterTableDialog(self, initial_group="C2v")
+            self._character_table_dialog = dlg
+        dlg.show()
+        dlg.raise_()
+        dlg.activateWindow()

@@ -170,8 +170,82 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         else:
             status = "○ Not detected in PATH / default folders"
         print(f" {eng.upper():<12} {status}")
+
+    if sys.platform.startswith("linux"):
+        import ctypes.util
+
+        print("\n---------------- Linux Display & System Libraries ----------------")
+        session = os.environ.get("XDG_SESSION_TYPE") or "unset"
+        desktop = os.environ.get("XDG_CURRENT_DESKTOP") or "unset"
+        print(f" Session / Desktop:     {session} / {desktop}")
+        print(
+            f" Display Vars:          DISPLAY={os.environ.get('DISPLAY') or 'unset'}, "
+            f"WAYLAND_DISPLAY={os.environ.get('WAYLAND_DISPLAY') or 'unset'}"
+        )
+        print(
+            f" Qt / OpenGL Vars:      QT_QPA_PLATFORM={os.environ.get('QT_QPA_PLATFORM') or 'auto'}, "
+            f"PYOPENGL_PLATFORM={os.environ.get('PYOPENGL_PLATFORM') or 'auto'}, "
+            f"LIBGL_ALWAYS_SOFTWARE={os.environ.get('LIBGL_ALWAYS_SOFTWARE') or 'unset'}"
+        )
+        mpirun_path = shutil.which("mpirun")
+        print(f" MPI (mpirun):          {mpirun_path if mpirun_path else '○ Not found (needed for parallel ORCA)'}")
+
+        missing_libs = []
+        for lib_name in ("GL", "EGL", "xcb-cursor", "xkbcommon-x11"):
+            found_lib = ctypes.util.find_library(lib_name)
+            mark = f"✔ {found_lib}" if found_lib else "✖ Missing"
+            if not found_lib:
+                missing_libs.append(lib_name)
+            print(f" lib{lib_name:<19} {mark}")
+
+        if missing_libs:
+            if shutil.which("apt-get"):
+                print(" Fix (Debian/Ubuntu):   sudo apt install -y libgl1 libglx-mesa0 libegl1 libxkbcommon-x11-0 libxcb-cursor0")
+            elif shutil.which("dnf"):
+                print(" Fix (Fedora/RHEL):     sudo dnf install -y mesa-libGL mesa-libEGL libxkbcommon-x11 xcb-util-cursor")
+            elif shutil.which("pacman"):
+                print(" Fix (Arch Linux):      sudo pacman -S --needed mesa libxkbcommon-x11 xcb-util-cursor")
+            elif shutil.which("zypper"):
+                print(" Fix (openSUSE):        sudo zypper install -y Mesa-libGL1 Mesa-libEGL1 libxkbcommon-x11-0 libxcb-cursor0")
+
     print("============================================================")
     return 0
+
+
+def _linux_desktop_dir() -> str:
+    """Return the user's Linux Desktop directory via xdg-user-dir, falling back to ~/Desktop."""
+    import shutil
+    import subprocess
+
+    xdg_bin = shutil.which("xdg-user-dir")
+    if xdg_bin:
+        try:
+            out = subprocess.check_output(
+                [xdg_bin, "DESKTOP"], text=True, stderr=subprocess.DEVNULL
+            ).strip()
+            if out and os.path.isdir(out):
+                return out
+        except Exception:
+            pass
+    return os.path.expanduser("~/Desktop")
+
+
+def _mark_desktop_trusted(desktop_path: str) -> None:
+    """Best-effort mark a .desktop file as trusted on GNOME/Nautilus via gio."""
+    import shutil
+    import subprocess
+
+    gio_bin = shutil.which("gio")
+    if gio_bin and os.path.isfile(desktop_path):
+        try:
+            subprocess.run(
+                [gio_bin, "set", desktop_path, "metadata::trusted", "true"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+            )
+        except Exception:
+            pass
 
 
 def cmd_install_desktop(args: argparse.Namespace) -> int:
@@ -188,28 +262,31 @@ def cmd_install_desktop(args: argparse.Namespace) -> int:
         icon_path = os.path.join(pkg_dir, "icons", "app.png")
 
     if "linux" in os_type:
-        desktop_dir = os.path.expanduser("~/.local/share/applications")
+        data_home = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+        desktop_dir = os.path.join(data_home, "applications")
         os.makedirs(desktop_dir, exist_ok=True)
         desktop_file = os.path.join(desktop_dir, "agymolden.desktop")
         content = f"""[Desktop Entry]
 Type=Application
 Name=AgyMolden
 Comment=Quantum Chemistry Molecular Builder & Orbitals Viewer
-Exec={py_exe} -m agymolden %F
+Exec="{py_exe}" -m agymolden %F
 Icon={icon_path if os.path.isfile(icon_path) else 'applications-science'}
 Terminal=false
 Categories=Science;Chemistry;Education;
 MimeType=chemical/x-molden;chemical/x-xyz;chemical/x-pdb;
+StartupNotify=true
 """
         with open(desktop_file, "w", encoding="utf-8") as f:
             f.write(content)
         os.chmod(desktop_file, os.stat(desktop_file).st_mode | stat.S_IXUSR | stat.S_IRUSR)
         print(f"✔ Created Linux Desktop Entry: {desktop_file}")
-        desktop_user_dir = os.path.expanduser("~/Desktop")
+        desktop_user_dir = _linux_desktop_dir()
         if os.path.isdir(desktop_user_dir):
-            user_shortcut = os.path.join(desktop_user_dir, "agymolden.desktop")
+            user_shortcut = os.path.join(desktop_user_dir, "AgyMolden.desktop")
             shutil.copy2(desktop_file, user_shortcut)
             os.chmod(user_shortcut, os.stat(user_shortcut).st_mode | stat.S_IXUSR | stat.S_IRUSR)
+            _mark_desktop_trusted(user_shortcut)
             print(f"✔ Copied shortcut to Desktop: {user_shortcut}")
         return 0
 

@@ -543,6 +543,34 @@ def test_custom_3atom_plane_orthonormal_frame():
     assert ESP2DContourDialog._compute_custom_plane_frame(collinear, "1, 2, 3") is None
 
 
+def test_chunked_mo_and_density_matches_cached_when_over_memory_budget(monkeypatch):
+    """Large basis sets exceeding _MO_CTX_MAX_BYTES must stream AO evaluation in chunks without OOM."""
+    import os
+    import agymolden.volumetric as vol
+
+    sample = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "..", "examples", "C2H6O_OPT_HF_cc-pvdz_hf_electrons.molden"
+    )
+    if not os.path.exists(sample):
+        pytest.skip(f"{sample} not found")
+
+    vol._MO_CTX_CACHE.clear()
+    mo_cached = vol.evaluate_molden_orbital_grid(sample, orbital_index=0, nx=14, ny=14, nz=14)
+    dens_cached = vol.compute_molden_electron_density_grid(sample, nx=14, ny=14, nz=14)
+    assert mo_cached is not None and dens_cached is not None
+    assert next(iter(vol._MO_CTX_CACHE.values()))["ao_val"] is not None
+
+    vol._MO_CTX_CACHE.clear()
+    monkeypatch.setattr(vol, "_MO_CTX_MAX_BYTES", 1)
+    mo_chunked = vol.evaluate_molden_orbital_grid(sample, orbital_index=0, nx=14, ny=14, nz=14)
+    dens_chunked = vol.compute_molden_electron_density_grid(sample, nx=14, ny=14, nz=14)
+    assert mo_chunked is not None and dens_chunked is not None
+    assert next(iter(vol._MO_CTX_CACHE.values()))["ao_val"] is None
+    assert np.allclose(mo_chunked.grid_data, mo_cached.grid_data, atol=1e-6)
+    assert np.allclose(dens_chunked.grid_data, dens_cached.grid_data, atol=1e-6)
+
+
+
 
 
 

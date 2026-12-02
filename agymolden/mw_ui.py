@@ -259,6 +259,12 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
         self.viewer.measurement_updated.connect(self._on_measurement_updated)
         left_layout.addWidget(self.viewer, stretch=1)
 
+        # Transparent teaching / Wacom stylus annotation overlay covering the entire workspace
+        # (3D viewport + Inspector / Vibrations / Spectra / Orbitals / Z-Matrix panes)
+        from .annotation_overlay import AnnotationOverlay, install_global_annotation_shortcut
+        self.annotation_overlay = AnnotationOverlay(central_widget)
+        install_global_annotation_shortcut()
+
         # Viewer quick controls ribbon (responsive wrapping layout so buttons never hide when right panel is widened)
         ribbon_widget = _FlowWidget()
         view_ctrls = _FlowLayout(ribbon_widget, margin=0, h_spacing=6, v_spacing=4)
@@ -350,7 +356,7 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
         self.btn_2d_3d_split.toggled.connect(self._on_toggle_2d_3d_split)
         view_ctrls.addWidget(self.btn_2d_3d_split)
 
-        self.btn_toggle_right_pane = QtWidgets.QPushButton("◧ Z-Mat")
+        self.btn_toggle_right_pane = QtWidgets.QPushButton("◧ Inspector")
         self.btn_toggle_right_pane.setCheckable(True)
         self.btn_toggle_right_pane.setChecked(True)
         self.btn_toggle_right_pane.setMinimumHeight(28)
@@ -370,9 +376,43 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
                 border: 1.5px solid #2dd4bf;
             }
         """)
-        self.btn_toggle_right_pane.setToolTip("Show Z-Matrix / XYZ / Orbitals panel (switches back from 2D Sketcher, or click again to hide/show panel) (F9)")
+        self.btn_toggle_right_pane.setToolTip("Show/hide Inspector panel: Z-Matrix · XYZ · Fragments · Vibrations · Symmetry · Orbitals (F9)")
         self.btn_toggle_right_pane.toggled.connect(self._on_toggle_right_pane)
         view_ctrls.addWidget(self.btn_toggle_right_pane)
+
+        self.btn_annotate_overlay = QtWidgets.QPushButton("🖊 Annotate")
+        self.btn_annotate_overlay.setCheckable(True)
+        self.btn_annotate_overlay.setChecked(False)
+        self.btn_annotate_overlay.setMinimumHeight(28)
+        self.btn_annotate_overlay.setStyleSheet("""
+            QPushButton {
+                background-color: #fef3c7;
+                color: #b45309;
+                font-weight: bold;
+                padding: 4px 10px;
+                border: 1px solid #fcd34d;
+                border-radius: 3px;
+            }
+            QPushButton:checked {
+                background-color: #d97706;
+                color: #ffffff;
+                border: 1.5px solid #fbbf24;
+            }
+        """)
+        self.btn_annotate_overlay.setToolTip(
+            "Draw directly on top of the 3D viewport with a Wacom stylus or mouse (F8).\n"
+            "• Supports stylus pressure & Wacom eraser tip.\n"
+            "• Toggle off to rotate/zoom the 3D molecule while keeping your notes visible."
+        )
+        self.btn_annotate_overlay.toggled.connect(self.annotation_overlay.set_drawing_enabled)
+        self.annotation_overlay.drawing_mode_changed.connect(
+            lambda on: (
+                self.btn_annotate_overlay.blockSignals(True),
+                self.btn_annotate_overlay.setChecked(on),
+                self.btn_annotate_overlay.blockSignals(False),
+            )
+        )
+        view_ctrls.addWidget(self.btn_annotate_overlay)
 
         # Element brush selector kept synced for shortcuts/menus; hidden from ribbon because draw_palette_bar exposes 1-click pills
         self.combo_brush_element = QtWidgets.QComboBox()
@@ -1003,6 +1043,34 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
         right_container = QtWidgets.QWidget()
         right_layout = QtWidgets.QVBoxLayout(right_container)
         right_layout.setContentsMargins(0, 0, 0, 0)
+        right_layout.setSpacing(2)
+
+        self.inspector_header_bar = QtWidgets.QWidget()
+        hdr_layout = QtWidgets.QHBoxLayout(self.inspector_header_bar)
+        hdr_layout.setContentsMargins(6, 2, 4, 2)
+        hdr_layout.setSpacing(4)
+        lbl_insp = QtWidgets.QLabel("Z-Matrix & Inspector")
+        lbl_insp.setStyleSheet("font-weight: 600; font-size: 11px;")
+        hdr_layout.addWidget(lbl_insp)
+        hdr_layout.addStretch(1)
+
+        self.btn_detach_inspector = QtWidgets.QToolButton()
+        self.btn_detach_inspector.setText("↗")
+        self.btn_detach_inspector.setToolTip("Detach Inspector panel into a floating window (click again to re-dock)")
+        self.btn_detach_inspector.setAutoRaise(True)
+        self.btn_detach_inspector.setFixedSize(22, 20)
+        self.btn_detach_inspector.clicked.connect(self._on_toggle_detach_right_pane)
+        hdr_layout.addWidget(self.btn_detach_inspector)
+
+        self.btn_close_inspector = QtWidgets.QToolButton()
+        self.btn_close_inspector.setText("✕")
+        self.btn_close_inspector.setToolTip("Hide Inspector panel (re-open anytime from the ◧ Z-Mat toolbar button)")
+        self.btn_close_inspector.setAutoRaise(True)
+        self.btn_close_inspector.setFixedSize(22, 20)
+        self.btn_close_inspector.clicked.connect(lambda: self._on_toggle_right_pane(False))
+        hdr_layout.addWidget(self.btn_close_inspector)
+        right_layout.addWidget(self.inspector_header_bar)
+
         self.tabs = QtWidgets.QTabWidget()
         self.tabs.setUsesScrollButtons(True)
         self.tabs.setElideMode(QtCore.Qt.TextElideMode.ElideNone)

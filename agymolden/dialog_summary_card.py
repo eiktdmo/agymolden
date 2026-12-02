@@ -45,6 +45,11 @@ class QMSummaryCardDialog(QtWidgets.QDialog):
 
         filename = os.path.basename(self.file_path)
         program = self.parse_result.program_name or "Quantum Chemistry"
+        n_atoms = len(self.parse_result.symbols)
+        atom_counts: Dict[str, int] = {}
+        for s in self.parse_result.symbols:
+            atom_counts[s] = atom_counts.get(s, 0) + 1
+        formula = "".join(f"{s}{atom_counts[s] if atom_counts[s] > 1 else ''}" for s in sorted(atom_counts.keys())) or "—"
 
         # 1. Header Banner
         header = QtWidgets.QFrame()
@@ -57,21 +62,30 @@ class QMSummaryCardDialog(QtWidgets.QDialog):
         h_layout.addWidget(icon_lbl)
 
         title_col = QtWidgets.QVBoxLayout()
-        title_lbl = QtWidgets.QLabel(f"<span style='font-size: 16px; font-weight: bold; color: #f8fafc;'>{filename}</span>")
-        sub_lbl = QtWidgets.QLabel(f"<span style='color: #94a3b8; font-size: 11px;'>Engine: <b>{program}</b> | Status: <b style='color: #10b981;'>Completed Successfully</b></span>")
+        title_lbl = QtWidgets.QLabel(f"<span style='font-size: 16px; font-weight: bold; color: #f8fafc;'>{html.escape(filename)}</span>")
+        conv_html = (
+            "<b style='color: #10b981;'>✔ Converged</b>"
+            if self.parse_result.converged
+            else "<b style='color: #f59e0b;'>⚠ Not Converged</b>"
+        )
+        sub_lbl = QtWidgets.QLabel(
+            f"<span style='color: #94a3b8; font-size: 11px;'>"
+            f"Formula: <b style='color: #e2e8f0;'>{html.escape(formula)}</b> ({n_atoms} atoms) &nbsp;|&nbsp; "
+            f"Engine: <b>{html.escape(program)}</b> &nbsp;|&nbsp; Status: {conv_html}</span>"
+        )
         title_col.addWidget(title_lbl)
         title_col.addWidget(sub_lbl)
         h_layout.addLayout(title_col, stretch=1)
 
         # Symmetry badge
-        sym_box = QtWidgets.QLabel(f"Point Group<br><b style='font-size: 14px;'>{self.point_group}</b>")
+        sym_box = QtWidgets.QLabel(f"Point Group<br><b style='font-size: 14px;'>{html.escape(self.point_group)}</b>")
         sym_box.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
         sym_box.setStyleSheet("background-color: #334155; color: #38bdf8; border-radius: 4px; padding: 4px 10px;")
         h_layout.addWidget(sym_box)
 
         layout.addWidget(header)
 
-        # 2. Main Content Splitter / Grid
+        # 2. Main Content Scroll Area
         scroll = QtWidgets.QScrollArea()
         scroll.setWidgetResizable(True)
         content_w = QtWidgets.QWidget()
@@ -79,15 +93,11 @@ class QMSummaryCardDialog(QtWidgets.QDialog):
         c_layout.setSpacing(10)
 
         # Section A: Energy & Thermodynamics
-        grp_energy = QtWidgets.QGroupBox("⚡ Energy & Thermodynamics")
+        grp_energy = QtWidgets.QGroupBox("⚡ Energy, Optimization & Thermodynamics")
         form_e = QtWidgets.QFormLayout(grp_energy)
-        form_e.setSpacing(8)
+        form_e.setSpacing(6)
 
-        # Final Energy
-        final_e_ha = None
-        if self.parse_result.trajectory_energies:
-            final_e_ha = self.parse_result.trajectory_energies[-1]
-
+        final_e_ha = self.parse_result.trajectory_energies[-1] if self.parse_result.trajectory_energies else None
         if final_e_ha is not None:
             e_ev = final_e_ha * 27.211386
             e_kcal = final_e_ha * 627.509474
@@ -97,13 +107,25 @@ class QMSummaryCardDialog(QtWidgets.QDialog):
             )
             form_e.addRow("Final Total Energy (E):", lbl_e)
 
-        # Optimization Steps Count
         n_steps = len(self.parse_result.trajectory_coords)
         if n_steps > 1:
-            lbl_steps = QtWidgets.QLabel(f"<b>{n_steps} geometry cycles</b> (Converged: {self.parse_result.converged})")
+            delta_txt = ""
+            if len(self.parse_result.trajectory_energies) >= 2:
+                de_kcal = (self.parse_result.trajectory_energies[-1] - self.parse_result.trajectory_energies[0]) * 627.509474
+                delta_txt = f" &nbsp;|&nbsp; ΔE = {de_kcal:+.2f} kcal/mol"
+            lbl_steps = QtWidgets.QLabel(f"<b>{n_steps} geometry cycles</b> (Converged: {self.parse_result.converged}){delta_txt}")
             form_e.addRow("Optimization Trajectory:", lbl_steps)
 
-        # Thermochemistry (ZPE, Enthalpy, Gibbs)
+        max_f = getattr(self.parse_result, "trajectory_max_forces", None)
+        rms_f = getattr(self.parse_result, "trajectory_rms_forces", None)
+        if max_f or rms_f:
+            parts = []
+            if max_f:
+                parts.append(f"Max = {max_f[-1]:.6f} Ha/Bohr")
+            if rms_f:
+                parts.append(f"RMS = {rms_f[-1]:.6f} Ha/Bohr")
+            form_e.addRow("Final Gradient:", QtWidgets.QLabel(" &nbsp;|&nbsp; ".join(parts)))
+
         if self.parse_result.zpe_ha is not None:
             zpe_kcal = self.parse_result.zpe_ha * 627.509474
             form_e.addRow("Zero-Point Energy (ZPE):", QtWidgets.QLabel(f"{self.parse_result.zpe_ha:.6f} Ha ({zpe_kcal:.2f} kcal/mol)"))
@@ -114,48 +136,111 @@ class QMSummaryCardDialog(QtWidgets.QDialog):
 
         c_layout.addWidget(grp_energy)
 
-        # Section B: Electronic Structure & Frontier Orbitals (HOMO / LUMO)
-        grp_frontier = QtWidgets.QGroupBox("🌐 Frontier Orbitals & Electronic Properties")
+        # Section B: Vibrational Analysis & Stationary-Point Diagnosis (only when present)
+        vib = self.parse_result.vibrational_analysis
+        if vib and getattr(vib, "frequencies", None):
+            grp_vib = QtWidgets.QGroupBox("🎵 Vibrational Analysis & Stationary-Point Diagnosis")
+            form_v = QtWidgets.QFormLayout(grp_vib)
+            form_v.setSpacing(6)
+
+            freqs = list(vib.frequencies)
+            imag_freqs = [f for f in freqs if f < -1.0]
+            pos_freqs = [f for f in freqs if f >= -1.0]
+            if len(imag_freqs) == 0:
+                sp_badge = "<span style='color: #10b981; font-weight: bold;'>✔ True Local Minimum (0 imaginary modes)</span>"
+            elif len(imag_freqs) == 1:
+                sp_badge = f"<span style='color: #f59e0b; font-weight: bold;'>⚡ 1st-Order Saddle Point / Transition State ({imag_freqs[0]:.1f} cm⁻¹)</span>"
+            else:
+                im_str = ", ".join(f"{f:.1f}" for f in imag_freqs[:5])
+                sp_badge = f"<span style='color: #ef4444; font-weight: bold;'>⚠️ Higher-Order Saddle ({len(imag_freqs)} imaginary: {im_str} cm⁻¹)</span>"
+            form_v.addRow("Stationary Point:", QtWidgets.QLabel(sp_badge))
+
+            if pos_freqs:
+                form_v.addRow(
+                    "Normal Modes:",
+                    QtWidgets.QLabel(f"<b>{len(freqs)} modes</b> (lowest positive: {min(pos_freqs):.1f} cm⁻¹, highest: {max(pos_freqs):.1f} cm⁻¹)"),
+                )
+
+            intens = getattr(vib, "intensities", None)
+            if intens is not None and len(intens) == len(freqs):
+                top_peaks = sorted(
+                    [(float(intens[i]), float(freqs[i])) for i in range(len(freqs)) if freqs[i] > 0],
+                    reverse=True,
+                )[:3]
+                if top_peaks and top_peaks[0][0] > 0:
+                    peaks_str = " &nbsp;|&nbsp; ".join(f"<b>{fr:.1f} cm⁻¹</b> ({inten:.1f} km/mol)" for inten, fr in top_peaks)
+                    form_v.addRow("Strongest IR Peaks:", QtWidgets.QLabel(peaks_str))
+
+            c_layout.addWidget(grp_vib)
+
+        # Section C: Electronic Structure, Charges, UV-Vis & NMR
+        grp_frontier = QtWidgets.QGroupBox("🌐 Electronic, Atomic & Spectroscopic Properties")
         form_f = QtWidgets.QFormLayout(grp_frontier)
-        form_f.setSpacing(8)
+        form_f.setSpacing(6)
 
-        # Dipole moment
         if self.parse_result.dipole_debye is not None:
-            lbl_dip = QtWidgets.QLabel(f"<b>{self.parse_result.dipole_debye:.4f} Debye</b>")
-            form_f.addRow("Dipole Moment (μ):", lbl_dip)
+            form_f.addRow("Dipole Moment (μ):", QtWidgets.QLabel(f"<b>{self.parse_result.dipole_debye:.4f} Debye</b>"))
 
-        # HOMO / LUMO / Gap
         h_ev = self.parse_result.homo_ev
         l_ev = self.parse_result.lumo_ev
         if h_ev is not None and l_ev is not None:
             gap = abs(l_ev - h_ev)
+            nm_txt = f" (~{1239.84198 / gap:.0f} nm)" if gap > 0.05 else ""
             lbl_mo = QtWidgets.QLabel(
                 f"<span style='color: #2563eb; font-weight: bold;'>HOMO: {h_ev:.3f} eV</span> &nbsp;&nbsp;|&nbsp;&nbsp; "
                 f"<span style='color: #dc2626; font-weight: bold;'>LUMO: {l_ev:.3f} eV</span> &nbsp;&nbsp;|&nbsp;&nbsp; "
-                f"<span style='background-color: #0284c7; color: white; border-radius: 3px; padding: 2px 6px; font-weight: bold;'>ΔEg = {gap:.3f} eV</span>"
+                f"<span style='background-color: #0284c7; color: white; border-radius: 3px; padding: 2px 6px; font-weight: bold;'>ΔEg = {gap:.3f} eV{nm_txt}</span>"
             )
             form_f.addRow("Frontier Orbitals:", lbl_mo)
         elif h_ev is not None:
             form_f.addRow("HOMO Energy:", QtWidgets.QLabel(f"{h_ev:.3f} eV"))
 
-        # Vibrational Frequencies
-        vib = self.parse_result.vibrational_analysis
-        if vib and vib.frequencies:
-            n_modes = len(vib.frequencies)
-            min_freq = min(vib.frequencies)
-            max_freq = max(vib.frequencies)
-            has_imag = any(f < -0.1 for f in vib.frequencies)
-            imag_txt = "<span style='color: #ef4444; font-weight: bold;'> (⚠️ Imaginary frequencies detected - Transition State)</span>" if has_imag else " (All real - Local Minimum)"
-            lbl_vib = QtWidgets.QLabel(f"<b>{n_modes} normal modes</b> [{min_freq:.1f} to {max_freq:.1f} cm⁻¹]{imag_txt}")
-            form_f.addRow("Vibrational Analysis:", lbl_vib)
+        charges = getattr(self.parse_result, "charges", None)
+        if charges is not None and len(charges) == n_atoms and n_atoms > 0:
+            q_arr = np.asarray(charges, dtype=float)
+            i_min = int(np.argmin(q_arr))
+            i_max = int(np.argmax(q_arr))
+            form_f.addRow(
+                "Partial Charges:",
+                QtWidgets.QLabel(
+                    f"Most negative: <b>{self.parse_result.symbols[i_min]}{i_min + 1} ({q_arr[i_min]:+.3f})</b> &nbsp;|&nbsp; "
+                    f"Most positive: <b>{self.parse_result.symbols[i_max]}{i_max + 1} ({q_arr[i_max]:+.3f})</b>"
+                ),
+            )
 
-        # Number of Atoms
-        n_atoms = len(self.parse_result.symbols)
-        atom_counts = {}
-        for s in self.parse_result.symbols:
-            atom_counts[s] = atom_counts.get(s, 0) + 1
-        formula = "".join(f"{s}{atom_counts[s] if atom_counts[s] > 1 else ''}" for s in sorted(atom_counts.keys()))
-        form_f.addRow("Molecular Formula:", QtWidgets.QLabel(f"<b>{formula}</b> ({n_atoms} atoms)"))
+        et_e = getattr(self.parse_result, "et_energies", None)
+        et_f = getattr(self.parse_result, "et_oscs", None)
+        if et_e:
+            uv_parts = []
+            for idx_et in range(min(3, len(et_e))):
+                val = float(et_e[idx_et])
+                f_val = float(et_f[idx_et]) if et_f and idx_et < len(et_f) else 0.0
+                # et_energies may be in cm^-1 (>1000) or eV (<100)
+                if val > 1000.0:
+                    nm = 1e7 / val
+                    ev = val / 8065.544
+                elif val > 0:
+                    ev = val
+                    nm = 1239.84198 / ev
+                else:
+                    continue
+                uv_parts.append(f"S{idx_et + 1}: <b>{ev:.2f} eV</b> ({nm:.1f} nm, f={f_val:.3f})")
+            if uv_parts:
+                form_f.addRow("Excited States (UV-Vis):", QtWidgets.QLabel(" &nbsp;|&nbsp; ".join(uv_parts)))
+
+        nmr = getattr(self.parse_result, "nmr_shieldings", None)
+        if nmr:
+            by_elem: Dict[str, List[float]] = {}
+            for entry in nmr:
+                sym = str(entry.get("symbol", "?"))
+                if "sigma_iso" in entry:
+                    by_elem.setdefault(sym, []).append(float(entry["sigma_iso"]))
+            if by_elem:
+                nmr_str = " &nbsp;|&nbsp; ".join(
+                    f"<b>{sym}</b> ({len(vals)}): {min(vals):.1f}–{max(vals):.1f} ppm"
+                    for sym, vals in sorted(by_elem.items())
+                )
+                form_f.addRow("NMR Shieldings (σ_iso):", QtWidgets.QLabel(nmr_str))
 
         c_layout.addWidget(grp_frontier)
 
@@ -164,25 +249,27 @@ class QMSummaryCardDialog(QtWidgets.QDialog):
 
         # 3. Action Buttons Toolbar
         act_row = QtWidgets.QHBoxLayout()
-        act_row.setSpacing(8)
+        act_row.setSpacing(6)
 
-        # Action: View Vibrations (if freq job)
-        if vib and vib.frequencies:
-            btn_view_vib = QtWidgets.QPushButton("🎵 View IR Spectrum & Modes")
-            btn_view_vib.setStyleSheet("background-color: #0284c7; color: white; font-weight: bold; padding: 6px 12px;")
+        if vib and getattr(vib, "frequencies", None):
+            btn_view_vib = QtWidgets.QPushButton("🎵 Vibrations")
+            btn_view_vib.setStyleSheet("background-color: #0284c7; color: white; font-weight: bold; padding: 6px 10px;")
             btn_view_vib.clicked.connect(self._on_view_vibrations)
             act_row.addWidget(btn_view_vib)
 
-        # Action: View Molecular Orbitals
-        btn_view_mo = QtWidgets.QPushButton("🌐 View 3D Orbitals")
-        btn_view_mo.setStyleSheet("background-color: #2563eb; color: white; font-weight: bold; padding: 6px 12px;")
+        btn_view_mo = QtWidgets.QPushButton("🌐 3D Orbitals")
+        btn_view_mo.setStyleSheet("background-color: #2563eb; color: white; font-weight: bold; padding: 6px 10px;")
         btn_view_mo.clicked.connect(self._on_view_orbitals)
         act_row.addWidget(btn_view_mo)
 
-        # Action: Copy Summary to Clipboard
         btn_copy = QtWidgets.QPushButton("📋 Copy Summary")
         btn_copy.clicked.connect(self._on_copy_summary)
         act_row.addWidget(btn_copy)
+
+        if self.parse_result.trajectory_coords:
+            btn_copy_xyz = QtWidgets.QPushButton("📋 Copy XYZ")
+            btn_copy_xyz.clicked.connect(self._on_copy_xyz)
+            act_row.addWidget(btn_copy_xyz)
 
         act_row.addStretch()
 
@@ -193,11 +280,13 @@ class QMSummaryCardDialog(QtWidgets.QDialog):
         layout.addLayout(act_row)
 
     def _on_view_vibrations(self):
-        """Trigger vibrational spectrum widget in parent MainWindow."""
+        """Reveal and focus the Vibrations tab in parent MainWindow."""
         p = self.parent()
         if p and self.parse_result.vibrational_analysis:
             p.vibrational_analysis = self.parse_result.vibrational_analysis
-            if hasattr(p, "tabs"):
+            if hasattr(p, "_open_inspector_tab"):
+                p._open_inspector_tab("vibrations")
+            elif hasattr(p, "tabs"):
                 idx = p.tabs.indexOf(getattr(p, "tab_vibrations", None))
                 if idx >= 0:
                     p.tabs.setCurrentIndex(idx)
@@ -208,7 +297,9 @@ class QMSummaryCardDialog(QtWidgets.QDialog):
         p = self.parent()
         if p:
             self.accept()
-            if hasattr(p, "tabs"):
+            if hasattr(p, "_open_inspector_tab"):
+                p._open_inspector_tab("orbitals")
+            elif hasattr(p, "tabs"):
                 idx = p.tabs.indexOf(getattr(p, "tab_orbitals", None))
                 if idx >= 0:
                     p.tabs.setCurrentIndex(idx)
@@ -218,22 +309,65 @@ class QMSummaryCardDialog(QtWidgets.QDialog):
                 if active_m and os.path.isfile(active_m) and hasattr(p, "_volumetric_dlg") and p._volumetric_dlg:
                     p._volumetric_dlg.load_molden_path(active_m)
 
-    def _on_copy_summary(self):
-        """Copy formatted text summary to clipboard."""
+    def build_summary_text(self) -> str:
+        """Build a clean, publication-ready plain-text summary of all parsed results."""
         filename = os.path.basename(self.file_path)
+        n_atoms = len(self.parse_result.symbols)
+        atom_counts: Dict[str, int] = {}
+        for s in self.parse_result.symbols:
+            atom_counts[s] = atom_counts.get(s, 0) + 1
+        formula = "".join(f"{s}{atom_counts[s] if atom_counts[s] > 1 else ''}" for s in sorted(atom_counts.keys())) or "N/A"
+
         lines = [
             f"Calculation Summary: {filename}",
-            f"Engine: {self.parse_result.program_name}",
-            f"Symmetry: {self.point_group}",
+            f"Formula: {formula} ({n_atoms} atoms) | Point Group: {self.point_group}",
+            f"Engine: {self.parse_result.program_name} | Converged: {self.parse_result.converged}",
         ]
         if self.parse_result.trajectory_energies:
-            lines.append(f"Total Energy: {self.parse_result.trajectory_energies[-1]:.8f} Hartree")
+            e_ha = self.parse_result.trajectory_energies[-1]
+            lines.append(f"Final Energy: {e_ha:.8f} Ha ({e_ha * 27.211386:.3f} eV | {e_ha * 627.509474:.2f} kcal/mol)")
+            if len(self.parse_result.trajectory_energies) >= 2:
+                de_kcal = (self.parse_result.trajectory_energies[-1] - self.parse_result.trajectory_energies[0]) * 627.509474
+                lines.append(f"Optimization: {len(self.parse_result.trajectory_coords)} steps | ΔE = {de_kcal:+.2f} kcal/mol")
+        if self.parse_result.zpe_ha is not None:
+            lines.append(f"ZPE: {self.parse_result.zpe_ha:.6f} Ha ({self.parse_result.zpe_ha * 627.509474:.2f} kcal/mol)")
+        if self.parse_result.enthalpy_ha is not None:
+            lines.append(f"Enthalpy (H): {self.parse_result.enthalpy_ha:.8f} Ha")
+        if self.parse_result.gibbs_ha is not None:
+            lines.append(f"Gibbs Free Energy (G): {self.parse_result.gibbs_ha:.8f} Ha")
+        vib = self.parse_result.vibrational_analysis
+        if vib and getattr(vib, "frequencies", None):
+            freqs = list(vib.frequencies)
+            imag = [f for f in freqs if f < -1.0]
+            lines.append(f"Vibrations: {len(freqs)} modes | Imaginary: {len(imag)} | Range: {min(freqs):.1f} to {max(freqs):.1f} cm^-1")
         if self.parse_result.dipole_debye is not None:
             lines.append(f"Dipole Moment: {self.parse_result.dipole_debye:.4f} Debye")
         if self.parse_result.homo_ev is not None and self.parse_result.lumo_ev is not None:
-            lines.append(f"HOMO: {self.parse_result.homo_ev:.3f} eV")
-            lines.append(f"LUMO: {self.parse_result.lumo_ev:.3f} eV")
-            lines.append(f"Gap (Eg): {abs(self.parse_result.lumo_ev - self.parse_result.homo_ev):.3f} eV")
+            gap = abs(self.parse_result.lumo_ev - self.parse_result.homo_ev)
+            lines.append(f"HOMO: {self.parse_result.homo_ev:.3f} eV | LUMO: {self.parse_result.lumo_ev:.3f} eV | Gap: {gap:.3f} eV")
+        charges = getattr(self.parse_result, "charges", None)
+        if charges is not None and len(charges) == n_atoms and n_atoms > 0:
+            q_arr = np.asarray(charges, dtype=float)
+            i_min, i_max = int(np.argmin(q_arr)), int(np.argmax(q_arr))
+            lines.append(
+                f"Charges: min {self.parse_result.symbols[i_min]}{i_min + 1} ({q_arr[i_min]:+.3f}), "
+                f"max {self.parse_result.symbols[i_max]}{i_max + 1} ({q_arr[i_max]:+.3f})"
+            )
+        return "\n".join(lines)
 
-        QtWidgets.QApplication.clipboard().setText("\n".join(lines))
+    def _on_copy_summary(self):
+        """Copy formatted text summary to clipboard."""
+        QtWidgets.QApplication.clipboard().setText(self.build_summary_text())
         QtWidgets.QMessageBox.information(self, "Copied", "Summary copied to clipboard!")
+
+    def _on_copy_xyz(self):
+        """Copy the final optimized geometry in XYZ format to clipboard."""
+        if not self.parse_result.trajectory_coords:
+            return
+        coords = self.parse_result.trajectory_coords[-1]
+        syms = self.parse_result.symbols
+        xyz_lines = [str(len(syms)), f"Final geometry from {os.path.basename(self.file_path)}"]
+        for s, (x, y, z) in zip(syms, coords):
+            xyz_lines.append(f"{s:<2} {x:14.8f} {y:14.8f} {z:14.8f}")
+        QtWidgets.QApplication.clipboard().setText("\n".join(xyz_lines) + "\n")
+        QtWidgets.QMessageBox.information(self, "Copied", "Final XYZ geometry copied to clipboard!")

@@ -48,13 +48,17 @@ class UIInspectorTabsMixin:
         self.combo_vib_filter.addItem("Functional Groups (1500–4000 cm⁻¹)", "functional")
         self.combo_vib_filter.currentIndexChanged.connect(self._on_filter_vibrations)
         row_filter.addWidget(self.combo_vib_filter, stretch=1)
+        self.btn_vib_char_table = QtWidgets.QPushButton("📊 Char. Table")
+        self.btn_vib_char_table.setToolTip("Open Point Group Character Table (rotations, x/y/z, quadratic d-orbitals, IR/Raman activity)")
+        self.btn_vib_char_table.clicked.connect(lambda: self._on_open_character_table())
+        row_filter.addWidget(self.btn_vib_char_table)
         tab_vib_layout.addLayout(row_filter)
 
         # Frequency Table
         self.table_vibrations = QtWidgets.QTableWidget()
         self.table_vibrations.setColumnCount(5)
         self.table_vibrations.setHorizontalHeaderLabels([
-            "Mode #", "Harmonic (cm⁻¹)", "Scaled (cm⁻¹)", "Symmetry (Irrep)", "Type / Status"
+            "#", "Harm. (cm⁻¹)", "Scaled", "Sym", "Type / Status"
         ])
         vib_header = self.table_vibrations.horizontalHeader()
         vib_header.setSectionResizeMode(QtWidgets.QHeaderView.ResizeMode.Stretch)
@@ -62,6 +66,7 @@ class UIInspectorTabsMixin:
         vib_header.setSectionResizeMode(1, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
         vib_header.setSectionResizeMode(2, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
         vib_header.setSectionResizeMode(3, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
+        self.table_vibrations.setMinimumHeight(140)
         self.table_vibrations.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
         self.table_vibrations.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.SingleSelection)
         self.table_vibrations.verticalHeader().setVisible(False)
@@ -172,6 +177,7 @@ class UIInspectorTabsMixin:
         vib_anim_layout.addLayout(row_opt)
 
         self.lbl_vib_info = QtWidgets.QLabel("Select a mode from the list above to view or animate.")
+        self.lbl_vib_info.setWordWrap(True)
         self.lbl_vib_info.setStyleSheet("color: #94a3b8; font-style: italic;")
         vib_anim_layout.addWidget(self.lbl_vib_info)
 
@@ -179,6 +185,8 @@ class UIInspectorTabsMixin:
 
         # Interactive Synthetic Spectra Plots (IR and UV-Vis tabs)
         self.tabs_spectra = QtWidgets.QTabWidget()
+        self.tabs_spectra.setUsesScrollButtons(True)
+        self.tabs_spectra.setMinimumHeight(260)
 
         grp_spectrum = QtWidgets.QWidget()
         spectrum_layout = QtWidgets.QVBoxLayout(grp_spectrum)
@@ -231,20 +239,26 @@ class UIInspectorTabsMixin:
         grp_sym_ctrl = QtWidgets.QGroupBox("Point Group Symmetry Detection")
         sym_ctrl_layout = QtWidgets.QVBoxLayout(grp_sym_ctrl)
 
-        row_sym_btn = QtWidgets.QHBoxLayout()
         self.btn_detect_symmetry = QtWidgets.QPushButton("🔮 Detect Point Group Symmetry")
         self.btn_detect_symmetry.setStyleSheet("background-color: #7c3aed; color: #ffffff; font-weight: bold; padding: 6px;")
         self.btn_detect_symmetry.clicked.connect(lambda _checked=False: self._on_detect_symmetry(switch_tab=True))
-        row_sym_btn.addWidget(self.btn_detect_symmetry)
+        row_sym_top = QtWidgets.QHBoxLayout()
+        row_sym_top.addWidget(self.btn_detect_symmetry, stretch=1)
+        self.btn_sym_char_table = QtWidgets.QPushButton("📊 Char. Table")
+        self.btn_sym_char_table.setToolTip("Open Point Group Character Table (rotations, x/y/z, quadratic d-orbitals, IR/Raman)")
+        self.btn_sym_char_table.clicked.connect(lambda: self._on_open_character_table())
+        row_sym_top.addWidget(self.btn_sym_char_table)
+        sym_ctrl_layout.addLayout(row_sym_top)
 
-        row_sym_btn.addWidget(QtWidgets.QLabel("Tolerance:"))
+        row_sym_tol = QtWidgets.QHBoxLayout()
+        row_sym_tol.addWidget(QtWidgets.QLabel("Tolerance:"))
 
         self.slider_sym_tol = QtWidgets.QSlider(QtCore.Qt.Orientation.Horizontal)
         self.slider_sym_tol.setRange(1, 100)  # 0.01 Å to 1.00 Å
         self.slider_sym_tol.setValue(15)      # 0.15 Å
         self.slider_sym_tol.setToolTip("Slide to dynamically tune coordinate mapping tolerance for detecting pseudo-symmetry")
         self.slider_sym_tol.valueChanged.connect(self._on_sym_slider_tol_changed)
-        row_sym_btn.addWidget(self.slider_sym_tol, stretch=1)
+        row_sym_tol.addWidget(self.slider_sym_tol, stretch=1)
 
         self.spin_sym_tol = QtWidgets.QDoubleSpinBox()
         self.spin_sym_tol.setRange(0.01, 1.0)
@@ -253,8 +267,8 @@ class UIInspectorTabsMixin:
         self.spin_sym_tol.setSuffix(" Å")
         self.spin_sym_tol.setToolTip("Coordinate mapping tolerance for symmetry operations")
         self.spin_sym_tol.valueChanged.connect(self._on_sym_spin_tol_changed)
-        row_sym_btn.addWidget(self.spin_sym_tol)
-        sym_ctrl_layout.addLayout(row_sym_btn)
+        row_sym_tol.addWidget(self.spin_sym_tol)
+        sym_ctrl_layout.addLayout(row_sym_tol)
 
         # Row: Choose Higher / Detected / Lower Point Group Symmetry (Subgroups & Supergroups)
         row_sym_select = QtWidgets.QHBoxLayout()
@@ -449,6 +463,11 @@ class UIInspectorTabsMixin:
         btn_open_molden_tab.setToolTip("Open any past calculation (.molden, .out, .log, .cube) to view its molecular orbital list and energy diagram")
         btn_open_molden_tab.clicked.connect(self._on_load_orbitals_prompt)
         mo_top_bar1.addWidget(btn_open_molden_tab, stretch=2)
+
+        self.btn_mo_char_table = QtWidgets.QPushButton("📊 Char. Table")
+        self.btn_mo_char_table.setToolTip("Open Point Group Character Table to match LCAO s/p/d orbitals with MO irreps")
+        self.btn_mo_char_table.clicked.connect(lambda: self._on_open_character_table())
+        mo_top_bar1.addWidget(self.btn_mo_char_table)
 
         self.combo_mo_file_source = QtWidgets.QComboBox()
         self.combo_mo_file_source.setMinimumWidth(120)
@@ -723,3 +742,34 @@ class UIInspectorTabsMixin:
         scroll_mo.setWidget(tab_orbitals)
         self.tab_orbitals = scroll_mo
         self.tabs.addTab(scroll_mo, "Molecular Orbitals")
+
+    def _on_open_character_table(self, group: str = ""):
+        """Open (or raise) the non-modal Point Group Character Table dialog."""
+        from .dialog_character_table import CharacterTableDialog
+        from .ui_safeguards import align_popup_right
+
+        pg = (group or "").strip()
+        if not pg:
+            # Prefer currently detected / selected point group
+            sym_info = getattr(self, "_last_symmetry_result", None)
+            if isinstance(sym_info, dict) and sym_info.get("point_group"):
+                pg = str(sym_info["point_group"])
+            elif hasattr(self, "combo_sym_group") and self.combo_sym_group.currentData():
+                pg = str(self.combo_sym_group.currentData())
+            elif hasattr(self, "combo_sym_group") and self.combo_sym_group.currentText():
+                pg = self.combo_sym_group.currentText().split()[0]
+        if not pg:
+            pg = "C2v"
+
+        dlg = getattr(self, "_character_table_dialog", None)
+        if dlg is None:
+            dlg = CharacterTableDialog(self, initial_group=pg)
+            self._character_table_dialog = dlg
+        else:
+            dlg.set_point_group(pg)
+
+        dlg.show()
+        dlg.raise_()
+        dlg.activateWindow()
+        align_popup_right(dlg, force=True)
+        return dlg

@@ -163,37 +163,45 @@ class IRSpectrumWidget(QtWidgets.QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(4)
 
-        # Plot Controls Ribbon
-        ctrl_layout = QtWidgets.QHBoxLayout()
-        ctrl_layout.setSpacing(6)
+        # Plot Controls Ribbon (compact 3-row layout so it fits narrow Inspector panes)
+        ctrl_row1 = QtWidgets.QHBoxLayout()
+        ctrl_row1.setSpacing(6)
 
         self.combo_spec_type = QtWidgets.QComboBox()
         self.combo_spec_type.addItems(["IR Spectrum", "Raman Spectrum"])
         self.combo_spec_type.setToolTip("Switch between Infrared (IR) absorbance and Raman scattering activity")
         self.combo_spec_type.currentIndexChanged.connect(self._on_spec_type_changed)
-        ctrl_layout.addWidget(self.combo_spec_type)
+        ctrl_row1.addWidget(self.combo_spec_type)
 
-        ctrl_layout.addWidget(QtWidgets.QLabel("Peak Width (FWHM):"))
+        ctrl_row1.addWidget(QtWidgets.QLabel("FWHM:"))
         self.spin_fwhm = QtWidgets.QDoubleSpinBox()
         self.spin_fwhm.setRange(2.0, 50.0)
         self.spin_fwhm.setValue(15.0)
         self.spin_fwhm.setSingleStep(2.0)
         self.spin_fwhm.setSuffix(" cm⁻¹")
+        self.spin_fwhm.setToolTip("Peak Width (Full Width at Half Maximum)")
         self.spin_fwhm.valueChanged.connect(self._on_fwhm_changed)
-        ctrl_layout.addWidget(self.spin_fwhm)
+        ctrl_row1.addWidget(self.spin_fwhm)
+        ctrl_row1.addStretch()
+        layout.addLayout(ctrl_row1)
 
-        self.chk_invert_x = QtWidgets.QCheckBox("Invert X (Chemistry Standard)")
+        ctrl_row2 = QtWidgets.QHBoxLayout()
+        ctrl_row2.setSpacing(6)
+
+        self.chk_invert_x = QtWidgets.QCheckBox("Invert X")
+        self.chk_invert_x.setToolTip("Invert X-axis (Chemistry Standard: high to low wavenumber)")
         self.chk_invert_x.setChecked(True)
         self.chk_invert_x.toggled.connect(self._replot)
-        ctrl_layout.addWidget(self.chk_invert_x)
+        ctrl_row2.addWidget(self.chk_invert_x)
 
-        self.chk_sticks = QtWidgets.QCheckBox("Show Sticks")
+        self.chk_sticks = QtWidgets.QCheckBox("Sticks")
+        self.chk_sticks.setToolTip("Show individual mode stick lines")
         self.chk_sticks.setChecked(True)
         self.chk_sticks.toggled.connect(self._replot)
-        ctrl_layout.addWidget(self.chk_sticks)
+        ctrl_row2.addWidget(self.chk_sticks)
 
         # Scale Factor controls (NIST CCCBDB)
-        ctrl_layout.addWidget(QtWidgets.QLabel("Scale Factor:"))
+        ctrl_row2.addWidget(QtWidgets.QLabel("Scale:"))
         self.spin_scale = QtWidgets.QDoubleSpinBox()
         self.spin_scale.setRange(0.500, 1.500)
         self.spin_scale.setDecimals(4)
@@ -201,32 +209,39 @@ class IRSpectrumWidget(QtWidgets.QWidget):
         self.spin_scale.setValue(1.0000)
         self.spin_scale.setToolTip("Multiplicative scale factor applied to harmonic vibrational frequencies (e.g. from NIST CCCBDB)")
         self.spin_scale.valueChanged.connect(self._on_scale_changed)
-        ctrl_layout.addWidget(self.spin_scale)
+        ctrl_row2.addWidget(self.spin_scale)
+        ctrl_row2.addStretch()
+        layout.addLayout(ctrl_row2)
 
-        self.btn_nist_scale = QtWidgets.QPushButton("NIST CCCBDB...")
+        ctrl_row3 = QtWidgets.QHBoxLayout()
+        ctrl_row3.setSpacing(6)
+
+        self.btn_nist_scale = QtWidgets.QPushButton("NIST Scale...")
         self.btn_nist_scale.setToolTip("Look up and apply official vibrational scale factor from NIST CCCBDB based on method and basis set")
         self.btn_nist_scale.setStyleSheet("background-color: #2563eb; color: white; padding: 2px 6px; font-weight: bold;")
         self.btn_nist_scale.clicked.connect(self._on_nist_scale_clicked)
-        ctrl_layout.addWidget(self.btn_nist_scale)
-
-        self.lbl_scale_info = QtWidgets.QLabel("")
-        self.lbl_scale_info.setStyleSheet("color: #38bdf8; font-size: 11px;")
-        ctrl_layout.addWidget(self.lbl_scale_info)
+        ctrl_row3.addWidget(self.btn_nist_scale)
 
         self.btn_export_csv = QtWidgets.QPushButton("💾 CSV")
         self.btn_export_csv.setToolTip("Export broadened IR/Raman spectrum curve to CSV")
         self.btn_export_csv.setStyleSheet("background-color: #0d9488; color: white; padding: 2px 6px; font-weight: bold;")
         self.btn_export_csv.clicked.connect(self._on_export_csv_clicked)
-        ctrl_layout.addWidget(self.btn_export_csv)
+        ctrl_row3.addWidget(self.btn_export_csv)
 
         self.btn_export_plot = QtWidgets.QPushButton("📷 Plot...")
         self.btn_export_plot.setToolTip("Export publication-quality vector (PDF, SVG, EPS) or raster (PNG) spectrum figure")
         self.btn_export_plot.setStyleSheet("background-color: #4f46e5; color: white; padding: 2px 6px; font-weight: bold;")
         self.btn_export_plot.clicked.connect(self._on_export_plot_clicked)
-        ctrl_layout.addWidget(self.btn_export_plot)
+        ctrl_row3.addWidget(self.btn_export_plot)
 
-        ctrl_layout.addStretch()
-        layout.addLayout(ctrl_layout)
+        ctrl_row3.addStretch()
+        layout.addLayout(ctrl_row3)
+
+        self.lbl_scale_info = QtWidgets.QLabel("")
+        self.lbl_scale_info.setWordWrap(True)
+        self.lbl_scale_info.setStyleSheet("color: #38bdf8; font-size: 11px;")
+        self.lbl_scale_info.setVisible(False)
+        layout.addWidget(self.lbl_scale_info)
 
         # Matplotlib Figure & Canvas
         self.fig = Figure(figsize=(5, 3), dpi=90, facecolor="#1e1e24")
@@ -286,6 +301,7 @@ class IRSpectrumWidget(QtWidgets.QWidget):
                 self.spin_scale.blockSignals(False)
                 self.scale_factor = fac
                 self.lbl_scale_info.setText(cite)
+                self.lbl_scale_info.setVisible(bool(cite))
         self._replot()
 
     def _on_spec_type_changed(self, idx: int):
@@ -363,6 +379,7 @@ class IRSpectrumWidget(QtWidgets.QWidget):
             fac, cite = get_nist_scale_factor(cb_meth.currentText(), cb_bas.currentText())
             self.spin_scale.setValue(fac)
             self.lbl_scale_info.setText(cite)
+            self.lbl_scale_info.setVisible(bool(cite))
 
     def get_effective_frequencies(self) -> List[float]:
         return [f * self.scale_factor for f in self.frequencies]
@@ -555,56 +572,67 @@ class UVVisSpectrumWidget(QtWidgets.QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(4)
 
-        # Ribbon controls
-        ctrl_layout = QtWidgets.QHBoxLayout()
-        ctrl_layout.setSpacing(6)
+        # Ribbon controls (compact 2-row layout for narrow Inspector panes)
+        ctrl_row1 = QtWidgets.QHBoxLayout()
+        ctrl_row1.setSpacing(6)
 
-        ctrl_layout.addWidget(QtWidgets.QLabel("X-Axis:"))
+        ctrl_row1.addWidget(QtWidgets.QLabel("X:"))
         self.combo_unit = QtWidgets.QComboBox()
         self.combo_unit.addItems(["Wavelength (nm)", "Energy (eV)", "Wavenumber (cm⁻¹)"])
         self.combo_unit.currentIndexChanged.connect(self._on_unit_changed)
-        ctrl_layout.addWidget(self.combo_unit)
+        ctrl_row1.addWidget(self.combo_unit)
 
-        ctrl_layout.addWidget(QtWidgets.QLabel("Profile:"))
         self.combo_profile = QtWidgets.QComboBox()
         self.combo_profile.addItems(["Gaussian", "Lorentzian"])
+        self.combo_profile.setToolTip("Broadening line-shape profile")
         self.combo_profile.currentIndexChanged.connect(self._on_profile_changed)
-        ctrl_layout.addWidget(self.combo_profile)
+        ctrl_row1.addWidget(self.combo_profile)
+        ctrl_row1.addStretch()
+        layout.addLayout(ctrl_row1)
 
-        ctrl_layout.addWidget(QtWidgets.QLabel("FWHM:"))
+        ctrl_row2 = QtWidgets.QHBoxLayout()
+        ctrl_row2.setSpacing(6)
+
+        ctrl_row2.addWidget(QtWidgets.QLabel("FWHM:"))
         self.spin_fwhm = QtWidgets.QDoubleSpinBox()
         self.spin_fwhm.setRange(2.0, 200.0)
         self.spin_fwhm.setValue(25.0)
         self.spin_fwhm.setSingleStep(5.0)
         self.spin_fwhm.setSuffix(" nm")
         self.spin_fwhm.valueChanged.connect(self._on_fwhm_changed)
-        ctrl_layout.addWidget(self.spin_fwhm)
+        ctrl_row2.addWidget(self.spin_fwhm)
 
-        self.chk_sticks = QtWidgets.QCheckBox("Show Sticks")
+        self.chk_sticks = QtWidgets.QCheckBox("Sticks")
+        self.chk_sticks.setToolTip("Show individual transition sticks")
         self.chk_sticks.setChecked(True)
         self.chk_sticks.toggled.connect(self._replot)
-        ctrl_layout.addWidget(self.chk_sticks)
+        ctrl_row2.addWidget(self.chk_sticks)
+        ctrl_row2.addStretch()
+        layout.addLayout(ctrl_row2)
+
+        ctrl_row3 = QtWidgets.QHBoxLayout()
+        ctrl_row3.setSpacing(6)
 
         self.btn_sample = QtWidgets.QPushButton("✨ Sample")
         self.btn_sample.setToolTip("Load sample TD-DFT excited-state electronic spectrum")
         self.btn_sample.setStyleSheet("background-color: #6366f1; color: white; padding: 2px 6px; font-weight: bold;")
         self.btn_sample.clicked.connect(self.load_sample_uv_vis)
-        ctrl_layout.addWidget(self.btn_sample)
+        ctrl_row3.addWidget(self.btn_sample)
 
         self.btn_export_csv = QtWidgets.QPushButton("💾 CSV")
         self.btn_export_csv.setToolTip("Export broadened UV-Vis absorption spectrum curve to CSV")
         self.btn_export_csv.setStyleSheet("background-color: #0d9488; color: white; padding: 2px 6px; font-weight: bold;")
         self.btn_export_csv.clicked.connect(self._on_export_csv_clicked)
-        ctrl_layout.addWidget(self.btn_export_csv)
+        ctrl_row3.addWidget(self.btn_export_csv)
 
         self.btn_export_plot = QtWidgets.QPushButton("📷 Plot...")
         self.btn_export_plot.setToolTip("Export publication-quality UV-Vis spectrum figure (PDF, SVG, PNG, EPS)")
         self.btn_export_plot.setStyleSheet("background-color: #4f46e5; color: white; padding: 2px 6px; font-weight: bold;")
         self.btn_export_plot.clicked.connect(self._on_export_plot_clicked)
-        ctrl_layout.addWidget(self.btn_export_plot)
+        ctrl_row3.addWidget(self.btn_export_plot)
 
-        ctrl_layout.addStretch()
-        layout.addLayout(ctrl_layout)
+        ctrl_row3.addStretch()
+        layout.addLayout(ctrl_row3)
 
         # Matplotlib Figure & Canvas
         self.fig = Figure(figsize=(5, 3), dpi=90, facecolor="#1e1e24")
@@ -616,6 +644,7 @@ class UVVisSpectrumWidget(QtWidgets.QWidget):
 
         # Bottom Readout Label
         self.lbl_info = QtWidgets.QLabel("Click any transition stick or peak to inspect energy and oscillator strength.")
+        self.lbl_info.setWordWrap(True)
         self.lbl_info.setStyleSheet("color: #38bdf8; font-family: monospace; font-size: 11px; padding: 2px;")
         layout.addWidget(self.lbl_info)
 
@@ -847,16 +876,16 @@ class NMRSpectrumWidget(QtWidgets.QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(4)
 
-        ctrl_layout = QtWidgets.QHBoxLayout()
-        ctrl_layout.setSpacing(6)
+        ctrl_row1 = QtWidgets.QHBoxLayout()
+        ctrl_row1.setSpacing(6)
 
-        ctrl_layout.addWidget(QtWidgets.QLabel("Nucleus:"))
+        ctrl_row1.addWidget(QtWidgets.QLabel("Nucleus:"))
         self.combo_nucleus = QtWidgets.QComboBox()
         self.combo_nucleus.addItems(["H (1H)", "C (13C)", "F (19F)", "P (31P)", "N (15N)"])
         self.combo_nucleus.currentTextChanged.connect(self._on_nucleus_changed)
-        ctrl_layout.addWidget(self.combo_nucleus)
+        ctrl_row1.addWidget(self.combo_nucleus)
 
-        ctrl_layout.addWidget(QtWidgets.QLabel("σ_ref (TMS):"))
+        ctrl_row1.addWidget(QtWidgets.QLabel("σ_ref:"))
         self.spin_ref = QtWidgets.QDoubleSpinBox()
         self.spin_ref.setRange(-1000.0, 2000.0)
         self.spin_ref.setDecimals(2)
@@ -864,9 +893,14 @@ class NMRSpectrumWidget(QtWidgets.QWidget):
         self.spin_ref.setSuffix(" ppm")
         self.spin_ref.setToolTip("Isotropic shielding of reference standard (e.g. TMS: ~31.88 ppm for 1H, ~186.4 ppm for 13C): δ = σ_ref − σ_iso")
         self.spin_ref.valueChanged.connect(lambda _v: self._replot())
-        ctrl_layout.addWidget(self.spin_ref)
+        ctrl_row1.addWidget(self.spin_ref)
+        ctrl_row1.addStretch()
+        layout.addLayout(ctrl_row1)
 
-        ctrl_layout.addWidget(QtWidgets.QLabel("FWHM:"))
+        ctrl_row2 = QtWidgets.QHBoxLayout()
+        ctrl_row2.setSpacing(6)
+
+        ctrl_row2.addWidget(QtWidgets.QLabel("FWHM:"))
         self.spin_fwhm = QtWidgets.QDoubleSpinBox()
         self.spin_fwhm.setRange(0.02, 5.0)
         self.spin_fwhm.setDecimals(2)
@@ -874,22 +908,22 @@ class NMRSpectrumWidget(QtWidgets.QWidget):
         self.spin_fwhm.setValue(0.15)
         self.spin_fwhm.setSuffix(" ppm")
         self.spin_fwhm.valueChanged.connect(self._on_fwhm_changed)
-        ctrl_layout.addWidget(self.spin_fwhm)
+        ctrl_row2.addWidget(self.spin_fwhm)
 
         self.btn_export_csv = QtWidgets.QPushButton("💾 CSV")
         self.btn_export_csv.setToolTip("Export NMR chemical shifts and shielding table to CSV")
         self.btn_export_csv.setStyleSheet("background-color: #0d9488; color: white; padding: 2px 6px; font-weight: bold;")
         self.btn_export_csv.clicked.connect(self._on_export_csv_clicked)
-        ctrl_layout.addWidget(self.btn_export_csv)
+        ctrl_row2.addWidget(self.btn_export_csv)
 
         self.btn_export_plot = QtWidgets.QPushButton("📷 Plot...")
         self.btn_export_plot.setToolTip("Export publication-quality NMR spectrum figure (PDF, SVG, PNG, EPS)")
         self.btn_export_plot.setStyleSheet("background-color: #4f46e5; color: white; padding: 2px 6px; font-weight: bold;")
         self.btn_export_plot.clicked.connect(self._on_export_plot_clicked)
-        ctrl_layout.addWidget(self.btn_export_plot)
+        ctrl_row2.addWidget(self.btn_export_plot)
 
-        ctrl_layout.addStretch()
-        layout.addLayout(ctrl_layout)
+        ctrl_row2.addStretch()
+        layout.addLayout(ctrl_row2)
 
         self.fig = Figure(figsize=(5, 3), dpi=90, facecolor="#1e1e24")
         self.canvas = FigureCanvas(self.fig)
@@ -1103,38 +1137,40 @@ class DOSSpectrumWidget(QtWidgets.QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(4)
 
-        ctrl_layout = QtWidgets.QHBoxLayout()
-        ctrl_layout.setSpacing(6)
+        ctrl_row1 = QtWidgets.QHBoxLayout()
+        ctrl_row1.setSpacing(6)
 
-        ctrl_layout.addWidget(QtWidgets.QLabel("Gaussian Broadening (FWHM):"))
+        ctrl_row1.addWidget(QtWidgets.QLabel("FWHM:"))
         self.spin_fwhm = QtWidgets.QDoubleSpinBox()
         self.spin_fwhm.setRange(0.05, 3.00)
         self.spin_fwhm.setDecimals(2)
         self.spin_fwhm.setSingleStep(0.10)
         self.spin_fwhm.setValue(0.50)
         self.spin_fwhm.setSuffix(" eV")
+        self.spin_fwhm.setToolTip("Gaussian broadening (Full Width at Half Maximum)")
         self.spin_fwhm.valueChanged.connect(self._on_fwhm_changed)
-        ctrl_layout.addWidget(self.spin_fwhm)
+        ctrl_row1.addWidget(self.spin_fwhm)
 
-        self.chk_sticks = QtWidgets.QCheckBox("Show MO Levels (Sticks)")
+        self.chk_sticks = QtWidgets.QCheckBox("MO Sticks")
+        self.chk_sticks.setToolTip("Show Molecular Orbital energy levels as sticks")
         self.chk_sticks.setChecked(True)
         self.chk_sticks.toggled.connect(self._replot)
-        ctrl_layout.addWidget(self.chk_sticks)
+        ctrl_row1.addWidget(self.chk_sticks)
 
         self.btn_export_csv = QtWidgets.QPushButton("💾 CSV")
         self.btn_export_csv.setToolTip("Export Electronic Density of States (TDOS) curve to CSV")
         self.btn_export_csv.setStyleSheet("background-color: #0d9488; color: white; padding: 2px 6px; font-weight: bold;")
         self.btn_export_csv.clicked.connect(self._on_export_csv_clicked)
-        ctrl_layout.addWidget(self.btn_export_csv)
+        ctrl_row1.addWidget(self.btn_export_csv)
 
         self.btn_export_plot = QtWidgets.QPushButton("📷 Plot...")
         self.btn_export_plot.setToolTip("Export publication-quality DOS spectrum figure (PDF, SVG, PNG, EPS)")
         self.btn_export_plot.setStyleSheet("background-color: #4f46e5; color: white; padding: 2px 6px; font-weight: bold;")
         self.btn_export_plot.clicked.connect(self._on_export_plot_clicked)
-        ctrl_layout.addWidget(self.btn_export_plot)
+        ctrl_row1.addWidget(self.btn_export_plot)
 
-        ctrl_layout.addStretch()
-        layout.addLayout(ctrl_layout)
+        ctrl_row1.addStretch()
+        layout.addLayout(ctrl_row1)
 
         self.fig = Figure(figsize=(5, 3), dpi=90, facecolor="#1e1e24")
         self.canvas = FigureCanvas(self.fig)

@@ -39,6 +39,46 @@ def _restore_user_ld_preload(q_env) -> None:
     else:
         q_env.remove("LD_PRELOAD")
 
+
+def _sanitize_qm_subprocess_env(q_env) -> None:
+    """Strip GUI/AppImage/PyInstaller wrapper variables from a QProcessEnvironment."""
+    _restore_user_ld_preload(q_env)
+    for var in (
+        "APPIMAGE",
+        "APPDIR",
+        "OWD",
+        "ARGV0",
+        "PYTHONHOME",
+        "_MEIPASS",
+        "_MEIPASS2",
+        "QT_QPA_PLATFORM",
+        "PYOPENGL_PLATFORM",
+        "QT_SCALE_FACTOR",
+        "QT_SCREEN_SCALE_FACTORS",
+        "QT_AUTO_SCREEN_SCALE_FACTOR",
+        "QT_ENABLE_HIGHDPI_SCALING",
+        "QT_SCALE_FACTOR_ROUNDING_POLICY",
+    ):
+        q_env.remove(var)
+
+    if q_env.contains("LD_LIBRARY_PATH_ORIG"):
+        orig_ld = q_env.value("LD_LIBRARY_PATH_ORIG")
+        q_env.remove("LD_LIBRARY_PATH_ORIG")
+        if orig_ld:
+            q_env.insert("LD_LIBRARY_PATH", orig_ld)
+        else:
+            q_env.remove("LD_LIBRARY_PATH")
+    elif q_env.contains("LD_LIBRARY_PATH"):
+        parts = [
+            p
+            for p in q_env.value("LD_LIBRARY_PATH").split(os.pathsep)
+            if p and "/tmp/.mount_" not in p
+        ]
+        if parts:
+            q_env.insert("LD_LIBRARY_PATH", os.pathsep.join(parts))
+        else:
+            q_env.remove("LD_LIBRARY_PATH")
+
 class JobStatus(enum.Enum):
     IDLE = "Idle"
     STARTING = "Starting"
@@ -107,7 +147,7 @@ class BaseCalcRunner(QtCore.QObject):
         self.process = QtCore.QProcess(self)
         self.process.setWorkingDirectory(work_dir)
         q_env = QtCore.QProcessEnvironment.systemEnvironment()
-        _restore_user_ld_preload(q_env)
+        _sanitize_qm_subprocess_env(q_env)
         if extra_env:
             for k, v in extra_env.items():
                 q_env.insert(k, v)

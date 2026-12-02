@@ -547,6 +547,32 @@ def test_viewer_resizegl_scales_glviewport_by_dpr(qapp, monkeypatch):
         viewer.close()
 
 
+def test_vibrations_tab_fits_without_horizontal_overflow(main_win):
+    """Vibrations Inspector tab and all 4 spectrum widgets must fit a normal pane without horizontal clipping."""
+    app, win = main_win
+    win.viewer.initializeGL = lambda: None
+    win.viewer.paintGL = lambda: None
+    win.viewer.resizeGL = lambda *a: None
+    win.resize(1280, 800)
+    win.show()
+    app.processEvents()
+    win._open_inspector_tab("Vibrations")
+    app.processEvents()
+
+    # Every spectrum widget must stay compact enough for a docked ~450px Inspector pane
+    for widget in (win.spectrum_widget, win.uvvis_widget, win.nmr_widget, win.dos_widget):
+        assert widget.minimumSizeHint().width() <= 430, (
+            f"{type(widget).__name__} minimum width {widget.minimumSizeHint().width()}px overflows docked pane"
+        )
+
+    assert win.tab_vibrations_widget.minimumSizeHint().width() <= 450
+    assert win.tab_vibrations.horizontalScrollBar().maximum() == 0
+    assert win.lbl_vib_info.wordWrap()
+    assert win.table_vibrations.minimumHeight() >= 140
+    assert win.tabs_spectra.minimumHeight() >= 260
+
+
+
 
 
 

@@ -490,6 +490,13 @@ class FileIOMixin:
             self.btn_toggle_right_pane.blockSignals(True)
             self.btn_toggle_right_pane.setChecked(show)
             self.btn_toggle_right_pane.blockSignals(False)
+        detached = getattr(self, "_detached_right_window", None)
+        if detached is not None:
+            if show:
+                detached.show()
+                detached.raise_()
+            else:
+                detached.hide()
         if not os.environ.get("PYTEST_CURRENT_TEST") or os.environ.get("AGYMOLDEN_TEST_PERSIST_UI") == "1":
             try:
                 from .session_state import get_settings
@@ -497,6 +504,71 @@ class FileIOMixin:
                 get_settings("Preferences").setValue("ui/show_right_pane", bool(show))
             except Exception:
                 pass
+
+    def _on_toggle_detach_right_pane(self):
+        """Detach the Z-Matrix / Inspector pane into a floating window, or re-dock it back into the main splitter."""
+        stack = getattr(self, "right_stack", None)
+        splitter = getattr(self, "main_splitter", None)
+        if stack is None or splitter is None:
+            return
+
+        detached = getattr(self, "_detached_right_window", None)
+        if detached is not None:
+            # Re-dock into main_splitter
+            self._detached_right_window = None
+            try:
+                detached.layout().removeWidget(stack)
+            except Exception:
+                pass
+            splitter.addWidget(stack)
+            stack.setVisible(True)
+            detached.close()
+            detached.deleteLater()
+            if hasattr(self, "btn_detach_inspector"):
+                self.btn_detach_inspector.setText("↗")
+                self.btn_detach_inspector.setToolTip("Detach Inspector panel into a floating window (click again to re-dock)")
+            return
+
+        # Detach into a resizable non-modal floating window with full minimize/maximize/fullscreen support
+        win = QtWidgets.QDialog(self)
+        win.setWindowTitle("AgyMolden — Z-Matrix & Inspector")
+        win.setWindowFlags(
+            win.windowFlags()
+            | QtCore.Qt.WindowType.WindowMinimizeButtonHint
+            | QtCore.Qt.WindowType.WindowMaximizeButtonHint
+        )
+        win.setModal(False)
+        win.resize(max(420, stack.width()), max(560, stack.height()))
+        lay = QtWidgets.QVBoxLayout(win)
+        lay.setContentsMargins(4, 4, 4, 4)
+        lay.addWidget(stack)
+        stack.setVisible(True)
+
+        def _redock_on_close(_res=0):
+            if getattr(self, "_detached_right_window", None) is win:
+                self._on_toggle_detach_right_pane()
+
+        win.finished.connect(_redock_on_close)
+        self._detached_right_window = win
+        if hasattr(self, "btn_detach_inspector"):
+            self.btn_detach_inspector.setText("↙")
+            self.btn_detach_inspector.setToolTip("Re-dock Inspector panel back into the main window")
+        win.show()
+
+    def _open_inspector_tab(self, tab_name: str) -> bool:
+        """Ensure the Inspector pane is visible and switch directly to the tab matching *tab_name*."""
+        self._on_toggle_right_pane(True)
+        if getattr(self, "right_stack", None) is not None and getattr(self, "right_container", None) is not None:
+            self.right_stack.setCurrentWidget(self.right_container)
+        tabs = getattr(self, "tabs", None)
+        if tabs is None:
+            return False
+        needle = tab_name.strip().lower()
+        for i in range(tabs.count()):
+            if needle in tabs.tabText(i).lower():
+                tabs.setCurrentIndex(i)
+                return True
+        return False
 
     def _on_copy_camera_view(self):
         """Copy the current 3D camera orientation, zoom, and pan as JSON to clipboard."""
@@ -2641,9 +2713,10 @@ class FileIOMixin:
     def _on_about(self):
         QtWidgets.QMessageBox.about(
             self,
-            "About AgyMolden",
-            "<h3>AgyMolden</h3>"
-            "<p>A modern Linux molecular builder and Z-Matrix editor following the spirit and workflow of <b>Molden</b>.</p>"
+            "About agymol",
+            "<h3>agymol (AgyMolden)</h3>"
+            "<p>Created in <b>Antigravity</b> by <b>Prof. Andres Reyes</b>, Universidad Nacional de Colombia.</p>"
+            "<p>A modern cross-platform molecular builder, Z-Matrix editor, and quantum chemistry workbench following the spirit and workflow of <b>Molden</b>.</p>"
             "<p><b>Features:</b></p>"
             "<ul>"
             "<li>Starts with a clean empty workspace</li>"
@@ -2671,10 +2744,21 @@ class FileIOMixin:
 
         # 1. Linux: .desktop file
         if sys.platform.startswith("linux"):
+            from .cli import _linux_desktop_dir, _mark_desktop_trusted
+
+            desktop_dir = _linux_desktop_dir()
+            if not os.path.isdir(desktop_dir):
+                desktop_dir = home
             desktop_file = os.path.join(desktop_dir, "AgyMolden.desktop")
-            app_menu_dir = os.path.join(home, ".local", "share", "applications")
+            data_home = os.environ.get("XDG_DATA_HOME") or os.path.join(home, ".local", "share")
+            app_menu_dir = os.path.join(data_home, "applications")
             os.makedirs(app_menu_dir, exist_ok=True)
             app_menu_file = os.path.join(app_menu_dir, "agymolden.desktop")
+
+            pkg_dir = os.path.dirname(os.path.abspath(__file__))
+            icon_path = os.path.join(pkg_dir, "icons", "app_icon.png")
+            if not os.path.isfile(icon_path):
+                icon_path = os.path.join(pkg_dir, "icons", "app.png")
 
             content = f"""[Desktop Entry]
 Version=1.0
@@ -2682,7 +2766,7 @@ Type=Application
 Name=AgyMolden
 Comment=Quantum Chemistry & Molecular Builder Workbench
 Exec="{py_exe}" -m agymolden %f
-Icon=applications-science
+Icon={icon_path if os.path.isfile(icon_path) else 'applications-science'}
 Terminal=false
 Categories=Science;Chemistry;Education;
 MimeType=chemical/x-molden;chemical/x-xyz;chemical/x-pdb;
@@ -2693,6 +2777,7 @@ StartupNotify=true
                 with open(desktop_file, "w", encoding="utf-8") as f:
                     f.write(content)
                 os.chmod(desktop_file, os.stat(desktop_file).st_mode | stat.S_IEXEC)
+                _mark_desktop_trusted(desktop_file)
 
                 # Write to applications menu
                 with open(app_menu_file, "w", encoding="utf-8") as f:

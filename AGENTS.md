@@ -31,11 +31,24 @@
    - Avoid QSS double-padding on spinboxes/comboboxes and light-on-white labels.
    - Preserve beginner-friendly menus and full-height right-docked Output Viewer / QM input generators.
    - When `QT_QPA_PLATFORM=xcb` is forced on Wayland, keep `QT_ENABLE_HIGHDPI_SCALING=1` and `QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough` (`__init__.py`)—even if `PYOPENGL_PLATFORM` is already set—so the UI renders at full DPI instead of blurry 1x upscaling.
+   - **Linux Multi-Environment Display Matrix** (`__init__.py:_configure_linux_display_platform`):
+     - Wayland+XWayland (`XDG_SESSION_TYPE=wayland` or `WAYLAND_DISPLAY` + `DISPLAY`, without `AGYMOLDEN_ALLOW_WAYLAND=1`): set `QT_QPA_PLATFORM=xcb`, `PYOPENGL_PLATFORM=glx`, and HiDPI env vars.
+     - Pure Wayland (no `DISPLAY`) or explicit `QT_QPA_PLATFORM=wayland*`: set `PYOPENGL_PLATFORM=egl` and HiDPI env vars.
+     - Pure X11 (`DISPLAY` only): set `PYOPENGL_PLATFORM=glx` and HiDPI env vars.
+     - `AGYMOLDEN_ALLOW_WAYLAND=1` with `DISPLAY`: leaves both `QT_QPA_PLATFORM` and `PYOPENGL_PLATFORM` unset.
+     - Headless Linux (`DISPLAY` and `WAYLAND_DISPLAY` both unset): `--render-image` auto-selects `QT_QPA_PLATFORM=offscreen`; GUI launch exits cleanly (code `1`) with actionable SSH/offscreen/CLI instructions instead of `SIGABRT`.
    - When launching `agymol` from `agemacs` (`chem_tools.py`) or `agemacs` from `agymol` (`companion.py`), always strip inherited Qt/OpenGL display & scale overrides (`QT_QPA_PLATFORM`, `PYOPENGL_PLATFORM`, `QT_SCALE_FACTOR`, `QT_SCREEN_SCALE_FACTORS`, `QT_AUTO_SCREEN_SCALE_FACTOR`) so each app initializes its own stable HiDPI and OpenGL environment.
    - Dialogs that can launch `agemacs` (e.g., `QuickOrcaDialog`) must be **non-modal** (`setModal(False)` + `show()`) so switching between `agymol` and `agemacs` never locks the main window.
-   - In Build mode, clicking an empty 3D canvas (`len(zatoms) == 0`) must place the first atom (`mw_editing.py`).
+   - Never call `setWindowFlags()` inside `QEvent.Type.Show` (breaks focus/clicks on Linux Qt6); set minimize/maximize flags on `Polish` before `Show` and support `F11` full-screen on dialogs/docks.
+   - Main window launches maximized (`showMaximized()`); popups and detached docks right-align (`ui_safeguards.py:align_popup_right`) to top-right quarter or right half with post-map `QTimer.singleShot(0, ...)`.
+   - Both the `◧ Inspector` pane (`mw_ui.py`/`mw_file_io.py`) and all `WorkspaceDockWidget` panels (`dock_panels.py`) provide 1-click Close (`✕`), Detach/Re-dock (`↗`/`↙`), and Full-Screen (`⛶`/`F11`); `View → ◧ Inspector Panels` and `_open_inspector_tab()` auto-reveal Vibrations/Orbitals/Symmetry.
+   - In Build mode, clicking an empty 3D canvas (`len(zatoms) == 0`) places the first atom (`mw_editing.py`); `DEFAULT_VALENCES` includes Group 1/2/main-group elements (`Be`, `Li`, halogens, `H`); double-clicking suppresses trailing `Move`/`Release` (with 250 ms + deactivate reset) and never replaces `H` with `H`.
+   - Volumetric MO/density evaluation (`volumetric.py`) must check `_MO_CTX_MAX_BYTES` (128 MB) *before* allocating `(n_pts, nao)` and stream in ~16 MB chunks for large basis sets; split mixed-spin UHF `[MO]` blocks if PySCF raises `NotImplementedError`.
+   - Input generator dropdowns (`qm_input_generator.py`, `dialog_qm_input.py`, `dialog_quick_orca.py`, `brorsen_builder/schema.py`) stay ordered **simple → sophisticated** while preserving sensible defaults (`B3LYP`, `def2-SVP`, `Opt`).
 3. **QM Subprocess Isolation**:
-   - Never leak GUI `LD_PRELOAD` / `libstdc++` or AppImage/PyInstaller environment variables (`APPIMAGE`, `APPDIR`, `LD_LIBRARY_PATH` mounts, `PYTHONHOME`, `_MEIPASS`) into QM engine or companion subprocesses (`calc_runner/base.py`, `companion.py`).
+   - Never leak GUI `LD_PRELOAD` / `libstdc++` or AppImage/PyInstaller/Qt environment variables (`APPIMAGE`, `APPDIR`, `LD_LIBRARY_PATH` mounts, `LD_LIBRARY_PATH_ORIG`, `PYTHONHOME`, `_MEIPASS`, `QT_QPA_PLATFORM`, `PYOPENGL_PLATFORM`, `QT_SCALE_FACTOR`) into QM engine, VPN terminal, or companion subprocesses (`calc_runner/base.py:_sanitize_qm_subprocess_env`, `calc_runner/dialog_launch.py`, `companion.py`).
+   - Only run the multiarch `libstdc++.so.6` `LD_PRELOAD` re-exec when Conda is actually active (`agymolden/__init__.py`, `run.py`).
+   - In `scripts/build_appimage.sh` `AppRun`, save `LD_LIBRARY_PATH_ORIG` and guard the software-GL fallback with `command -v glxinfo` so distros without `mesa-utils` do not falsely force `LIBGL_ALWAYS_SOFTWARE=1`.
    - Always quote and properly handle file paths containing spaces (especially for ORCA).
 4. **Optional Dependencies**:
    - `pyscf` is optional and non-Windows (`sys_platform != 'win32'`); guard tests and imports cleanly so Windows and minimal environments never crash.
@@ -48,6 +61,7 @@
 8. **Unified Distribution & One-Click Launchers**:
    - Distribution `.zip` bundles for `agymol` (`agymolden`) and `agemacs` must share a consistent naming structure and internal layout/features.
    - Every OS installer must create both a **Desktop one-click launcher** and an **Applications / Start Menu entry** so users can launch directly after installing.
+   - On Linux (`make_desktop_entry.sh`, `cli.py:cmd_install_desktop`, `mw_file_io.py`), launchers must respect `XDG_DATA_HOME`, resolve localized Desktop folders via `xdg-user-dir DESKTOP`, quote `Exec="..."` for paths with spaces, and best-effort mark Desktop files trusted via `gio`.
 9. **Proactive Self-Service Error & Dependency Notices**:
    - Anticipate common environment failures (e.g., missing MPI/`mpirun` for parallel ORCA, missing QM binaries, missing OpenGL/system libraries, spaces in paths, missing companion app).
    - Surface clear, actionable in-app notices with 1-click fixes or exact OS-specific install commands so students can resolve issues themselves without messaging the maintainer.
@@ -82,8 +96,12 @@ Run after code changes before declaring work complete:
 # Fast headless test suite
 QT_QPA_PLATFORM=offscreen .venv/bin/pytest -m "not slow and not network and not benchmark"
 
-# Targeted UI / ORCA checks
-QT_QPA_PLATFORM=offscreen .venv/bin/pytest tests/test_surfaces_and_orca_ui.py tests/test_ui_usability_fixes.py
+# Targeted UI / ORCA / Linux environment checks
+QT_QPA_PLATFORM=offscreen .venv/bin/pytest tests/test_surfaces_and_orca_ui.py tests/test_ui_usability_fixes.py tests/test_linux_environments.py
+
+# Linux shell syntax & headless doctor check
+bash -n setup.sh make_desktop_entry.sh scripts/build_appimage.sh bundle_template/Run_Mac_or_Linux.sh
+env -u DISPLAY -u WAYLAND_DISPLAY -u QT_QPA_PLATFORM .venv/bin/python -m agymolden doctor
 
 # Lint (if ruff is installed in .venv)
 .venv/bin/ruff check agymolden tests

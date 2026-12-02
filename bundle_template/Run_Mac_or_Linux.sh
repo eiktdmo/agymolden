@@ -6,11 +6,20 @@
 DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 cd "$DIR"
 
+# Keep installation/execution isolated from any active conda / venv session
+unset CONDA_PREFIX CONDA_DEFAULT_ENV CONDA_EXE VIRTUAL_ENV PYTHONHOME PYTHONPATH || true
+
 # 1. If double-clicked in GUI without an interactive terminal, spawn one so progress is visible
-if [ ! -t 0 ] && [ -z "$AGY_SPAWNED_TERM" ]; then
+if [ ! -t 0 ] && [ -z "${AGY_SPAWNED_TERM:-}" ]; then
     export AGY_SPAWNED_TERM=1
     if command -v gnome-terminal &>/dev/null; then
         gnome-terminal -- bash "$DIR/Run_Mac_or_Linux.sh" "$@"
+        exit 0
+    elif command -v kgx &>/dev/null; then
+        kgx -- bash "$DIR/Run_Mac_or_Linux.sh" "$@"
+        exit 0
+    elif command -v ptyxis &>/dev/null; then
+        ptyxis -- bash "$DIR/Run_Mac_or_Linux.sh" "$@"
         exit 0
     elif command -v x-terminal-emulator &>/dev/null; then
         x-terminal-emulator -e bash "$DIR/Run_Mac_or_Linux.sh" "$@"
@@ -19,7 +28,7 @@ if [ ! -t 0 ] && [ -z "$AGY_SPAWNED_TERM" ]; then
         konsole -e bash "$DIR/Run_Mac_or_Linux.sh" "$@"
         exit 0
     elif command -v xfce4-terminal &>/dev/null; then
-        xfce4-terminal -e "bash '$DIR/Run_Mac_or_Linux.sh' $@"
+        xfce4-terminal -x bash "$DIR/Run_Mac_or_Linux.sh" "$@"
         exit 0
     elif command -v xterm &>/dev/null; then
         xterm -e bash "$DIR/Run_Mac_or_Linux.sh" "$@"
@@ -34,16 +43,18 @@ echo "========================================================"
 echo "          AgyMolden Launcher (macOS / Linux)"
 echo "========================================================"
 
-# 2. Detect Python 3
+# 2. Detect Python 3 (preferring non-Conda system/Homebrew Python)
 PY_CMD=""
-for cand in python3 python python3.14 python3.13 python3.12 python3.11 python3.10 python3.9; do
-    if command -v "$cand" &>/dev/null; then
-        # Check if version is 3.x
-        VER=$("$cand" -c "import sys; print(sys.version_info[0])" 2>/dev/null || true)
-        if [ "$VER" = "3" ]; then
-            PY_CMD="$cand"
-            break
-        fi
+for cand in /usr/bin/python3 /usr/local/bin/python3 python3 python python3.14 python3.13 python3.12 python3.11 python3.10 python3.9; do
+    resolved="$(command -v "$cand" 2>/dev/null || true)"
+    [ -n "$resolved" ] || continue
+    case "$resolved" in
+        *conda*|*anaconda*|*miniconda*|*mamba*) continue ;;
+    esac
+    VER=$("$resolved" -c "import sys; print(sys.version_info[0])" 2>/dev/null || true)
+    if [ "$VER" = "3" ]; then
+        PY_CMD="$resolved"
+        break
     fi
 done
 

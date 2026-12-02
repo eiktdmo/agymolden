@@ -63,8 +63,20 @@ def fix_valence_explicit(symbols, coords, bonds, bond_orders=None, add_h: bool =
     coords = np.array(coords, dtype=np.float64)
     bo = {norm_bond(*k): v for k, v in (bond_orders or {}).items()}
     bset = {norm_bond(u, v) for u, v in bonds if u != v}
-    # 1. Remove monovalent-monovalent bonds
-    bset = {b for b in bset if not (symbols[b[0]] in MONOVALENT and symbols[b[1]] in MONOVALENT)}
+    # 1. Remove spurious monovalent-monovalent bonds only when an endpoint already bonds to a polyvalent atom
+    # (preserves valid diatomics such as H2, HF, HCl, HBr, HI, F2, Cl2, LiH)
+    init_adj = build_adj(len(symbols), bset)
+    bset = {
+        b for b in bset
+        if not (
+            symbols[b[0]] in MONOVALENT
+            and symbols[b[1]] in MONOVALENT
+            and (
+                any(symbols[nb] not in MONOVALENT for nb in init_adj[b[0]])
+                or any(symbols[nb] not in MONOVALENT for nb in init_adj[b[1]])
+            )
+        )
+    }
     # 2. Each monovalent keeps only its nearest partner
     adj = build_adj(len(symbols), bset)
     for i, s in enumerate(symbols):
@@ -134,7 +146,9 @@ def fix_valence_explicit(symbols, coords, bonds, bond_orders=None, add_h: bool =
             if target_indices is not None and i not in target_indices:
                 continue
             s = symbols[i]
-            if s in MONOVALENT or s == "X" or s not in DEFAULT_VALENCES:
+            if s == "X" or s not in DEFAULT_VALENCES:
+                continue
+            if s == "H" and (len(symbols) > 1 or len(adj[i]) > 0):
                 continue
             val = DEFAULT_VALENCES.get(s, 4)
             total = sum(bo.get(norm_bond(i, j), 1) for j in adj[i] if symbols[j] != "X")

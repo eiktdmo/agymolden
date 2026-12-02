@@ -64,3 +64,31 @@ Anticipate common student/user environment failures and surface **actionable in-
 - **Live output**: strip ANSI escape codes in `calc_runner/base.py` (`_ANSI_RE`) for stdout and stderr.
 - **Ctrl+Arrow resizing (agemacs convention)**: the main window uses its own ApplicationShortcuts for pane dividers (`main_window.py:_on_ctrl_arrow_resize`). The global filter in `__init__.py:_install_window_resize_filter` resizes only active `QDialog`s (30 px), skips text and spin widgets (keeps word navigation), and enables size grips. Never clamp dialog minimum sizes globally, because that makes button text unreadable. `dialog_volumetric.py` keeps a 520×480 size and opens near the main window's top-right.
 - **Verify**: `py_compile` touched files; `QT_QPA_PLATFORM=offscreen .venv/bin/pytest tests/test_ui_scale.py tests/test_ui_usability_fixes.py tests/test_surfaces_and_orca_ui.py tests/test_preflight.py`.
+
+## Linux Multi-Environment Compatibility & Verification Matrix
+- **Display & OpenGL backend (`agymolden/__init__.py:_configure_linux_display_platform`)**:
+  - **Wayland + XWayland** (`XDG_SESSION_TYPE=wayland` or `WAYLAND_DISPLAY` + `DISPLAY`, without `AGYMOLDEN_ALLOW_WAYLAND=1`): forces `QT_QPA_PLATFORM=xcb`, `PYOPENGL_PLATFORM=glx`, and HiDPI scaling (`QT_ENABLE_HIGHDPI_SCALING=1`, `QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough`).
+  - **Pure Wayland** (no `DISPLAY`) or explicit `QT_QPA_PLATFORM=wayland*`: sets `PYOPENGL_PLATFORM=egl` and HiDPI scaling.
+  - **Pure X11** (`DISPLAY` only): sets `PYOPENGL_PLATFORM=glx` and HiDPI scaling.
+  - **Opt-in Wayland (`AGYMOLDEN_ALLOW_WAYLAND=1`) with `DISPLAY`**: leaves both `QT_QPA_PLATFORM` and `PYOPENGL_PLATFORM` unset.
+  - **Headless Linux** (neither `DISPLAY` nor `WAYLAND_DISPLAY`): `--render-image` auto-selects `QT_QPA_PLATFORM=offscreen`; GUI launch prints actionable SSH/offscreen/CLI instructions and exits with code `1` (no `SIGABRT`).
+- **Conda, Multiarch & Subprocess Isolation**:
+  - `agymolden/__init__.py` and `run.py` only preload system `libstdc++.so.6` (using `platform.machine()` multiarch paths) when Conda is active.
+  - `calc_runner/base.py:_sanitize_qm_subprocess_env`, `calc_runner/dialog_launch.py` (VPN terminal), and `companion.py` strip AppImage/PyInstaller/Qt overrides and restore `_AGYMOLDEN_ORIG_LD_PRELOAD` / `LD_LIBRARY_PATH_ORIG`.
+  - `calc_runner/orca_runner.py` probes multiarch OpenMPI (`x86_64`, `aarch64`, `/usr/lib64/openmpi`, openSUSE `/usr/lib64/mpi/gcc/openmpi*`).
+  - `scripts/build_appimage.sh` `AppRun` saves `LD_LIBRARY_PATH_ORIG` and guards software-GL fallback with `command -v glxinfo`.
+- **Multi-Distro Installers & Launchers**:
+  - `setup.sh` and `cli.py:cmd_doctor` detect/guide across `apt-get` (Debian/Ubuntu), `dnf` (Fedora/RHEL), `pacman` (Arch), and `zypper` (openSUSE).
+  - `make_desktop_entry.sh`, `cli.py:cmd_install_desktop`, and `mw_file_io.py` respect `XDG_DATA_HOME`, resolve localized Desktop via `xdg-user-dir DESKTOP`, quote `Exec="..."`, and best-effort mark `.desktop` files trusted via `gio`.
+- **Verification commands**:
+  ```bash
+  bash -n setup.sh make_desktop_entry.sh scripts/build_appimage.sh bundle_template/Run_Mac_or_Linux.sh
+  QT_QPA_PLATFORM=offscreen .venv/bin/pytest tests/test_linux_environments.py tests/test_companion_env.py tests/test_ui_usability_fixes.py tests/test_valence_completion.py tests/test_volumetric.py tests/test_ui_safeguards.py
+  env -u DISPLAY -u WAYLAND_DISPLAY -u QT_QPA_PLATFORM .venv/bin/python -m agymolden doctor
+  ```
+
+## UI Ergonomics, Volumetric Memory & Builder Guardrails (2026-12-01)
+- **Window & Pane Ergonomics**: Main window opens maximized (`showMaximized()`); popups and detached docks snap to top-right quarter or right half via `ui_safeguards.py:align_popup_right()` with post-map `QTimer.singleShot(0, ...)`. Never call `setWindowFlags()` in `QEvent.Type.Show` (use `Polish` before `Show`); support `F11` full-screen on all dialogs/docks and `✕` / `↗`/`↙` / `⛶` on `◧ Inspector` and `WorkspaceDockWidget`. Auto-reveal `◧ Inspector` via `_open_inspector_tab()` and `View → ◧ Inspector Panels`.
+- **Builder Valence & Double-Click**: `DEFAULT_VALENCES` includes Group 1/2 (`Li`, `Be`, `Na`, `Mg`, ...) and main-group elements; `topology.py:fix_valence_explicit()` preserves valid diatomics (`H2`, `HF`, `HCl`, `LiH`) and completes unbonded monovalent atoms. `viewer_interaction.py:mouseDoubleClickEvent()` cancels drag state and suppresses trailing `Move`/`Release` (250 ms timer + deactivate guard); `_on_atom_double_clicked()` uses `if h_nbs and elem != "H":` to avoid H–H clashes.
+- **Volumetric OOM & UHF Molden**: `_get_mo_grid_context()` checks `len(coords) * nao * 8 <= _MO_CTX_MAX_BYTES` (128 MB) *before* allocating `ao_val`, streaming in ~16 MB chunks (`_eval_ao_chunk_size`) when over budget. `_split_uhf_molden_mo_sections()` handles PySCF `NotImplementedError` on square mixed-spin UHF `[MO]` sections.
+- **Input Menus & Summary Card**: Input generator menus (`qm_input_generator.py`, `dialog_qm_input.py`, `dialog_quick_orca.py`, `brorsen_builder/schema.py`) are ordered **simple → sophisticated** with sensible defaults (`B3LYP`, `def2-SVP`, `Opt`). `QMSummaryCardDialog` surfaces opt ΔE, final gradients, stationary-point diagnosis + top 3 IR peaks, partial charges, UV-Vis, NMR, and 1-click Copy Summary / Copy XYZ.

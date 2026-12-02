@@ -841,6 +841,20 @@ class MenusMixin:
         # View Menu
         menu_view = menubar.addMenu("&View")
 
+        menu_inspector = menu_view.addMenu("◧ &Inspector Panels")
+        for label, key in (
+            ("🎵 &Vibrations && IR Modes", "vibrations"),
+            ("🌐 &Molecular Orbitals", "orbitals"),
+            ("💎 &Symmetry", "symmetry"),
+            ("🧩 &Presets && Fragments", "presets"),
+            ("📋 &Z-Matrix Table", "z-matrix"),
+            ("📄 &Cartesian XYZ", "cartesian"),
+        ):
+            act = QtGui.QAction(label, self)
+            act.triggered.connect(lambda _checked=False, k=key: self._open_inspector_tab(k))
+            menu_inspector.addAction(act)
+        menu_view.addSeparator()
+
         self.act_theme_dark = QtGui.QAction("🌙 &Dark Theme", self)
         self.act_theme_dark.setCheckable(True)
         self.act_theme_dark.setChecked(True)

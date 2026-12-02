@@ -636,7 +636,12 @@ def parse_molden_file(path: str) -> MoldenFileData:
 
 _MO_CTX_LOCK = threading.Lock()
 _MO_CTX_CACHE: Dict[tuple, dict] = {}
-_MO_CTX_MAX_BYTES = 400 * 1024 * 1024
+_MO_CTX_MAX_BYTES = 128 * 1024 * 1024
+
+
+def _eval_ao_chunk_size(nao: int, target_bytes: int = 16 * 1024 * 1024) -> int:
+    """Return a grid-point chunk size that keeps each AO block within ~target_bytes."""
+    return max(256, min(4096, target_bytes // max(1, int(nao) * 8)))
 
 _CART2SPH_L2 = np.array([
     [0.0, 0.0, -0.31539156525252005, 0.0, 0.5462742152960395],
@@ -1117,6 +1122,83 @@ def _load_fallback_molden(molden_path: str):
     return (mol, mo_en_arr, mo_coeff, mo_occ_arr, mo_syms, mo_spins)
 
 
+def _split_uhf_molden_mo_sections(text: str) -> Optional[str]:
+    """Split a single mixed-spin ``[MO]`` section into separate Alpha/Beta ``[MO]`` sections.
+
+    PySCF's ``molden.load`` raises ``NotImplementedError`` when a single ``[MO]``
+    section contains both Alpha and Beta orbitals and the total MO count equals ``nao``.
+    """
+    lines = text.splitlines(keepends=True)
+    mo_indices = [i for i, ln in enumerate(lines) if ln.strip().lower() == "[mo]"]
+    if len(mo_indices) != 1:
+        return None
+
+    mo_start = mo_indices[0]
+    mo_end = len(lines)
+    for i in range(mo_start + 1, len(lines)):
+        s = lines[i].strip()
+        if s.startswith("[") and s.endswith("]"):
+            mo_end = i
+            break
+
+    blocks: List[List[str]] = []
+    cur_block: List[str] = []
+    seen_keys: set[str] = set()
+    in_coeffs = False
+    header_keys = ("sym", "ene", "spin", "occup")
+
+    for ln in lines[mo_start + 1 : mo_end]:
+        stripped = ln.strip()
+        if not stripped:
+            if cur_block:
+                cur_block.append(ln)
+            continue
+        low = stripped.lower()
+        matched_key = next(
+            (k for k in header_keys if low.startswith(k) and ("=" in low[len(k):len(k) + 3] or low[len(k):len(k) + 1].isspace())),
+            None,
+        )
+        if matched_key is not None:
+            if cur_block and (in_coeffs or matched_key in seen_keys):
+                blocks.append(cur_block)
+                cur_block = []
+                seen_keys = set()
+                in_coeffs = False
+            seen_keys.add(matched_key)
+        else:
+            in_coeffs = True
+        cur_block.append(ln)
+
+    if cur_block:
+        blocks.append(cur_block)
+
+    alpha_blocks: List[List[str]] = []
+    beta_blocks: List[List[str]] = []
+    for blk in blocks:
+        is_beta = False
+        for ln in blk:
+            s = ln.strip().lower()
+            if s.startswith("spin") and "=" in s:
+                val = s.split("=", 1)[1].strip()
+                if val.startswith("b"):
+                    is_beta = True
+                break
+        (beta_blocks if is_beta else alpha_blocks).append(blk)
+
+    if not alpha_blocks or not beta_blocks:
+        return None
+
+    out = list(lines[:mo_start])
+    out.append("[MO]\n")
+    for blk in alpha_blocks:
+        out.extend(blk)
+    out.append("[MO]\n")
+    for blk in beta_blocks:
+        out.extend(blk)
+    out.extend(lines[mo_end:])
+    return "".join(out)
+
+
 def _load_pyscf_molden(molden_path: str):
     """Load a Molden file with PySCF (or pure-NumPy fallback) and automatically normalize ORCA/orca_2mkl pre-normalized GTOs.
 
@@ -1129,6 +1211,7 @@ def _load_pyscf_molden(molden_path: str):
     import copy
     import io
     import contextlib
+    import tempfile
     try:
         from pyscf import gto
         from pyscf.tools import molden
@@ -1136,7 +1219,24 @@ def _load_pyscf_molden(molden_path: str):
         return _load_fallback_molden(molden_path)
 
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-        res = list(molden.load(molden_path))
+        try:
+            res = list(molden.load(molden_path))
+        except NotImplementedError:
+            with open(molden_path, "r", encoding="utf-8", errors="replace") as fh:
+                split_text = _split_uhf_molden_mo_sections(fh.read())
+            if not split_text:
+                raise
+            tmp_fd, tmp_path = tempfile.mkstemp(suffix=".molden")
+            os.close(tmp_fd)
+            try:
+                with open(tmp_path, "w", encoding="utf-8") as fh:
+                    fh.write(split_text)
+                res = list(molden.load(tmp_path))
+            finally:
+                try:
+                    os.unlink(tmp_path)
+                except OSError:
+                    pass
     if not res:
         return None
     mol = res[0]
@@ -1144,9 +1244,15 @@ def _load_pyscf_molden(molden_path: str):
         return tuple(res)
 
     try:
-        mo_coeff = np.asarray(res[2])
+        raw_c = res[2]
+        is_split_uhf = isinstance(raw_c, (tuple, list)) and len(raw_c) == 2
+        if is_split_uhf:
+            c_channels = [np.asarray(raw_c[0]), np.asarray(raw_c[1])]
+            c0 = c_channels[0]
+        else:
+            mo_coeff = np.asarray(raw_c)
+            c0 = mo_coeff[0] if mo_coeff.ndim == 3 else mo_coeff
         s = mol.intor("int1e_ovlp")
-        c0 = mo_coeff[0] if mo_coeff.ndim == 3 else mo_coeff
         norms = np.einsum("pi,pq,qi->i", c0, s, c0)
         err_orig = float(np.max(np.abs(norms - 1.0)))
         if err_orig > 1e-3:
@@ -1158,12 +1264,20 @@ def _load_pyscf_molden(molden_path: str):
                         p[1] = p[1] / float(gto.gto_norm(l_ang, p[0]))
             mol_alt.build(0, 0)
             s_alt = mol_alt.intor("int1e_ovlp")
-            if mol_alt.cart:
-                scale = np.sqrt(np.diag(s) / np.diag(s_alt))
-                c_alt = mo_coeff * scale[None, :, None] if mo_coeff.ndim == 3 else mo_coeff * scale[:, None]
+            if is_split_uhf:
+                if mol_alt.cart:
+                    scale = np.sqrt(np.diag(s) / np.diag(s_alt))
+                    c_alt = tuple(ch * scale[:, None] for ch in c_channels)
+                else:
+                    c_alt = tuple(c_channels)
+                c0_alt = np.asarray(c_alt[0])
             else:
-                c_alt = mo_coeff
-            c0_alt = c_alt[0] if c_alt.ndim == 3 else c_alt
+                if mol_alt.cart:
+                    scale = np.sqrt(np.diag(s) / np.diag(s_alt))
+                    c_alt = mo_coeff * scale[None, :, None] if mo_coeff.ndim == 3 else mo_coeff * scale[:, None]
+                else:
+                    c_alt = mo_coeff
+                c0_alt = c_alt[0] if c_alt.ndim == 3 else c_alt
             norms_alt = np.einsum("pi,pq,qi->i", c0_alt, s_alt, c0_alt)
             err_alt = float(np.max(np.abs(norms_alt - 1.0)))
             if err_alt < err_orig:
@@ -1223,13 +1337,14 @@ def _get_mo_grid_context(molden_path, nx, ny, nz, margin_bohr):
     else:
         c = cube_cls(mol, nx=nx, ny=ny, nz=nz, margin=margin_bohr)
     coords = c.get_coords()
-    ao_val = mol.eval_gto("GTOval", coords)
+    nao = int(mo_c_arr.shape[-2])
+    est_bytes = len(coords) * nao * 8
+    ao_val = mol.eval_gto("GTOval", coords) if est_bytes <= _MO_CTX_MAX_BYTES else None
     ctx = {"res": res, "mol": mol, "cube": c, "coords": coords, "ao_val": ao_val}
 
-    if ao_val.nbytes <= _MO_CTX_MAX_BYTES:
-        with _MO_CTX_LOCK:
-            _MO_CTX_CACHE.clear()  # keep only the most recent file in memory
-            _MO_CTX_CACHE[key] = ctx
+    with _MO_CTX_LOCK:
+        _MO_CTX_CACHE.clear()  # keep only the most recent file in memory
+        _MO_CTX_CACHE[key] = ctx
     return ctx
 
 
@@ -1593,8 +1708,15 @@ def evaluate_molden_orbital_grid(
         coeff_col = mo_coeff[:, orb_in_spin]
         spin_label = ""
 
-    # AO values on the grid are cached per file, so each MO is a single matrix-vector product
-    grid_1d = ao_val.dot(coeff_col)
+    # AO values on the grid are cached for small/medium systems; large basis sets stream in chunks to avoid OOM
+    if ao_val is not None:
+        grid_1d = ao_val.dot(coeff_col)
+    else:
+        chunk = _eval_ao_chunk_size(len(coeff_col))
+        grid_1d = np.empty(len(coords), dtype=np.float64)
+        for start in range(0, len(coords), chunk):
+            end = start + chunk
+            grid_1d[start:end] = mol.eval_gto("GTOval", coords[start:end]).dot(coeff_col)
     grid_3d = grid_1d.reshape((c.nx, c.ny, c.nz)).astype(np.float32)
 
     step_x = (c.box[0] / max(1, c.nx - 1)) * BOHR_TO_ANGSTROM
@@ -1751,28 +1873,52 @@ def compute_molden_electron_density_grid(
     res = ctx["res"]
     mol = ctx["mol"]
     c = ctx["cube"]
+    coords = ctx["coords"]
     ao_val = ctx["ao_val"]
 
     mo_coeff = np.asarray(res[2])
     mo_occ = np.asarray(res[3]) if len(res) > 3 and res[3] is not None else None
+    n_pts = len(coords)
 
     if mo_coeff.ndim == 3 and mo_coeff.shape[0] == 2:
-        rho = np.zeros(ao_val.shape[0], dtype=np.float64)
+        rho = np.zeros(n_pts, dtype=np.float64)
+        channels = []
         for s_idx in range(2):
             occ_s = mo_occ[s_idx] if mo_occ is not None and mo_occ.ndim == 2 else np.zeros(mo_coeff.shape[2])
             mask = occ_s > 1e-8
             if np.any(mask):
-                psi = ao_val @ mo_coeff[s_idx, :, mask].T
-                rho += np.sum((psi * psi) * occ_s[mask][None, :], axis=1)
+                channels.append((mo_coeff[s_idx, :, mask].T, occ_s[mask]))
+        if ao_val is not None:
+            for c_occ, occ_v in channels:
+                psi = ao_val @ c_occ
+                rho += np.sum((psi * psi) * occ_v[None, :], axis=1)
+        elif channels:
+            chunk = _eval_ao_chunk_size(mo_coeff.shape[1])
+            for start in range(0, n_pts, chunk):
+                end = start + chunk
+                ao_chunk = mol.eval_gto("GTOval", coords[start:end])
+                for c_occ, occ_v in channels:
+                    psi = ao_chunk @ c_occ
+                    rho[start:end] += np.sum((psi * psi) * occ_v[None, :], axis=1)
     else:
         if mo_occ is None:
             mo_occ = np.zeros(mo_coeff.shape[1], dtype=np.float64)
         mask = mo_occ > 1e-8
         if np.any(mask):
-            psi = ao_val @ mo_coeff[:, mask]
-            rho = np.sum((psi * psi) * mo_occ[mask][None, :], axis=1)
+            c_occ = mo_coeff[:, mask]
+            occ_v = mo_occ[mask]
+            if ao_val is not None:
+                psi = ao_val @ c_occ
+                rho = np.sum((psi * psi) * occ_v[None, :], axis=1)
+            else:
+                chunk = _eval_ao_chunk_size(mo_coeff.shape[0])
+                rho = np.empty(n_pts, dtype=np.float64)
+                for start in range(0, n_pts, chunk):
+                    end = start + chunk
+                    psi = mol.eval_gto("GTOval", coords[start:end]) @ c_occ
+                    rho[start:end] = np.sum((psi * psi) * occ_v[None, :], axis=1)
         else:
-            rho = np.zeros(ao_val.shape[0], dtype=np.float64)
+            rho = np.zeros(n_pts, dtype=np.float64)
 
     grid_3d = rho.reshape((c.nx, c.ny, c.nz)).astype(np.float32)
 
@@ -1962,7 +2108,15 @@ def compute_molden_spin_density_grid(
         dm_a = mo_coeff[0] @ np.diag(occ_a) @ mo_coeff[0].T
         dm_b = mo_coeff[1] @ np.diag(occ_b) @ mo_coeff[1].T
         spin_dm = dm_a - dm_b
-        rho_spin = np.einsum("pi,ij,pj->p", ao_val, spin_dm, ao_val)
+        if ao_val is not None:
+            rho_spin = np.einsum("pi,ij,pj->p", ao_val, spin_dm, ao_val)
+        else:
+            chunk = _eval_ao_chunk_size(mo_coeff.shape[1])
+            rho_spin = np.empty(len(coords), dtype=np.float64)
+            for start in range(0, len(coords), chunk):
+                end = start + chunk
+                ao_chunk = mol.eval_gto("GTOval", coords[start:end])
+                rho_spin[start:end] = np.sum((ao_chunk @ spin_dm) * ao_chunk, axis=1)
     else:
         # Restricted open-shell check
         if mo_occ is not None and np.any((mo_occ > 0.0) & (mo_occ < 1.99)):
@@ -2074,7 +2228,16 @@ def compute_molden_esp_mapped_density(
     else:
         dm = mo_coeff @ np.diag(mo_occ) @ mo_coeff.T
 
-    rho = np.einsum("pi,ij,pj->p", ao_val, dm, ao_val).reshape((c.nx, c.ny, c.nz)).astype(np.float32)
+    if ao_val is not None:
+        rho_1d = np.einsum("pi,ij,pj->p", ao_val, dm, ao_val)
+    else:
+        chunk = _eval_ao_chunk_size(dm.shape[0])
+        rho_1d = np.empty(len(coords), dtype=np.float64)
+        for start in range(0, len(coords), chunk):
+            end = start + chunk
+            ao_chunk = mol.eval_gto("GTOval", coords[start:end])
+            rho_1d[start:end] = np.sum((ao_chunk @ dm) * ao_chunk, axis=1)
+    rho = rho_1d.reshape((c.nx, c.ny, c.nz)).astype(np.float32)
 
     step_x = (c.box[0] / max(1, c.nx - 1)) * BOHR_TO_ANGSTROM
     step_y = (c.box[1] / max(1, c.ny - 1)) * BOHR_TO_ANGSTROM
@@ -2235,26 +2398,38 @@ def compute_molden_elf_grid(
         return None
     if len(res) < 3 or res[2] is None:
         return None
-    mo_c_arr = np.asarray(res[2])
-    if mo_c_arr.ndim < 2 or mo_c_arr.size == 0:
-        return None
-
-    mo_coeff = np.asarray(res[2])
-    mo_occ = np.asarray(res[3]) if len(res) > 3 and res[3] is not None else np.zeros(mo_coeff.shape[-1])
-
-    is_uhf = mo_coeff.ndim == 3 and mo_coeff.shape[0] == 2
+    raw_mo_coeff = res[2]
+    is_split_uhf = isinstance(raw_mo_coeff, (tuple, list)) and len(raw_mo_coeff) == 2
     channels: List[Tuple[np.ndarray, np.ndarray]] = []
-    if is_uhf:
+    if is_split_uhf:
+        is_uhf = True
+        raw_occ = res[3] if len(res) > 3 and res[3] is not None else (None, None)
         for s_idx in range(2):
-            occ_s = mo_occ[s_idx] if mo_occ.ndim == 2 else np.zeros(mo_coeff.shape[2])
+            c_s = np.asarray(raw_mo_coeff[s_idx])
+            if c_s.ndim != 2 or c_s.size == 0:
+                continue
+            occ_item = raw_occ[s_idx] if isinstance(raw_occ, (tuple, list)) and len(raw_occ) > s_idx else None
+            occ_s = np.asarray(occ_item) if occ_item is not None else np.zeros(c_s.shape[1])
             mask = occ_s > 1e-8
             if np.any(mask):
-                channels.append((mo_coeff[s_idx, :, mask].T, occ_s[mask]))
+                channels.append((c_s[:, mask], occ_s[mask]))
     else:
-        occ_r = mo_occ if mo_occ.ndim == 1 else np.zeros(mo_coeff.shape[1])
-        mask = occ_r > 1e-8
-        if np.any(mask):
-            channels.append((mo_coeff[:, mask], occ_r[mask]))
+        mo_coeff = np.asarray(raw_mo_coeff)
+        if mo_coeff.ndim < 2 or mo_coeff.size == 0:
+            return None
+        mo_occ = np.asarray(res[3]) if len(res) > 3 and res[3] is not None else np.zeros(mo_coeff.shape[-1])
+        is_uhf = mo_coeff.ndim == 3 and mo_coeff.shape[0] == 2
+        if is_uhf:
+            for s_idx in range(2):
+                occ_s = mo_occ[s_idx] if mo_occ.ndim == 2 else np.zeros(mo_coeff.shape[2])
+                mask = occ_s > 1e-8
+                if np.any(mask):
+                    channels.append((mo_coeff[s_idx, :, mask].T, occ_s[mask]))
+        else:
+            occ_r = mo_occ if mo_occ.ndim == 1 else np.zeros(mo_coeff.shape[1])
+            mask = occ_r > 1e-8
+            if np.any(mask):
+                channels.append((mo_coeff[:, mask], occ_r[mask]))
 
     c = cubegen.Cube(mol, nx=nx, ny=ny, nz=nz, margin=margin_bohr)
     coords = c.get_coords()
@@ -2712,7 +2887,16 @@ def compute_molden_alie_mapped_density(
     coords = c.get_coords()
     ao_val = mol.eval_gto("GTOval", coords)
     dm = occ_c @ np.diag(occ_o) @ occ_c.T
-    rho = np.einsum("pi,ij,pj->p", ao_val, dm, ao_val).reshape((c.nx, c.ny, c.nz)).astype(np.float32)
+    if ao_val is not None:
+        rho_1d = np.einsum("pi,ij,pj->p", ao_val, dm, ao_val)
+    else:
+        chunk = _eval_ao_chunk_size(dm.shape[0])
+        rho_1d = np.empty(len(coords), dtype=np.float64)
+        for start in range(0, len(coords), chunk):
+            end = start + chunk
+            ao_chunk = mol.eval_gto("GTOval", coords[start:end])
+            rho_1d[start:end] = np.sum((ao_chunk @ dm) * ao_chunk, axis=1)
+    rho = rho_1d.reshape((c.nx, c.ny, c.nz)).astype(np.float32)
 
     step_x = (c.box[0] / max(1, c.nx - 1)) * BOHR_TO_ANGSTROM
     step_y = (c.box[1] / max(1, c.ny - 1)) * BOHR_TO_ANGSTROM

@@ -99,6 +99,48 @@ class TestUISafeguards(unittest.TestCase):
         finally:
             self.app.removeEventFilter(guard)
 
+    def test_align_popup_right_half_and_quarter(self) -> None:
+        from agymolden.ui_safeguards import align_popup_right
+
+        avail = QtCore.QRect(0, 0, 1920, 1080)
+
+        # Compact dialog fitting in half height -> top-right quarter (960 x 540)
+        compact = QtWidgets.QDialog()
+        compact.resize(520, 480)
+        self.assertTrue(align_popup_right(compact, avail=avail))
+        self.assertEqual(compact.width(), 960)
+        self.assertEqual(compact.height(), 540)
+        self.assertEqual(compact.x(), 960)
+        self.assertEqual(compact.y(), 0)
+        # Calling again is a no-op so user's manual move/resize is respected
+        self.assertFalse(align_popup_right(compact, avail=avail))
+        compact.deleteLater()
+
+        # Taller dialog exceeding half height -> full right half (960 x 1040)
+        tall = QtWidgets.QDialog()
+        tall.resize(700, 650)
+        self.assertTrue(align_popup_right(tall, avail=avail))
+        self.assertEqual(tall.width(), 960)
+        self.assertEqual(tall.height(), 1080 - 40)
+        self.assertEqual(tall.x(), 960)
+        self.assertEqual(tall.y(), 0)
+        tall.deleteLater()
+
+    def test_popup_and_dock_fullscreen_support(self) -> None:
+        from agymolden.dock_panels import WorkspaceDockWidget
+
+        mw = QtWidgets.QMainWindow()
+        dock = WorkspaceDockWidget("FS Panel", mw, object_name="dock_fs")
+        mw.addDockWidget(QtCore.Qt.DockWidgetArea.RightDockWidgetArea, dock)
+        self.assertEqual(dock.btn_fullscreen_dock.text(), "⛶")
+        dock.btn_fullscreen_dock.click()
+        self.assertTrue(dock.isFloating())
+        self.assertTrue(dock.isFullScreen())
+        dock.btn_fullscreen_dock.click()
+        self.assertFalse(dock.isFullScreen())
+        mw.close()
+        mw.deleteLater()
+
 
 if __name__ == "__main__":
     unittest.main()
