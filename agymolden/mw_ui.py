@@ -414,7 +414,7 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
         )
         view_ctrls.addWidget(self.btn_annotate_overlay)
 
-        self.btn_clear_3d_overlays = QtWidgets.QPushButton("🧹 Clear 3D")
+        self.btn_clear_3d_overlays = QtWidgets.QPushButton("✕ Clear Overlays")
         self.btn_clear_3d_overlays.setMinimumHeight(28)
         self.btn_clear_3d_overlays.setStyleSheet("""
             QPushButton {

@@ -33,6 +33,22 @@ class VibrationController:
             )
             return
 
+        # Protect already-loaded QM frequencies (ORCA/Gaussian/etc.) from accidental FF overwrite
+        existing_va = getattr(self.mw, "vibrational_analysis", None)
+        if existing_va is not None:
+            src = str(getattr(existing_va, "source", "") or "")
+            if src and "force field" not in src.lower() and "uff" not in src.lower() and "mmff" not in src.lower():
+                ans = QtWidgets.QMessageBox.question(
+                    self.mw,
+                    "QM Frequencies Already Loaded",
+                    f"Quantum chemistry frequencies from '{src}' are already loaded.\n\n"
+                    "Do you want to overwrite them with approximate Force Field (FF) frequencies?",
+                    QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No,
+                    QtWidgets.QMessageBox.StandardButton.No,
+                )
+                if ans != QtWidgets.QMessageBox.StandardButton.Yes:
+                    return
+
         method = self.mw._get_selected_opt_method()
         eff_method = "semiempirical" if method in ("semiempirical", "mlip") else method
         if method == "mlip":

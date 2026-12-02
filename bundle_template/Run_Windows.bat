@@ -125,16 +125,35 @@ if not exist "agymolden_env\Scripts\python.exe" (
     )
 )
 
-REM 5. Create Desktop one-click shortcut (handles spaces in paths safely)
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$root = $env:BUNDLE_DIR; $ws = New-Object -ComObject WScript.Shell; $s = $ws.CreateShortcut([System.IO.Path]::Combine([Environment]::GetFolderPath('Desktop'), 'agymol (AgyMolden).lnk')); $s.TargetPath = [System.IO.Path]::Combine($root, 'agymolden_env', 'Scripts', 'agymolden.exe'); $s.WorkingDirectory = $root; $s.Description = 'agymol (AgyMolden) Quantum Chemistry Workbench'; $s.Save()" >nul 2>&1
-
-if not exist "agymolden_env\Scripts\agymolden.exe" (
-    echo [ERROR] agymolden.exe was not found after installation.
+REM 5. Verify PyQt6 / OpenGL / AgyMolden imports before launching (catches missing VC++ Redistributable)
+echo Verifying agymol environment...
+"agymolden_env\Scripts\python.exe" -c "import agymolden, PyQt6.QtWidgets, OpenGL.GL, numpy, scipy, matplotlib; print('[OK] agymol', agymolden.__version__, 'ready!')"
+if errorlevel 1 (
+    echo.
+    echo [ERROR] agymol failed to load its GUI/OpenGL libraries.
+    echo.
+    echo Common Windows fix:
+    echo   If you see "DLL load failed while importing QtWidgets", install the
+    echo   Microsoft Visual C++ Redistributable ^(x64^) from:
+    echo     https://aka.ms/vs/17/release/vc_redist.x64.exe
+    echo   Then double-click Run_Windows.bat again.
+    echo.
     pause
     exit /b 1
 )
 
+REM 6. Create Desktop one-click shortcut (handles spaces in paths safely)
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$root = $env:BUNDLE_DIR; $ws = New-Object -ComObject WScript.Shell; $s = $ws.CreateShortcut([System.IO.Path]::Combine([Environment]::GetFolderPath('Desktop'), 'agymol (AgyMolden).lnk')); $s.TargetPath = [System.IO.Path]::Combine($root, 'agymolden_env', 'Scripts', 'pythonw.exe'); $s.Arguments = '-m agymolden'; $s.WorkingDirectory = $root; $s.Description = 'agymol (AgyMolden) Quantum Chemistry Workbench'; $s.Save()" >nul 2>&1
+
 echo.
 echo Starting agymol (AgyMolden)...
-start "" "%BUNDLE_DIR%\agymolden_env\Scripts\agymolden.exe"
+"%BUNDLE_DIR%\agymolden_env\Scripts\python.exe" -m agymolden
+if errorlevel 1 (
+    echo.
+    echo [ERROR] agymol exited with an error ^(code %errorlevel%^).
+    echo Please screenshot this message if you need help.
+    echo.
+    pause
+    exit /b %errorlevel%
+)
 exit /b 0

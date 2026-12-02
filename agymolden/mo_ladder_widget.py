@@ -39,6 +39,31 @@ class MOEnergyLadderWidget(QtWidgets.QWidget):
         self._rung_rects: List[Tuple[int, QtCore.QRectF]] = []
         self._btn_mode_rect: Optional[QtCore.QRectF] = None
         self._core_badge_rect: Optional[QtCore.QRectF] = None
+        self._font_scale: float = 1.0
+
+    def set_font_scale(self, scale: float):
+        """Set manual font zoom multiplier (0.75 to 2.5)."""
+        self._font_scale = max(0.75, min(2.5, float(scale)))
+        self.update()
+
+    def adjust_font_scale(self, delta: float):
+        """Adjust manual font zoom multiplier by *delta* (e.g. +0.15 / -0.15)."""
+        self.set_font_scale(self._font_scale + float(delta))
+
+    def _scaled_pt(self, base_pt: float) -> int:
+        auto_factor = max(1.0, min(1.75, float(self.width()) / 300.0))
+        return max(8, min(26, int(round(base_pt * auto_factor * self._font_scale))))
+
+    def wheelEvent(self, event: QtGui.QWheelEvent):
+        if event.modifiers() & QtCore.Qt.KeyboardModifier.ControlModifier:
+            dy = event.angleDelta().y()
+            if dy > 0:
+                self.adjust_font_scale(0.15)
+            elif dy < 0:
+                self.adjust_font_scale(-0.15)
+            event.accept()
+            return
+        super().wheelEvent(event)
 
     def set_orbitals(self, orbitals: List, homo_idx: Optional[int] = None):
         """Populate diagram from MoldenMO objects."""
@@ -182,20 +207,23 @@ class MOEnergyLadderWidget(QtWidgets.QWidget):
         core_count = sum(1 for item in self._orbitals if item[4])
 
         # Header Title
-        f_title = QtGui.QFont("Sans", 8, QtGui.QFont.Weight.Bold)
+        pt_title = self._scaled_pt(9.5)
+        pt_lbl = self._scaled_pt(8.5)
+        f_title = QtGui.QFont("Sans", pt_title, QtGui.QFont.Weight.Bold)
         painter.setFont(f_title)
         painter.setPen(text_title_col)
+        hdr_h = max(20.0, pt_title * 1.8)
+        btn_w = max(48.0, pt_lbl * 5.6)
+        btn_h = max(18.0, pt_lbl * 1.8)
         painter.drawText(
-            QtCore.QRectF(4, 5, rect.width() - 56, 16),
+            QtCore.QRectF(6, 4, rect.width() - btn_w - 14, hdr_h),
             QtCore.Qt.AlignmentFlag.AlignLeft | QtCore.Qt.AlignmentFlag.AlignVCenter,
             " MO Ladder (eV)",
         )
 
         # Toggle Button [Valence / All]
-        btn_w = 46.0
-        btn_h = 16.0
         btn_x = rect.width() - btn_w - 6.0
-        btn_y = 5.0
+        btn_y = 4.0 + max(0.0, (hdr_h - btn_h) * 0.5)
         self._btn_mode_rect = QtCore.QRectF(btn_x, btn_y, btn_w, btn_h)
 
         btn_bg = QtGui.QColor("#e2e8f0") if is_white else QtGui.QColor("#1e293b")
@@ -207,7 +235,7 @@ class MOEnergyLadderWidget(QtWidgets.QWidget):
         painter.drawRoundedRect(self._btn_mode_rect, 3, 3)
         painter.setBrush(QtCore.Qt.BrushStyle.NoBrush)
 
-        f_btn = QtGui.QFont("Sans", 7, QtGui.QFont.Weight.Bold)
+        f_btn = QtGui.QFont("Sans", max(8, pt_lbl - 1), QtGui.QFont.Weight.Bold)
         painter.setFont(f_btn)
         painter.setPen(btn_text)
         mode_label = "ALL" if self._show_all else "VAL"
@@ -216,8 +244,8 @@ class MOEnergyLadderWidget(QtWidgets.QWidget):
         if not visible:
             return
 
-        top_pad = 28.0
-        bot_pad = 24.0 if (core_count > 0 and not self._show_all) else 14.0
+        top_pad = hdr_h + 10.0
+        bot_pad = max(26.0, pt_lbl * 2.6) if (core_count > 0 and not self._show_all) else max(16.0, pt_lbl * 1.6)
         avail_h = max(60.0, rect.height() - top_pad - bot_pad)
 
         # Group orbitals by energy degeneracy: orbitals within 0.06 eV of each other share the same level cluster
@@ -285,7 +313,7 @@ class MOEnergyLadderWidget(QtWidgets.QWidget):
                 painter.fillRect(gap_rect, gap_bg)
 
                 gap_ev = lumo_item[1] - homo_item[1]
-                f_gap = QtGui.QFont("Monospace", 7, QtGui.QFont.Weight.Bold)
+                f_gap = QtGui.QFont("Monospace", pt_lbl, QtGui.QFont.Weight.Bold)
                 painter.setFont(f_gap)
                 painter.setPen(QtGui.QColor("#0284c7") if is_white else QtGui.QColor("#38bdf8"))
                 painter.drawText(
@@ -294,11 +322,20 @@ class MOEnergyLadderWidget(QtWidgets.QWidget):
                     f"ΔE={gap_ev:.2f} eV",
                 )
 
-        total_rung_x1 = 38.0
-        total_rung_x2 = max(total_rung_x1 + 36.0, rect.width() - 44.0)
+        f_lbl = QtGui.QFont("Monospace", pt_lbl)
+        f_arrow = QtGui.QFont("Sans", min(28, pt_lbl + 2), QtGui.QFont.Weight.Bold)
+        fm_lbl = QtGui.QFontMetricsF(f_lbl)
+        fm_arrow = QtGui.QFontMetricsF(f_arrow)
+        lbl_h = max(16.0, fm_lbl.height() + 4.0)
+        arrow_h = max(18.0, fm_arrow.height() + 2.0)
+        arrow_w = max(28.0, fm_arrow.horizontalAdvance("↑↓") + 6.0)
+
+        left_margin = max(44.0, fm_lbl.horizontalAdvance("12,13") + 10.0)
+        right_margin = max(56.0, fm_lbl.horizontalAdvance("-123.4") + 10.0)
+        total_rung_x1 = left_margin
+        total_rung_x2 = max(total_rung_x1 + 36.0, rect.width() - right_margin)
         rung_total_width = total_rung_x2 - total_rung_x1
 
-        f_lbl = QtGui.QFont("Monospace", 7)
         painter.setFont(f_lbl)
 
         # Draw each energy level group
@@ -341,20 +378,25 @@ class MOEnergyLadderWidget(QtWidgets.QWidget):
                 painter.setPen(QtGui.QPen(col, lw))
                 painter.drawLine(QtCore.QPointF(x1, y), QtCore.QPointF(x2, y))
 
-                # Draw occupancy arrows on sub-rung
+                # Draw occupancy arrows on sub-rung (scaled & bold so ↑↓ are crisp)
                 arrow_col = QtGui.QColor("#0f172a") if is_white else QtGui.QColor("#f8fafc")
                 painter.setPen(arrow_col)
+                painter.setFont(f_arrow)
+                arrow_rect = QtCore.QRectF(mid_x - arrow_w * 0.5, y - arrow_h + 2.0, arrow_w, arrow_h)
                 if occ >= 1.5:
-                    painter.drawText(QtCore.QRectF(mid_x - 10, y - 9, 20, 10), QtCore.Qt.AlignmentFlag.AlignCenter, "↑↓")
+                    painter.drawText(arrow_rect, QtCore.Qt.AlignmentFlag.AlignCenter, "↑↓")
                 elif occ >= 0.5:
-                    painter.drawText(QtCore.QRectF(mid_x - 10, y - 9, 20, 10), QtCore.Qt.AlignmentFlag.AlignCenter, "↑")
+                    painter.drawText(arrow_rect, QtCore.Qt.AlignmentFlag.AlignCenter, "↑")
+                painter.setFont(f_lbl)
 
-                hit_rect = QtCore.QRectF(x1 - 2, y - 7, sub_w + 4, 14)
+                hit_h = max(14.0, lbl_h)
+                hit_rect = QtCore.QRectF(x1 - 2, y - hit_h * 0.5, sub_w + 4, hit_h)
                 self._rung_rects.append((idx, hit_rect))
 
             # Left Label: MO tags (#, H, L)
             lbl_text_col = QtGui.QColor("#0f172a") if is_white else QtGui.QColor("#e2e8f0")
             painter.setPen(lbl_text_col)
+            painter.setFont(f_lbl)
 
             tags = []
             for idx, _, _, _, _ in g:
@@ -366,21 +408,21 @@ class MOEnergyLadderWidget(QtWidgets.QWidget):
                     tags.append(f"{idx+1}")
             tag_str = ",".join(tags)
             painter.drawText(
-                QtCore.QRectF(2, y - 6, total_rung_x1 - 4, 12),
+                QtCore.QRectF(2, y - lbl_h * 0.5, total_rung_x1 - 6, lbl_h),
                 QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter,
                 tag_str,
             )
 
             # Right Label: Average energy of the group
             painter.drawText(
-                QtCore.QRectF(total_rung_x2 + 3, y - 6, rect.width() - total_rung_x2 - 5, 12),
+                QtCore.QRectF(total_rung_x2 + 4, y - lbl_h * 0.5, rect.width() - total_rung_x2 - 6, lbl_h),
                 QtCore.Qt.AlignmentFlag.AlignLeft | QtCore.Qt.AlignmentFlag.AlignVCenter,
                 f"{avg_e:+.1f}",
             )
 
         # Core Orbital Indicator Badge (at bottom if core orbitals exist and not in show_all mode)
         if core_count > 0 and not self._show_all:
-            badge_h = 16.0
+            badge_h = max(18.0, lbl_h + 2.0)
             badge_y = rect.height() - badge_h - 4.0
             self._core_badge_rect = QtCore.QRectF(8, badge_y, rect.width() - 16, badge_h)
 
@@ -392,7 +434,7 @@ class MOEnergyLadderWidget(QtWidgets.QWidget):
             painter.setBrush(QtCore.Qt.BrushStyle.NoBrush)
 
             painter.setPen(QtGui.QColor("#475569") if is_white else QtGui.QColor("#94a3b8"))
-            f_core = QtGui.QFont("Sans", 7)
+            f_core = QtGui.QFont("Sans", max(8, pt_lbl - 1))
             painter.setFont(f_core)
             painter.drawText(
                 self._core_badge_rect,

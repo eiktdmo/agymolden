@@ -902,9 +902,14 @@ def align_molecule_to_symmetry(
 
         if valid_planes:
             valid_planes.sort(key=lambda item: item[0])
-            best_norm_xy = valid_planes[0][1]
-            y_target = np.array([0.0, 1.0, 0.0])
-            ang_y = math.atan2(float(np.cross(best_norm_xy, y_target)[2]), float(np.dot(best_norm_xy, y_target)))
+            best_sq_dist, best_norm_xy = valid_planes[0]
+            # Mulliken (1955) / IUPAC convention for planar C2v molecules (e.g. H2O, H2CO):
+            # place the molecular plane in YZ (normal along +X) so out-of-plane is B1 and in-plane asym is B2.
+            if result.symbol == "C2v" and best_sq_dist < 1e-3:
+                plane_target = np.array([1.0, 0.0, 0.0])
+            else:
+                plane_target = np.array([0.0, 1.0, 0.0])
+            ang_y = math.atan2(float(np.cross(best_norm_xy, plane_target)[2]), float(np.dot(best_norm_xy, plane_target)))
             R_phi = _rotation_matrix(z_target, ang_y)
             rotated = (R_phi @ rotated.T).T
             total_R = R_phi @ total_R

@@ -45,6 +45,12 @@
    - In Build mode, clicking an empty 3D canvas (`len(zatoms) == 0`) places the first atom (`mw_editing.py`); `DEFAULT_VALENCES` includes Group 1/2/main-group elements (`Be`, `Li`, halogens, `H`); double-clicking suppresses trailing `Move`/`Release` (with 250 ms + deactivate reset) and never replaces `H` with `H`.
    - Volumetric MO/density evaluation (`volumetric.py`) must check `_MO_CTX_MAX_BYTES` (128 MB) *before* allocating `(n_pts, nao)` and stream in ~16 MB chunks for large basis sets; split mixed-spin UHF `[MO]` blocks if PySCF raises `NotImplementedError`.
    - Input generator dropdowns (`qm_input_generator.py`, `dialog_qm_input.py`, `dialog_quick_orca.py`, `brorsen_builder/schema.py`) stay ordered **simple → sophisticated** while preserving sensible defaults (`B3LYP`, `def2-SVP`, `Opt`).
+   - **Teaching, Vibrations, MO Ladder & Symmetry Invariants**:
+     - `annotation_overlay.py`: App-wide `F8` Wacom/mouse chalkboard overlay (`WA_TabletTracking` enabled only when active; `releaseMouse()` + `hide()` before flipping `WA_TransparentForMouseEvents`; ink swatches rendered as `QIcon` circles).
+     - `dialog_character_table.py`: Non-modal always-on-top (`📌 On Top`) Character Table with linear/rotation (`p`/`R`), quadratic (`d`), and IR/Raman columns, accessible from Symmetry, Vibrations, Orbitals, and Output Viewer.
+     - `spectrum_widget.py` + `vibration_controller.py`: Compact multi-row spectrum toolbars (zero horizontal overflow in docked Vibrations tab); IR spectrum & table always default to **unscaled (`1.0000`)** matching raw QM output; prompt before overwriting loaded QM frequencies with Force Field.
+     - `symmetry.py` + `symmetry_controller.py`: `align_molecule_to_symmetry()` places planar $C_{2v}$ molecules in the **$yz$-plane** (Mulliken 1955 convention); `align_symmetry()` preserves loaded QM `vibrational_analysis` across rigid rotation (`total_R`).
+     - `mo_ladder_widget.py` + `mw_ui_tabs.py`: MO Energy Ladder uses vertical `QSplitter` (full width), `QFontMetricsF`-scaled fonts & bold `↑↓` arrows (`Ctrl+Wheel`), and a detached `⤢ Ladder` window with `A-`/`100%`/`A+`. Main ribbon includes **`✕ Clear Overlays`**; detached `WorkspaceDockWidget` closes on **`Esc`** / **`Ctrl+W`**.
 3. **QM Subprocess Isolation**:
    - Never leak GUI `LD_PRELOAD` / `libstdc++` or AppImage/PyInstaller/Qt environment variables (`APPIMAGE`, `APPDIR`, `LD_LIBRARY_PATH` mounts, `LD_LIBRARY_PATH_ORIG`, `PYTHONHOME`, `_MEIPASS`, `QT_QPA_PLATFORM`, `PYOPENGL_PLATFORM`, `QT_SCALE_FACTOR`) into QM engine, VPN terminal, or companion subprocesses (`calc_runner/base.py:_sanitize_qm_subprocess_env`, `calc_runner/dialog_launch.py`, `companion.py`).
    - Only run the multiarch `libstdc++.so.6` `LD_PRELOAD` re-exec when Conda is actually active (`agymolden/__init__.py`, `run.py`).
@@ -65,10 +71,10 @@
 9. **Proactive Self-Service Error & Dependency Notices**:
    - Anticipate common environment failures (e.g., missing MPI/`mpirun` for parallel ORCA, missing QM binaries, missing OpenGL/system libraries, spaces in paths, missing companion app).
    - Surface clear, actionable in-app notices with 1-click fixes or exact OS-specific install commands so students can resolve issues themselves without messaging the maintainer.
-10. **Git Sync & On-Request Zip Distribution**:
+10. **Strict Explicit-Only Bundling, Committing & Pushing**:
     - Store all project rules (`AGENTS.md`) and skills (`.agents/skills/*/SKILL.md`) inside the Git repo so `git pull` / `git push` synchronizes them across all machines.
     - Keep GitHub activity clean and low-usage (lightweight/manual-only CI, no unnecessary binary churn).
-    - Only generate, update, or upload distribution `.zip` files to GitHub when the user explicitly requests it.
+    - **NEVER** generate/update distribution `.zip` bundles (`scripts/make_oneclick_bundle.sh`), run `git commit`, or run `git push` unless the user **explicitly asks for that specific action in the current request**. Always leave changes local and wait for explicit approval.
 11. **Stringent Testing & Regression Discipline**:
     - Always run stringent tests before declaring work complete. Whenever a bug or issue is found and fixed, **add a targeted regression test** (with isolated state/`QSettings`) so it never recurs.
     - **Never declare a UI, shortcut, or mouse-wheel fix complete based only on synthetic helper calls**: verify with real Qt event delivery (`QApplication.sendEvent` / `QShortcut` / live widget hierarchy) and check QSS selector validity when appending rules.

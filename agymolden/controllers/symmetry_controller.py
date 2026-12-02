@@ -267,7 +267,8 @@ class SymmetryController:
         self.mw._push_undo_state()
         user_bonds = self.mw._current_explicit_bonds()
         old_bo = dict(getattr(self.mw.viewer, "bond_orders", {}))
-        aligned_coords, _ = align_molecule_to_symmetry(symbols, self.mw.coords, res)
+        old_va = getattr(self.mw, "vibrational_analysis", None)
+        aligned_coords, total_R = align_molecule_to_symmetry(symbols, self.mw.coords, res)
 
         new_zatoms = cartesian_to_zmatrix(
             symbols, aligned_coords, existing_zatoms=self.mw.zatoms, user_bonds=user_bonds
@@ -278,6 +279,15 @@ class SymmetryController:
         self.mw.viewer.align_camera_standard()
 
         self.detect_symmetry()
+
+        # Preserve loaded QM vibrational analysis across rigid rotation & re-classify irreps
+        if old_va is not None and getattr(old_va, "displacements", None) is not None:
+            try:
+                old_va.displacements = np.einsum("ij,mnj->mni", total_R, np.asarray(old_va.displacements, dtype=float))
+                from .vibration_controller import VibrationController
+                VibrationController(self.mw).apply_vibrations((aligned_coords, old_va))
+            except Exception:
+                pass
         self.mw.statusBar().showMessage(
             "Aligned geometry to standard symmetry orientation (highest C_n along Z, displayed in screen plane).", 5000
         )

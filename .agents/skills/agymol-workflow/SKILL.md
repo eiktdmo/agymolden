@@ -34,9 +34,11 @@ Anticipate common student/user environment failures and surface **actionable in-
   - Live theme switching updates open dialogs (Output Viewer, Command Palette, Onboarding, etc.).
 - Preserve beginner-friendly menus (`MenusMixin` in `mw_menus.py`) and full-height right-docked Output Viewer / QM input generators.
 - Verify bond-order sanitization & stale double-bond clearing on preset/file load (`viewer.py`, `mw_file_io.py`).
+- Keep `bundle_template/Run_Windows.bat` resilient: verify real Python 3.9+ (`import sys, venv` to avoid Microsoft Store stub), quote paths with spaces, run a pre-launch PyQt6/OpenGL import check with VC++ Redistributable (`vc_redist.x64.exe`) instructions, and `pause` on error so the terminal never flashes closed silently.
+- Keep teaching/UI invariants intact: `F8` Wacom `AnnotationOverlay`, always-on-top `CharacterTableDialog`, unscaled (`1.0000`) default IR spectrum, Mulliken $yz$-plane planar $C_{2v}$ `Standard Orient` preserving loaded QM vibrations, full-width/pop-out `MOEnergyLadderWidget`, **`✕ Clear Overlays`** ribbon button, and `Esc`/`Ctrl+W` on detached docks.
 
 ## 4. On-Request Distribution Zip & Low-Usage GitHub Checklist
-- **Only** generate, update, or upload `AgyMolden_Student_Release.zip` / OneClick bundles (`scripts/make_oneclick_bundle.sh`) when the user **explicitly requests** it.
+- **NEVER** generate/update `AgyMolden_Student_Release.zip` / `AgyMolden_OneClick_Bundle.zip` (`scripts/make_oneclick_bundle.sh`), run `git commit`, or run `git push` unless the user **explicitly requests that specific action in the current turn**. Always leave edits local and wait for approval.
 - Keep `.zip` naming structure and internal layout/features unified with `agemacs`.
 - Keep GitHub Actions lightweight and manual-only (`workflow_dispatch`) for heavy/cross-OS builds to stay well under the 0.5 GB Actions storage limit.
 - **Verification before commit/push**:

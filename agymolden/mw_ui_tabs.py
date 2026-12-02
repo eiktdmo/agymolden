@@ -796,16 +796,37 @@ class UIInspectorTabsMixin:
             lay.setContentsMargins(8, 8, 8, 8)
             lay.setSpacing(6)
 
-            tip = QtWidgets.QLabel("Click any orbital rung to render it in 3D · F8 Annotate · F11 Fullscreen · Esc Close")
+            top_bar = QtWidgets.QHBoxLayout()
+            tip = QtWidgets.QLabel("Click rung to render · Ctrl+Wheel or A-/A+ to zoom text · F8 Annotate · F11 Fullscreen")
             tip.setStyleSheet("color: #94a3b8; font-size: 11px;")
             tip.setWordWrap(True)
-            lay.addWidget(tip)
+            top_bar.addWidget(tip, stretch=1)
+
+            btn_font_dec = QtWidgets.QPushButton("A-")
+            btn_font_dec.setFixedWidth(34)
+            btn_font_dec.setToolTip("Decrease MO ladder text size (Ctrl+-)")
+            top_bar.addWidget(btn_font_dec)
+
+            btn_font_reset = QtWidgets.QPushButton("100%")
+            btn_font_reset.setFixedWidth(48)
+            btn_font_reset.setToolTip("Reset MO ladder text size (Ctrl+0)")
+            top_bar.addWidget(btn_font_reset)
+
+            btn_font_inc = QtWidgets.QPushButton("A+")
+            btn_font_inc.setFixedWidth(34)
+            btn_font_inc.setToolTip("Increase MO ladder text size (Ctrl++)")
+            top_bar.addWidget(btn_font_inc)
+            lay.addLayout(top_bar)
 
             pop_ladder = MOEnergyLadderWidget(dlg)
             pop_ladder.setMinimumWidth(360)
             pop_ladder.setMinimumHeight(460)
             pop_ladder.orbital_clicked.connect(self._on_mo_ladder_clicked)
             lay.addWidget(pop_ladder, stretch=1)
+
+            btn_font_dec.clicked.connect(lambda: pop_ladder.adjust_font_scale(-0.15))
+            btn_font_reset.clicked.connect(lambda: pop_ladder.set_font_scale(1.0))
+            btn_font_inc.clicked.connect(lambda: pop_ladder.adjust_font_scale(0.15))
 
             dlg._pop_ladder = pop_ladder
             self._mo_ladder_popout_dialog = dlg
