@@ -469,6 +469,11 @@ class UIInspectorTabsMixin:
         self.btn_mo_char_table.clicked.connect(lambda: self._on_open_character_table())
         mo_top_bar1.addWidget(self.btn_mo_char_table)
 
+        self.btn_popout_mo_ladder = QtWidgets.QPushButton("⤢ Ladder")
+        self.btn_popout_mo_ladder.setToolTip("Open a large, resizable Molecular Orbital Energy Ladder window (F8 Annotate · F11 Fullscreen)")
+        self.btn_popout_mo_ladder.clicked.connect(self._on_popout_mo_ladder)
+        mo_top_bar1.addWidget(self.btn_popout_mo_ladder)
+
         self.combo_mo_file_source = QtWidgets.QComboBox()
         self.combo_mo_file_source.setMinimumWidth(120)
         self.combo_mo_file_source.setToolTip(
@@ -640,11 +645,12 @@ class UIInspectorTabsMixin:
         self.lbl_mo_gap_badge.setWordWrap(True)
         tab_mo_layout.addWidget(self.lbl_mo_gap_badge)
 
-        # Quick Orbital Energy Level Table + Interactive Energy Ladder Diagram
-        mo_split_layout = QtWidgets.QHBoxLayout()
-        mo_split_layout.setSpacing(6)
+        # Quick Orbital Energy Level Table + Full-Width Interactive Energy Ladder (vertical splitter)
+        self.mo_splitter = QtWidgets.QSplitter(QtCore.Qt.Orientation.Vertical)
+        self.mo_splitter.setChildrenCollapsible(False)
 
         self.table_orbitals = QtWidgets.QTableWidget()
+        self.table_orbitals.setMinimumHeight(150)
         self.table_orbitals.setColumnCount(5)
         self.table_orbitals.setHorizontalHeaderLabels(["MO #", "Type", "Energy (eV)", "Energy (a.u.)", "Occ."])
         mo_header = self.table_orbitals.horizontalHeader()
@@ -658,13 +664,15 @@ class UIInspectorTabsMixin:
         self.table_orbitals.setAlternatingRowColors(True)
         self.table_orbitals.itemSelectionChanged.connect(self._on_mo_table_selected)
         self.table_orbitals.cellClicked.connect(lambda row, _col: self._on_mo_row_clicked(row))
-        mo_split_layout.addWidget(self.table_orbitals, stretch=3)
+        self.mo_splitter.addWidget(self.table_orbitals)
 
         self.mo_ladder_widget = MOEnergyLadderWidget(self)
+        self.mo_ladder_widget.setMinimumHeight(280)
         self.mo_ladder_widget.orbital_clicked.connect(self._on_mo_ladder_clicked)
-        mo_split_layout.addWidget(self.mo_ladder_widget, stretch=2)
+        self.mo_splitter.addWidget(self.mo_ladder_widget)
+        self.mo_splitter.setSizes([220, 320])
 
-        tab_mo_layout.addLayout(mo_split_layout, stretch=1)
+        tab_mo_layout.addWidget(self.mo_splitter, stretch=1)
 
         # Quick Surface Parameter Bar (3 clean rows so Isovalue, Opacity, Grid, Plot Box, and Colors never clip)
         mo_params_group = QtWidgets.QGroupBox("Orbital Surface Controls")
@@ -767,6 +775,50 @@ class UIInspectorTabsMixin:
             self._character_table_dialog = dlg
         else:
             dlg.set_point_group(pg)
+
+        dlg.show()
+        dlg.raise_()
+        dlg.activateWindow()
+        align_popup_right(dlg, force=True)
+        return dlg
+
+    def _on_popout_mo_ladder(self):
+        """Open a large, non-modal, resizable MO Energy Ladder window synced with the main ladder."""
+        from .ui_safeguards import align_popup_right
+
+        dlg = getattr(self, "_mo_ladder_popout_dialog", None)
+        if dlg is None:
+            dlg = QtWidgets.QDialog(self)
+            dlg.setWindowTitle("Molecular Orbital Energy Ladder")
+            dlg.setModal(False)
+            dlg.resize(520, 700)
+            lay = QtWidgets.QVBoxLayout(dlg)
+            lay.setContentsMargins(8, 8, 8, 8)
+            lay.setSpacing(6)
+
+            tip = QtWidgets.QLabel("Click any orbital rung to render it in 3D · F8 Annotate · F11 Fullscreen · Esc Close")
+            tip.setStyleSheet("color: #94a3b8; font-size: 11px;")
+            tip.setWordWrap(True)
+            lay.addWidget(tip)
+
+            pop_ladder = MOEnergyLadderWidget(dlg)
+            pop_ladder.setMinimumWidth(360)
+            pop_ladder.setMinimumHeight(460)
+            pop_ladder.orbital_clicked.connect(self._on_mo_ladder_clicked)
+            lay.addWidget(pop_ladder, stretch=1)
+
+            dlg._pop_ladder = pop_ladder
+            self._mo_ladder_popout_dialog = dlg
+
+        # Sync current orbitals, HOMO, and selection from the docked ladder
+        src = getattr(self, "mo_ladder_widget", None)
+        if src is not None and hasattr(dlg, "_pop_ladder"):
+            pl = dlg._pop_ladder
+            pl._orbitals = list(getattr(src, "_orbitals", []))
+            pl._homo_idx = getattr(src, "_homo_idx", None)
+            pl._selected_idx = getattr(src, "_selected_idx", None)
+            pl._show_all = getattr(src, "_show_all", False)
+            pl.update()
 
         dlg.show()
         dlg.raise_()

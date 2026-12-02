@@ -292,16 +292,15 @@ class IRSpectrumWidget(QtWidgets.QWidget):
         self.calc_basis = basis
         self.active_mode_idx = None
 
-        if method:
-            from .vibrations import get_nist_scale_factor
-            fac, cite = get_nist_scale_factor(method, basis)
-            if abs(fac - 1.0) > 1e-4:
-                self.spin_scale.blockSignals(True)
-                self.spin_scale.setValue(fac)
-                self.spin_scale.blockSignals(False)
-                self.scale_factor = fac
-                self.lbl_scale_info.setText(cite)
-                self.lbl_scale_info.setVisible(bool(cite))
+        # Default to unscaled (1.0000) so the spectrum matches the exact frequencies
+        # from the QM output. Users can apply NIST CCCBDB scaling explicitly via the
+        # "NIST Scale..." button or the Scale spinbox.
+        self.scale_factor = 1.0000
+        self.spin_scale.blockSignals(True)
+        self.spin_scale.setValue(1.0000)
+        self.spin_scale.blockSignals(False)
+        self.lbl_scale_info.setText("")
+        self.lbl_scale_info.setVisible(False)
         self._replot()
 
     def _on_spec_type_changed(self, idx: int):

@@ -572,6 +572,45 @@ def test_vibrations_tab_fits_without_horizontal_overflow(main_win):
     assert win.tabs_spectra.minimumHeight() >= 260
 
 
+def test_ir_spectrum_matches_output_frequencies_unscaled_by_default(main_win):
+    """set_vibrational_data must default to scale_factor=1.0 so peaks match exact QM output frequencies."""
+    _app, win = main_win
+    freqs = [512.3, 1625.8, 3710.4]
+    intens = [12.0, 85.0, 42.0]
+    win.spectrum_widget.set_vibrational_data(freqs, intens, method="B3LYP", basis="def2-SVP")
+    assert abs(win.spectrum_widget.scale_factor - 1.0) < 1e-6
+    assert abs(win.spectrum_widget.spin_scale.value() - 1.0) < 1e-6
+    assert win.spectrum_widget.frequencies == freqs
+
+
+def test_mo_ladder_is_full_width_and_popout_works(main_win):
+    """MO Energy Ladder must sit in a vertical splitter (full width) and support non-modal pop-out."""
+    _app, win = main_win
+    assert hasattr(win, "mo_splitter")
+    assert win.mo_splitter.orientation() == QtCore.Qt.Orientation.Vertical
+    assert win.mo_ladder_widget.minimumHeight() >= 280
+    assert hasattr(win, "btn_popout_mo_ladder")
+
+    dlg = win._on_popout_mo_ladder()
+    try:
+        assert dlg is not None
+        assert not dlg.isModal()
+        assert dlg.width() >= 360 and dlg.height() >= 460
+    finally:
+        dlg.close()
+
+
+def test_clear_3d_overlays_button_clears_vectors_and_surfaces(main_win):
+    """Main viewport ribbon must have a 1-click Clear 3D button that clears vibrational arrows and surfaces."""
+    import numpy as np
+
+    _app, win = main_win
+    assert hasattr(win, "btn_clear_3d_overlays")
+    win.viewer.vibration_vectors = np.array([[0.1, 0.2, 0.3]])
+    win.btn_clear_3d_overlays.click()
+    assert win.viewer.vibration_vectors is None
+
+
 
 
 

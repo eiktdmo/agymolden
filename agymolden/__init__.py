@@ -12,7 +12,7 @@ import sys
 import traceback
 from typing import Optional
 
-__version__ = "1.2.1"
+__version__ = "1.2.2"
 __author__ = "Prof. Andres Reyes, Universidad Nacional de Colombia"
 
 _REQUIRED = {

@@ -57,7 +57,7 @@ class AnnotationOverlay(QtWidgets.QWidget):
         self.setAttribute(QtCore.Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setAttribute(QtCore.Qt.WidgetAttribute.WA_NoSystemBackground, True)
         self.setAttribute(QtCore.Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-        self.setAttribute(QtCore.Qt.WidgetAttribute.WA_TabletTracking, True)
+        self.setAttribute(QtCore.Qt.WidgetAttribute.WA_TabletTracking, False)
         self.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
         self.setMouseTracking(False)
 
@@ -205,8 +205,12 @@ class AnnotationOverlay(QtWidgets.QWidget):
         self._active_stroke = None
         self._tablet_down = False
 
-        # When disabled, pass all mouse/wheel events straight through to 3D viewer
+        # Hide before flipping WA_TransparentForMouseEvents so Qt6/X11 cleanly
+        # updates input pass-through and never leaves the overlay swallowing mouse events.
+        self.releaseMouse()
+        self.hide()
         self.setAttribute(QtCore.Qt.WidgetAttribute.WA_TransparentForMouseEvents, not enabled)
+        self.setAttribute(QtCore.Qt.WidgetAttribute.WA_TabletTracking, enabled)
         if enabled:
             self.setGeometry(self._viewer.rect())
             self.setCursor(QtCore.Qt.CursorShape.CrossCursor)
@@ -217,9 +221,7 @@ class AnnotationOverlay(QtWidgets.QWidget):
         else:
             self.unsetCursor()
             self.toolbar.hide()
-            if not self._strokes:
-                self.hide()
-            else:
+            if self._strokes:
                 self.show()
                 self.raise_()
         self.drawing_mode_changed.emit(enabled)

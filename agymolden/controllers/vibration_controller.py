@@ -79,7 +79,9 @@ class VibrationController:
 
         symbols = [a.symbol for a in self.mw.zatoms]
         sym_res = getattr(self.mw, "_current_sym_res", None)
-        scale_fac = self.mw.spectrum_widget.scale_factor if hasattr(self.mw, "spectrum_widget") else 1.0
+        # Always start unscaled (1.0) on new calculations so table and IR spectrum
+        # agree identically with the raw quantum chemistry output.
+        scale_fac = 1.0
 
         self.mw.table_vibrations.setRowCount(analysis.n_modes)
         for row, freq in enumerate(analysis.frequencies):

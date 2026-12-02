@@ -414,6 +414,28 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
         )
         view_ctrls.addWidget(self.btn_annotate_overlay)
 
+        self.btn_clear_3d_overlays = QtWidgets.QPushButton("🧹 Clear 3D")
+        self.btn_clear_3d_overlays.setMinimumHeight(28)
+        self.btn_clear_3d_overlays.setStyleSheet("""
+            QPushButton {
+                background-color: #fee2e2;
+                color: #b91c1c;
+                font-weight: bold;
+                padding: 4px 10px;
+                border: 1px solid #fca5a5;
+                border-radius: 3px;
+            }
+            QPushButton:hover {
+                background-color: #fecaca;
+            }
+        """)
+        self.btn_clear_3d_overlays.setToolTip(
+            "1-click clear of all 3D overlays (orbital/density/ESP surfaces, vibrational arrows & animation, symmetry planes)\n"
+            "without deleting your molecule."
+        )
+        self.btn_clear_3d_overlays.clicked.connect(self._on_clear_all_3d_overlays)
+        view_ctrls.addWidget(self.btn_clear_3d_overlays)
+
         # Element brush selector kept synced for shortcuts/menus; hidden from ribbon because draw_palette_bar exposes 1-click pills
         self.combo_brush_element = QtWidgets.QComboBox()
         self.combo_brush_element.setFixedWidth(72)
@@ -2273,6 +2295,32 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
         QtWidgets.QMessageBox.information(
             self, "Open in agemacs", "No molecule or file is currently loaded to send to agemacs."
         )
+
+    def _on_clear_all_3d_overlays(self):
+        """1-click clear of all 3D overlays (orbital/density surfaces, vibrational arrows/animation, symmetry)."""
+        if hasattr(self, "_on_clear_orbital_surface"):
+            try:
+                self._on_clear_orbital_surface()
+            except Exception:
+                pass
+        if hasattr(self, "_on_stop_vibration"):
+            try:
+                self._on_stop_vibration()
+            except Exception:
+                pass
+        if hasattr(self, "viewer") and self.viewer is not None:
+            if hasattr(self.viewer, "vibration_vectors"):
+                self.viewer.vibration_vectors = None
+            if hasattr(self.viewer, "set_vibration_vectors"):
+                try:
+                    self.viewer.set_vibration_vectors(None)
+                except Exception:
+                    pass
+            if hasattr(self.viewer, "symmetry_elements"):
+                self.viewer.symmetry_elements = []
+            self.viewer.update()
+        if hasattr(self, "statusBar"):
+            self.statusBar().showMessage("Cleared 3D orbital surfaces, vibrational arrows, and overlays.", 3500)
 
     def _on_send_xyz_to_agemacs(self):
         """Export current Cartesian XYZ coordinates directly to agemacs."""
