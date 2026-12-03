@@ -1,623 +1,512 @@
-"""Interactive Hückel Molecular Orbital (HMO) Teaching Workbench Dialog.
+"""
+Interactive Hückel Molecular Orbital (HMO) Theory Teaching Studio.
 
-Features:
-- Live Secular Determinant / Matrix Inspector (|H - E·I| = 0)
-- Frost-Musulin Circle visualizer for cyclic [N]annulenes
-- Aufbau MO Energy Ladder with spin-paired arrows (↑↓)
-- Aromaticity & Delocalization Energy (DE) calculator
-- Coulson Pi-Bond Order and Pi-Electron Density Table
-- Real-time 3D Viewport orbital lobe and net charge projection
-- Preset Classroom Demonstrations: Benzene, Butadiene, Cyclobutadiene, Allyl, Azulene, Pyridine, etc.
+Pure-NumPy solver & interactive visualizer for conjugated pi-systems with
+heteroatoms (alpha_X = alpha + h_X * beta, beta_CX = k_CX * beta):
+- Presets: Ethylene, Allyl, Butadiene, Benzene, Naphthalene, Pyridine, Pyrrole, Furan, Acrolein, Formaldehyde
+- Editable heteroatom h_X and bond k_ij parameters (Streitwieser defaults)
+- Exact eigenvalues E_i = alpha + x_i * beta, electron filling, HOMO-LUMO gap, E_pi, and Delocalization Energy (DE)
+- Interactive 2D LCAO pi-orbital lobe diagram (+ / - phases scaled by |c_{i,mu}|)
+- Pi-electron densities (q_mu), pi-bond orders (p_mu_nu), free valence (F_mu), and secular matrix H
+- Non-modal window with F8 Wacom annotation support.
 """
 
 from __future__ import annotations
-import logging
 
 import math
 from typing import Dict, List, Optional, Tuple
+
 import numpy as np
 from PyQt6 import QtCore, QtGui, QtWidgets
 
-import matplotlib
-matplotlib.use("QtAgg")
-from matplotlib.figure import Figure
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 
-from .huckel_engine import (
-    detect_pi_system,
-    solve_huckel_system,
-    HuckelResult,
-    HuckelMO,
-)
-
-def _fused_bicyclic(n_left: int, n_right: int):
-    """Planar fused bicyclic pi-system sharing one C-C bond (naphthalene 6+6, azulene 5+7).
-
-    Atoms 0/1 are the top/bottom fusion carbons; the right ring's remaining atoms follow
-    (top to bottom), then the left ring's.
-    """
-    side = 1.40
-    coords = [(0.0, side / 2.0), (0.0, -side / 2.0)]
-    bonds = [(0, 1)]
-
-    def _ring(n: int, sign: float) -> None:
-        apothem = side / (2.0 * math.tan(math.pi / n))
-        radius = side / (2.0 * math.sin(math.pi / n))
-        first_idx = len(coords)
-        chain = [0]
-        for k in range(1, n - 1):
-            theta = math.pi - math.pi / n - k * 2.0 * math.pi / n
-            coords.append((sign * (apothem + radius * math.cos(theta)), radius * math.sin(theta)))
-            chain.append(first_idx + k - 1)
-        chain.append(1)
-        bonds.extend(zip(chain[:-1], chain[1:]))
-
-    _ring(n_right, +1.0)
-    _ring(n_left, -1.0)
-    arr = np.array([[x, y, 0.0] for x, y in coords])
-    return ["C"] * len(coords), arr, sorted((min(a, b), max(a, b)) for a, b in bonds)
-
-
-_AZULENE = _fused_bicyclic(5, 7)
-_NAPHTHALENE = _fused_bicyclic(6, 6)
-
-
-# Classic Classroom Presets (Symbols, Coords, Pi Bonds)
-HUCKEL_PRESETS: Dict[str, Tuple[List[str], np.ndarray, List[Tuple[int, int]], int]] = {
+# Preset conjugated pi-systems:
+#   name -> (atoms: [(label, elem, h_X, n_pi_e, x, y)], bonds: [(i, j, k_ij)], n_double_bonds_ref)
+HUCKEL_PRESETS: Dict[str, Tuple[List[Tuple[str, str, float, int, float, float]], List[Tuple[int, int, float]], int]] = {
     "Ethylene (C2H4)": (
-        ["C", "C"],
-        np.array([[-0.67, 0.0, 0.0], [0.67, 0.0, 0.0]]),
-        [(0, 1)],
-        2,
+        [("C1", "C", 0.0, 1, -0.7, 0.0), ("C2", "C", 0.0, 1, 0.7, 0.0)],
+        [(0, 1, 1.0)],
+        1,
+    ),
+    "Allyl (C3H5)": (
+        [("C1", "C", 0.0, 1, -1.2, 0.35), ("C2", "C", 0.0, 1, 0.0, -0.35), ("C3", "C", 0.0, 1, 1.2, 0.35)],
+        [(0, 1, 1.0), (1, 2, 1.0)],
+        1,
     ),
     "1,3-Butadiene (C4H6)": (
-        ["C", "C", "C", "C"],
-        np.array([[-1.85, -0.4, 0.0], [-0.65, 0.35, 0.0], [0.65, -0.35, 0.0], [1.85, 0.4, 0.0]]),
-        [(0, 1), (1, 2), (2, 3)],
-        4,
+        [
+            ("C1", "C", 0.0, 1, -1.8, 0.4),
+            ("C2", "C", 0.0, 1, -0.6, -0.4),
+            ("C3", "C", 0.0, 1, 0.6, 0.4),
+            ("C4", "C", 0.0, 1, 1.8, -0.4),
+        ],
+        [(0, 1, 1.0), (1, 2, 1.0), (2, 3, 1.0)],
+        2,
     ),
-    "Benzene (C6H6) [Aromatic 6π]": (
-        ["C"] * 6,
-        np.array([
-            [1.40 * math.cos(i * math.pi / 3.0), 1.40 * math.sin(i * math.pi / 3.0), 0.0]
+    "Benzene (C6H6)": (
+        [
+            (f"C{i+1}", "C", 0.0, 1, 1.2 * math.cos(math.pi / 2 + i * math.pi / 3), -1.2 * math.sin(math.pi / 2 + i * math.pi / 3))
             for i in range(6)
-        ]),
-        [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 0)],
-        6,
+        ],
+        [(i, (i + 1) % 6, 1.0) for i in range(6)],
+        3,
     ),
-    "Cyclobutadiene (C4H4) [Antiaromatic 4π]": (
-        ["C"] * 4,
-        np.array([[-1.0, -1.0, 0.0], [1.0, -1.0, 0.0], [1.0, 1.0, 0.0], [-1.0, 1.0, 0.0]]),
-        [(0, 1), (1, 2), (2, 3), (3, 0)],
-        4,
+    "Pyridine (C5H5N)": (
+        [
+            ("N1", "N", 0.5, 1, 0.0, -1.2),
+            ("C2", "C", 0.0, 1, 1.04, -0.6),
+            ("C3", "C", 0.0, 1, 1.04, 0.6),
+            ("C4", "C", 0.0, 1, 0.0, 1.2),
+            ("C5", "C", 0.0, 1, -1.04, 0.6),
+            ("C6", "C", 0.0, 1, -1.04, -0.6),
+        ],
+        [(0, 1, 0.8), (1, 2, 1.0), (2, 3, 1.0), (3, 4, 1.0), (4, 5, 1.0), (5, 0, 0.8)],
+        3,
     ),
-    "Allyl Radical / Ion (C3H5)": (
-        ["C", "C", "C"],
-        np.array([[-1.25, -0.3, 0.0], [0.0, 0.4, 0.0], [1.25, -0.3, 0.0]]),
-        [(0, 1), (1, 2)],
-        3,  # 3 electrons for radical, 2 for cation, 4 for anion
+    "Pyrrole (C4H5N)": (
+        [
+            ("N1 (2e)", "N", 1.5, 2, 0.0, 1.15),
+            ("C2", "C", 0.0, 1, 1.09, 0.35),
+            ("C3", "C", 0.0, 1, 0.68, -0.93),
+            ("C4", "C", 0.0, 1, -0.68, -0.93),
+            ("C5", "C", 0.0, 1, -1.09, 0.35),
+        ],
+        [(0, 1, 0.8), (1, 2, 1.0), (2, 3, 1.0), (3, 4, 1.0), (4, 0, 0.8)],
+        2,
     ),
-    "Cyclopentadienyl Anion (C5H5⁻) [Aromatic 6π]": (
-        ["C"] * 5,
-        np.array([
-            [1.25 * math.cos(i * 2.0 * math.pi / 5.0), 1.25 * math.sin(i * 2.0 * math.pi / 5.0), 0.0]
-            for i in range(5)
-        ]),
-        [(0, 1), (1, 2), (2, 3), (3, 4), (4, 0)],
-        6,
+    "Furan (C4H4O)": (
+        [
+            ("O1 (2e)", "O", 2.0, 2, 0.0, 1.15),
+            ("C2", "C", 0.0, 1, 1.09, 0.35),
+            ("C3", "C", 0.0, 1, 0.68, -0.93),
+            ("C4", "C", 0.0, 1, -0.68, -0.93),
+            ("C5", "C", 0.0, 1, -1.09, 0.35),
+        ],
+        [(0, 1, 0.8), (1, 2, 1.0), (2, 3, 1.0), (3, 4, 1.0), (4, 0, 0.8)],
+        2,
     ),
-    "Tropylium Cation (C7H7⁺) [Aromatic 6π]": (
-        ["C"] * 7,
-        np.array([
-            [1.45 * math.cos(i * 2.0 * math.pi / 7.0), 1.45 * math.sin(i * 2.0 * math.pi / 7.0), 0.0]
-            for i in range(7)
-        ]),
-        [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 0)],
-        6,
+    "Formaldehyde (H2CO)": (
+        [("C1", "C", 0.0, 1, -0.65, 0.0), ("O2", "O", 1.0, 1, 0.65, 0.0)],
+        [(0, 1, 1.0)],
+        1,
     ),
-    "Naphthalene (C10H8) [Fused 10π]": (_NAPHTHALENE[0], _NAPHTHALENE[1], _NAPHTHALENE[2], 10),
-    "Azulene (C10H8) [Non-Alternant 5+7]": (_AZULENE[0], _AZULENE[1], _AZULENE[2], 10),
-    "Pyridine (C5H5N) [Heterocycle]": (
-        ["N", "C", "C", "C", "C", "C"],
-        np.array([
-            [1.40 * math.cos(i * math.pi / 3.0), 1.40 * math.sin(i * math.pi / 3.0), 0.0]
-            for i in range(6)
-        ]),
-        [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 0)],
-        6,
+    "Acrolein (C3H4O)": (
+        [
+            ("C1", "C", 0.0, 1, -1.8, 0.35),
+            ("C2", "C", 0.0, 1, -0.6, -0.35),
+            ("C3", "C", 0.0, 1, 0.6, 0.35),
+            ("O4", "O", 1.0, 1, 1.8, -0.35),
+        ],
+        [(0, 1, 1.0), (1, 2, 1.0), (2, 3, 1.0)],
+        2,
     ),
 }
 
 
-class HuckelTeachingDialog(QtWidgets.QDialog):
-    """Undergraduate Quantum Chemistry Hückel Theory Interactive Teaching Dialog."""
+def solve_huckel(
+    h_params: List[float],
+    bonds: List[Tuple[int, int, float]],
+    n_electrons: int,
+) -> Dict[str, object]:
+    """Solve the Hückel secular equations H c = E c in units of (E - alpha) / beta."""
+    n = len(h_params)
+    H = np.zeros((n, n), dtype=float)
+    for i, h in enumerate(h_params):
+        H[i, i] = float(h)
+    for i, j, k in bonds:
+        if 0 <= i < n and 0 <= j < n and i != j:
+            H[i, j] = float(k)
+            H[j, i] = float(k)
 
-    project_orbital_to_viewer = QtCore.pyqtSignal(list, np.ndarray)  # (symbols, custom_weights)
-    project_charges_to_viewer = QtCore.pyqtSignal(list, np.ndarray)
+    # Note: beta < 0, so largest x_i = (E_i - alpha)/beta corresponds to lowest energy!
+    evals_desc, evecs = np.linalg.eigh(H)
+    order = np.argsort(evals_desc)[::-1]
+    x_vals = evals_desc[order]  # bonding (x > 0) first, antibonding (x < 0) last
+    coeffs = evecs[:, order]    # coeffs[mu, mo_idx]
 
-    def __init__(
-        self,
-        parent: Optional[QtWidgets.QWidget] = None,
-        initial_symbols: Optional[List[str]] = None,
-        initial_coords: Optional[np.ndarray] = None,
-    ):
+    # Aufbau electron filling (2 electrons per MO)
+    occs = []
+    rem = int(n_electrons)
+    for _ in range(n):
+        occ = min(2, max(0, rem))
+        occs.append(occ)
+        rem -= occ
+
+    e_pi_beta = float(sum(occ * x for occ, x in zip(occs, x_vals)))
+
+    homo_idx = max((m for m, occ in enumerate(occs) if occ > 0), default=None)
+    lumo_idx = (homo_idx + 1) if (homo_idx is not None and homo_idx + 1 < n) else None
+    gap_beta = float(x_vals[homo_idx] - x_vals[lumo_idx]) if (homo_idx is not None and lumo_idx is not None) else 0.0
+
+    # Pi-electron density q_mu and pi-bond order p_mu_nu
+    q = np.zeros(n, dtype=float)
+    for mu in range(n):
+        q[mu] = sum(occs[m] * (coeffs[mu, m] ** 2) for m in range(n))
+
+    bond_orders: Dict[Tuple[int, int], float] = {}
+    free_valence = np.zeros(n, dtype=float)
+    sqrt3 = math.sqrt(3.0)
+    for i, j, _k in bonds:
+        p_ij = sum(occs[m] * coeffs[i, m] * coeffs[j, m] for m in range(n))
+        bond_orders[(i, j)] = float(p_ij)
+        free_valence[i] += p_ij
+        free_valence[j] += p_ij
+    for mu in range(n):
+        free_valence[mu] = max(0.0, sqrt3 - free_valence[mu])
+
+    return {
+        "H": H,
+        "x": x_vals,
+        "coeffs": coeffs,
+        "occs": occs,
+        "e_pi_beta": e_pi_beta,
+        "homo_idx": homo_idx,
+        "lumo_idx": lumo_idx,
+        "gap_beta": gap_beta,
+        "q": q,
+        "bond_orders": bond_orders,
+        "free_valence": free_valence,
+    }
+
+
+class HuckelOrbitalCanvas(QtWidgets.QWidget):
+    """2D LCAO pi-orbital lobe & pi-bond-order visualizer."""
+
+    def __init__(self, parent: Optional[QtWidgets.QWidget] = None):
         super().__init__(parent)
-        self.setWindowTitle("🎓 Hückel Molecular Orbital (HMO) Theory Teaching Workbench")
-        self.resize(1000, 720)
-        self.setMinimumSize(850, 600)
+        self.setMinimumSize(300, 240)
+        self._atoms: List[Tuple[str, str, float, int, float, float]] = []
+        self._bonds: List[Tuple[int, int, float]] = []
+        self._coeffs: Optional[np.ndarray] = None
+        self._q: Optional[np.ndarray] = None
+        self._bond_orders: Dict[Tuple[int, int], float] = {}
+        self._mo_idx: int = 0
+        self._x_val: float = 0.0
 
-        self.current_symbols = list(initial_symbols) if initial_symbols else ["C"] * 6
-        self.current_coords = np.array(initial_coords, copy=True) if initial_coords is not None else np.zeros((len(self.current_symbols), 3))
-        self.current_bonds: List[Tuple[int, int]] = []
-        self.current_res: Optional[HuckelResult] = None
+    def set_state(self, atoms, bonds, result: Dict[str, object], mo_idx: int):
+        self._atoms = atoms
+        self._bonds = bonds
+        self._coeffs = result["coeffs"]
+        self._q = result["q"]
+        self._bond_orders = result["bond_orders"]
+        self._mo_idx = max(0, min(len(atoms) - 1, mo_idx))
+        self._x_val = float(result["x"][self._mo_idx]) if len(atoms) else 0.0
+        self.update()
 
-        self._build_ui()
-        self._load_from_parent_or_preset()
+    def paintEvent(self, _event: QtGui.QPaintEvent):
+        painter = QtGui.QPainter(self)
+        painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing, True)
+        rect = self.rect()
+        painter.fillRect(rect, QtGui.QColor("#0f172a"))
 
-    def _build_ui(self):
-        layout = QtWidgets.QVBoxLayout(self)
-        layout.setContentsMargins(12, 12, 12, 12)
-        layout.setSpacing(10)
+        if not self._atoms or self._coeffs is None:
+            painter.setPen(QtGui.QColor("#94a3b8"))
+            painter.drawText(rect, QtCore.Qt.AlignmentFlag.AlignCenter, "Select a Hückel system")
+            return
 
-        # Header Frame
-        header = QtWidgets.QFrame()
-        header.setStyleSheet("background-color: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px;")
-        h_lay = QtWidgets.QVBoxLayout(header)
-        h_title = QtWidgets.QLabel("<b>🎓 Hückel Molecular Orbital (HMO) Theory Teaching Workbench</b>")
-        h_title.setStyleSheet("font-size: 15px; color: #38bdf8;")
-        h_desc = QtWidgets.QLabel(
-            "An interactive quantum mechanics learning suite: Explore the secular determinant |H - E·I| = 0, "
-            "Frost-Musulin aromaticity circles, Hund's rule Aufbau electron filling, Coulson π-bond orders, "
-            "and LCAO 3D π-orbital lobe nodal planes."
+        xs = [a[4] for a in self._atoms]
+        ys = [a[5] for a in self._atoms]
+        cx = 0.5 * (min(xs) + max(xs))
+        cy = 0.5 * (min(ys) + max(ys))
+        span = max(1.5, max(max(xs) - min(xs), max(ys) - min(ys)))
+        scale = min(rect.width() - 90, rect.height() - 90) / span
+
+        def _pt(x: float, y: float) -> QtCore.QPointF:
+            return QtCore.QPointF(
+                rect.center().x() + (x - cx) * scale,
+                rect.center().y() + (y - cy) * scale,
+            )
+
+        # Draw bonds + pi-bond orders
+        painter.setFont(QtGui.QFont("Monospace", 8))
+        for i, j, _k in self._bonds:
+            p1 = _pt(self._atoms[i][4], self._atoms[i][5])
+            p2 = _pt(self._atoms[j][4], self._atoms[j][5])
+            painter.setPen(QtGui.QPen(QtGui.QColor("#64748b"), 2.2))
+            painter.drawLine(p1, p2)
+            p_bo = self._bond_orders.get((i, j), 0.0)
+            mid = QtCore.QPointF(0.5 * (p1.x() + p2.x()), 0.5 * (p1.y() + p2.y()))
+            bo_rect = QtCore.QRectF(mid.x() - 25, mid.y() - 10, 50, 20)
+            painter.setPen(QtCore.Qt.PenStyle.NoPen)
+            painter.setBrush(QtGui.QColor(15, 23, 42, 215))
+            painter.drawRoundedRect(bo_rect, 4, 4)
+            painter.setPen(QtGui.QColor("#cbd5e1"))
+            painter.drawText(bo_rect, QtCore.Qt.AlignmentFlag.AlignCenter, f"p={p_bo:.2f}")
+
+        # Draw LCAO pi-orbital circles (+ = blue, - = red) scaled by |c_{i,mu}|
+        max_r = max(18.0, min(40.0, scale * 0.36))
+        for mu, (label, _el, _h, _ne, x, y) in enumerate(self._atoms):
+            p = _pt(x, y)
+            c_val = float(self._coeffs[mu, self._mo_idx])
+            r = max(5.0, abs(c_val) * max_r)
+            col = QtGui.QColor(59, 130, 246, 155) if c_val >= 0 else QtGui.QColor(239, 68, 68, 155)
+            border = QtGui.QColor("#93c5fd") if c_val >= 0 else QtGui.QColor("#fca5a5")
+            painter.setPen(QtGui.QPen(border, 1.8))
+            painter.setBrush(col)
+            painter.drawEllipse(p, r, r)
+
+            q_val = float(self._q[mu]) if self._q is not None else 1.0
+            # High-contrast dark pill badge so text is always crisp over lobes/bonds
+            badge = QtCore.QRectF(p.x() - 48, p.y() - 19, 96, 36)
+            painter.setPen(QtGui.QPen(QtGui.QColor(148, 163, 184, 120), 1.0))
+            painter.setBrush(QtGui.QColor(15, 23, 42, 225))
+            painter.drawRoundedRect(badge, 6, 6)
+
+            painter.setPen(QtGui.QColor("#f8fafc"))
+            painter.setFont(QtGui.QFont("Sans", 10, QtGui.QFont.Weight.Bold))
+            painter.drawText(QtCore.QRectF(p.x() - 46, p.y() - 18, 92, 17), QtCore.Qt.AlignmentFlag.AlignCenter, label)
+            painter.setFont(QtGui.QFont("Monospace", 9))
+            painter.setPen(QtGui.QColor("#38bdf8"))
+            painter.drawText(
+                QtCore.QRectF(p.x() - 46, p.y() - 1, 92, 17),
+                QtCore.Qt.AlignmentFlag.AlignCenter,
+                f"c={c_val:+.2f} q={q_val:.2f}",
+            )
+
+        # Header summary
+        painter.setPen(QtGui.QColor("#38bdf8"))
+        painter.setFont(QtGui.QFont("Sans", 10, QtGui.QFont.Weight.Bold))
+        sign = "+" if self._x_val >= 0 else "−"
+        painter.drawText(
+            QtCore.QRectF(10, 8, rect.width() - 20, 22),
+            QtCore.Qt.AlignmentFlag.AlignLeft | QtCore.Qt.AlignmentFlag.AlignVCenter,
+            f"MO ψ{self._mo_idx + 1}:  E = α {sign} {abs(self._x_val):.4f} β",
         )
-        h_desc.setStyleSheet("font-size: 11px; color: #94a3b8;")
-        h_desc.setWordWrap(True)
-        h_lay.addWidget(h_title)
-        h_lay.addWidget(h_desc)
-        layout.addWidget(header)
 
-        # Ribbon Controls (Presets + Electron Slider)
-        ribbon = QtWidgets.QHBoxLayout()
-        ribbon.addWidget(QtWidgets.QLabel("<b>Classroom Preset:</b>"))
-        self.combo_presets = QtWidgets.QComboBox()
-        self.combo_presets.addItem("From Current 3D Viewport Structure", "viewport")
-        for name in HUCKEL_PRESETS.keys():
-            self.combo_presets.addItem(name, name)
-        self.combo_presets.currentIndexChanged.connect(self._on_preset_changed)
-        ribbon.addWidget(self.combo_presets)
 
-        ribbon.addSpacing(15)
-        ribbon.addWidget(QtWidgets.QLabel("<b>π-Electrons (N_π):</b>"))
-        self.spin_electrons = QtWidgets.QSpinBox()
-        self.spin_electrons.setRange(0, 30)
-        self.spin_electrons.setValue(6)
-        self.spin_electrons.valueChanged.connect(self._recalculate)
-        ribbon.addWidget(self.spin_electrons)
+class HuckelTeachingDialog(QtWidgets.QDialog):
+    """Non-modal Hückel MO Theory (HMO) Teaching Studio with Heteroatoms."""
 
-        ribbon.addSpacing(15)
-        ribbon.addWidget(QtWidgets.QLabel("<b>|β| (eV):</b>"))
-        self.spin_beta = QtWidgets.QDoubleSpinBox()
-        self.spin_beta.setRange(0.5, 5.0)
-        self.spin_beta.setSingleStep(0.1)
-        self.spin_beta.setValue(2.70)
-        self.spin_beta.valueChanged.connect(self._recalculate)
-        ribbon.addWidget(self.spin_beta)
+    def __init__(self, parent: Optional[QtWidgets.QWidget] = None):
+        super().__init__(parent)
+        self.setWindowTitle("Hückel Molecular Orbital (HMO) Teaching Studio")
+        self.setModal(False)
+        self.resize(920, 620)
 
-        ribbon.addStretch()
-        layout.addLayout(ribbon)
+        self._atoms: List[Tuple[str, str, float, int, float, float]] = []
+        self._bonds: List[Tuple[int, int, float]] = []
+        self._n_double_ref: int = 1
+        self._last_result: Optional[Dict[str, object]] = None
 
-        # Main Splitter: Left (Plots: MO Ladder & Frost Circle) | Right (Inspectors & Tables)
+        layout = QtWidgets.QVBoxLayout(self)
+        layout.setContentsMargins(10, 10, 10, 10)
+        layout.setSpacing(8)
+
+        # Top Bar: Preset + Electron count + Summary
+        top = QtWidgets.QHBoxLayout()
+        top.addWidget(QtWidgets.QLabel("<b>Conjugated System:</b>"))
+        self.combo_preset = QtWidgets.QComboBox()
+        for name in HUCKEL_PRESETS:
+            self.combo_preset.addItem(name, name)
+        self.combo_preset.currentTextChanged.connect(self._load_preset)
+        top.addWidget(self.combo_preset)
+
+        self.btn_load_mol = QtWidgets.QPushButton("📥 From 2D/3D Molecule")
+        self.btn_load_mol.setToolTip("Import the conjugated pi-system from the current molecule in agymol (2D Sketcher or 3D Viewport)")
+        self.btn_load_mol.clicked.connect(self.load_from_main_window)
+        top.addWidget(self.btn_load_mol)
+
+        top.addWidget(QtWidgets.QLabel("π Electrons:"))
+        self.spin_nelec = QtWidgets.QSpinBox()
+        self.spin_nelec.setRange(0, 40)
+        self.spin_nelec.valueChanged.connect(self._solve_and_refresh)
+        top.addWidget(self.spin_nelec)
+
+        self.lbl_summary = QtWidgets.QLabel("")
+        self.lbl_summary.setStyleSheet("color: #38bdf8; font-weight: bold;")
+        top.addWidget(self.lbl_summary, stretch=1)
+
+        lbl_tip = QtWidgets.QLabel("F8 Annotate · Esc Close")
+        lbl_tip.setStyleSheet("color: #94a3b8; font-size: 11px;")
+        top.addWidget(lbl_tip)
+        layout.addLayout(top)
+
+        # Main Splitter: Left (MO Energy Table + Heteroatom h_X/k_ij Table), Right (2D LCAO Diagram)
         splitter = QtWidgets.QSplitter(QtCore.Qt.Orientation.Horizontal)
 
-        # Left Container: Matplotlib Canvas
-        left_container = QtWidgets.QWidget()
-        l_lay = QtWidgets.QVBoxLayout(left_container)
-        l_lay.setContentsMargins(0, 0, 0, 0)
+        left_w = QtWidgets.QWidget()
+        left_lay = QtWidgets.QVBoxLayout(left_w)
+        left_lay.setContentsMargins(0, 0, 0, 0)
 
-        self.fig = Figure(facecolor="#0f172a")
-        self.canvas = FigureCanvas(self.fig)
-        self.canvas.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Expanding)
-        l_lay.addWidget(self.canvas)
+        left_lay.addWidget(QtWidgets.QLabel("<b>Hückel MO Levels (Click row to view LCAO lobes):</b>"))
+        self.table_mos = QtWidgets.QTableWidget()
+        self.table_mos.setColumnCount(4)
+        self.table_mos.setHorizontalHeaderLabels(["MO", "E = α + x·β", "Occ.", "Character"])
+        self.table_mos.horizontalHeader().setSectionResizeMode(QtWidgets.QHeaderView.ResizeMode.Stretch)
+        self.table_mos.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table_mos.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.SingleSelection)
+        self.table_mos.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.table_mos.verticalHeader().setVisible(False)
+        self.table_mos.itemSelectionChanged.connect(self._on_mo_selected)
+        left_lay.addWidget(self.table_mos, stretch=1)
 
-        self.lbl_aromatic_pill = QtWidgets.QLabel()
-        self.lbl_aromatic_pill.setStyleSheet("background-color: #1e293b; color: #4ade80; font-weight: bold; padding: 6px; border-radius: 4px;")
-        l_lay.addWidget(self.lbl_aromatic_pill)
+        left_lay.addWidget(QtWidgets.QLabel("<b>Heteroatom Parameters (α_X = α + h_X·β):</b>"))
+        self.table_atoms = QtWidgets.QTableWidget()
+        self.table_atoms.setColumnCount(4)
+        self.table_atoms.setHorizontalHeaderLabels(["Atom", "h_X", "q_μ (π-density)", "Free Val. F_μ"])
+        self.table_atoms.horizontalHeader().setSectionResizeMode(QtWidgets.QHeaderView.ResizeMode.Stretch)
+        self.table_atoms.verticalHeader().setVisible(False)
+        self.table_atoms.itemChanged.connect(self._on_h_param_edited)
+        left_lay.addWidget(self.table_atoms, stretch=1)
 
-        splitter.addWidget(left_container)
+        splitter.addWidget(left_w)
 
-        # Right Container: Tabs
-        tabs = QtWidgets.QTabWidget()
+        self.canvas = HuckelOrbitalCanvas(self)
+        splitter.addWidget(self.canvas)
+        splitter.setSizes([430, 470])
+        layout.addWidget(splitter, stretch=1)
 
-        # Tab 1: Secular Determinant & Matrix
-        tab_sec = QtWidgets.QWidget()
-        t_sec_lay = QtWidgets.QVBoxLayout(tab_sec)
-        self.txt_secular = QtWidgets.QTextBrowser()
-        self.txt_secular.setFont(QtGui.QFont("DejaVu Sans Mono", 10))
-        self.txt_secular.setStyleSheet("background-color: #090d16; color: #e2e8f0;")
-        t_sec_lay.addWidget(self.txt_secular)
-        tabs.addTab(tab_sec, "📐 Secular Determinant")
+        self._load_preset("Benzene (C6H6)")
 
-        # Tab 2: LCAO Molecular Orbitals & Nodal Planes
-        tab_mo = QtWidgets.QWidget()
-        t_mo_lay = QtWidgets.QVBoxLayout(tab_mo)
+    def _load_preset(self, name: str):
+        if name not in HUCKEL_PRESETS:
+            return
+        atoms, bonds, n_ref = HUCKEL_PRESETS[name]
+        self._atoms = list(atoms)
+        self._bonds = list(bonds)
+        self._n_double_ref = n_ref
+        n_elec = sum(a[3] for a in self._atoms)
+        self.spin_nelec.blockSignals(True)
+        self.spin_nelec.setValue(n_elec)
+        self.spin_nelec.blockSignals(False)
 
-        self.tbl_mo = QtWidgets.QTableWidget()
-        self.tbl_mo.setColumnCount(6)
-        self.tbl_mo.setHorizontalHeaderLabels(["Orbital", "Energy (α + mβ)", "Occupancy", "Type", "Nodes", "Action"])
-        self.tbl_mo.horizontalHeader().setSectionResizeMode(QtWidgets.QHeaderView.ResizeMode.Stretch)
-        self.tbl_mo.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
-        t_mo_lay.addWidget(self.tbl_mo)
+        self.table_atoms.blockSignals(True)
+        self.table_atoms.setRowCount(len(self._atoms))
+        for r, (lbl, _el, h_val, _ne, _x, _y) in enumerate(self._atoms):
+            it_lbl = QtWidgets.QTableWidgetItem(lbl)
+            it_lbl.setFlags(it_lbl.flags() & ~QtCore.Qt.ItemFlag.ItemIsEditable)
+            it_h = QtWidgets.QTableWidgetItem(f"{h_val:.2f}")
+            it_q = QtWidgets.QTableWidgetItem("1.00")
+            it_q.setFlags(it_q.flags() & ~QtCore.Qt.ItemFlag.ItemIsEditable)
+            it_f = QtWidgets.QTableWidgetItem("0.00")
+            it_f.setFlags(it_f.flags() & ~QtCore.Qt.ItemFlag.ItemIsEditable)
+            self.table_atoms.setItem(r, 0, it_lbl)
+            self.table_atoms.setItem(r, 1, it_h)
+            self.table_atoms.setItem(r, 2, it_q)
+            self.table_atoms.setItem(r, 3, it_f)
+        self.table_atoms.blockSignals(False)
 
-        btn_project_mo = QtWidgets.QPushButton("🔮 Project Selected MO Lobes onto 3D Molecule")
-        btn_project_mo.setStyleSheet("background-color: #0284c7; font-weight: bold; padding: 6px;")
-        btn_project_mo.clicked.connect(self._on_project_mo)
-        t_mo_lay.addWidget(btn_project_mo)
+        self._solve_and_refresh()
 
-        tabs.addTab(tab_mo, "🌊 LCAO Orbitals")
-
-        # Tab 3: Coulson Bond Orders & Net Pi-Charges
-        tab_coulson = QtWidgets.QWidget()
-        t_c_lay = QtWidgets.QVBoxLayout(tab_coulson)
-        self.txt_coulson = QtWidgets.QTextBrowser()
-        self.txt_coulson.setFont(QtGui.QFont("DejaVu Sans Mono", 10))
-        self.txt_coulson.setStyleSheet("background-color: #090d16; color: #e2e8f0;")
-        t_c_lay.addWidget(self.txt_coulson)
-
-        btn_project_q = QtWidgets.QPushButton("⚡ Project Net π-Charges to 3D Atoms")
-        btn_project_q.clicked.connect(self._on_project_charges)
-        t_c_lay.addWidget(btn_project_q)
-
-        tabs.addTab(tab_coulson, "🧪 Bond Orders & Densities")
-
-        # Tab 4: UV-Vis & Electronic Color
-        tab_uv = QtWidgets.QWidget()
-        t_uv_lay = QtWidgets.QVBoxLayout(tab_uv)
-        self.txt_uv = QtWidgets.QTextBrowser()
-        self.txt_uv.setStyleSheet("background-color: #090d16; color: #e2e8f0;")
-        t_uv_lay.addWidget(self.txt_uv)
-        tabs.addTab(tab_uv, "🌈 UV-Vis Transition")
-
-        splitter.addWidget(tabs)
-        splitter.setStretchFactor(0, 5)
-        splitter.setStretchFactor(1, 4)
-        layout.addWidget(splitter)
-
-        # Bottom Buttons
-        btn_box = QtWidgets.QHBoxLayout()
-        btn_copy = QtWidgets.QPushButton("📋 Copy Full HMO Summary")
-        btn_copy.clicked.connect(self._copy_summary)
-        btn_close = QtWidgets.QPushButton("Close")
-        btn_close.clicked.connect(self.accept)
-        btn_box.addWidget(btn_copy)
-        btn_box.addStretch()
-        btn_box.addWidget(btn_close)
-        layout.addLayout(btn_box)
-
-    def _load_from_parent_or_preset(self):
-        # Default to Benzene preset for demonstration if current coords are empty
-        pi_idx, pi_bonds = detect_pi_system(self.current_symbols, self.current_coords)
-        if len(pi_idx) >= 2:
-            self.combo_presets.setCurrentIndex(0)
-            self._recalculate()
-        else:
-            self.combo_presets.setCurrentText("Benzene (C6H6) [Aromatic 6π]")
-
-    def _on_preset_changed(self, idx: int):
-        key = self.combo_presets.currentData()
-        if key == "viewport":
-            main_win = self.parent()
-            if main_win and hasattr(main_win, "symbols") and hasattr(main_win, "coords"):
-                self.current_symbols = list(main_win.symbols)
-                self.current_coords = np.array(main_win.coords, copy=True)
-                pi_idx, self.current_bonds = detect_pi_system(self.current_symbols, self.current_coords)
-                self.spin_electrons.setValue(len(pi_idx))
-        elif key in HUCKEL_PRESETS:
-            syms, crds, bnds, n_e = HUCKEL_PRESETS[key]
-            self.current_symbols = list(syms)
-            self.current_coords = np.array(crds, copy=True)
-            self.current_bonds = list(bnds)
-            self.spin_electrons.blockSignals(True)
-            self.spin_electrons.setValue(n_e)
-            self.spin_electrons.blockSignals(False)
-
-        self._recalculate()
-
-    def _recalculate(self):
-        key = self.combo_presets.currentData()
-        if key == "viewport" or not self.current_bonds:
-            pi_idx, pi_bonds = detect_pi_system(self.current_symbols, self.current_coords)
-        else:
-            pi_idx = list(range(len(self.current_symbols)))
-            pi_bonds = list(self.current_bonds)
-
-        if len(pi_idx) < 2:
-            self.lbl_aromatic_pill.setText("⚠️ No conjugated π-system detected. Choose a classroom preset.")
+    def load_from_main_window(self):
+        """Extract conjugated heavy-atom pi-system from the parent MainWindow's current molecule."""
+        mw = self.parent()
+        zatoms = getattr(mw, "zatoms", None)
+        coords = getattr(mw, "coords", None)
+        if not zatoms or coords is None or len(coords) == 0:
+            QtWidgets.QMessageBox.information(self, "Hückel MO", "No molecule is currently loaded in agymol.")
             return
 
-        n_e = self.spin_electrons.value()
-        beta_val = -self.spin_beta.value()
+        # Keep non-hydrogen heavy atoms (C, N, O, S, B, P, etc.)
+        heavy_indices = [i for i, a in enumerate(zatoms) if getattr(a, "symbol", "H") != "H"]
+        if len(heavy_indices) < 2:
+            QtWidgets.QMessageBox.information(self, "Hückel MO", "At least 2 heavy (non-H) atoms are required.")
+            return
 
+        idx_map = {orig_i: new_i for new_i, orig_i in enumerate(heavy_indices)}
+        # Build bonds by covalent distance (< 1.90 Å)
+        bonds: List[Tuple[int, int, float]] = []
+        deg = [0] * len(heavy_indices)
+        for a_i in range(len(heavy_indices)):
+            for b_i in range(a_i + 1, len(heavy_indices)):
+                d = float(np.linalg.norm(coords[heavy_indices[a_i]] - coords[heavy_indices[b_i]]))
+                if 0.8 < d < 1.90:
+                    el_a = getattr(zatoms[heavy_indices[a_i]], "symbol", "C")
+                    el_b = getattr(zatoms[heavy_indices[b_i]], "symbol", "C")
+                    k_ij = 0.8 if (el_a != "C" or el_b != "C") else 1.0
+                    bonds.append((a_i, b_i, k_ij))
+                    deg[a_i] += 1
+                    deg[b_i] += 1
+
+        # Streitwieser heteroatom defaults (h_X, default_n_pi_e)
+        het_defaults = {"C": (0.0, 1), "N": (0.5, 1), "O": (1.0, 1), "S": (1.0, 2), "B": (-0.5, 0), "F": (3.0, 2), "Cl": (2.0, 2)}
+        atoms: List[Tuple[str, str, float, int, float, float]] = []
+        for new_i, orig_i in enumerate(heavy_indices):
+            el = getattr(zatoms[orig_i], "symbol", "C")
+            h_val, ne = het_defaults.get(el, (0.0, 1))
+            if el == "N" and deg[new_i] >= 3:
+                h_val, ne = 1.5, 2  # pyrrole-like N
+            x, y = float(coords[orig_i][0]), float(coords[orig_i][1])
+            atoms.append((f"{el}{new_i + 1}", el, h_val, ne, x, y))
+
+        self._atoms = atoms
+        self._bonds = bonds
+        self._n_double_ref = max(1, len(atoms) // 2)
+        n_elec = sum(a[3] for a in self._atoms)
+        self.spin_nelec.blockSignals(True)
+        self.spin_nelec.setValue(n_elec)
+        self.spin_nelec.blockSignals(False)
+
+        self.table_atoms.blockSignals(True)
+        self.table_atoms.setRowCount(len(self._atoms))
+        for r, (lbl, _el, h_val, _ne, _x, _y) in enumerate(self._atoms):
+            it_lbl = QtWidgets.QTableWidgetItem(lbl)
+            it_lbl.setFlags(it_lbl.flags() & ~QtCore.Qt.ItemFlag.ItemIsEditable)
+            it_h = QtWidgets.QTableWidgetItem(f"{h_val:.2f}")
+            it_q = QtWidgets.QTableWidgetItem("1.00")
+            it_q.setFlags(it_q.flags() & ~QtCore.Qt.ItemFlag.ItemIsEditable)
+            it_f = QtWidgets.QTableWidgetItem("0.00")
+            it_f.setFlags(it_f.flags() & ~QtCore.Qt.ItemFlag.ItemIsEditable)
+            self.table_atoms.setItem(r, 0, it_lbl)
+            self.table_atoms.setItem(r, 1, it_h)
+            self.table_atoms.setItem(r, 2, it_q)
+            self.table_atoms.setItem(r, 3, it_f)
+        self.table_atoms.blockSignals(False)
+        self._solve_and_refresh()
+
+    def _on_h_param_edited(self, item: QtWidgets.QTableWidgetItem):
+        if item.column() != 1:
+            return
+        r = item.row()
         try:
-            self.current_res = solve_huckel_system(
-                self.current_symbols,
-                pi_idx,
-                pi_bonds,
-                custom_electrons=n_e,
-                beta_ev=beta_val,
-            )
-            self._render_plots(self.current_res)
-            self._render_secular_tab(self.current_res)
-            self._render_mo_table(self.current_res)
-            self._render_coulson_tab(self.current_res)
-            self._render_uv_tab(self.current_res)
-        except Exception as e:
-            self.lbl_aromatic_pill.setText(f"Calculation Error: {e}")
-
-    def _render_plots(self, res: HuckelResult):
-        self.fig.clear()
-
-        if res.frost_polygon_n is not None:
-            # 2 Subplots: Left = Frost-Musulin Circle, Right = MO Aufbau Ladder
-            ax_frost = self.fig.add_subplot(121)
-            ax_ladder = self.fig.add_subplot(122)
-            self._draw_frost_circle(ax_frost, res)
-            self._draw_mo_ladder(ax_ladder, res)
-        else:
-            # Single wide MO Aufbau Ladder for acyclic polyenes
-            ax_ladder = self.fig.add_subplot(111)
-            self._draw_mo_ladder(ax_ladder, res)
-
-        import warnings
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", UserWarning)
-            try:
-                self.fig.tight_layout()
-            except Exception:
-                logging.getLogger(__name__).debug("Ignored exception", exc_info=True)
-        self.canvas.draw()
-
-        color = "#4ade80" if "Aromatic" in res.aromaticity_status else ("#f43f5e" if "Antiaromatic" in res.aromaticity_status else "#facc15")
-        self.lbl_aromatic_pill.setText(
-            f"⚡ {res.aromaticity_status} | E_π = {len(res.pi_symbols)}α + {res.total_pi_energy_beta:.3f}β | Delocalization Energy (DE) = {res.delocalization_energy_beta:+.3f}β"
-        )
-        self.lbl_aromatic_pill.setStyleSheet(f"background-color: #1e293b; color: {color}; font-weight: bold; padding: 6px; border-radius: 4px;")
-
-    def _draw_frost_circle(self, ax, res: HuckelResult):
-        ax.set_facecolor("#1e293b")
-        n = res.frost_polygon_n or 6
-
-        # Circle of radius 2 centered at (0, 0)
-        theta = np.linspace(0, 2.0 * math.pi, 200)
-        ax.plot(2.0 * np.cos(theta), 2.0 * np.sin(theta), color="#64748b", linestyle="--", linewidth=1.2)
-
-        # Inscribed polygon pointing DOWN: vertices at theta_k = -pi/2 + k * (2*pi/n)
-        # Note: In Frost's mnemonic, energy increases UPWARDS.
-        # Bottom-most vertex is at -2 (E = alpha + 2*beta)
-        v_angles = [-math.pi / 2.0 + k * (2.0 * math.pi / n) for k in range(n + 1)]
-        px = [2.0 * math.cos(a) for a in v_angles]
-        py = [2.0 * math.sin(a) for a in v_angles]
-        ax.plot(px, py, color="#38bdf8", linewidth=2.0)
-
-        # Plot energy horizontal ticks at each unique vertex height
-        unique_y = sorted(list({round(y, 4) for y in py[:-1]}))
-        for y_val in unique_y:
-            ax.hlines(y_val, -2.3, 2.3, colors="#94a3b8", linestyles=":", alpha=0.5)
-            # m_beta = -y_val (since lowest y = -2 corresponds to m = +2)
-            ax.text(2.35, y_val, f"m={-y_val:+.2f}", color="#38bdf8", va="center", fontsize=8)
-
-        ax.axhline(0, color="#f43f5e", linestyle="-.", linewidth=0.8, alpha=0.7)
-        ax.text(-2.3, 0.08, "Non-bonding (α)", color="#f43f5e", fontsize=8)
-
-        ax.set_xlim(-2.8, 3.2)
-        ax.set_ylim(-2.5, 2.5)
-        ax.set_aspect("equal")
-        ax.set_title(f"Frost-Musulin Circle ([{n}]annulene)", color="#f8fafc", fontsize=11, fontweight="bold")
-        ax.axis("off")
-
-    def _draw_mo_ladder(self, ax, res: HuckelResult):
-        ax.set_facecolor("#1e293b")
-        n_mo = len(res.orbitals)
-
-        # Group degenerate orbitals
-        grouped: Dict[float, List[HuckelMO]] = {}
-        for mo in res.orbitals:
-            key = round(mo.m_beta, 3)
-            grouped.setdefault(key, []).append(mo)
-
-        unique_m = sorted(grouped.keys(), reverse=True)
-
-        for m_key in unique_m:
-            orbs = grouped[m_key]
-            n_deg = len(orbs)
-            y_val = m_key  # higher m_beta = lower energy visually? Standard chemistry plots lower energy at BOTTOM!
-            # So plot -m_key so that m = +2 (stable) is at bottom -2, and m = -2 (antibonding) is at top +2!
-            plot_y = -m_key
-
-            width = 0.5
-            spacing = 0.7
-            start_x = -((n_deg - 1) * spacing) / 2.0
-
-            for i, mo in enumerate(orbs):
-                cx = start_x + i * spacing
-                col = "#22c55e" if mo.occupancy == 2 else ("#facc15" if mo.occupancy == 1 else "#38bdf8")
-                ax.hlines(plot_y, cx - width / 2.0, cx + width / 2.0, colors=col, linewidth=3.5)
-
-                # Spin arrows
-                if mo.occupancy == 2:
-                    ax.text(cx - 0.08, plot_y, "↑", color="#ffffff", fontweight="bold", fontsize=12, va="center")
-                    ax.text(cx + 0.08, plot_y, "↓", color="#ffffff", fontweight="bold", fontsize=12, va="center")
-                elif mo.occupancy == 1:
-                    ax.text(cx, plot_y, "↑", color="#ffffff", fontweight="bold", fontsize=12, va="center", ha="center")
-
-                # Label
-                tag = f"ψ_{mo.index}"
-                if mo.is_homo:
-                    tag += " (HOMO)"
-                elif mo.is_lumo:
-                    tag += " (LUMO)"
-                elif mo.is_somo:
-                    tag += " (SOMO)"
-                ax.text(cx + width / 2.0 + 0.08, plot_y, tag, color=col, va="center", fontsize=8, fontweight="bold")
-
-        ax.axhline(0, color="#f43f5e", linestyle="--", linewidth=1.0, alpha=0.6)
-        ax.text(1.2, 0.05, "Non-bonding (α)", color="#f43f5e", fontsize=8)
-
-        ax.set_ylabel("Energy (units of -β, Higher Energy ↑)", color="#cbd5e1", fontsize=9)
-        ax.set_title("π-MO Energy Ladder & Aufbau", color="#f8fafc", fontsize=11, fontweight="bold")
-        ax.tick_params(colors="#94a3b8")
-        for spine in ax.spines.values():
-            spine.set_color("#475569")
-        ax.set_xticks([])
-        ax.grid(axis="y", linestyle=":", alpha=0.3, color="#64748b")
-
-    def _render_secular_tab(self, res: HuckelResult):
-        n = len(res.pi_symbols)
-        # Render LaTeX / Text Secular Determinant in x = (alpha - E) / beta
-        # Matrix H has H_ii = h_i, H_ij = k_ij
-        lines = []
-        lines.append("<b>Hückel Secular Determinant:</b><br>")
-        lines.append("Setting <i>x = (α - E) / β</i>:<br><br>")
-
-        det_lines = []
-        for i in range(n):
-            row_items = []
-            for j in range(n):
-                if i == j:
-                    h_val = res.secular_matrix_h[i, i]
-                    item = "x" if abs(h_val) < 1e-4 else f"(x + {h_val:.2f})"
-                else:
-                    k_val = res.secular_matrix_h[i, j]
-                    item = "1" if abs(k_val - 1.0) < 1e-4 else ("0" if abs(k_val) < 1e-4 else f"{k_val:.2f}")
-                row_items.append(f"{item:>8}")
-            det_lines.append("│ " + "  ".join(row_items) + " │ = 0")
-
-        lines.append("<pre style='color: #38bdf8; font-size: 11px;'>" + "\n".join(det_lines) + "</pre>")
-        lines.append("<br><b>Secular Roots (E = α + m·β):</b><br><ul>")
-        for mo in res.orbitals:
-            lines.append(f"<li>ψ_{mo.index}: m = {mo.m_beta:+.4f} (E = {mo.energy_relative_beta})</li>")
-        lines.append("</ul>")
-
-        self.txt_secular.setHtml("".join(lines))
-
-    def _render_mo_table(self, res: HuckelResult):
-        self.tbl_mo.setRowCount(len(res.orbitals))
-        for row, mo in enumerate(res.orbitals):
-            self.tbl_mo.setItem(row, 0, QtWidgets.QTableWidgetItem(f"ψ_{mo.index}"))
-            self.tbl_mo.setItem(row, 1, QtWidgets.QTableWidgetItem(mo.energy_relative_beta))
-            self.tbl_mo.setItem(row, 2, QtWidgets.QTableWidgetItem(f"{mo.occupancy} e⁻"))
-
-            m_type = "Bonding" if mo.m_beta > 0.05 else ("Antibonding" if mo.m_beta < -0.05 else "Non-bonding")
-            if mo.is_homo:
-                m_type += " (HOMO)"
-            elif mo.is_lumo:
-                m_type += " (LUMO)"
-            self.tbl_mo.setItem(row, 3, QtWidgets.QTableWidgetItem(m_type))
-            self.tbl_mo.setItem(row, 4, QtWidgets.QTableWidgetItem(f"{mo.nodal_planes} nodes"))
-
-            btn = QtWidgets.QPushButton("View Lobes")
-            btn.clicked.connect(lambda _, idx=row: self._project_specific_mo(idx))
-            self.tbl_mo.setCellWidget(row, 5, btn)
-
-    def _render_coulson_tab(self, res: HuckelResult):
-        lines = []
-        lines.append("<h3>Coulson π-Bond Orders & Free Valence:</h3>")
-        lines.append("<table cellpadding='4' border='1' style='border-collapse: collapse; border-color: #334155; width: 100%;'>")
-        lines.append("<tr style='background-color: #0f172a; color: #38bdf8;'><th>Bond</th><th>π-Bond Order (p_rs)</th><th>Estimated Length (Å)</th></tr>")
-
-        for (u, v), p_val in sorted(res.coulson_bond_orders.items()):
-            su, sv = res.pi_symbols[res.pi_atom_indices.index(u)], res.pi_symbols[res.pi_atom_indices.index(v)]
-            # Estimated length via Coulson formula: R = 1.54 - 0.21 * (p / (p + 1)) approx
-            r_est = 1.54 - (1.54 - 1.34) * (p_val / (p_val + 0.8 * (1.0 - p_val))) if p_val > 0 else 1.54
-            lines.append(f"<tr><td><b>{su}{u+1} — {sv}{v+1}</b></td><td>{p_val:.4f}</td><td>{r_est:.3f} Å</td></tr>")
-        lines.append("</table><br>")
-
-        lines.append("<h3>π-Electron Densities & Net Charges:</h3>")
-        lines.append("<table cellpadding='4' border='1' style='border-collapse: collapse; border-color: #334155; width: 100%;'>")
-        lines.append("<tr style='background-color: #0f172a; color: #38bdf8;'><th>Atom</th><th>π-Density (q_r)</th><th>Net π-Charge (ζ_r)</th><th>Free Valence (F_r)</th></tr>")
-
-        for loc, orig in enumerate(res.pi_atom_indices):
-            sym = res.pi_symbols[loc]
-            q_val = res.pi_electron_densities[loc]
-            z_val = res.pi_charges[loc]
-            f_val = res.free_valence_indices[loc]
-            col = "#f43f5e" if z_val > 0.05 else ("#38bdf8" if z_val < -0.05 else "#cbd5e1")
-            lines.append(
-                f"<tr><td><b>{sym}{orig+1}</b></td><td>{q_val:.4f}</td>"
-                f"<td><span style='color: {col}; font-weight: bold;'>{z_val:+.4f}</span></td>"
-                f"<td>{f_val:.4f}</td></tr>"
-            )
-        lines.append("</table>")
-        self.txt_coulson.setHtml("".join(lines))
-
-    def _render_uv_tab(self, res: HuckelResult):
-        r, g, b = res.predicted_color_rgb
-        hex_col = f"#{r:02x}{g:02x}{b:02x}"
-        uv_str = f"{res.uv_vis_transition_nm:.1f} nm" if res.uv_vis_transition_nm else "N/A (Forbidden / Degenerate)"
-
-        html = f"""
-        <h3>Electronic π → π* Transition Predictor:</h3>
-        <ul>
-          <li><b>HOMO–LUMO Energy Gap:</b> ΔE = <b>{res.homo_lumo_gap_beta:.4f} |β|</b></li>
-          <li><b>Transition Energy (|β| = {self.spin_beta.value():.2f} eV):</b> ΔE = <b>{res.homo_lumo_gap_beta * self.spin_beta.value():.2f} eV</b></li>
-          <li><b>Absorption Wavelength (λ_max):</b> <b style="color: #38bdf8; font-size: 14px;">{uv_str}</b></li>
-        </ul>
-        <div style="margin-top: 15px; padding: 12px; background-color: {hex_col}; border-radius: 6px; color: #ffffff; font-weight: bold; text-align: center;">
-          Approximate Visual Color Swatch (Transmitted / Reflected Light)
-        </div>
-        <p style="color: #94a3b8; font-size: 11px; margin-top: 10px;">
-        Pedagogical note: As polyene conjugation length increases (Ethylene → Butadiene → Hexatriene → Carotene),
-        the HOMO-LUMO gap ΔE decreases proportional to 1/N, shifting λ_max from the ultraviolet into the visible spectrum!
-        </p>
-        """
-        self.txt_uv.setHtml(html)
-
-    def _project_specific_mo(self, row: int):
-        if not self.current_res or row >= len(self.current_res.orbitals):
+            new_h = float(item.text())
+        except ValueError:
             return
-        mo = self.current_res.orbitals[row]
-        n_tot = len(self.current_symbols)
-        weights = np.zeros(n_tot, dtype=np.float64)
-        for loc, orig in enumerate(self.current_res.pi_atom_indices):
-            if orig < n_tot:
-                weights[orig] = mo.coefficients[loc]
+        lbl, el, _old_h, ne, x, y = self._atoms[r]
+        self._atoms[r] = (lbl, el, new_h, ne, x, y)
+        self._solve_and_refresh()
 
-        self.project_orbital_to_viewer.emit(self.current_symbols, weights)
-        QtWidgets.QMessageBox.information(
-            self, "Projected to 3D Viewport",
-            f"Orbital ψ_{mo.index} ({mo.energy_relative_beta}, {mo.nodal_planes} nodes) projected to 3D atoms as signed atomic charges/lobes."
-        )
-
-    def _on_project_mo(self):
-        selected = self.tbl_mo.selectedIndexes()
-        row = selected[0].row() if selected else 0
-        self._project_specific_mo(row)
-
-    def _on_project_charges(self):
-        if not self.current_res:
+    def _solve_and_refresh(self):
+        if not self._atoms:
             return
-        n_tot = len(self.current_symbols)
-        charges = np.zeros(n_tot, dtype=np.float64)
-        for loc, orig in enumerate(self.current_res.pi_atom_indices):
-            if orig < n_tot:
-                charges[orig] = self.current_res.pi_charges[loc]
+        h_params = [a[2] for a in self._atoms]
+        res = solve_huckel(h_params, self._bonds, self.spin_nelec.value())
+        self._last_result = res
 
-        self.project_charges_to_viewer.emit(self.current_symbols, charges)
-        QtWidgets.QMessageBox.information(
-            self, "Net Charges Projected",
-            "Net π-electron charges (ζ_r) projected onto 3D atoms in the main viewport."
+        x_vals = res["x"]
+        occs = res["occs"]
+        n_alpha_ref = sum(a[2] * a[3] for a in self._atoms)
+        de_beta = res["e_pi_beta"] - (2.0 * self._n_double_ref + n_alpha_ref)
+        gap_beta = res["gap_beta"]
+        self.lbl_summary.setText(
+            f"E_π = {self.spin_nelec.value()}α + {res['e_pi_beta']:.3f}β  |  "
+            f"DE ≈ {de_beta:.3f}β  |  ΔE_gap = {gap_beta:.3f}|β|"
         )
 
-    def _copy_summary(self):
-        if not self.current_res:
-            return
-        clip = QtWidgets.QApplication.clipboard()
-        summary = (
-            f"HMO Calculation: {self.current_res.system_name}\n"
-            f"Status: {self.current_res.aromaticity_status}\n"
-            f"Total Pi Energy: {self.current_res.total_pi_energy_beta:.3f} beta\n"
-            f"Delocalization Energy: {self.current_res.delocalization_energy_beta:+.3f} beta\n"
-            f"HOMO-LUMO Gap: {self.current_res.homo_lumo_gap_beta:.4f} beta\n"
-            f"Predicted UV-Vis: {self.current_res.uv_vis_transition_nm or 'N/A'} nm\n"
-        )
-        clip.setText(summary)
-        QtWidgets.QMessageBox.information(self, "Copied", "HMO Summary copied to clipboard.")
+        self.table_mos.blockSignals(True)
+        self.table_mos.setRowCount(len(x_vals))
+        homo_row = 0
+        for m, (xv, occ) in enumerate(zip(x_vals, occs)):
+            if occ > 0:
+                homo_row = m
+            sign = "+" if xv >= 0 else "−"
+            kind = "Bonding" if xv > 1e-4 else ("Non-bonding" if abs(xv) <= 1e-4 else "Antibonding")
+            self.table_mos.setItem(m, 0, QtWidgets.QTableWidgetItem(f"ψ{m + 1}"))
+            self.table_mos.setItem(m, 1, QtWidgets.QTableWidgetItem(f"α {sign} {abs(xv):.4f}β"))
+            self.table_mos.setItem(m, 2, QtWidgets.QTableWidgetItem("↑↓" if occ == 2 else ("↑" if occ == 1 else "—")))
+            self.table_mos.setItem(m, 3, QtWidgets.QTableWidgetItem(kind))
+        self.table_mos.blockSignals(False)
+
+        self.table_atoms.blockSignals(True)
+        for mu in range(len(self._atoms)):
+            self.table_atoms.item(mu, 2).setText(f"{res['q'][mu]:.3f}")
+            self.table_atoms.item(mu, 3).setText(f"{res['free_valence'][mu]:.3f}")
+        self.table_atoms.blockSignals(False)
+
+        self.table_mos.selectRow(homo_row)
+        self.canvas.set_state(self._atoms, self._bonds, res, homo_row)
+
+    def _on_mo_selected(self):
+        row = self.table_mos.currentRow()
+        if row >= 0 and self._last_result is not None:
+            self.canvas.set_state(self._atoms, self._bonds, self._last_result, row)

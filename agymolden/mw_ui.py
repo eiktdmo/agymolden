@@ -233,6 +233,7 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
         self.btn_dismiss_welcome.clicked.connect(self.welcome_banner.hide)
         wb_layout.addWidget(self.btn_dismiss_welcome)
         left_layout.addWidget(self.welcome_banner)
+        self.welcome_banner.hide()  # Canvas is always active & full-height; Gallery/Tour live in top ribbon 🎓 Learn ▾
 
         # 3D Viewport
         self.viewer = MoleculeViewer()
@@ -380,6 +381,12 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
         self.btn_toggle_right_pane.toggled.connect(self._on_toggle_right_pane)
         view_ctrls.addWidget(self.btn_toggle_right_pane)
 
+        sep1 = QtWidgets.QFrame()
+        sep1.setFrameShape(QtWidgets.QFrame.Shape.VLine)
+        sep1.setFixedHeight(20)
+        sep1.setStyleSheet("color: #475569;")
+        view_ctrls.addWidget(sep1)
+
         self.btn_annotate_overlay = QtWidgets.QPushButton("🖊 Annotate")
         self.btn_annotate_overlay.setCheckable(True)
         self.btn_annotate_overlay.setChecked(False)
@@ -436,6 +443,12 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
         self.btn_clear_3d_overlays.clicked.connect(self._on_clear_all_3d_overlays)
         view_ctrls.addWidget(self.btn_clear_3d_overlays)
 
+        sep2 = QtWidgets.QFrame()
+        sep2.setFrameShape(QtWidgets.QFrame.Shape.VLine)
+        sep2.setFixedHeight(20)
+        sep2.setStyleSheet("color: #475569;")
+        view_ctrls.addWidget(sep2)
+
         # Element brush selector kept synced for shortcuts/menus; hidden from ribbon because draw_palette_bar exposes 1-click pills
         self.combo_brush_element = QtWidgets.QComboBox()
         self.combo_brush_element.setFixedWidth(72)
@@ -469,10 +482,10 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
         btn_h_ribbon.clicked.connect(self._on_add_hydrogens)
         view_ctrls.addWidget(btn_h_ribbon)
 
-        self.btn_clean_selection = QtWidgets.QPushButton("⚡ Clean")
+        self.btn_clean_selection = QtWidgets.QPushButton("⚡ Relax (FF)")
         self.btn_clean_selection.setMinimumHeight(28)
         self.btn_clean_selection.setToolTip(
-            "Clean / pre-optimize selected atoms with UFF (freezes unselected atoms), or optimize whole molecule if none selected"
+            "Relax / pre-optimize geometry with Force Field (UFF) — optimizes selected atoms (or whole molecule if none selected)"
         )
         self.btn_clean_selection.setStyleSheet("background-color: #059669; color: white; font-weight: bold; padding: 4px 10px;")
         self.btn_clean_selection.clicked.connect(self._on_clean_selection)
@@ -687,6 +700,48 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
         self.menu_display_overlays.addAction(act_display_panel)
         self.btn_display_menu.setMenu(self.menu_display_overlays)
         view_ctrls.addWidget(self.btn_display_menu)
+
+        # Re-order lower ribbon strictly by action:
+        #   1. Build & Edit  |  2. 3D View & Symmetry  |  3. Teaching & Overlays  |  4. Panes
+        while view_ctrls.count():
+            view_ctrls.takeAt(0)
+
+        def _mk_vsep():
+            s = QtWidgets.QFrame()
+            s.setFrameShape(QtWidgets.QFrame.Shape.VLine)
+            s.setFixedHeight(20)
+            s.setStyleSheet("color: #475569;")
+            return s
+
+        for w in (
+            # Group 1: Build & Edit Geometry
+            self.btn_mode_toggle,
+            self.btn_ribbon_tweezers,
+            self.btn_clean_selection,
+            self.btn_auto_relax,
+            btn_h_ribbon,
+            self.chk_auto_h,
+            self.btn_quick_stamp,
+            _mk_vsep(),
+            # Group 2: 3D View & Symmetry
+            self.btn_reset_view,
+            self.btn_orient_sym,
+            btn_planes,
+            btn_axes,
+            self.btn_camera_proj,
+            self.btn_display_menu,
+            self.chk_impose_symmetry,
+            self.combo_view_sym_group,
+            _mk_vsep(),
+            # Group 3: Teaching & Overlays
+            self.btn_annotate_overlay,
+            self.btn_clear_3d_overlays,
+            _mk_vsep(),
+            # Group 4: Open / Toggle Panes
+            self.btn_2d_3d_split,
+            self.btn_toggle_right_pane,
+        ):
+            view_ctrls.addWidget(w)
 
         ribbon_widget.setSizePolicy(QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Minimum)
         left_layout.addWidget(ribbon_widget)
@@ -1071,7 +1126,7 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
         hdr_layout = QtWidgets.QHBoxLayout(self.inspector_header_bar)
         hdr_layout.setContentsMargins(6, 2, 4, 2)
         hdr_layout.setSpacing(4)
-        lbl_insp = QtWidgets.QLabel("Z-Matrix & Inspector")
+        lbl_insp = QtWidgets.QLabel("Inspector")
         lbl_insp.setStyleSheet("font-weight: 600; font-size: 11px;")
         hdr_layout.addWidget(lbl_insp)
         hdr_layout.addStretch(1)
@@ -1421,7 +1476,7 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
 
         self.tab_table = tab_table
         self.scroll_tab_table = bottom_scroll
-        self.tabs.addTab(tab_table, "Z-Matrix")
+        self.tab_zmat = tab_table
 
         # Tab 2: Raw Text Z-Matrix / Gaussian Format
         tab_raw = QtWidgets.QWidget()
@@ -1503,7 +1558,7 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
         raw_btn_layout.addWidget(btn_save_raw)
         raw_btn_layout.addWidget(btn_apply_raw)
         tab_raw_layout.addLayout(raw_btn_layout)
-        self.tabs.addTab(tab_raw, "Raw ZMAT Text")
+        self.tab_raw_zmat = tab_raw
 
         # Tab 3: Cartesian Coordinates (XYZ) Text Editor
         tab_xyz = QtWidgets.QWidget()
@@ -1588,7 +1643,7 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
         xyz_btn_layout.addWidget(btn_export_xyz_file)
         xyz_btn_layout.addWidget(btn_apply_xyz)
         tab_xyz_layout.addLayout(xyz_btn_layout)
-        self.tabs.addTab(tab_xyz, "Cartesian XYZ")
+        self.tab_xyz = tab_xyz
 
         # Tab 4: Chemical Builders & Fragment Substitution
         tab_builder = QtWidgets.QWidget()
@@ -1779,13 +1834,18 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
         scroll_builder.setWidget(tab_builder)
         self.tab_builder = scroll_builder
         self.tab_builder_widget = tab_builder
-        self.tabs.addTab(scroll_builder, "Presets & Fragments")
-        self.tabs.setCurrentWidget(scroll_builder)
 
-        # Tabs 4, 5, 6 (Vibrations, Symmetry, Molecular Orbitals) via UIInspectorTabsMixin
+        # Order tabs by frequency of use:
+        # 1. Presets & Fragments (default), 2. Z-Matrix, 3. Cartesian XYZ, 4. Raw ZMAT Text,
+        # 5. Molecular Orbitals, 6. Vibrations, 7. Symmetry
+        self.tabs.addTab(scroll_builder, "Presets & Fragments")
+        self.tabs.addTab(tab_table, "Z-Matrix")
+        self.tabs.addTab(tab_xyz, "Cartesian XYZ")
+        self.tabs.addTab(tab_raw, "Raw ZMAT Text")
+        self._init_orbitals_tab()
         self._init_vibrations_tab()
         self._init_symmetry_tab()
-        self._init_orbitals_tab()
+        self.tabs.setCurrentWidget(scroll_builder)
 
         right_layout.addWidget(self.tabs)
         # Tab contents must never dictate the window width
@@ -1858,27 +1918,18 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
         self.btn_agemacs_menu.setMenu(menu_agemacs)
         toolbar.addWidget(self.btn_agemacs_menu)
 
-        btn_save = QtWidgets.QToolButton()
-        btn_save.setText("💾 Save ZMAT")
-        btn_save.clicked.connect(self._on_save_zmat)
-        toolbar.addWidget(btn_save)
-
-        btn_xyz = QtWidgets.QToolButton()
-        btn_xyz.setText("📤 XYZ")
-        btn_xyz.clicked.connect(self._on_export_xyz)
-        toolbar.addWidget(btn_xyz)
-
-        btn_png = QtWidgets.QToolButton()
-        btn_png.setText("📷 PNG")
-        btn_png.setToolTip("Export high-resolution PNG image of the 3D view (Ctrl+P)")
-        btn_png.clicked.connect(self._on_export_image)
-        toolbar.addWidget(btn_png)
-
-        btn_html = QtWidgets.QToolButton()
-        btn_html.setText("🌐 HTML")
-        btn_html.setToolTip("Export interactive standalone 3D WebGL HTML webpage (Ctrl+Shift+H)")
-        btn_html.clicked.connect(self._on_export_html)
-        toolbar.addWidget(btn_html)
+        btn_export = QtWidgets.QToolButton()
+        btn_export.setText("📤 Export ▾")
+        btn_export.setPopupMode(QtWidgets.QToolButton.ToolButtonPopupMode.InstantPopup)
+        btn_export.setToolTip("Save Z-Matrix or export XYZ, high-resolution PNG, or interactive 3D HTML")
+        export_menu = QtWidgets.QMenu(btn_export)
+        export_menu.addAction("💾 Save ZMAT...", self._on_save_zmat)
+        export_menu.addSeparator()
+        export_menu.addAction("📤 Export XYZ...", self._on_export_xyz)
+        export_menu.addAction("📷 Export Image (PNG)...", self._on_export_image)
+        export_menu.addAction("🌐 Export Interactive 3D HTML...", self._on_export_html)
+        btn_export.setMenu(export_menu)
+        toolbar.addWidget(btn_export)
 
         toolbar.addSeparator()
 
@@ -1927,27 +1978,13 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
         self.btn_toolbar_qm_setup = btn_qm
 
         btn_brorsen = QtWidgets.QToolButton()
-        btn_brorsen.setText("✨ newBRORSEN")
-        btn_brorsen.setToolTip("Generate input files for newBRORSEN (Positrons, NEO, CCSD(T)) (Ctrl+B)")
+        btn_brorsen.setText("🧪 BRORSEN")
+        btn_brorsen.setToolTip("Generate input files for BRORSEN (Positrons, NEO, CCSD(T)) (Ctrl+B)")
         btn_brorsen.clicked.connect(self._on_open_brorsen_dialog)
         toolbar_qm.addWidget(btn_brorsen)
         self.btn_toolbar_brorsen = btn_brorsen
 
         toolbar_qm.addSeparator()
-
-        btn_esp = QtWidgets.QToolButton()
-        btn_esp.setText("🌈 ESP Map")
-        btn_esp.setToolTip("1-Click Electrostatic Potential (ESP) mapped onto Electron Density (Ctrl+Alt+P)")
-        btn_esp.setStyleSheet("color: #db2777; font-weight: bold;")
-        btn_esp.clicked.connect(self._on_quick_view_esp_map)
-        toolbar_qm.addWidget(btn_esp)
-        self.btn_toolbar_esp = btn_esp
-
-        btn_orbitals = QtWidgets.QToolButton()
-        btn_orbitals.setText("🌐 Orbitals/Grid")
-        btn_orbitals.setToolTip("Open Volumetric Cube or Molden file to view Molecular Orbitals / ESP isosurfaces (Ctrl+Alt+O)")
-        btn_orbitals.clicked.connect(self._on_open_volumetric_dialog)
-        toolbar_qm.addWidget(btn_orbitals)
 
         btn_view_log_tb = QtWidgets.QToolButton()
         btn_view_log_tb.setText("📄 Output Viewer")
@@ -1955,23 +1992,39 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
         btn_view_log_tb.clicked.connect(self._on_view_qm_output_file)
         toolbar_qm.addWidget(btn_view_log_tb)
 
+        # Consolidated Analysis dropdown (Orbitals/Grid, ESP Map, Vibrations, Symmetry, Character Table)
+        btn_analyze = QtWidgets.QToolButton()
+        btn_analyze.setText("🔬 Analyze ▾")
+        btn_analyze.setPopupMode(QtWidgets.QToolButton.ToolButtonPopupMode.InstantPopup)
+        btn_analyze.setToolTip("Open Orbitals/Grid, ESP Map, Vibrations, Symmetry, or Character Table")
+        analyze_menu = QtWidgets.QMenu(btn_analyze)
+        analyze_menu.addAction("🌐 Orbitals / Grid...", self._on_open_volumetric_dialog)
+        analyze_menu.addAction("🌈 ESP Map", self._on_quick_view_esp_map)
+        analyze_menu.addAction("🎵 Vibrations", lambda: self._open_inspector_tab("Vibrations"))
+        analyze_menu.addAction("🔮 Symmetry", lambda: self._on_detect_symmetry(switch_tab=True))
+        analyze_menu.addSeparator()
+        analyze_menu.addAction("📊 Character Table...", lambda: self._on_open_character_table())
+        btn_analyze.setMenu(analyze_menu)
+        toolbar_qm.addWidget(btn_analyze)
+        self.btn_toolbar_esp = btn_analyze
+        self.btn_toolbar_sym = btn_analyze
+
         self.btn_unit_conv_tb = QtWidgets.QToolButton()
         self.btn_unit_conv_tb.setText("⚡ Units")
         self.btn_unit_conv_tb.setToolTip("Quantum Chemistry Unit Converter (Hartree, eV, kcal/mol, kJ/mol, cm⁻¹, Bohr, Å, Debye) (Ctrl+U)")
         self.btn_unit_conv_tb.clicked.connect(self._open_unit_converter)
         toolbar_qm.addWidget(self.btn_unit_conv_tb)
 
-        btn_vib = QtWidgets.QToolButton()
-        btn_vib.setText("🎵 Vibrations")
-        btn_vib.setToolTip("Compute vibrational frequencies and simulate normal modes")
-        btn_vib.clicked.connect(self._on_calculate_vibrations)
-        toolbar_qm.addWidget(btn_vib)
-
-        self.btn_toolbar_sym = QtWidgets.QToolButton()
-        self.btn_toolbar_sym.setText("🔮 Symmetry")
-        self.btn_toolbar_sym.setToolTip("Detect Schoenflies point group symmetry")
-        self.btn_toolbar_sym.clicked.connect(lambda _checked=False: self._on_detect_symmetry(switch_tab=True))
-        toolbar_qm.addWidget(self.btn_toolbar_sym)
+        # Consolidated Onboarding / Learning dropdown (Example Gallery + Quick Tour)
+        btn_learn = QtWidgets.QToolButton()
+        btn_learn.setText("🎓 Learn ▾")
+        btn_learn.setPopupMode(QtWidgets.QToolButton.ToolButtonPopupMode.InstantPopup)
+        btn_learn.setToolTip("Example Molecule Gallery and Interactive Quick Tour")
+        learn_menu = QtWidgets.QMenu(btn_learn)
+        learn_menu.addAction("🏛️ Example Gallery...", self._on_open_example_gallery)
+        learn_menu.addAction("🧭 Quick Tour...", self._on_open_onboarding_tour)
+        btn_learn.setMenu(learn_menu)
+        toolbar_qm.addWidget(btn_learn)
 
         toolbar_qm.addSeparator()
 

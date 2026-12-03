@@ -513,6 +513,11 @@ class MenusMixin:
         act_summary_card.triggered.connect(self._on_open_summary_card)
         menu_tools.addAction(act_summary_card)
 
+        act_huckel = QtGui.QAction("🎓 &Hückel MO Theory (Teaching)...", self)
+        act_huckel.setToolTip("Open interactive Hückel MO Theory (HMO) Teaching Studio with heteroatoms")
+        act_huckel.triggered.connect(self._on_open_huckel_studio)
+        menu_tools.addAction(act_huckel)
+
         menu_tools.addSeparator()
 
         menu_tools_qm = menu_tools.addMenu("🚀 &Quantum Chemistry && Jobs...")

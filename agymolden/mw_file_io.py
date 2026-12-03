@@ -660,10 +660,9 @@ class FileIOMixin:
         )
 
     def _update_welcome_banner(self):
-        """Show the quick-start welcome banner only when no molecule is loaded."""
+        """Keep the redundant Get Started banner hidden so the 3D canvas is always full-height."""
         if hasattr(self, "welcome_banner") and self.welcome_banner is not None:
-            has_atoms = bool(getattr(self, "zatoms", None) and len(self.zatoms) > 0)
-            self.welcome_banner.setVisible(not has_atoms)
+            self.welcome_banner.setVisible(False)
 
     def _snapshot_current_mol_tab(self) -> Dict[str, Any]:
         """Capture deep state of the active molecule workspace tab."""
@@ -2711,24 +2710,31 @@ class FileIOMixin:
         QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(path))
 
     def _on_about(self):
+        from . import __version__
+
         QtWidgets.QMessageBox.about(
             self,
             "About agymol",
-            "<h3>agymol (AgyMolden)</h3>"
-            "<p>Created in <b>Antigravity</b> by <b>Prof. Andres Reyes</b>, Universidad Nacional de Colombia.</p>"
-            "<p>A modern cross-platform molecular builder, Z-Matrix editor, and quantum chemistry workbench following the spirit and workflow of <b>Molden</b>.</p>"
-            "<p><b>Features:</b></p>"
+            f"<h3>agymol (AgyMolden) v{__version__}</h3>"
+            "<p>Created in <b>Antigravity</b> by <b>Prof. Andrés Reyes</b>,<br>"
+            "Department of Chemistry, <b>Universidad Nacional de Colombia</b>.</p>"
+            "<p><b>agymol</b> is a cross-platform 3D molecular modeling, quantum chemistry, "
+            "and chemical-education workbench. Originally inspired by Molden's Z-matrix workflow, "
+            "it has grown into a full interactive environment for teaching and research:</p>"
             "<ul>"
-            "<li>Starts with a clean empty workspace</li>"
-            "<li><b>Add Line:</b> Molden periodic table element selection</li>"
-            "<li><b>Interactive 3D Bind/Angle/Dihedral specification:</b> sequentially click atoms in the viewport to define connectivity</li>"
-            "<li><b>Ctrl + Right-Click & Drag:</b> Quick-add connected atom of the last added element</li>"
-            "<li>Interactive 3D OpenGL Viewport (Ball & Stick / Spacefill)</li>"
-            "<li>Bidirectional editing: 3D pick atom highlights ZMAT line and vice-versa</li>"
-            "<li>Live sliders for Bond Length, Bond Angle, and Dihedrals</li>"
-            "<li>Shift+Click geometric measurements (Distances, Angles, Dihedrals)</li>"
-            "<li>Molden / Gaussian Z-matrix and XYZ Cartesian file import & export</li>"
+            "<li><b>3D Builder &amp; Z-Matrix Editor:</b> Interactive 3D/2D construction, internal-coordinate sliders, "
+            "symmetry detection, Mulliken alignment, and Point Group Character Tables.</li>"
+            "<li><b>Wavefunction &amp; Real-Space Analysis:</b> Volumetric Molecular Orbitals, MO Energy Ladder, "
+            "Electron Density, ESP, ELF/LOL, and NCI/RDG isosurfaces.</li>"
+            "<li><b>Spectroscopy &amp; Vibrations:</b> Normal-mode animation, IR/Raman, UV-Vis, NMR, and DOS spectra, "
+            "plus isotopologue/KIE analysis.</li>"
+            "<li><b>Multi-Engine QM Studio:</b> Input generation, execution, live convergence tracking, and "
+            "QC Doctor diagnostics for ORCA, Gaussian, PySCF, xTB, and openLOWDIN.</li>"
+            "<li><b>Built-in Teaching Tools:</b> Full-window Wacom stylus annotation (<code>F8</code>) "
+            "and detachable, resizable analysis panels.</li>"
             "</ul>"
+            "<p>Licensed under the <b>MIT License</b> &middot; "
+            "<a href='https://github.com/eiktdmo/agymolden'>github.com/eiktdmo/agymolden</a></p>"
         )
 
     def _on_create_desktop_shortcut(self):

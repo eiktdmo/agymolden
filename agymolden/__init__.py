@@ -63,29 +63,60 @@ def _install_window_resize_filter(app, QtCore, QtWidgets) -> None:
                 focus = QtWidgets.QApplication.focusWidget()
                 in_text = isinstance(focus, (QtWidgets.QLineEdit, QtWidgets.QTextEdit,
                                              QtWidgets.QPlainTextEdit, QtWidgets.QAbstractSpinBox))
-                if (ctrl_only and isinstance(active, QtWidgets.QDialog) and not in_text
+                if (ctrl_only and active is not None and not in_text
                         and event.key() in (
                     QtCore.Qt.Key.Key_Left,
                     QtCore.Qt.Key.Key_Right,
                     QtCore.Qt.Key.Key_Up,
                     QtCore.Qt.Key.Key_Down,
                 )):
-                    if etype == QtCore.QEvent.Type.ShortcutOverride:
-                        event.accept()
-                        return True
                     key = event.key()
-                    step = 30
-                    win = QtWidgets.QApplication.activeWindow()
-                    if win is not None:
-                        w, h = win.width(), win.height()
+                    if active.isFullScreen():
+                        want_orient = (
+                            QtCore.Qt.Orientation.Horizontal
+                            if key in (QtCore.Qt.Key.Key_Left, QtCore.Qt.Key.Key_Right)
+                            else QtCore.Qt.Orientation.Vertical
+                        )
+                        # Find splitter containing focused widget first, else any visible splitter in active window
+                        target_sp = None
+                        w_cur = focus
+                        while w_cur is not None and w_cur is not active.parent():
+                            if isinstance(w_cur, QtWidgets.QSplitter) and w_cur.orientation() == want_orient:
+                                target_sp = w_cur
+                                break
+                            w_cur = w_cur.parentWidget()
+                        if target_sp is None:
+                            for sp in active.findChildren(QtWidgets.QSplitter):
+                                if sp.isVisible() and sp.orientation() == want_orient and sp.count() >= 2:
+                                    target_sp = sp
+                                    break
+                        if target_sp is not None and target_sp.count() >= 2:
+                            if etype == QtCore.QEvent.Type.ShortcutOverride:
+                                event.accept()
+                                return True
+                            sizes = target_sp.sizes()
+                            delta = -40 if key in (QtCore.Qt.Key.Key_Left, QtCore.Qt.Key.Key_Up) else 40
+                            if sizes[0] + delta >= 80 and sizes[1] - delta >= 80:
+                                sizes[0] += delta
+                                sizes[1] -= delta
+                                target_sp.setSizes(sizes)
+                        elif etype == QtCore.QEvent.Type.ShortcutOverride:
+                            event.accept()
+                        return True
+                    elif isinstance(active, QtWidgets.QDialog):
+                        if etype == QtCore.QEvent.Type.ShortcutOverride:
+                            event.accept()
+                            return True
+                        step = 30
+                        w, h = active.width(), active.height()
                         if key == QtCore.Qt.Key.Key_Left:
-                            win.resize(max(win.minimumWidth(), w - step), h)
+                            active.resize(max(active.minimumWidth(), w - step), h)
                         elif key == QtCore.Qt.Key.Key_Right:
-                            win.resize(w + step, h)
+                            active.resize(w + step, h)
                         elif key == QtCore.Qt.Key.Key_Up:
-                            win.resize(w, max(win.minimumHeight(), h - step))
+                            active.resize(w, max(active.minimumHeight(), h - step))
                         elif key == QtCore.Qt.Key.Key_Down:
-                            win.resize(w, h + step)
+                            active.resize(w, h + step)
                         return True
             return False
 

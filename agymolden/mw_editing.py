@@ -2576,7 +2576,7 @@ class EditingMixin:
 
         # If symmetry analysis is active or Symmetry tab is visible, refresh symmetry matrices in the new frame!
         if getattr(self, "_current_sym_res", None) is not None or (
-            hasattr(self, "tabs") and self.tabs.currentIndex() == 4
+            hasattr(self, "tabs") and self.tabs.currentWidget() is getattr(self, "tab_symmetry", None)
         ):
             try:
                 prev_sym = self._current_sym_res.symbol if getattr(self, "_current_sym_res", None) else None

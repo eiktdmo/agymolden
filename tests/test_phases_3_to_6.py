@@ -522,7 +522,7 @@ def test_choose_lower_and_higher_symmetry_subgroups_and_supergroups(qapp):
     assert sym_tab_idx >= 0
     win.tabs.setCurrentIndex(0)
     assert win.tabs.currentIndex() == 0
-    win.btn_toolbar_sym.click()
+    win._on_detect_symmetry()
     assert win.tabs.currentIndex() == sym_tab_idx
     assert win._current_sym_res.symbol == "Oh"
 

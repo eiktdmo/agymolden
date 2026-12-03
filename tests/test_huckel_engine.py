@@ -120,17 +120,19 @@ def test_huckel_cyclobutadiene_antiaromaticity():
 
 def test_huckel_fused_rings_match_literature():
     """Naphthalene (DE = 3.683 beta) and azulene (DE = 3.364 beta) are textbook HMO values."""
-    from agymolden.dialog_huckel import _AZULENE, _NAPHTHALENE
+    syms = ["C"] * 10
+    nap_bonds = [(i, (i + 1) % 10) for i in range(10)] + [(0, 5)]
+    azu_bonds = [(i, (i + 1) % 10) for i in range(10)] + [(0, 4)]
 
-    nap = solve_huckel_system(_NAPHTHALENE[0], list(range(10)), _NAPHTHALENE[2], custom_electrons=10)
+    nap = solve_huckel_system(syms, list(range(10)), nap_bonds, custom_electrons=10)
     assert [round(o.m_beta, 3) for o in nap.orbitals[:5]] == [2.303, 1.618, 1.303, 1.0, 0.618]
     assert pytest.approx(nap.delocalization_energy_beta, abs=2e-3) == 3.683
     assert "Polycyclic" in nap.aromaticity_status          # not mislabelled "Acyclic"
     assert nap.frost_polygon_n is None                      # Frost circle only valid for monocycles
 
-    azu = solve_huckel_system(_AZULENE[0], list(range(10)), _AZULENE[2], custom_electrons=10)
+    azu = solve_huckel_system(syms, list(range(10)), azu_bonds, custom_electrons=10)
     assert pytest.approx(azu.delocalization_energy_beta, abs=2e-3) == 3.364
-    assert len(_AZULENE[2]) == 11                           # 5+7 fused: 10 atoms, 11 bonds
+    assert len(azu_bonds) == 11                           # 5+7 fused: 10 atoms, 11 bonds
     # azulene's non-alternant topology makes it polar
     assert max(abs(azu.pi_charges)) > 0.1
 

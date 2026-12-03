@@ -186,7 +186,8 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         opts_layout.setSpacing(10)
 
         # 1. Theory & Basis Section
-        grp_theory = QtWidgets.QGroupBox("1. Method, Basis Set & Job Type")
+        grp_theory = QtWidgets.QGroupBox("1. Method, Basis Set && Job Type")
+        grp_theory.setSizePolicy(QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Minimum)
         theory_grid = QtWidgets.QGridLayout(grp_theory)
         theory_grid.setVerticalSpacing(8)
         theory_grid.setHorizontalSpacing(10)
@@ -250,7 +251,8 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         opts_layout.addWidget(grp_theory)
 
         # 2. Environment (Solvent & Dispersion)
-        grp_env = QtWidgets.QGroupBox("2. Environment & Dispersion")
+        grp_env = QtWidgets.QGroupBox("2. Environment && Dispersion")
+        grp_env.setSizePolicy(QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Minimum)
         env_grid = QtWidgets.QGridLayout(grp_env)
         env_grid.setVerticalSpacing(8)
         env_grid.setHorizontalSpacing(10)
@@ -275,7 +277,8 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         opts_layout.addWidget(grp_env)
 
         # 3. Properties to Calculate
-        grp_props = QtWidgets.QGroupBox("3. Properties & Wavefunction Output")
+        grp_props = QtWidgets.QGroupBox("3. Properties && Wavefunction Output")
+        grp_props.setSizePolicy(QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Minimum)
         props_layout = QtWidgets.QGridLayout(grp_props)
         props_layout.setVerticalSpacing(4)
 
@@ -316,7 +319,8 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         opts_layout.addWidget(grp_props)
 
         # 4. Molecule State & Resources
-        grp_state = QtWidgets.QGroupBox("4. Electronic State & Hardware Resources")
+        grp_state = QtWidgets.QGroupBox("4. Electronic State && Hardware Resources")
+        grp_state.setSizePolicy(QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Minimum)
         state_grid = QtWidgets.QGridLayout(grp_state)
         state_grid.setVerticalSpacing(6)
 
@@ -471,7 +475,7 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         layout.addWidget(self.tabs, 1)
 
         # Bottom: Working Directory, File Name & Action Buttons
-        bottom_box = QtWidgets.QGroupBox("Target File & Launch")
+        bottom_box = QtWidgets.QGroupBox("Target File && Launch")
         bot_layout = QtWidgets.QFormLayout(bottom_box)
         bot_layout.setSpacing(6)
 

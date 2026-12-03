@@ -39,7 +39,7 @@ def test_ctrl_arrow_shortcuts_registered_and_resize_panes(monkeypatch):
         assert after_right[0] > after_left[0]
 
         # 3. Vertical resizing of zmat_splitter via Ctrl+Up / Ctrl+Down QShortcuts
-        win.tabs.setCurrentIndex(0)
+        win.tabs.setCurrentWidget(win.tab_zmat)
         win.zmat_splitter.setSizes([350, 350])
         app.processEvents()
         before_v = win.zmat_splitter.sizes()

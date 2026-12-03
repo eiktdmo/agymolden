@@ -166,8 +166,8 @@ def test_annotation_overlay_wacom_tablet_pressure_and_eraser(qapp):
         QtWidgets.QApplication.sendEvent(overlay, e_press)
         QtWidgets.QApplication.sendEvent(overlay, e_rel)
 
-        assert overlay.stroke_count() == 2
-        assert overlay._strokes[1].tool == "eraser"
+        # Flipped Wacom stylus (Eraser tip) deletes the stroke at (80, 90)
+        assert overlay.stroke_count() == 0
 
         # XWayland quirk: TabletMove with pressure > 0 arriving on parent viewer without TabletPress
         m_move = QtGui.QTabletEvent(
@@ -186,8 +186,8 @@ def test_annotation_overlay_wacom_tablet_pressure_and_eraser(qapp):
         )
         QtWidgets.QApplication.sendEvent(host, m_move)
         QtWidgets.QApplication.sendEvent(host, m_move2)
-        assert overlay.stroke_count() == 3
-        assert len(overlay._strokes[2].points) == 2
+        assert overlay.stroke_count() == 1
+        assert len(overlay._strokes[0].points) == 2
     finally:
         host.close()
 
@@ -282,3 +282,107 @@ def test_detached_dock_closes_on_esc_and_ctrl_w(qapp):
         assert not dock.isVisible()
     finally:
         mw.close()
+
+
+def test_xournalpp_stroke_eraser_shape_snap_select_and_redo(qapp):
+    """Stroke eraser, shape recognizer, region select/move/delete, and redo must all work."""
+    host = QtWidgets.QWidget()
+    host.resize(600, 400)
+    overlay = AnnotationOverlay(host)
+    host.show()
+    overlay.set_drawing_enabled(True)
+    qapp.processEvents()
+
+    try:
+        # 1. Shape recognizer snaps a nearly-straight freehand stroke to 2 endpoints
+        overlay.btn_shapes.setChecked(True)
+        overlay._begin_stroke(QtCore.QPointF(20, 50), 0.7)
+        for x in range(40, 220, 20):
+            overlay._extend_stroke(QtCore.QPointF(x, 51), 0.7)
+        overlay._end_stroke()
+        assert overlay.stroke_count() == 1
+        assert len(overlay._strokes[0].points) == 2
+
+        # 2. Undo & Redo
+        overlay.undo_stroke()
+        assert overlay.stroke_count() == 0
+        overlay.redo_stroke()
+        assert overlay.stroke_count() == 1
+
+        # 3. Region select & move
+        overlay.set_tool("select")
+        overlay._begin_stroke(QtCore.QPointF(10, 40))
+        overlay._extend_stroke(QtCore.QPointF(230, 70))
+        overlay._end_stroke()
+        assert overlay._selected_indices == {0}
+
+        old_x = overlay._strokes[0].points[0][0].x()
+        overlay._begin_stroke(QtCore.QPointF(100, 55))
+        overlay._extend_stroke(QtCore.QPointF(125, 80))
+        overlay._end_stroke()
+        assert overlay._strokes[0].points[0][0].x() == pytest.approx(old_x + 25.0)
+
+        # 4. Stroke eraser deletes whole stroke on touch
+        overlay.set_tool("eraser")
+        overlay._begin_stroke(QtCore.QPointF(overlay._strokes[0].points[0][0].x(), overlay._strokes[0].points[0][0].y()))
+        overlay._end_stroke()
+        assert overlay.stroke_count() == 0
+    finally:
+        host.close()
+
+
+def test_lock_to_text_scroll_binding_and_pdf_export(qapp, tmp_path):
+    """Lock-to-Text must bind strokes to document scroll and export a valid multi-page PDF."""
+    dlg = QtWidgets.QDialog()
+    dlg.resize(500, 300)
+    lay = QtWidgets.QVBoxLayout(dlg)
+    ed = QtWidgets.QPlainTextEdit(dlg)
+    ed.setPlainText("\n".join(f"Line {i}: ORCA SCF Energy = -{76.0 + i * 0.01:.4f} Eh" for i in range(120)))
+    lay.addWidget(ed)
+    overlay = AnnotationOverlay(dlg)
+    dlg.show()
+    qapp.processEvents()
+
+    try:
+        overlay.set_drawing_enabled(True)
+        qapp.processEvents()
+        assert overlay.btn_lock_text.isVisible()
+        assert overlay.btn_export_pdf.isVisible()
+
+        overlay.btn_lock_text.setChecked(True)
+        ed.verticalScrollBar().setValue(100)
+        qapp.processEvents()
+
+        overlay._begin_stroke(QtCore.QPointF(60, 80), 0.7)
+        overlay._extend_stroke(QtCore.QPointF(180, 80), 0.7)
+        overlay._end_stroke()
+
+        assert overlay.stroke_count() == 1
+        assert overlay._strokes[0].doc_locked is True
+        # Stored y_doc must include the scrollbar offset
+        assert overlay._strokes[0].points[0][0].y() > 80.0
+
+        pdf_path = tmp_path / "annotated_out.pdf"
+        assert overlay.export_annotated_pdf(str(pdf_path)) is True
+        assert pdf_path.exists() and pdf_path.stat().st_size > 500
+
+        # Real QWheelEvent pass-through must not raise and must scroll the editor
+        ed.verticalScrollBar().setValue(0)
+        qapp.processEvents()
+        center = QtCore.QPointF(ed.viewport().rect().center())
+        gpos = QtCore.QPointF(ed.viewport().mapToGlobal(center.toPoint()))
+        wev = QtGui.QWheelEvent(
+            QtCore.QPointF(overlay.mapFromGlobal(gpos.toPoint())),
+            gpos,
+            QtCore.QPoint(0, 0),
+            QtCore.QPoint(0, -240),
+            QtCore.Qt.MouseButton.NoButton,
+            QtCore.Qt.KeyboardModifier.NoModifier,
+            QtCore.Qt.ScrollPhase.NoScrollPhase,
+            False,
+        )
+        QtWidgets.QApplication.sendEvent(overlay, wev)
+        qapp.processEvents()
+        assert ed.verticalScrollBar().value() > 0
+    finally:
+        dlg.close()

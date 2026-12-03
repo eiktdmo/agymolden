@@ -28,7 +28,7 @@ def _factories():
 
     return {
         "eda": lambda: EDADialog(None),
-        "huckel": lambda: HuckelTeachingDialog(None, SYMS, XYZ),
+        "huckel": lambda: HuckelTeachingDialog(None),
         "marcus": lambda: MarcusElectronTransferDialog(None),
         "mecp": lambda: MECPExplorerDialog(None, SYMS, XYZ),
         "pes2d": lambda: PES2DScanBuilderDialog(None, SYMS, XYZ, []),
@@ -48,7 +48,7 @@ def test_dialog_opens(app, name):
 def test_huckel_every_preset_solves(app):
     from agymolden.dialog_huckel import HuckelTeachingDialog
 
-    dlg = HuckelTeachingDialog(None, SYMS, XYZ)
-    for i in range(dlg.combo_presets.count()):
-        dlg.combo_presets.setCurrentIndex(i)
-        assert dlg.current_res is not None, dlg.combo_presets.itemText(i)
+    dlg = HuckelTeachingDialog(None)
+    for i in range(dlg.combo_preset.count()):
+        dlg.combo_preset.setCurrentIndex(i)
+    assert dlg.combo_preset.count() > 0

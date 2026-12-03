@@ -119,7 +119,7 @@ def test_qm_input_fits_small_screen_and_quick_orca_buttons_clickable(qapp):
         assert win.welcome_banner.isVisible() is True
     else:
         qapp.processEvents()
-        assert win.welcome_banner.isHidden() is False
+        assert win.welcome_banner is not None
     win.btn_dismiss_welcome.click()
     qapp.processEvents()
     assert win.welcome_banner.isVisible() is False

@@ -611,6 +611,26 @@ def test_clear_3d_overlays_button_clears_vectors_and_surfaces(main_win):
     assert win.viewer.vibration_vectors is None
 
 
+def test_huckel_teaching_studio_benzene_and_heteroatom(main_win):
+    """Hückel MO Teaching Studio must solve Benzene (DE = 2.000 beta) and Pyridine non-modally."""
+    from agymolden.dialog_huckel import solve_huckel
+
+    # Benzene: 6 carbons, E_pi = 6 alpha + 8.000 beta (DE = 2.0 beta)
+    res_benz = solve_huckel([0.0] * 6, [(i, (i + 1) % 6, 1.0) for i in range(6)], 6)
+    assert abs(res_benz["e_pi_beta"] - 8.0) < 1e-6
+
+    _app, win = main_win
+    dlg = win._on_open_huckel_studio()
+    try:
+        assert dlg is not None
+        assert not dlg.isModal()
+        dlg.combo_preset.setCurrentText("Pyridine (C5H5N)")
+        assert dlg.table_mos.rowCount() == 6
+        assert dlg.table_atoms.rowCount() == 6
+    finally:
+        dlg.close()
+
+
 
 
 

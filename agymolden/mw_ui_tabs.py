@@ -782,6 +782,21 @@ class UIInspectorTabsMixin:
         align_popup_right(dlg, force=True)
         return dlg
 
+    def _on_open_huckel_studio(self):
+        """Open (or raise) the non-modal Hückel MO Theory Teaching Studio."""
+        from .dialog_huckel import HuckelTeachingDialog
+        from .ui_safeguards import align_popup_right
+
+        dlg = getattr(self, "_huckel_dialog", None)
+        if dlg is None:
+            dlg = HuckelTeachingDialog(self)
+            self._huckel_dialog = dlg
+        dlg.show()
+        dlg.raise_()
+        dlg.activateWindow()
+        align_popup_right(dlg, force=True)
+        return dlg
+
     def _on_popout_mo_ladder(self):
         """Open a large, non-modal, resizable MO Energy Ladder window synced with the main ladder."""
         from .ui_safeguards import align_popup_right
@@ -841,6 +856,21 @@ class UIInspectorTabsMixin:
             pl._show_all = getattr(src, "_show_all", False)
             pl.update()
 
+        dlg.show()
+        dlg.raise_()
+        dlg.activateWindow()
+        align_popup_right(dlg, force=True)
+        return dlg
+
+    def _on_open_huckel_studio(self):
+        """Open (or raise) the non-modal Hückel MO Theory Teaching Studio."""
+        from .dialog_huckel import HuckelTeachingDialog
+        from .ui_safeguards import align_popup_right
+
+        dlg = getattr(self, "_huckel_dialog", None)
+        if dlg is None:
+            dlg = HuckelTeachingDialog(self)
+            self._huckel_dialog = dlg
         dlg.show()
         dlg.raise_()
         dlg.activateWindow()
