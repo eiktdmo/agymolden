@@ -79,6 +79,13 @@ from .mw_editing import EditingMixin
 class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderMixin, QtWidgets.QMainWindow):
     def __init__(self):
         super().__init__()
+        app = QtWidgets.QApplication.instance()
+        if app is not None:
+            fam = app.font().family()
+            if fam:
+                QtGui.QFont.insertSubstitutions(
+                    fam, ["Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji"]
+                )
         self.setWindowTitle("AgyMolden - Z-Matrix Molecular Builder")
         self.setWindowFlags(
             self.windowFlags()
