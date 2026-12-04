@@ -695,6 +695,8 @@ class VolumetricSurfaceDialog(QtWidgets.QDialog):
                 f"<b>{diff_vol.title}</b>: {diff_vol.voxels_x}×{diff_vol.voxels_y}×{diff_vol.voxels_z} grid. "
                 f"Min: {float(np.min(diff_vol.grid_data)):.4e}, Max: {float(np.max(diff_vol.grid_data)):.4e}"
             )
+            if self.viewer and len(self.viewer.coords) == 0 and len(diff_vol.symbols) > 0:
+                self.load_molecule_requested.emit(diff_vol.symbols, diff_vol.atom_coords)
             self._update_surface()
             QtWidgets.QMessageBox.information(
                 self, "Grid Calculation Complete",
