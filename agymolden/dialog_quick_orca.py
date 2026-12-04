@@ -537,6 +537,11 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         self.btn_open_agemacs.clicked.connect(self._on_open_deck_in_agemacs)
         btn_box.addWidget(self.btn_open_agemacs)
 
+        self.btn_load_input = QtWidgets.QPushButton("📂 Load Input...")
+        self.btn_load_input.setToolTip("Load an existing ORCA input file (.inp) into the Deck Preview to modify or run")
+        self.btn_load_input.clicked.connect(self._on_load_input)
+        btn_box.addWidget(self.btn_load_input)
+
         self.btn_save_only = QtWidgets.QPushButton("💾 Save Input Only...")
         self.btn_save_only.setStyleSheet("background-color: #059669; color: white; font-weight: bold; padding: 6px 12px; border-radius: 4px;")
         self.btn_save_only.setToolTip("Save this ORCA input file (.inp) to disk to run outside AgyMolden (e.g. on an HPC cluster or terminal) without launching ORCA locally")
@@ -1005,7 +1010,8 @@ class QuickOrcaDialog(QtWidgets.QDialog):
             )
 
     def _on_run_clicked(self):
-        if not self.zatoms:
+        has_deck = hasattr(self, "txt_deck_preview") and bool(self.txt_deck_preview.toPlainText().strip())
+        if not self.zatoms and not has_deck:
             QtWidgets.QMessageBox.warning(self, "No Molecule", "Please build or load a molecule first before running ORCA.")
             return
 
@@ -1040,8 +1046,11 @@ class QuickOrcaDialog(QtWidgets.QDialog):
             elif dlg_box.clickedButton() == btn_cancel:
                 return
 
-        sanity = self._run_preflight_sanity()
-        issues = list(sanity.get("errors", [])) + list(sanity.get("warnings", []))
+        if self.zatoms:
+            sanity = self._run_preflight_sanity()
+            issues = list(sanity.get("errors", [])) + list(sanity.get("warnings", []))
+        else:
+            issues = []
         if issues:
             ans = QtWidgets.QMessageBox.warning(
                 self,
@@ -1062,7 +1071,7 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         target_dir = self.txt_dir.text().strip() or os.path.abspath(".")
         target_path = os.path.join(target_dir, fname)
 
-        content = self._generate_deck_content()
+        content = self.txt_deck_preview.toPlainText() if hasattr(self, "txt_deck_preview") else self._generate_deck_content()
         try:
             with open(target_path, "w", encoding="utf-8") as f:
                 f.write(content)
@@ -1085,6 +1094,32 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         content = self.txt_deck_preview.toPlainText() if hasattr(self, "txt_deck_preview") else self._generate_deck_content()
         if not send_text_to_agemacs(fname, content, self):
             QtWidgets.QMessageBox.information(self, "Open in Agemacs", "Could not launch 'agemacs'.")
+
+    def _on_load_input(self):
+        """Load an existing ORCA input file (.inp) into the Deck Preview for editing or running."""
+        start_dir = self.txt_dir.text().strip() if hasattr(self, "txt_dir") else ""
+        if not start_dir:
+            start_dir = os.path.expanduser("~")
+        path, _ = QtWidgets.QFileDialog.getOpenFileName(
+            self,
+            "Load ORCA Input File",
+            start_dir,
+            "ORCA Input (*.inp);;All Files (*)",
+        )
+        if not path:
+            return
+        try:
+            with open(path, "r", encoding="utf-8", errors="replace") as f:
+                content = f.read()
+        except OSError as exc:
+            QtWidgets.QMessageBox.critical(self, "Load Error", f"Could not read {path}:\n{exc}")
+            return
+        if hasattr(self, "txt_deck_preview"):
+            self.txt_deck_preview.setPlainText(content)
+        if hasattr(self, "txt_filename"):
+            self.txt_filename.setText(os.path.basename(path))
+        if hasattr(self, "tabs") and self.tabs.count() > 1:
+            self.tabs.setCurrentIndex(1)
 
     def _on_save_input_only(self) -> Optional[str]:
         """Save the generated ORCA input file (.inp) to disk for external execution without running ORCA."""

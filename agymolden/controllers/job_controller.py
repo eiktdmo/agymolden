@@ -38,12 +38,6 @@ class JobController:
 
     def quick_run_orca(self) -> None:
         """1-Click quick ORCA calculation modal for students and lab exercises."""
-        if not self.mw.zatoms:
-            QtWidgets.QMessageBox.information(
-                self.mw, "Quick ORCA", "Please create or open a molecule before running an ORCA calculation."
-            )
-            return
-
         from ..dialog_quick_orca import QuickOrcaDialog
         dlg = QuickOrcaDialog(self.mw, self.mw.zatoms, self.mw.coords)
         dlg.setModal(False)

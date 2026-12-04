@@ -1043,6 +1043,11 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
         self.sparkline_trajectory.step_clicked.connect(lambda s: self.slider_trajectory.setValue(s))
         traj_box_layout.addWidget(self.sparkline_trajectory)
 
+        self.btn_plot_traj_pes = QtWidgets.QPushButton("📈 Plot PES")
+        self.btn_plot_traj_pes.setToolTip("Open interactive PES / Scan Energy Profile window")
+        self.btn_plot_traj_pes.clicked.connect(self._on_open_trajectory_pes_dialog)
+        row1_layout.addWidget(self.btn_plot_traj_pes)
+
         # Row 2: Step Energy, Playback Options & Analysis Tools (wrapping flow layout so all buttons stay visible)
         row2_container = _FlowWidget()
         row2_layout = _FlowLayout(row2_container, margin=0, h_spacing=6, v_spacing=4)
@@ -2391,6 +2396,49 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
             return
         if not send_text_to_agemacs("agymolden_structure.xyz", txt + "\n", self):
             QtWidgets.QMessageBox.information(self, "Open in agemacs", "Could not launch 'agemacs'.")
+
+    def _on_open_trajectory_pes_dialog(self):
+        """Open (or raise) the non-modal Trajectory / Scan PES energy profile window."""
+        from .dialog_trajectory_pes import TrajectoryPESDialog
+
+        energies = getattr(self, "trajectory_energies", None) or []
+        coords_list = getattr(self, "trajectory_coords", None) or []
+        selected = list(getattr(self.viewer, "multi_selected", []) or [])
+        if not selected and getattr(self.viewer, "selected_atom_idx", None) is not None:
+            selected = [self.viewer.selected_atom_idx]
+        if not selected:
+            cur_path = getattr(self, "current_file_path", None)
+            if cur_path and os.path.isfile(cur_path):
+                import re
+                try:
+                    with open(cur_path, "r", encoding="utf-8", errors="replace") as f:
+                        for idx_line, line in enumerate(f):
+                            if idx_line > 400:
+                                break
+                            m_scan = re.search(r"\b([BAD])\s+(\d+)\s+(\d+)(?:\s+(\d+))?(?:\s+(\d+))?\s*=", line)
+                            if m_scan:
+                                selected = [int(g) for g in m_scan.groups()[1:] if g is not None]
+                                break
+                except OSError:
+                    pass
+        step = self.slider_trajectory.value() if hasattr(self, "slider_trajectory") else 0
+        dlg = getattr(self, "_traj_pes_dialog", None)
+        if dlg is None or not dlg.isVisible():
+            dlg = TrajectoryPESDialog(
+                self,
+                energies_ev=energies,
+                active_step=step,
+                coords_list=coords_list,
+                selected_atoms=selected,
+            )
+            dlg.step_selected.connect(self.slider_trajectory.setValue)
+            self.slider_trajectory.valueChanged.connect(dlg.set_active_step)
+            self._traj_pes_dialog = dlg
+            dlg.show()
+        else:
+            dlg.set_data(energies, active_step=step, coords_list=coords_list)
+            dlg.raise_()
+            dlg.activateWindow()
 
     def _on_send_zmat_to_agemacs(self):
         """Export current Z-Matrix text directly to agemacs."""
