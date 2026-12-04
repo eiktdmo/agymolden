@@ -396,17 +396,18 @@ class VolumetricSurfaceDialog(QtWidgets.QDialog):
         p_layout = QtWidgets.QFormLayout(grp_params)
         p_layout.setSpacing(8)
 
-        # Isovalue Slider & Spinbox
+        # Isovalue Slider & Spinbox (supports both normal MOs and tiny Δρ ~ 1e-6 difference densities)
+        self._iso_slider_scale = 1000.0
         row_iso = QtWidgets.QHBoxLayout()
         self.slider_iso = QtWidgets.QSlider(QtCore.Qt.Orientation.Horizontal)
-        self.slider_iso.setRange(1, 500)  # 0.001 to 0.500
+        self.slider_iso.setRange(1, 500)  # dynamically rescaled by _iso_slider_scale
         self.slider_iso.setValue(30)      # 0.030 default
         self.slider_iso.valueChanged.connect(self._on_slider_iso_changed)
         row_iso.addWidget(self.slider_iso, stretch=1)
 
         self.spin_iso = QtWidgets.QDoubleSpinBox()
-        self.spin_iso.setRange(0.0001, 2.0)
-        self.spin_iso.setDecimals(4)
+        self.spin_iso.setRange(1e-7, 100.0)
+        self.spin_iso.setDecimals(6)
         self.spin_iso.setSingleStep(0.005)
         self.spin_iso.setValue(0.0300)
         self.spin_iso.valueChanged.connect(self._on_spin_iso_changed)
@@ -571,13 +572,14 @@ class VolumetricSurfaceDialog(QtWidgets.QDialog):
         self.current_lmo_orbitals = None
         self.grp_mo.setVisible(False)
 
-        # Auto-scale isovalue based on grid standard deviation / max
+        # Auto-scale isovalue based on grid magnitude (handles small Δρ difference cubes down to 1e-7)
         g_abs = np.abs(vol.grid_data)
-        max_val = float(np.max(g_abs))
-        sugg_iso = max(0.005, min(0.1, float(np.percentile(g_abs[g_abs > 1e-4], 85)))) if np.any(g_abs > 1e-4) else 0.03
-        self.spin_iso.blockSignals(True)
-        self.spin_iso.setValue(sugg_iso)
-        self.spin_iso.blockSignals(False)
+        max_val = float(np.max(g_abs)) if g_abs.size else 0.0
+        if max_val > 0.0 and max_val < 0.01:
+            self._configure_iso_controls_for_max(max_val, frac=0.20)
+        else:
+            sugg_iso = max(0.005, min(0.1, float(np.percentile(g_abs[g_abs > 1e-4], 85)))) if np.any(g_abs > 1e-4) else 0.03
+            self._configure_iso_controls_for_max(max(max_val, sugg_iso * 2.0), target_iso=sugg_iso)
 
         self.lbl_info.setText(
             f"<b>{vol.title or 'Cube File'}</b>: {vol.voxels_x}×{vol.voxels_y}×{vol.voxels_z} grid "
@@ -688,8 +690,7 @@ class VolumetricSurfaceDialog(QtWidgets.QDialog):
             self.grp_mo.setVisible(False)
 
             max_val = float(np.max(np.abs(diff_vol.grid_data)))
-            sugg_iso = max(0.001, round(max_val * 0.15, 4))
-            self.spin_iso.setValue(sugg_iso)
+            sugg_iso = self._configure_iso_controls_for_max(max_val, frac=0.20)
             self.lbl_info.setText(
                 f"<b>{diff_vol.title}</b>: {diff_vol.voxels_x}×{diff_vol.voxels_y}×{diff_vol.voxels_z} grid. "
                 f"Min: {float(np.min(diff_vol.grid_data)):.4e}, Max: {float(np.max(diff_vol.grid_data)):.4e}"
@@ -700,6 +701,7 @@ class VolumetricSurfaceDialog(QtWidgets.QDialog):
                 f"Calculated grid operation '{op}' successfully!\n\n"
                 f"Min value: {float(np.min(diff_vol.grid_data)):.4e}\n"
                 f"Max value: {float(np.max(diff_vol.grid_data)):.4e}\n"
+                f"Auto-selected Isovalue: {sugg_iso:.4e}\n"
                 "The 3D isosurface has been updated in the viewport."
             )
         except Exception as err:
@@ -1761,15 +1763,54 @@ class VolumetricSurfaceDialog(QtWidgets.QDialog):
         self.current_vol_data = vol
         self._update_surface()
 
+    def _configure_iso_controls_for_max(
+        self, max_val: float, frac: float = 0.20, target_iso: Optional[float] = None
+    ) -> float:
+        """Dynamically configure spin_iso and slider_iso range/precision for any grid magnitude (including Δρ ~ 1e-6)."""
+        max_abs = max(0.0, float(max_val))
+        if target_iso is not None:
+            sugg_iso = max(1e-7, float(target_iso))
+        elif max_abs > 0.0:
+            sugg_iso = max(1e-7, max_abs * frac)
+        else:
+            sugg_iso = 0.001
+
+        if max_abs > 0.0 and max_abs < 0.01:
+            # Fine-grained scale for difference densities / weak spin densities
+            decimals = 6 if max_abs >= 1e-5 else 7
+            step = max(10 ** (-decimals), round(max_abs * 0.02, decimals))
+            slider_max = 1000
+            self._iso_slider_scale = slider_max / max(max_abs * 1.05, sugg_iso * 2.0, 1e-6)
+        else:
+            decimals = 4
+            step = 0.005
+            self._iso_slider_scale = 1000.0
+            slider_max = max(500, int(round(max(max_abs * 1.1, sugg_iso * 2.0, 0.5) * self._iso_slider_scale)))
+
+        self.spin_iso.blockSignals(True)
+        self.spin_iso.setDecimals(decimals)
+        self.spin_iso.setRange(10 ** (-decimals), max(100.0, max_abs * 1.5))
+        self.spin_iso.setSingleStep(step)
+        self.spin_iso.setValue(sugg_iso)
+        self.spin_iso.blockSignals(False)
+
+        self.slider_iso.blockSignals(True)
+        self.slider_iso.setRange(1, slider_max)
+        self.slider_iso.setValue(max(1, min(slider_max, int(round(sugg_iso * self._iso_slider_scale)))))
+        self.slider_iso.blockSignals(False)
+        return sugg_iso
+
     def _on_slider_iso_changed(self, val: int):
-        iso = val / 1000.0
+        scale = getattr(self, "_iso_slider_scale", 1000.0) or 1000.0
+        iso = val / scale
         self.spin_iso.blockSignals(True)
         self.spin_iso.setValue(iso)
         self.spin_iso.blockSignals(False)
         self._schedule_surface_update()
 
     def _on_spin_iso_changed(self, val: float):
-        s_val = int(round(val * 1000.0))
+        scale = getattr(self, "_iso_slider_scale", 1000.0) or 1000.0
+        s_val = max(self.slider_iso.minimum(), min(self.slider_iso.maximum(), int(round(val * scale))))
         self.slider_iso.blockSignals(True)
         self.slider_iso.setValue(s_val)
         self.slider_iso.blockSignals(False)

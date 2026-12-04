@@ -674,3 +674,18 @@ def test_hardware_ram_detection_for_small_machines():
     assert recommended_qm_ram_gb(4) == 3
     assert recommended_qm_ram_gb(8) == 6
     assert recommended_qm_ram_gb(16) == 12
+
+
+def test_volumetric_dialog_small_difference_density_isovalue(qapp):
+    """Small Δρ grids (e.g. max ~2e-4) must not be clamped to 0.001, and slider/spinbox must scale dynamically."""
+    from agymolden.dialog_volumetric import VolumetricSurfaceDialog
+
+    dlg = VolumetricSurfaceDialog(None, viewer=None)
+    iso = dlg._configure_iso_controls_for_max(1.9836e-4, frac=0.20)
+    assert 1e-5 < iso < 1e-4
+    assert dlg.spin_iso.decimals() >= 6
+    assert abs(dlg.spin_iso.value() - iso) < 1e-6
+    assert dlg.slider_iso.value() > 1
+    # Dragging the slider should keep isovalue in the 1e-5..2e-4 range, not jump to >= 0.001
+    dlg._on_slider_iso_changed(dlg.slider_iso.value() // 2)
+    assert 0.0 < dlg.spin_iso.value() < 1.9836e-4
