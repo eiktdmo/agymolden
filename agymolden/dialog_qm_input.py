@@ -338,6 +338,43 @@ class QMCalculationDialog(QtWidgets.QDialog):
         self.chk_molden_out.setToolTip("Automatically run orca_2mkl (for ORCA) or companion converter upon job completion to generate Molden files for orbital and property analysis")
         t2_layout.addRow("Wavefunction Analysis:", self.chk_molden_out)
 
+        # ORCA-specific properties & output options (ported from Quick ORCA Studio)
+        self.grp_orca_extras = QtWidgets.QGroupBox("ORCA Properties & Output")
+        orca_grid_layout = QtWidgets.QGridLayout(self.grp_orca_extras)
+        orca_grid_layout.setSpacing(6)
+
+        orca_grid_layout.addWidget(QtWidgets.QLabel("DFT Grid:"), 0, 0)
+        self.combo_orca_grid = QtWidgets.QComboBox()
+        self.combo_orca_grid.addItem("DefGrid2 (Standard Default)", "DefGrid2")
+        self.combo_orca_grid.addItem("DefGrid3 (Tight Grid for Freq/Opt)", "DefGrid3")
+        self.combo_orca_grid.currentIndexChanged.connect(self._update_preview)
+        orca_grid_layout.addWidget(self.combo_orca_grid, 0, 1)
+
+        self.chk_orca_nmr = QtWidgets.QCheckBox("🧲 NMR Shielding (! NMR)")
+        self.chk_orca_nmr.toggled.connect(self._update_preview)
+        orca_grid_layout.addWidget(self.chk_orca_nmr, 1, 0)
+
+        self.chk_orca_polar = QtWidgets.QCheckBox("⚡ Polarizability (! Polar)")
+        self.chk_orca_polar.toggled.connect(self._update_preview)
+        orca_grid_layout.addWidget(self.chk_orca_polar, 1, 1)
+
+        self.chk_orca_mo_cubes = QtWidgets.QCheckBox("🌐 Export HOMO/LUMO Cubes")
+        self.chk_orca_mo_cubes.setToolTip("Appends %plots Format Cube for frontier orbitals")
+        self.chk_orca_mo_cubes.toggled.connect(self._update_preview)
+        orca_grid_layout.addWidget(self.chk_orca_mo_cubes, 2, 0)
+
+        self.chk_orca_esp = QtWidgets.QCheckBox("⚡ Electrostatic Potential (ESP)")
+        self.chk_orca_esp.setToolTip("Adds CHELPG ESP charges and electron density cube output")
+        self.chk_orca_esp.toggled.connect(self._update_preview)
+        orca_grid_layout.addWidget(self.chk_orca_esp, 2, 1)
+
+        self.chk_orca_print_mos = QtWidgets.QCheckBox("⚛️ Print MOs & AO Composition")
+        self.chk_orca_print_mos.setChecked(True)
+        self.chk_orca_print_mos.toggled.connect(self._update_preview)
+        orca_grid_layout.addWidget(self.chk_orca_print_mos, 3, 0, 1, 2)
+
+        t2_layout.addRow(self.grp_orca_extras)
+
         self.txt_title = QtWidgets.QLineEdit("AgyMolden generated calculation")
         self.txt_title.textChanged.connect(self._update_preview)
         t2_layout.addRow("Title / Comment:", self.txt_title)
@@ -861,6 +898,23 @@ class QMCalculationDialog(QtWidgets.QDialog):
                 float(self.spin_scan_end.value()),
                 int(self.spin_scan_steps.value()),
             )
+        extra_kw = self.txt_extra.text().strip()
+        is_orca = "orca" in self.combo_qm_code.currentText().lower()
+        if is_orca and hasattr(self, "grp_orca_extras"):
+            orca_extra = []
+            grid_val = self.combo_orca_grid.currentData()
+            if grid_val and grid_val != "DefGrid2" and grid_val not in extra_kw:
+                orca_extra.append(grid_val)
+            if self.chk_orca_nmr.isChecked() and "NMR" not in extra_kw:
+                orca_extra.append("NMR")
+            if self.chk_orca_polar.isChecked() and "Polar" not in extra_kw:
+                orca_extra.append("Polar")
+            if self.chk_orca_esp.isChecked() and "CHELPG" not in extra_kw:
+                orca_extra.append("CHELPG")
+            if self.chk_orca_print_mos.isChecked() and "PrintMOs" not in extra_kw:
+                orca_extra.append("PrintMOs")
+            if orca_extra:
+                extra_kw = (extra_kw + " " + " ".join(orca_extra)).strip()
         return QMCalculationParameters(
             job_type=self.combo_job_type.currentText(),
             method=self.combo_method.currentText(),
@@ -873,13 +927,15 @@ class QMCalculationDialog(QtWidgets.QDialog):
             dispersion=self.combo_dispersion.currentText(),
             title=self.txt_title.text().strip() or "AgyMolden calculation",
             use_zmatrix=self.chk_zmatrix.isChecked(),
-            extra_keywords=self.txt_extra.text().strip(),
+            extra_keywords=extra_kw,
             frozen_atoms=self.frozen_atoms,
             scan_spec=scan_spec,
         )
 
     def _update_preview(self):
         qm_name = self.combo_qm_code.currentText()
+        if hasattr(self, "grp_orca_extras"):
+            self.grp_orca_extras.setVisible("orca" in qm_name.lower())
         gen_cls = QM_GENERATORS.get(qm_name)
         if not gen_cls:
             return
@@ -889,6 +945,19 @@ class QMCalculationDialog(QtWidgets.QDialog):
             content = generator.generate_input(
                 self.symbols, self.coords, params, self.zatoms, self.variables
             )
+            if "orca" in qm_name.lower() and hasattr(self, "chk_orca_mo_cubes"):
+                plot_lines = []
+                if self.chk_orca_mo_cubes.isChecked():
+                    from .chemistry_checker import ELEMENT_DATA, normalize_symbol
+                    n_elec = sum(int(ELEMENT_DATA.get(normalize_symbol(s), {}).get("atomic_number", 1)) for s in self.symbols) - params.charge
+                    homo_idx = max(0, (n_elec // 2) - 1)
+                    plot_lines.append(f'  MO("homo.cube", {homo_idx}, 0);')
+                    plot_lines.append(f'  MO("lumo.cube", {homo_idx + 1}, 0);')
+                if self.chk_orca_esp.isChecked():
+                    plot_lines.append('  ElDens("eldens.cube");')
+                if plot_lines and "%plots" not in content:
+                    plots_block = "\n%plots\n  dim1 80\n  dim2 80\n  dim3 80\n  Format Cube\n" + "\n".join(plot_lines) + "\nend\n"
+                    content = content.rstrip() + "\n" + plots_block
             self.text_preview.setPlainText(content)
         except Exception as e:
             self.text_preview.setPlainText(f"Error generating input: {str(e)}")
