@@ -2,7 +2,12 @@
 title agymol (AgyMolden) One-Click Installer & Launcher
 setlocal enabledelayedexpansion
 
-cd /d "%~dp0"
+cd /d "%~dp0" || (
+    echo [ERROR] Could not change directory to "%~dp0".
+    echo If you are running from a network/UNC path or inside a .zip, extract to a local folder first.
+    pause
+    exit /b 1
+)
 set "BUNDLE_DIR=%~dp0"
 if "%BUNDLE_DIR:~-1%"=="\" set "BUNDLE_DIR=%BUNDLE_DIR:~0,-1%"
 
@@ -150,10 +155,10 @@ echo Starting agymol (AgyMolden)...
 "%BUNDLE_DIR%\agymolden_env\Scripts\python.exe" -m agymolden
 if errorlevel 1 (
     echo.
-    echo [ERROR] agymol exited with an error ^(code %errorlevel%^).
+    echo [ERROR] agymol exited with an error ^(code !errorlevel!^).
     echo Please screenshot this message if you need help.
     echo.
     pause
-    exit /b %errorlevel%
+    exit /b !errorlevel!
 )
 exit /b 0

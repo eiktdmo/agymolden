@@ -308,7 +308,7 @@ class EditingMixin:
         """
         in_build_empty_canvas = (
             len(self.zatoms) == 0
-            and drag_d < 6
+            and drag_d < 10
             and getattr(self.viewer, "interaction_mode", "build") == "build"
             and getattr(self.viewer, "selected_bond", None) is None
         )

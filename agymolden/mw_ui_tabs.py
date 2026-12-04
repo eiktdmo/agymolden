@@ -454,71 +454,67 @@ class UIInspectorTabsMixin:
         tab_mo_layout = QtWidgets.QVBoxLayout(tab_orbitals)
         tab_mo_layout.setSpacing(6)
 
-        # Row 1: File loading, Snapshot gallery, Clear (never crushed on small screens)
-        mo_top_bar1 = QtWidgets.QHBoxLayout()
-        mo_top_bar1.setSpacing(5)
+        # Row 1 & 2: File loading, Character Table, Ladder, Gallery, Clear
+        # Use a 2-row QGridLayout so buttons never crush or clip text on small/low-res screens
+        mo_top_grid = QtWidgets.QGridLayout()
+        mo_top_grid.setSpacing(4)
         btn_open_molden_tab = QtWidgets.QPushButton("📂 Load Molden / Log...")
         btn_open_molden_tab.setStyleSheet("background-color: #0d9488; color: #ffffff; font-weight: bold; font-size: 11px; padding: 4px 6px;")
-        btn_open_molden_tab.setMinimumWidth(110)
         btn_open_molden_tab.setToolTip("Open any past calculation (.molden, .out, .log, .cube) to view its molecular orbital list and energy diagram")
         btn_open_molden_tab.clicked.connect(self._on_load_orbitals_prompt)
-        mo_top_bar1.addWidget(btn_open_molden_tab, stretch=2)
+        mo_top_grid.addWidget(btn_open_molden_tab, 0, 0, 1, 2)
 
         self.btn_mo_char_table = QtWidgets.QPushButton("📊 Char. Table")
+        self.btn_mo_char_table.setStyleSheet("font-size: 11px; padding: 4px 6px;")
         self.btn_mo_char_table.setToolTip("Open Point Group Character Table to match LCAO s/p/d orbitals with MO irreps")
         self.btn_mo_char_table.clicked.connect(lambda: self._on_open_character_table())
-        mo_top_bar1.addWidget(self.btn_mo_char_table)
+        mo_top_grid.addWidget(self.btn_mo_char_table, 0, 2)
 
         self.btn_popout_mo_ladder = QtWidgets.QPushButton("⤢ Ladder")
+        self.btn_popout_mo_ladder.setStyleSheet("font-size: 11px; padding: 4px 6px;")
         self.btn_popout_mo_ladder.setToolTip("Open a large, resizable Molecular Orbital Energy Ladder window (F8 Annotate · F11 Fullscreen)")
         self.btn_popout_mo_ladder.clicked.connect(self._on_popout_mo_ladder)
-        mo_top_bar1.addWidget(self.btn_popout_mo_ladder)
+        mo_top_grid.addWidget(self.btn_popout_mo_ladder, 1, 0)
+
+        self.btn_orbital_snapshot_gallery = QtWidgets.QPushButton("📸 Gallery")
+        self.btn_orbital_snapshot_gallery.setStyleSheet("background-color: #0284c7; color: #ffffff; font-weight: bold; font-size: 11px; padding: 4px 6px;")
+        self.btn_orbital_snapshot_gallery.setToolTip("Capture all or selected orbitals in a batch snapshot contact sheet or image gallery (like Gabedit)")
+        self.btn_orbital_snapshot_gallery.clicked.connect(self._on_open_orbital_snapshot_gallery)
+        mo_top_grid.addWidget(self.btn_orbital_snapshot_gallery, 1, 1)
+
+        btn_clear_mo = QtWidgets.QPushButton("✖ Clear")
+        btn_clear_mo.setStyleSheet("font-size: 11px; padding: 4px 6px;")
+        btn_clear_mo.setToolTip("Clear 3D orbital / isosurface (Shortcut: Esc)")
+        btn_clear_mo.clicked.connect(self._on_clear_orbital_surface)
+        mo_top_grid.addWidget(btn_clear_mo, 1, 2)
 
         self.combo_mo_file_source = QtWidgets.QComboBox()
-        self.combo_mo_file_source.setMinimumWidth(120)
         self.combo_mo_file_source.setToolTip(
             "Switch the orbital table & energy ladder between Electronic MOs and Positronic MOs "
             "(or multiple stages from the same calculation)"
         )
         self.combo_mo_file_source.setVisible(False)
         self.combo_mo_file_source.currentIndexChanged.connect(self._on_mo_source_combo_changed)
-        mo_top_bar1.addWidget(self.combo_mo_file_source, stretch=1)
+        mo_top_grid.addWidget(self.combo_mo_file_source, 2, 0, 1, 3)
+        tab_mo_layout.addLayout(mo_top_grid)
 
-        self.btn_orbital_snapshot_gallery = QtWidgets.QPushButton("📸 Gallery")
-        self.btn_orbital_snapshot_gallery.setStyleSheet("background-color: #0284c7; color: #ffffff; font-weight: bold; font-size: 11px; padding: 4px 6px;")
-        self.btn_orbital_snapshot_gallery.setMinimumWidth(75)
-        self.btn_orbital_snapshot_gallery.setToolTip("Capture all or selected orbitals in a batch snapshot contact sheet or image gallery (like Gabedit)")
-        self.btn_orbital_snapshot_gallery.clicked.connect(self._on_open_orbital_snapshot_gallery)
-        mo_top_bar1.addWidget(self.btn_orbital_snapshot_gallery, stretch=1)
-
-        btn_clear_mo = QtWidgets.QPushButton("✖ Clear")
-        btn_clear_mo.setStyleSheet("font-size: 11px; padding: 4px 6px;")
-        btn_clear_mo.setMinimumWidth(55)
-        btn_clear_mo.setToolTip("Clear 3D orbital / isosurface (Shortcut: Esc)")
-        btn_clear_mo.clicked.connect(self._on_clear_orbital_surface)
-        mo_top_bar1.addWidget(btn_clear_mo, stretch=1)
-        tab_mo_layout.addLayout(mo_top_bar1)
-
-        # Row 2: 1-Click Quick Surface Buttons
-        mo_top_bar2 = QtWidgets.QHBoxLayout()
+        # Quick Surface Buttons (2 rows x 3 columns for readability on narrow panes)
+        mo_top_bar2 = QtWidgets.QGridLayout()
         mo_top_bar2.setSpacing(4)
 
         self.btn_quick_homo = QtWidgets.QPushButton("⚡ HOMO")
-        self.btn_quick_homo.setMinimumWidth(55)
         self.btn_quick_homo.setStyleSheet("background-color: #0284c7; color: #ffffff; font-weight: bold; font-size: 11px; padding: 4px 6px;")
         self.btn_quick_homo.setToolTip("Quickly evaluate and display the Highest Occupied Molecular Orbital (HOMO)")
         self.btn_quick_homo.clicked.connect(self._on_quick_view_homo)
-        mo_top_bar2.addWidget(self.btn_quick_homo, stretch=1)
+        mo_top_bar2.addWidget(self.btn_quick_homo, 0, 0)
 
         self.btn_quick_lumo = QtWidgets.QPushButton("⚡ LUMO")
-        self.btn_quick_lumo.setMinimumWidth(55)
         self.btn_quick_lumo.setStyleSheet("background-color: #7c3aed; color: #ffffff; font-weight: bold; font-size: 11px; padding: 4px 6px;")
         self.btn_quick_lumo.setToolTip("Quickly evaluate and display the Lowest Unoccupied Molecular Orbital (LUMO)")
         self.btn_quick_lumo.clicked.connect(self._on_quick_view_lumo)
-        mo_top_bar2.addWidget(self.btn_quick_lumo, stretch=1)
+        mo_top_bar2.addWidget(self.btn_quick_lumo, 0, 1)
 
         self.btn_quick_dens = QtWidgets.QPushButton("☁️ ρ(r) ▾")
-        self.btn_quick_dens.setMinimumWidth(58)
         self.btn_quick_dens.setStyleSheet("background-color: #0891b2; color: #ffffff; font-weight: bold; font-size: 11px; padding: 4px 6px;")
         self.btn_quick_dens.setToolTip(
             "Total Electron Density ρ(r):\n"
@@ -529,30 +525,27 @@ class UIInspectorTabsMixin:
         menu_dens.addAction("☁️ 3D Density Isosurface (Isovalue)", self._on_quick_view_electron_density)
         menu_dens.addAction("📈 2D Density Contour Map...", self._on_quick_view_density_2d)
         self.btn_quick_dens.setMenu(menu_dens)
-        mo_top_bar2.addWidget(self.btn_quick_dens, stretch=1)
+        mo_top_bar2.addWidget(self.btn_quick_dens, 0, 2)
 
         self.btn_quick_spin_dens = QtWidgets.QPushButton("🌀 Spin")
-        self.btn_quick_spin_dens.setMinimumWidth(50)
         self.btn_quick_spin_dens.setStyleSheet("background-color: #6366f1; color: #ffffff; font-weight: bold; font-size: 11px; padding: 4px 6px;")
         self.btn_quick_spin_dens.setToolTip(
             "1-Click Open-Shell Spin Density (Δρ = ρ_α − ρ_β):\n"
             "Evaluate and render excess α/β spin density lobes directly in the 3D viewport"
         )
         self.btn_quick_spin_dens.clicked.connect(self._on_quick_view_spin_density)
-        mo_top_bar2.addWidget(self.btn_quick_spin_dens, stretch=1)
+        mo_top_bar2.addWidget(self.btn_quick_spin_dens, 1, 0)
 
         self.btn_quick_esp_map = QtWidgets.QPushButton("🌈 ESP")
-        self.btn_quick_esp_map.setMinimumWidth(50)
         self.btn_quick_esp_map.setStyleSheet("background-color: #0d9488; color: #ffffff; font-weight: bold; font-size: 11px; padding: 4px 6px;")
         self.btn_quick_esp_map.setToolTip(
             "1-Click Electrostatic Potential (ESP) Mapped Electron Density Surface:\n"
             "Colors the electron density isosurface from Red (δ⁻ nucleophilic) to Blue (δ⁺ electrophilic) (Ctrl+Alt+P)"
         )
         self.btn_quick_esp_map.clicked.connect(self._on_quick_view_esp_map)
-        mo_top_bar2.addWidget(self.btn_quick_esp_map, stretch=1)
+        mo_top_bar2.addWidget(self.btn_quick_esp_map, 1, 1)
 
         self.btn_localize_mos = QtWidgets.QPushButton("🧲 LMO ▾")
-        self.btn_localize_mos.setMinimumWidth(55)
         self.btn_localize_mos.setStyleSheet("background-color: #4f46e5; color: #ffffff; font-weight: bold; font-size: 11px; padding: 4px 6px;")
         self.btn_localize_mos.setToolTip(
             "1-Click PySCF Unitary Orbital Localization (Pipek-Mezey or Foster-Boys):\n"
@@ -567,7 +560,7 @@ class UIInspectorTabsMixin:
         act_loc_canon = menu_loc.addAction("↩️ Restore Canonical MOs")
         act_loc_canon.triggered.connect(self._on_restore_canonical_orbitals)
         self.btn_localize_mos.setMenu(menu_loc)
-        mo_top_bar2.addWidget(self.btn_localize_mos, stretch=1)
+        mo_top_bar2.addWidget(self.btn_localize_mos, 1, 2)
 
         self.btn_positron_overlay = QtWidgets.QPushButton("⚛️ Positron ▾")
         self.btn_positron_overlay.setStyleSheet("background-color: #b45309; color: #ffffff; font-weight: bold; font-size: 11px; padding: 4px 6px;")
@@ -583,7 +576,7 @@ class UIInspectorTabsMixin:
         act_pos_ann = menu_pos.addAction("💥 Annihilation Density ρ₋·ρ₊ (Magenta)")
         act_pos_ann.triggered.connect(self._on_view_annihilation_density)
         self.btn_positron_overlay.setMenu(menu_pos)
-        mo_top_bar2.addWidget(self.btn_positron_overlay, stretch=1)
+        mo_top_bar2.addWidget(self.btn_positron_overlay, 2, 0, 1, 3)
 
         tab_mo_layout.addLayout(mo_top_bar2)
 

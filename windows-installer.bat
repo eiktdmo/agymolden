@@ -3,7 +3,13 @@ setlocal enabledelayedexpansion
 rem ==============================================================================
 rem AgyMolden Automated 1-Command Installer (Windows — no conda required)
 rem ==============================================================================
-cd /d "%~dp0"
+cd /d "%~dp0" 2>nul
+if errorlevel 1 (
+    echo [ERROR] Could not enter the installer folder: "%~dp0"
+    echo If you opened this file directly inside a .zip archive, extract the .zip first!
+    pause
+    exit /b 1
+)
 set "AGY_ROOT=%~dp0"
 if "%AGY_ROOT:~-1%"=="\" set "AGY_ROOT=%AGY_ROOT:~0,-1%"
 
@@ -18,11 +24,11 @@ echo.
 rem 1. Detect Python 3.9+ (prefer Windows 'py -3' launcher, then 'python')
 set "PY_CMD="
 py -3 -c "import sys, venv; assert sys.version_info >= (3, 9)" >nul 2>&1
-if %errorlevel% equ 0 (
+if !errorlevel! equ 0 (
     set "PY_CMD=py -3"
 ) else (
     python -c "import sys, venv; assert sys.version_info >= (3, 9)" >nul 2>&1
-    if %errorlevel% equ 0 (
+    if !errorlevel! equ 0 (
         set "PY_CMD=python"
     )
 )
@@ -80,8 +86,12 @@ rem 5. Create Desktop shortcut (handles spaces in folder paths safely)
 echo.
 echo Creating Desktop shortcut...
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$root = $env:AGY_ROOT; $ws = New-Object -ComObject WScript.Shell; $s = $ws.CreateShortcut([System.IO.Path]::Combine([Environment]::GetFolderPath('Desktop'), 'AgyMolden.lnk')); $s.TargetPath = [System.IO.Path]::Combine($root, '.venv', 'Scripts', 'pythonw.exe'); $s.Arguments = '\"' + [System.IO.Path]::Combine($root, 'run.py') + '\"'; $s.WorkingDirectory = $root; $s.Description = 'AgyMolden Molecular Builder and Viewer'; $s.Save()" >nul 2>&1
-if %errorlevel% equ 0 (
+if !errorlevel! equ 0 (
     echo [OK] Desktop shortcut created: AgyMolden.lnk
+)
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$root = $env:AGY_ROOT; $ws = New-Object -ComObject WScript.Shell; $s = $ws.CreateShortcut([System.IO.Path]::Combine([Environment]::GetFolderPath('Programs'), 'AgyMolden.lnk')); $s.TargetPath = [System.IO.Path]::Combine($root, '.venv', 'Scripts', 'pythonw.exe'); $s.Arguments = '\"' + [System.IO.Path]::Combine($root, 'run.py') + '\"'; $s.WorkingDirectory = $root; $s.Description = 'AgyMolden Molecular Builder and Viewer'; $s.Save()" >nul 2>&1
+if !errorlevel! equ 0 (
+    echo [OK] Start Menu shortcut created: AgyMolden.lnk
 )
 
 echo.

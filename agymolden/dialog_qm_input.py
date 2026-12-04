@@ -144,12 +144,14 @@ class QMCalculationDialog(QtWidgets.QDialog):
         self.selected_atoms = [i for i in (selected_atoms or []) if 0 <= i < len(symbols)]
         self.auto_enable_scan = bool(auto_enable_scan)
 
-        from .chemistry_checker import detect_cpu_cores, predict_default_multiplicity
+        from .chemistry_checker import detect_cpu_cores, detect_system_ram_gb, recommended_qm_ram_gb, predict_default_multiplicity
         from .calc_runner.orca_runner import OrcaRunner
         init_symbols = [getattr(a, "symbol", "C") for a in self.zatoms] if self.zatoms else []
         n_cpus = detect_cpu_cores()
         has_orca_mpi, _ = OrcaRunner.check_mpi_health()
         self._detected_cpus = n_cpus
+        self._detected_ram_gb = detect_system_ram_gb()
+        self._recommended_ram_gb = recommended_qm_ram_gb(self._detected_ram_gb)
         self._default_orca_procs = 1
 
         self._init_ui()
@@ -244,16 +246,29 @@ class QMCalculationDialog(QtWidgets.QDialog):
         t1_layout.addRow("Empirical Dispersion:", self.combo_dispersion)
 
         # Relaxed PES Scan Group (GaussView style: auto-populated from 2/3/4 selected atoms)
-        self.grp_pes_scan = QtWidgets.QGroupBox("Relaxed Potential Energy Surface (PES) Scan (Selected 2/3/4 Atoms)")
-        self.grp_pes_scan.setCheckable(True)
-        self.grp_pes_scan.setChecked(self.auto_enable_scan and len(self.selected_atoms) in (2, 3, 4))
-        self.grp_pes_scan.toggled.connect(self._on_scan_toggled)
-        scan_row = QtWidgets.QHBoxLayout(self.grp_pes_scan)
-        scan_row.setSpacing(6)
+        self.grp_pes_scan = QtWidgets.QGroupBox("Relaxed Potential Energy Surface (PES) Scan (2/3/4 Atoms)")
+        scan_vbox = QtWidgets.QVBoxLayout(self.grp_pes_scan)
+        scan_vbox.setSpacing(6)
 
-        self.lbl_scan_coord = QtWidgets.QLabel("Select 2, 3, or 4 atoms in 3D")
+        scan_atoms_row = QtWidgets.QHBoxLayout()
+        self.chk_pes_scan = QtWidgets.QCheckBox("Enable")
+        self.chk_pes_scan.setChecked(self.auto_enable_scan and len(self.selected_atoms) in (2, 3, 4))
+        self.chk_pes_scan.toggled.connect(self._on_scan_toggled)
+        scan_atoms_row.addWidget(self.chk_pes_scan)
+        scan_atoms_row.addWidget(QtWidgets.QLabel("Atoms (1-based):"))
+        self.txt_scan_atoms = QtWidgets.QLineEdit()
+        self.txt_scan_atoms.setPlaceholderText("e.g. 1 2 (bond), 1 2 3 (angle), 1 2 3 4 (dihedral)")
+        if len(self.selected_atoms) in (2, 3, 4):
+            self.txt_scan_atoms.setText(" ".join(str(i + 1) for i in self.selected_atoms))
+        self.txt_scan_atoms.textChanged.connect(self._on_scan_atoms_edited)
+        scan_atoms_row.addWidget(self.txt_scan_atoms, stretch=1)
+        self.lbl_scan_coord = QtWidgets.QLabel("Select 2, 3, or 4 atoms")
         self.lbl_scan_coord.setStyleSheet("color: #0284c7; font-weight: bold;")
-        scan_row.addWidget(self.lbl_scan_coord)
+        scan_atoms_row.addWidget(self.lbl_scan_coord)
+        scan_vbox.addLayout(scan_atoms_row)
+
+        scan_row = QtWidgets.QHBoxLayout()
+        scan_row.setSpacing(6)
 
         scan_row.addWidget(QtWidgets.QLabel("From:"))
         self.spin_scan_start = QtWidgets.QDoubleSpinBox()
@@ -276,6 +291,7 @@ class QMCalculationDialog(QtWidgets.QDialog):
         self.spin_scan_steps.valueChanged.connect(self._update_preview)
         scan_row.addWidget(self.spin_scan_steps)
 
+        scan_vbox.addLayout(scan_row)
         self._populate_scan_defaults_from_selection()
         t1_layout.addRow(self.grp_pes_scan)
 
@@ -355,8 +371,8 @@ class QMCalculationDialog(QtWidgets.QDialog):
         t3_layout.addRow("Processors / Threads:", proc_row)
 
         self.spin_mem = QtWidgets.QSpinBox()
-        self.spin_mem.setRange(1, 1024)
-        self.spin_mem.setValue(16)
+        self.spin_mem.setRange(1, max(1, getattr(self, "_detected_ram_gb", 1024)))
+        self.spin_mem.setValue(getattr(self, "_recommended_ram_gb", 4))
         self.spin_mem.setSuffix(" GB")
         self.spin_mem.valueChanged.connect(self._update_preview)
         t3_layout.addRow("RAM Memory:", self.spin_mem)
@@ -455,6 +471,22 @@ class QMCalculationDialog(QtWidgets.QDialog):
         btn_run.setToolTip("Run this calculation and monitor output live")
         btn_run.clicked.connect(self._on_run_calculation)
         btn_row1.addWidget(btn_run)
+
+        mw = self.parent()
+        if mw is not None and hasattr(mw, "_on_quick_run_orca"):
+            btn_quick_orca = QtWidgets.QPushButton("🚀 Run ORCA")
+            btn_quick_orca.setMinimumHeight(28)
+            btn_quick_orca.setStyleSheet("color: #2563eb; font-weight: bold; padding: 4px 8px;")
+            btn_quick_orca.setToolTip("Open Quick ORCA calculation studio (Methods, Basis sets, ESP, Opt, Freq)")
+            btn_quick_orca.clicked.connect(mw._on_quick_run_orca)
+            btn_row1.addWidget(btn_quick_orca)
+        if mw is not None and hasattr(mw, "_on_open_brorsen_dialog"):
+            btn_brorsen = QtWidgets.QPushButton("🧪 BRORSEN")
+            btn_brorsen.setMinimumHeight(28)
+            btn_brorsen.setStyleSheet("font-weight: bold; padding: 4px 8px;")
+            btn_brorsen.setToolTip("Open BRORSEN input builder (Positrons, NEO, CCSD(T))")
+            btn_brorsen.clicked.connect(mw._on_open_brorsen_dialog)
+            btn_row1.addWidget(btn_brorsen)
 
         btn_row1.addStretch()
 
@@ -781,11 +813,36 @@ class QMCalculationDialog(QtWidgets.QDialog):
             self.spin_scan_steps.setValue(13)
         else:
             self.lbl_scan_coord.setText("Tip: Select 2, 3, or 4 atoms in 3D before opening to scan Bond/Angle/Dihedral")
-            self.grp_pes_scan.setChecked(False)
-            self.grp_pes_scan.setEnabled(False)
+            self.chk_pes_scan.setChecked(False)
+            self.chk_pes_scan.setEnabled(False)
         self.spin_scan_start.blockSignals(False)
         self.spin_scan_end.blockSignals(False)
         self.spin_scan_steps.blockSignals(False)
+
+    def _on_scan_atoms_edited(self, text: str):
+        """Parse 1-based atom numbers typed by the user, highlight them in 3D, and update PES scan."""
+        import re
+        tokens = re.findall(r"\d+", text or "")
+        n_atoms = len(self.symbols)
+        parsed = []
+        for tok in tokens:
+            idx = int(tok) - 1
+            if 0 <= idx < n_atoms and idx not in parsed:
+                parsed.append(idx)
+        self.selected_atoms = parsed[:4]
+        mw = self.parent()
+        viewer = getattr(mw, "viewer", None) if mw is not None else None
+        if viewer is not None:
+            viewer.multi_selected = list(self.selected_atoms)
+            viewer.selected_atom_idx = self.selected_atoms[0] if self.selected_atoms else None
+            if hasattr(viewer, "_update_measurement_info"):
+                viewer._update_measurement_info()
+            viewer.update()
+        self._populate_scan_defaults_from_selection()
+        if len(self.selected_atoms) in (2, 3, 4) and not self.chk_pes_scan.isChecked():
+            self.chk_pes_scan.setChecked(True)
+        else:
+            self._update_preview()
 
     def _on_scan_toggled(self, checked: bool):
         if checked and "Opt" not in self.combo_job_type.currentText():
@@ -794,7 +851,7 @@ class QMCalculationDialog(QtWidgets.QDialog):
 
     def _get_params(self) -> QMCalculationParameters:
         scan_spec = None
-        if hasattr(self, "grp_pes_scan") and self.grp_pes_scan.isChecked() and len(self.selected_atoms) in (2, 3, 4):
+        if hasattr(self, "chk_pes_scan") and self.chk_pes_scan.isChecked() and len(self.selected_atoms) in (2, 3, 4):
             k = len(self.selected_atoms)
             stype = {2: "B", 3: "A", 4: "D"}[k]
             scan_spec = (
@@ -897,10 +954,12 @@ class QMCalculationDialog(QtWidgets.QDialog):
                             combo.setCurrentIndex(idx)
                         else:
                             combo.setCurrentText(str(val))
+                max_cpus = getattr(self, "_detected_cpus", 64)
+                max_ram = getattr(self, "_detected_ram_gb", 1024)
                 if s.contains("cores"):
-                    self.spin_procs.setValue(max(1, int(s.value("cores", 1, type=int))))
+                    self.spin_procs.setValue(min(max_cpus, max(1, int(s.value("cores", 1, type=int)))))
                 if s.contains("mem"):
-                    self.spin_mem.setValue(max(1, int(s.value("mem", 4, type=int))))
+                    self.spin_mem.setValue(min(max_ram, max(1, int(s.value("mem", getattr(self, "_recommended_ram_gb", 4), type=int)))))
                 if s.contains("charge"):
                     self.spin_charge.setValue(int(s.value("charge", 0, type=int)))
                 title_val = s.value("title", None)

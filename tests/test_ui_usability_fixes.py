@@ -635,3 +635,42 @@ def test_huckel_teaching_studio_benzene_and_heteroatom(main_win):
 
 
 
+
+
+def test_ctrl_double_click_does_not_mutate_atom(qapp):
+    """Rapid Ctrl+click (firing mouseDoubleClickEvent) must not emit atom_double_clicked (painting/mutating)."""
+    from PyQt6 import QtCore, QtGui
+    from agymolden.viewer import MoleculeViewer
+    import numpy as np
+
+    w = MoleculeViewer()
+    w.resize(400, 400)
+    w.coords = np.array([[0.0, 0.0, 0.0]], dtype=np.float64)
+    w.symbols = ["C"]
+    w.bonds = []
+    w._pick_atom = lambda pos, tolerance_px=32.0: 0
+    w._pick_bond = lambda pos, tolerance_px=18.0, oriented=False: None
+
+    emitted = []
+    w.atom_double_clicked.connect(lambda idx: emitted.append(idx))
+
+    ev = QtGui.QMouseEvent(
+        QtCore.QEvent.Type.MouseButtonDblClick,
+        QtCore.QPointF(200, 200),
+        QtCore.Qt.MouseButton.LeftButton,
+        QtCore.Qt.MouseButton.LeftButton,
+        QtCore.Qt.KeyboardModifier.ControlModifier,
+    )
+    w.mouseDoubleClickEvent(ev)
+    assert emitted == []
+
+
+def test_hardware_ram_detection_for_small_machines():
+    """recommended_qm_ram_gb must never default to 16 GB on a 4 GB RAM machine."""
+    from agymolden.chemistry_checker import detect_system_ram_gb, recommended_qm_ram_gb
+
+    assert detect_system_ram_gb() >= 1
+    assert recommended_qm_ram_gb(2) == 1
+    assert recommended_qm_ram_gb(4) == 3
+    assert recommended_qm_ram_gb(8) == 6
+    assert recommended_qm_ram_gb(16) == 12

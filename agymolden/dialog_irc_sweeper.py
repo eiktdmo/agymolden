@@ -53,7 +53,13 @@ class IRCReactionSweeperDialog(QtWidgets.QDialog):
     ):
         super().__init__(parent)
         self.setWindowTitle("⚛️ Interactive IRC Reaction Sweeper & Energy Profile")
-        self.resize(880, 620)
+        screen = QtWidgets.QApplication.primaryScreen()
+        if screen is not None:
+            avail = screen.availableGeometry()
+            self.resize(min(880, int(avail.width() * 0.85)), min(620, int(avail.height() * 0.85)))
+        else:
+            self.resize(880, 620)
+        QtGui.QShortcut(QtGui.QKeySequence("Esc"), self, self.close)
         self.viewer = viewer
         self.pathway = pathway
 

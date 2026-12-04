@@ -360,14 +360,14 @@ def parse_zmatrix_text(text: str) -> Tuple[List[ZAtom], Dict[str, float]]:
         if len(tokens) >= 2:
             var_name = tokens[0].strip()
             try:
-                var_val = float(tokens[1])
+                var_val = float(tokens[1].replace(",", "."))
                 variables[var_name] = var_val
             except ValueError:
                 pass
 
     def resolve_val(token: str) -> float:
         try:
-            return float(token)
+            return float(token.replace(",", "."))
         except ValueError:
             base, sgn = _split_var(token)
             return sgn * variables.get(base or "", 0.0)
@@ -643,7 +643,7 @@ def _normalize_xyz_token(token: str) -> Optional[str]:
 
 def _parse_xyz_float(token: str) -> float:
     """Parse float supporting standard and Fortran 'D'/'d' scientific notation."""
-    return float(token.replace("D", "e").replace("d", "e"))
+    return float(token.replace(",", ".").replace("D", "e").replace("d", "e"))
 
 
 def parse_xyz(filepath_or_content: str, is_path: Optional[bool] = None) -> Tuple[List[str], np.ndarray]:

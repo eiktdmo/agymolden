@@ -14,6 +14,10 @@ class ViewerInteractionMixin:
         self.last_mouse_pos = event.pos()
         if event.button() == QtCore.Qt.MouseButton.LeftButton:
             self._ignore_next_left_release = False
+            self.atom_move_drag_active = False
+            self.atom_add_drag_active = False
+            self.torsion_drag_active = False
+            self.band_active = False
 
         # Right-Click: Can be atom deletion (click on atom) or camera pan (drag on canvas)
         if event.button() == QtCore.Qt.MouseButton.RightButton:
@@ -113,18 +117,17 @@ class ViewerInteractionMixin:
                     self.update()
                     return
 
-                if self.picking_active:
-                    self.atom_picked_for_connectivity.emit(clicked_atom)
-                    self.update()
-                    return
-
                 app_mods = QtWidgets.QApplication.keyboardModifiers()
                 is_ctrl_down = bool(
                     (event.modifiers() & QtCore.Qt.KeyboardModifier.ControlModifier) or
                     (app_mods & QtCore.Qt.KeyboardModifier.ControlModifier)
                 )
-
                 is_tweezers = bool(getattr(self, "tweezers_active", False))
+
+                if self.picking_active and not (is_ctrl_down or is_tweezers):
+                    self.atom_picked_for_connectivity.emit(clicked_atom)
+                    self.update()
+                    return
                 if is_ctrl_down or is_tweezers:
                     self.highlighted_feature_atoms = {}
                     # Filter any out-of-bounds indices in multi_selected
@@ -149,7 +152,7 @@ class ViewerInteractionMixin:
                         self.setCursor(QtCore.Qt.CursorShape.ClosedHandCursor)
                         # Snapshot intact initial bonds before stretching to guarantee force field topology during drag
                         self._tweezers_initial_bonds = list(getattr(self, "bonds", []))
-                    elif was_already_sel and len(self.multi_selected) > 1:
+                    elif len(self.multi_selected) > 1:
                         self.atom_move_drag_indices = [idx for idx in self.multi_selected if 0 <= idx < n_coords]
                     else:
                         self.atom_move_drag_indices = [clicked_atom]
@@ -208,7 +211,7 @@ class ViewerInteractionMixin:
                 if (mods & (QtCore.Qt.KeyboardModifier.ShiftModifier | QtCore.Qt.KeyboardModifier.ControlModifier)) \
                         and not (self.partial_reorder_mode or self.reordering_active or self.picking_active):
                     self.band_active = True
-                    self.band_additive = bool(mods & QtCore.Qt.KeyboardModifier.ShiftModifier)
+                    self.band_additive = bool(mods & (QtCore.Qt.KeyboardModifier.ShiftModifier | QtCore.Qt.KeyboardModifier.ControlModifier))
                     self.band_start = event.pos()
                     self.band_current = event.pos()
 
@@ -569,7 +572,7 @@ class ViewerInteractionMixin:
                 self.empty_press_pos = None
                 app_mods = QtWidgets.QApplication.keyboardModifiers()
                 mods = event.modifiers() | app_mods
-                if drag_d < 6 and not (mods & (QtCore.Qt.KeyboardModifier.ShiftModifier | QtCore.Qt.KeyboardModifier.ControlModifier)):
+                if drag_d < 12 and not (mods & (QtCore.Qt.KeyboardModifier.ShiftModifier | QtCore.Qt.KeyboardModifier.ControlModifier)):
                     clicked_bond = self._pick_bond(end_p, tolerance_px=18.0)
                     if clicked_bond is not None:
                         u, v = clicked_bond
@@ -586,6 +589,10 @@ class ViewerInteractionMixin:
                         self.selected_bond = None
                         self.selected_atom_idx = None
                         self.multi_selected = []
+                        if getattr(self, "picking_active", False):
+                            self.picking_active = False
+                            self.picking_banner = ""
+                            self.picked_references = []
                         self._update_measurement_info()
                         self.update()
                 self.canvas_dragged_or_clicked.emit(start_p, end_p, drag_d)
@@ -634,6 +641,13 @@ class ViewerInteractionMixin:
             self.atom_move_drag_active = False
             self.band_active = False
 
+            # If Ctrl or Shift is held (e.g. rapid Ctrl+click multi-selection), do NOT trigger
+            # atom/bond/canvas double-click mutation/painting!
+            app_mods = QtWidgets.QApplication.keyboardModifiers()
+            mods = event.modifiers() | app_mods
+            if mods & (QtCore.Qt.KeyboardModifier.ControlModifier | QtCore.Qt.KeyboardModifier.ShiftModifier):
+                return
+
             is_tweezers = bool(getattr(self, "tweezers_active", False))
             # Check atom double-click FIRST so clicking a small terminal atom (like H) near a bond
             # is not hijacked by bond double-click.
@@ -648,36 +662,7 @@ class ViewerInteractionMixin:
                 self.bond_double_clicked.emit(clicked_bond[0], clicked_bond[1])
                 return
 
-            # Alt + Left-Click on a bond: Start 3D Torsion / Rotamer drag
-            app_mods = QtWidgets.QApplication.keyboardModifiers()
-            is_alt_down = bool(
-                (event.modifiers() & QtCore.Qt.KeyboardModifier.AltModifier) or
-                (app_mods & QtCore.Qt.KeyboardModifier.AltModifier)
-            )
-            if is_alt_down:
-                clicked_bond_oriented = self._pick_bond(event.pos(), tolerance_px=24.0, oriented=True)
-                if clicked_bond_oriented is not None:
-                    u, v = clicked_bond_oriented
-                    self.torsion_drag_active = True
-                    self.torsion_drag_bond = (u, v)
-                    self.torsion_drag_start_pos = event.pos()
-                    self.torsion_drag_last_pos = event.pos()
-                    self.selected_bond = (min(u, v), max(u, v))
-                    self.multi_selected = [u, v]
-                    self.update()
-                    return
-
-            clicked_bond = self._pick_bond(event.pos(), tolerance_px=24.0)
-
-            is_tweezers = bool(getattr(self, "tweezers_active", False))
-            # Pick atom with appropriate tolerance: when tweezers active, use generous but sane tolerance (60px)
-            # so user can click near an atom without mispicking distant background atoms or blocking empty-space camera orbit
-            clicked_atom = self._pick_atom(event.pos(), tolerance_px=60.0 if is_tweezers else 32.0)
-
-            if clicked_atom is not None:
-                self.atom_double_clicked.emit(clicked_atom)
-            else:
-                self.canvas_double_clicked.emit(event.pos())
+            self.canvas_double_clicked.emit(event.pos())
             return
         super().mouseDoubleClickEvent(event)
 

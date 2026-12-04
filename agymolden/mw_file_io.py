@@ -1032,6 +1032,29 @@ class FileIOMixin:
         else:
             event.ignore()
 
+    @staticmethod
+    def _extract_scan_atoms_from_file(path: str, n_atoms: int) -> List[int]:
+        """Extract 0-based scan atom indices from an ORCA or Gaussian .out/.log/.inp file."""
+        import re
+        try:
+            with open(path, "r", encoding="utf-8", errors="ignore") as f:
+                text = f.read(512_000)
+        except OSError:
+            return []
+        # ORCA: B 0 1 = ... / A 0 1 2 = ... / D 0 1 2 3 = ...
+        m_orca = re.search(r"(?im)^\s*[BAD]\s+(\d+(?:\s+\d+){1,3})\s*=", text)
+        if m_orca:
+            idxs = [int(x) for x in m_orca.group(1).split()]
+            if len(idxs) in (2, 3, 4) and all(0 <= i < n_atoms for i in idxs):
+                return idxs
+        # Gaussian ModRedundant: B 1 2 S ... / A 1 2 3 S ... / D 1 2 3 4 S ...
+        m_gau = re.search(r"(?im)^\s*[BAD]\s+(\d+(?:\s+\d+){1,3})\s+S\b", text)
+        if m_gau:
+            idxs = [int(x) - 1 for x in m_gau.group(1).split()]
+            if len(idxs) in (2, 3, 4) and all(0 <= i < n_atoms for i in idxs):
+                return idxs
+        return []
+
     def _on_open_qm_dialog(self, auto_enable_scan: bool = False, target_code: Optional[str] = None):
         """Open the multi-package QM calculation setup dialog (Gaussian, ORCA, PySCF, openLOWDIN, xTB)."""
         if len(self.zatoms) == 0:
@@ -1043,6 +1066,16 @@ class FileIOMixin:
         symbols = [a.symbol for a in self.zatoms]
         frozen = sorted(list(getattr(self, "frozen_atoms", set())))
         sel = [i for i in getattr(self.viewer, "multi_selected", []) if 0 <= i < len(symbols)]
+        if not sel:
+            qm_res = getattr(self, "_last_qm_res", None)
+            cached_scan = getattr(qm_res, "scan_atoms", None) if qm_res is not None else None
+            if not cached_scan:
+                last_path = getattr(self, "_last_opened_file_path", None) or getattr(qm_res, "source_path", None)
+                if last_path and os.path.isfile(last_path):
+                    cached_scan = self._extract_scan_atoms_from_file(last_path, len(symbols))
+            if cached_scan:
+                sel = [i for i in cached_scan if 0 <= i < len(symbols)]
+                auto_enable_scan = True
         dlg = QMCalculationDialog(
             self,
             symbols=symbols,
@@ -2712,9 +2745,20 @@ class FileIOMixin:
     def _on_about(self):
         from . import __version__
 
-        QtWidgets.QMessageBox.about(
-            self,
-            "About agymol",
+        dlg = QtWidgets.QDialog(self)
+        dlg.setWindowTitle("About agymol")
+        dlg.setMinimumSize(460, 360)
+        screen = QtWidgets.QApplication.primaryScreen()
+        if screen is not None:
+            avail = screen.availableGeometry()
+            dlg.resize(min(580, int(avail.width() * 0.8)), min(520, int(avail.height() * 0.8)))
+        else:
+            dlg.resize(560, 480)
+
+        layout = QtWidgets.QVBoxLayout(dlg)
+        browser = QtWidgets.QTextBrowser(dlg)
+        browser.setOpenExternalLinks(True)
+        browser.setHtml(
             f"<h3>agymol (AgyMolden) v{__version__}</h3>"
             "<p>Created in <b>Antigravity</b> by <b>Prof. Andrés Reyes</b>,<br>"
             "Department of Chemistry, <b>Universidad Nacional de Colombia</b>.</p>"
@@ -2736,6 +2780,11 @@ class FileIOMixin:
             "<p>Licensed under the <b>MIT License</b> &middot; "
             "<a href='https://github.com/eiktdmo/agymolden'>github.com/eiktdmo/agymolden</a></p>"
         )
+        layout.addWidget(browser)
+        btn_close = QtWidgets.QPushButton("Close", dlg)
+        btn_close.clicked.connect(dlg.accept)
+        layout.addWidget(btn_close, alignment=QtCore.Qt.AlignmentFlag.AlignRight)
+        dlg.exec()
 
     def _on_create_desktop_shortcut(self):
         """Create a native Desktop or Application Menu shortcut for AgyMolden without standalone binaries."""

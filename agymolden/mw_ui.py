@@ -1113,6 +1113,12 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
         self.btn_view_loaded_log.clicked.connect(self._on_view_qm_output_file)
         row2_layout.addWidget(self.btn_view_loaded_log)
 
+        self.btn_close_traj = QtWidgets.QPushButton("✕")
+        self.btn_close_traj.setFixedWidth(28)
+        self.btn_close_traj.setToolTip("Hide Trajectory / IRC Player bar")
+        self.btn_close_traj.clicked.connect(lambda: self.grp_trajectory.setVisible(False))
+        row2_layout.addWidget(self.btn_close_traj)
+
         traj_box_layout.addWidget(row2_container)
 
         self.grp_trajectory.setVisible(False)
@@ -1958,13 +1964,6 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
         toolbar_qm.setIconSize(QtCore.QSize(18, 18))
         self.addToolBar(toolbar_qm)
 
-        btn_quick_orca = QtWidgets.QToolButton()
-        btn_quick_orca.setText("🚀 Run ORCA")
-        btn_quick_orca.setToolTip("Quick ORCA calculation studio (Methods, Basis sets, ESP, Opt, Freq)")
-        btn_quick_orca.setStyleSheet("color: #2563eb; font-weight: bold;")
-        btn_quick_orca.clicked.connect(self._on_quick_run_orca)
-        toolbar_qm.addWidget(btn_quick_orca)
-
         # Pre-flight Calculation Health Status Badge
         self.btn_preflight_badge = QtWidgets.QPushButton("🟢 Ready")
         self.btn_preflight_badge.setFixedWidth(78)
@@ -1981,13 +1980,6 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
         btn_qm.clicked.connect(self._on_open_qm_dialog)
         toolbar_qm.addWidget(btn_qm)
         self.btn_toolbar_qm_setup = btn_qm
-
-        btn_brorsen = QtWidgets.QToolButton()
-        btn_brorsen.setText("🧪 BRORSEN")
-        btn_brorsen.setToolTip("Generate input files for BRORSEN (Positrons, NEO, CCSD(T)) (Ctrl+B)")
-        btn_brorsen.clicked.connect(self._on_open_brorsen_dialog)
-        toolbar_qm.addWidget(btn_brorsen)
-        self.btn_toolbar_brorsen = btn_brorsen
 
         toolbar_qm.addSeparator()
 

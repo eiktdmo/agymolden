@@ -34,7 +34,7 @@ Anticipate common student/user environment failures and surface **actionable in-
   - Live theme switching updates open dialogs (Output Viewer, Command Palette, Onboarding, etc.).
 - Preserve beginner-friendly menus (`MenusMixin` in `mw_menus.py`) and full-height right-docked Output Viewer / QM input generators.
 - Verify bond-order sanitization & stale double-bond clearing on preset/file load (`viewer.py`, `mw_file_io.py`).
-- Keep `bundle_template/Run_Windows.bat` resilient: verify real Python 3.9+ (`import sys, venv` to avoid Microsoft Store stub), quote paths with spaces, run a pre-launch PyQt6/OpenGL import check with VC++ Redistributable (`vc_redist.x64.exe`) instructions, and `pause` on error so the terminal never flashes closed silently.
+- Keep `bundle_template/Run_Windows.bat` and `windows-installer.bat` resilient: guard `cd /d "%~dp0"` against UNC/unextracted-zip paths, use `!errorlevel!` (not `%errorlevel%`) inside `setlocal enabledelayedexpansion` blocks, verify real Python 3.9+ (`import sys, venv` to avoid Microsoft Store stub), quote paths with spaces, run a pre-launch PyQt6/OpenGL import check with VC++ Redistributable (`vc_redist.x64.exe`) instructions, and `pause` on every error so the terminal never flashes closed silently.
 - Keep teaching/UI invariants intact: `F8` Wacom `AnnotationOverlay`, always-on-top `CharacterTableDialog`, unscaled (`1.0000`) default IR spectrum, Mulliken $yz$-plane planar $C_{2v}$ `Standard Orient` preserving loaded QM vibrations, full-width/pop-out `MOEnergyLadderWidget`, **`✕ Clear Overlays`** ribbon button, and `Esc`/`Ctrl+W` on detached docks.
 
 ## 4. On-Request Distribution Zip & Low-Usage GitHub Checklist

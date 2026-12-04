@@ -23,6 +23,59 @@ def detect_cpu_cores() -> int:
         return 1
 
 
+def detect_system_ram_gb() -> int:
+    """Return total physical system RAM in whole GB (at least 1), cross-platform."""
+    try:
+        # Linux: /proc/meminfo
+        if os.path.isfile("/proc/meminfo"):
+            with open("/proc/meminfo", "r", encoding="utf-8", errors="ignore") as f:
+                for line in f:
+                    if line.startswith("MemTotal:"):
+                        kb = int(line.split()[1])
+                        return max(1, int(round(kb / (1024 * 1024))))
+        # Windows: GlobalMemoryStatusEx
+        if os.name == "nt":
+            import ctypes
+
+            class _MEMORYSTATUSEX(ctypes.Structure):
+                _fields_ = [
+                    ("dwLength", ctypes.c_ulong),
+                    ("dwMemoryLoad", ctypes.c_ulong),
+                    ("ullTotalPhys", ctypes.c_ulonglong),
+                    ("ullAvailPhys", ctypes.c_ulonglong),
+                    ("ullTotalPageFile", ctypes.c_ulonglong),
+                    ("ullAvailPageFile", ctypes.c_ulonglong),
+                    ("ullTotalVirtual", ctypes.c_ulonglong),
+                    ("ullAvailVirtual", ctypes.c_ulonglong),
+                    ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
+                ]
+
+            stat = _MEMORYSTATUSEX()
+            stat.dwLength = ctypes.sizeof(_MEMORYSTATUSEX)
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat)):
+                return max(1, int(round(stat.ullTotalPhys / (1024 ** 3))))
+        # macOS / POSIX fallback
+        if hasattr(os, "sysconf"):
+            pages = os.sysconf("SC_PHYS_PAGES")
+            page_size = os.sysconf("SC_PAGE_SIZE")
+            if pages > 0 and page_size > 0:
+                return max(1, int(round((pages * page_size) / (1024 ** 3))))
+    except Exception:
+        pass
+    return 4
+
+
+def recommended_qm_ram_gb(total_ram_gb: Optional[int] = None) -> int:
+    """Return a safe default QM RAM allocation in GB (~75% of physical RAM, leaving >=1 GB for OS)."""
+    total = int(total_ram_gb) if total_ram_gb is not None else detect_system_ram_gb()
+    total = max(1, total)
+    if total <= 2:
+        return 1
+    if total <= 4:
+        return max(1, total - 1)
+    return min(16, max(1, int(total * 0.75)))
+
+
 def predict_default_multiplicity(symbols: List[str], charge: int = 0) -> int:
     """Predict lowest valid spin multiplicity (1 for even electron count, 2 for odd)."""
     if not symbols:

@@ -97,13 +97,13 @@ class QMSummaryCardDialog(QtWidgets.QDialog):
         form_e = QtWidgets.QFormLayout(grp_energy)
         form_e.setSpacing(6)
 
-        final_e_ha = self.parse_result.trajectory_energies[-1] if self.parse_result.trajectory_energies else None
-        if final_e_ha is not None:
-            e_ev = final_e_ha * 27.211386
+        final_e_ev = self.parse_result.trajectory_energies[-1] if self.parse_result.trajectory_energies else None
+        if final_e_ev is not None:
+            final_e_ha = final_e_ev / 27.211386245988
             e_kcal = final_e_ha * 627.509474
             lbl_e = QtWidgets.QLabel(
                 f"<b>{final_e_ha:.8f} Hartree</b> &nbsp;&nbsp;"
-                f"<span style='color: #64748b;'>({e_ev:.3f} eV &nbsp;|&nbsp; {e_kcal:.2f} kcal/mol)</span>"
+                f"<span style='color: #64748b;'>({final_e_ev:.3f} eV &nbsp;|&nbsp; {e_kcal:.2f} kcal/mol)</span>"
             )
             form_e.addRow("Final Total Energy (E):", lbl_e)
 
@@ -111,7 +111,8 @@ class QMSummaryCardDialog(QtWidgets.QDialog):
         if n_steps > 1:
             delta_txt = ""
             if len(self.parse_result.trajectory_energies) >= 2:
-                de_kcal = (self.parse_result.trajectory_energies[-1] - self.parse_result.trajectory_energies[0]) * 627.509474
+                de_ha = (self.parse_result.trajectory_energies[-1] - self.parse_result.trajectory_energies[0]) / 27.211386245988
+                de_kcal = de_ha * 627.509474
                 delta_txt = f" &nbsp;|&nbsp; ΔE = {de_kcal:+.2f} kcal/mol"
             lbl_steps = QtWidgets.QLabel(f"<b>{n_steps} geometry cycles</b> (Converged: {self.parse_result.converged}){delta_txt}")
             form_e.addRow("Optimization Trajectory:", lbl_steps)
@@ -324,10 +325,12 @@ class QMSummaryCardDialog(QtWidgets.QDialog):
             f"Engine: {self.parse_result.program_name} | Converged: {self.parse_result.converged}",
         ]
         if self.parse_result.trajectory_energies:
-            e_ha = self.parse_result.trajectory_energies[-1]
-            lines.append(f"Final Energy: {e_ha:.8f} Ha ({e_ha * 27.211386:.3f} eV | {e_ha * 627.509474:.2f} kcal/mol)")
+            e_ev = self.parse_result.trajectory_energies[-1]
+            e_ha = e_ev / 27.211386245988
+            lines.append(f"Final Energy: {e_ha:.8f} Ha ({e_ev:.3f} eV | {e_ha * 627.509474:.2f} kcal/mol)")
             if len(self.parse_result.trajectory_energies) >= 2:
-                de_kcal = (self.parse_result.trajectory_energies[-1] - self.parse_result.trajectory_energies[0]) * 627.509474
+                de_ha = (self.parse_result.trajectory_energies[-1] - self.parse_result.trajectory_energies[0]) / 27.211386245988
+                de_kcal = de_ha * 627.509474
                 lines.append(f"Optimization: {len(self.parse_result.trajectory_coords)} steps | ΔE = {de_kcal:+.2f} kcal/mol")
         if self.parse_result.zpe_ha is not None:
             lines.append(f"ZPE: {self.parse_result.zpe_ha:.6f} Ha ({self.parse_result.zpe_ha * 627.509474:.2f} kcal/mol)")
