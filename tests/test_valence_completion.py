@@ -193,7 +193,7 @@ def test_qm_summary_card_displays_rich_properties_and_exports_text(qapp):
             np.array([[0.0, 0.0, 0.0], [0.96, 0.0, 0.0], [-0.24, 0.93, 0.0]]),
             np.array([[0.0, 0.0, 0.0], [0.958, 0.0, 0.0], [-0.24, 0.927, 0.0]]),
         ],
-        trajectory_energies=[-76.4000, -76.4050],
+        trajectory_energies=[-76.4000 * 27.211386245988, -76.4050 * 27.211386245988],
         vibrational_analysis=vib,
         converged=True,
         charges=np.array([-0.68, 0.34, 0.34]),

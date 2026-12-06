@@ -43,6 +43,12 @@ class SymmetryController:
             "lower": "⬇ Lower (subgroup)",
         }
 
+        role_colors = {
+            "higher": QtGui.QColor("#fbbf24"),
+            "detected": QtGui.QColor("#38bdf8"),
+            "lower": QtGui.QColor("#34d399"),
+        }
+
         for combo_attr in ("combo_sym_group", "combo_view_sym_group"):
             combo = getattr(self.mw, combo_attr, None)
             if combo is None:
@@ -53,11 +59,13 @@ class SymmetryController:
             for idx, (sym, res, tag) in enumerate(avail):
                 role_txt = role_labels.get(tag, tag)
                 if combo_attr == "combo_view_sym_group":
-                    short_tag = "⬆ Higher" if tag == "higher" else ("★ Detected" if tag == "detected" else "⬇ Lower")
+                    short_tag = "⬆ Higher" if tag == "higher" else ("★ Detected" if tag == "detected" else "⬇ Subgroup")
                     item_txt = f"{sym} (Ord {res.order}) [{short_tag}]"
                 else:
                     item_txt = f"{sym}  (Order {res.order})  —  {role_txt}"
                 combo.addItem(item_txt, sym)
+                if tag in role_colors:
+                    combo.setItemData(idx, QtGui.QBrush(role_colors[tag]), QtCore.Qt.ItemDataRole.ForegroundRole)
                 if sym == target_sym:
                     sel_idx = idx
             if 0 <= sel_idx < combo.count():
@@ -127,6 +135,7 @@ class SymmetryController:
         self.mw._current_sym_res = chosen_res
         self.populate_available_symmetries(avail, selected_symbol=sym_name)
         self.refresh_symmetry_ui(chosen_res, role_tag=role_tag)
+        self._sync_vibrations_and_orbitals_to_symmetry(chosen_res)
 
         if getattr(self.mw, "symmetry_imposed", False):
             self.set_impose_symmetry(True, chosen_res)
@@ -236,6 +245,7 @@ class SymmetryController:
             self.mw._current_sym_res = res
             self.populate_available_symmetries(avail, selected_symbol=chosen_entry[0])
             self.refresh_symmetry_ui(res, role_tag=role_tag)
+            self._sync_vibrations_and_orbitals_to_symmetry(res)
 
             if switch_tab:
                 idx = self.mw.tabs.indexOf(getattr(self.mw, "tab_symmetry", None))
@@ -256,6 +266,30 @@ class SymmetryController:
         finally:
             if switch_tab:
                 QtWidgets.QApplication.restoreOverrideCursor()
+
+    def _sync_vibrations_and_orbitals_to_symmetry(self, sym_res: Optional[PointGroupResult]) -> None:
+        """Re-classify loaded vibrational modes (and sync Character Table) for *sym_res*."""
+        if sym_res is None:
+            return
+        va = getattr(self.mw, "vibrational_analysis", None)
+        if va is not None:
+            try:
+                from .vibration_controller import VibrationController
+                VibrationController(self.mw).apply_vibrations((self.mw.coords, va))
+            except Exception:
+                pass
+        ct_dlg = getattr(self.mw, "_character_table_dialog", None)
+        if ct_dlg is not None and ct_dlg.isVisible() and hasattr(ct_dlg, "set_point_group"):
+            try:
+                ct_dlg.set_point_group(sym_res.symbol)
+            except Exception:
+                pass
+        huckel_dlg = getattr(self.mw, "_huckel_dialog", None)
+        if huckel_dlg is not None and huckel_dlg.isVisible() and hasattr(huckel_dlg, "_solve_and_refresh"):
+            try:
+                huckel_dlg._solve_and_refresh()
+            except Exception:
+                pass
 
     def align_symmetry(self) -> None:
         """Align molecule according to highest C_n (along Z) and principal plane (in XZ or XY)."""
@@ -362,6 +396,7 @@ class SymmetryController:
             self.mw.symmetry_imposed = True
             self.populate_available_symmetries(avail, selected_symbol=sym_res.symbol)
             self.refresh_symmetry_ui(sym_res)
+            self._sync_vibrations_and_orbitals_to_symmetry(sym_res)
         else:
             self.mw.symmetry_imposed = False
             self.mw.imposed_sym_res = None

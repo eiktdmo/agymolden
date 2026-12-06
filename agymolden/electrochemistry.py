@@ -1,4 +1,4 @@
-"""Electrochemical Redox Potentials and Born-Haber Solvation Cycles Module for AgyMolden.
+"""Electrochemical Redox Potentials and Born-Haber Solvation Cycles Module for AgyMol.
 
 Computes:
 - Standard reduction potential E° (vs SHE, SCE, Fc/Fc+) from QM gas-phase energies and solvation free energies:

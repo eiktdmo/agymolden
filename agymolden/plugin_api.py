@@ -1,5 +1,5 @@
 """
-Formal Plugin API v1 for AgyMolden.
+Formal Plugin API v1 for AgyMol.
 
 Provides a structured, typed plugin lifecycle with hooks for calculation analysis,
 geometry modification, menu action registration, and event callbacks.
@@ -22,7 +22,7 @@ log = logging.getLogger(__name__)
 
 @dataclass
 class PluginMetadata:
-    """Metadata describing an AgyMolden plugin."""
+    """Metadata describing an AgyMol plugin."""
     name: str
     version: str = "1.0.0"
     author: str = "Community"
@@ -42,7 +42,7 @@ def register_plugin(
     shortcut: Optional[str] = None,
     category: str = "General",
 ) -> Callable[[Any], Any]:
-    """Decorator to declare and register an AgyMolden plugin class with metadata."""
+    """Decorator to declare and register an AgyMol plugin class with metadata."""
     def decorator(cls: Any) -> Any:
         cls.metadata = PluginMetadata(
             name=name,
@@ -160,7 +160,7 @@ class PluginContext:
 
 
 class PluginBase:
-    """Base class for all AgyMolden plugins."""
+    """Base class for all AgyMol plugins."""
 
     metadata: PluginMetadata = PluginMetadata(name="Unnamed Plugin")
 
@@ -168,7 +168,7 @@ class PluginBase:
         self._enabled = True
 
     def on_load(self, context: PluginContext) -> None:
-        """Called when the plugin is initially discovered and loaded into AgyMolden."""
+        """Called when the plugin is initially discovered and loaded into AgyMol."""
         pass
 
     def run(self, context: PluginContext) -> Any:
@@ -188,7 +188,7 @@ class PluginBase:
         pass
 
     def on_unload(self, context: PluginContext) -> None:
-        """Called when the plugin is deactivated or AgyMolden is closing."""
+        """Called when the plugin is deactivated or AgyMol is closing."""
         pass
 
 
@@ -247,7 +247,7 @@ def verify_plugin_trust(
         reply = QtWidgets.QMessageBox.question(
             qparent,
             "Trust External Plugin?",
-            f"AgyMolden is about to execute an external Python plugin/script:\n\n"
+            f"AgyMol is about to execute an external Python plugin/script:\n\n"
             f"Path: {label}\nSHA-256: {digest[:16]}...\n\n"
             "Only run scripts from sources you trust. Trust and remember this script?",
             QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No,
@@ -265,7 +265,7 @@ def verify_plugin_trust(
 
 
 class PluginManager:
-    """Singleton managing discovery, lifecycle, and invocation of AgyMolden plugins."""
+    """Singleton managing discovery, lifecycle, and invocation of AgyMol plugins."""
 
     def __init__(self, window: Any = None):
         self.window = window

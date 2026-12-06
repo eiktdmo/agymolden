@@ -161,7 +161,7 @@ def generate_orca_neb_input(
     """Generate ready-to-run ORCA NEB-TS calculation input file."""
     disp_str = f" {dispersion}" if dispersion and dispersion != "None" else ""
     lines = [
-        f"# AgyMolden IDPP Reaction Path -> ORCA NEB-TS",
+        f"# AgyMol IDPP Reaction Path -> ORCA NEB-TS",
         f"! {method} {basis}{disp_str} NEB-TS Opt",
         f"%pal nprocs {n_procs} end",
         f"%maxcore {int(memory_gb * 1024 / max(1, n_procs))}",
@@ -246,7 +246,7 @@ def generate_gaussian_qst3_input(
     for s, (x, y, z) in zip(symbols, p_aligned):
         lines.append(f" {s:<2}  {x:12.6f}  {y:12.6f}  {z:12.6f}")
     lines.append("")
-    lines.append("Transition State Guess (AgyMolden IDPP Peak)")
+    lines.append("Transition State Guess (AgyMol IDPP Peak)")
     lines.append("")
     lines.append(f"{charge} {mult}")
     for s, (x, y, z) in zip(symbols, ts_aligned):

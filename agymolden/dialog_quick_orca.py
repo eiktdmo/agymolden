@@ -544,7 +544,7 @@ class QuickOrcaDialog(QtWidgets.QDialog):
 
         self.btn_save_only = QtWidgets.QPushButton("💾 Save Input Only...")
         self.btn_save_only.setStyleSheet("background-color: #059669; color: white; font-weight: bold; padding: 6px 12px; border-radius: 4px;")
-        self.btn_save_only.setToolTip("Save this ORCA input file (.inp) to disk to run outside AgyMolden (e.g. on an HPC cluster or terminal) without launching ORCA locally")
+        self.btn_save_only.setToolTip("Save this ORCA input file (.inp) to disk to run outside AgyMol (e.g. on an HPC cluster or terminal) without launching ORCA locally")
         self.btn_save_only.clicked.connect(self._on_save_input_only)
         btn_box.addWidget(self.btn_save_only)
 
@@ -568,7 +568,7 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         try:
             from agymolden.session_state import get_settings
 
-            s = get_settings("AgyMolden")
+            s = get_settings("AgyMol")
             s.beginGroup("last_orca_calc")
             s.setValue("job", self.combo_job.currentData() or self.combo_job.currentText())
             s.setValue("method", self.combo_method.currentData() or self.combo_method.currentText())
@@ -598,7 +598,7 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         try:
             from agymolden.session_state import get_settings
 
-            s = get_settings("AgyMolden")
+            s = get_settings("AgyMol")
             s.beginGroup("last_orca_calc")
             try:
                 if not s.childKeys():
@@ -934,7 +934,7 @@ class QuickOrcaDialog(QtWidgets.QDialog):
     def _get_default_working_dir() -> str:
         try:
             from agymolden.session_state import get_settings
-            last_dir = str(get_settings("AgyMolden").value("orca_last_dir", "") or "").strip()
+            last_dir = str(get_settings("AgyMol").value("orca_last_dir", "") or "").strip()
             if last_dir and os.path.isdir(last_dir):
                 return last_dir
         except Exception:
@@ -951,7 +951,7 @@ class QuickOrcaDialog(QtWidgets.QDialog):
             self.txt_dir.setText(d)
             try:
                 from agymolden.session_state import get_settings
-                get_settings("AgyMolden").setValue("orca_last_dir", d)
+                get_settings("AgyMol").setValue("orca_last_dir", d)
             except Exception:
                 pass
 
@@ -1155,7 +1155,7 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         self._save_last_calc_settings()
         try:
             from agymolden.session_state import get_settings
-            get_settings("AgyMolden").setValue("orca_last_dir", chosen_dir)
+            get_settings("AgyMol").setValue("orca_last_dir", chosen_dir)
         except Exception:
             pass
 
@@ -1163,6 +1163,6 @@ class QuickOrcaDialog(QtWidgets.QDialog):
             self,
             "ORCA Input Saved",
             f"Saved ORCA input file to:\n{path}\n\n"
-            f"You can run it outside AgyMolden (e.g. orca {os.path.basename(path)} > {os.path.splitext(os.path.basename(path))[0]}.out).",
+            f"You can run it outside AgyMol (e.g. orca {os.path.basename(path)} > {os.path.splitext(os.path.basename(path))[0]}.out).",
         )
         return path

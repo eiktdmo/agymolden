@@ -1,5 +1,5 @@
 """
-Reaction Thermochemistry Workbench for AgyMolden.
+Reaction Thermochemistry Workbench for AgyMol.
 Computes activation barriers (ΔG‡, ΔH‡), reaction free energies (ΔGrxn, ΔHrxn, ΔSrxn),
 equilibrium constants (Keq), and Eyring reaction rate constants (k_T).
 """

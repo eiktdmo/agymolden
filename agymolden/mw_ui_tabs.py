@@ -503,12 +503,14 @@ class UIInspectorTabsMixin:
         mo_top_bar2.setSpacing(4)
 
         self.btn_quick_homo = QtWidgets.QPushButton("⚡ HOMO")
+        self.btn_quick_homo.setMinimumWidth(50)
         self.btn_quick_homo.setStyleSheet("background-color: #0284c7; color: #ffffff; font-weight: bold; font-size: 11px; padding: 4px 6px;")
         self.btn_quick_homo.setToolTip("Quickly evaluate and display the Highest Occupied Molecular Orbital (HOMO)")
         self.btn_quick_homo.clicked.connect(self._on_quick_view_homo)
         mo_top_bar2.addWidget(self.btn_quick_homo, 0, 0)
 
         self.btn_quick_lumo = QtWidgets.QPushButton("⚡ LUMO")
+        self.btn_quick_lumo.setMinimumWidth(50)
         self.btn_quick_lumo.setStyleSheet("background-color: #7c3aed; color: #ffffff; font-weight: bold; font-size: 11px; padding: 4px 6px;")
         self.btn_quick_lumo.setToolTip("Quickly evaluate and display the Lowest Unoccupied Molecular Orbital (LUMO)")
         self.btn_quick_lumo.clicked.connect(self._on_quick_view_lumo)
@@ -528,6 +530,7 @@ class UIInspectorTabsMixin:
         mo_top_bar2.addWidget(self.btn_quick_dens, 0, 2)
 
         self.btn_quick_spin_dens = QtWidgets.QPushButton("🌀 Spin")
+        self.btn_quick_spin_dens.setMinimumWidth(50)
         self.btn_quick_spin_dens.setStyleSheet("background-color: #6366f1; color: #ffffff; font-weight: bold; font-size: 11px; padding: 4px 6px;")
         self.btn_quick_spin_dens.setToolTip(
             "1-Click Open-Shell Spin Density (Δρ = ρ_α − ρ_β):\n"
@@ -537,6 +540,7 @@ class UIInspectorTabsMixin:
         mo_top_bar2.addWidget(self.btn_quick_spin_dens, 1, 0)
 
         self.btn_quick_esp_map = QtWidgets.QPushButton("🌈 ESP")
+        self.btn_quick_esp_map.setMinimumWidth(50)
         self.btn_quick_esp_map.setStyleSheet("background-color: #0d9488; color: #ffffff; font-weight: bold; font-size: 11px; padding: 4px 6px;")
         self.btn_quick_esp_map.setToolTip(
             "1-Click Electrostatic Potential (ESP) Mapped Electron Density Surface:\n"
@@ -546,6 +550,7 @@ class UIInspectorTabsMixin:
         mo_top_bar2.addWidget(self.btn_quick_esp_map, 1, 1)
 
         self.btn_localize_mos = QtWidgets.QPushButton("🧲 LMO ▾")
+        self.btn_localize_mos.setMinimumWidth(50)
         self.btn_localize_mos.setStyleSheet("background-color: #4f46e5; color: #ffffff; font-weight: bold; font-size: 11px; padding: 4px 6px;")
         self.btn_localize_mos.setToolTip(
             "1-Click PySCF Unitary Orbital Localization (Pipek-Mezey or Foster-Boys):\n"

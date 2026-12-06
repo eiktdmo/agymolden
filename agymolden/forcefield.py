@@ -1468,9 +1468,20 @@ def optimize_geometry_force_field(
             q_prod = q_i * float(charges[j])
             is_hb = (i in polar_h and symbols[j] in ("N", "O", "F")) or (j in polar_h and symbols[i] in ("N", "O", "F"))
             if is_hb:
-                sigma = 1.95  # Optimal H...O/N hydrogen-bond contact distance
-                eps = 1.25
+                # LJ minimum is at 2^(1/6) * sigma ≈ 1.93 Å (realistic H...O/N H-bond ~1.85–1.95 Å)
+                sigma = 1.72
+                eps = 4.5
             nonbonded_data.append((i, j, sigma, eps, q_prod, is_hb))
+
+    # Build directional D-H...A hydrogen-bond triplets for active H-bond pairs
+    hbond_triplets = []  # (donor_idx, h_idx, acceptor_idx)
+    for i, j, _sig, _eps, _qp, is_hb in nonbonded_data:
+        if not is_hb:
+            continue
+        if i in polar_h and adj[i]:
+            hbond_triplets.append((adj[i][0], i, j))
+        elif j in polar_h and adj[j]:
+            hbond_triplets.append((adj[j][0], j, i))
 
     # Prebuild index and parameter arrays once outside objective_and_grad
     def _col(rows, c, dtype=np.float64):
@@ -1493,8 +1504,12 @@ def optimize_geometry_force_field(
     nb_i, nb_j = _col(nonbonded_data, 0, np.intp), _col(nonbonded_data, 1, np.intp)
     nb_sigma, nb_eps, nb_q = _col(nonbonded_data, 2), _col(nonbonded_data, 3), _col(nonbonded_data, 4)
     nb_is_hb = _col(nonbonded_data, 5, bool)
-    nb_cutoff = nb_sigma * np.where(nb_is_hb, 2.2, 1.5)
+    nb_cutoff = nb_sigma * np.where(nb_is_hb, 3.0, 1.5)
     nb_has_q = np.abs(nb_q) > 1e-4
+
+    hb_d = _col(hbond_triplets, 0, np.intp)
+    hb_h = _col(hbond_triplets, 1, np.intp)
+    hb_a = _col(hbond_triplets, 2, np.intp)
 
     def objective_and_grad(x: np.ndarray) -> Tuple[float, np.ndarray]:
         pts = x.reshape((n, 3))
@@ -1620,6 +1635,37 @@ def optimize_geometry_force_field(
                 f_vec = (f_mag[nz, None]) * diff[nz]
                 np.add.at(grad, nb_i[nz], f_vec)
                 np.subtract.at(grad, nb_j[nz], f_vec)
+
+        # 6. Directional D-H...A hydrogen-bond linearity term (favors ~180° D-H...A)
+        if hb_h.size:
+            v_hd = pts[hb_d] - pts[hb_h]  # H -> D
+            v_ha = pts[hb_a] - pts[hb_h]  # H -> A
+            r_hd = np.sqrt(np.einsum("ij,ij->i", v_hd, v_hd) + 1e-16)
+            r_ha = np.sqrt(np.einsum("ij,ij->i", v_ha, v_ha) + 1e-16)
+            active = r_ha < 6.0  # Gaussian envelope decays to ~1e-9 here: effectively smooth, no energy jump
+            if np.any(active):
+                u_hd = v_hd[active] / r_hd[active, None]
+                u_ha = v_ha[active] / r_ha[active, None]
+                cos_th = np.clip(np.einsum("ij,ij->i", u_hd, u_ha), -1.0, 1.0)
+                # Penalize deviation from linear (cos_th = -1) with smooth distance envelope
+                r_act = r_ha[active]
+                w_r = np.exp(-0.5 * ((r_act - 1.90) / 0.65) ** 2)
+                k_dir = 3.5
+                # E = k_dir * w_r * (1 + cos_th)  [0 at 180°, 2*k_dir*w_r at 0°]
+                one_p_c = 1.0 + cos_th
+                energy += float(np.sum(k_dir * w_r * one_p_c))
+
+                # Analytical gradients wrt D, H, A
+                dE_dc = k_dir * w_r
+                dE_drha = k_dir * one_p_c * w_r * (-(r_act - 1.90) / (0.65 ** 2))
+                dc_dD = (u_ha - cos_th[:, None] * u_hd) / r_hd[active, None]
+                dc_dA = (u_hd - cos_th[:, None] * u_ha) / r_act[:, None]
+                g_D = dE_dc[:, None] * dc_dD
+                g_A = dE_dc[:, None] * dc_dA + dE_drha[:, None] * u_ha
+                g_H = -(g_D + g_A)
+                np.add.at(grad, hb_d[active], g_D)
+                np.add.at(grad, hb_a[active], g_A)
+                np.add.at(grad, hb_h[active], g_H)
 
         if frozen_arr.size:
             grad[frozen_arr] = 0.0

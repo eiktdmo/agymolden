@@ -1,4 +1,4 @@
-"""Automated Citation & Method Acknowledgement Generator for AgyMolden.
+"""Automated Citation & Method Acknowledgement Generator for AgyMol.
 
 Generates ready-to-paste BibTeX entries and method descriptions citing the exact
 quantum chemistry algorithms, force fields, basis sets, and software libraries
@@ -13,15 +13,15 @@ from PyQt6 import QtCore, QtGui, QtWidgets
 
 CITATIONS_DB = {
     "agymolden": {
-        "title": "AgyMolden: Modern Quantum Chemistry Workbench & 3D Z-Matrix Molecular Builder",
+        "title": "AgyMol: Modern Quantum Chemistry Workbench & 3D Z-Matrix Molecular Builder",
         "bibtex": """@software{agymolden2026,
-  author = {AgyMolden Developers},
-  title = {AgyMolden: Modern Quantum Chemistry Workbench & 3D Z-Matrix Molecular Builder},
+  author = {AgyMol Developers},
+  title = {AgyMol: Modern Quantum Chemistry Workbench & 3D Z-Matrix Molecular Builder},
   year = {2026},
   url = {https://github.com/agymolden/agymolden},
   version = {1.2.0}
 }""",
-        "methods": "Molecular visualization, interactive 3D Z-matrix editing, and computational workflow orchestration were performed using AgyMolden v1.2."
+        "methods": "Molecular visualization, interactive 3D Z-matrix editing, and computational workflow orchestration were performed using AgyMol v1.2."
     },
     "pyscf": {
         "title": "PySCF: Python-based Simulations of Chemistry Framework",
@@ -80,7 +80,7 @@ class CitationDialog(QtWidgets.QDialog):
 
     def __init__(self, parent: Optional[QtWidgets.QWidget] = None):
         super().__init__(parent)
-        self.setWindowTitle("📜 Cite Used Scientific Tools & Methods — AgyMolden")
+        self.setWindowTitle("📜 Cite Used Scientific Tools & Methods — AgyMol")
         self.resize(760, 520)
         self._build_ui()
 

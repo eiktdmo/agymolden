@@ -73,7 +73,7 @@ class ReactionPathDialog(QtWidgets.QDialog):
         s_layout.addWidget(self.lbl_reactant_info, 0, 1)
 
         btn_r_current = QtWidgets.QPushButton("Use Active Canvas")
-        btn_r_current.setToolTip("Use the molecule currently open in AgyMolden as the Reactant")
+        btn_r_current.setToolTip("Use the molecule currently open in AgyMol as the Reactant")
         btn_r_current.clicked.connect(self._on_use_active_as_reactant)
         s_layout.addWidget(btn_r_current, 0, 2)
 
@@ -93,7 +93,7 @@ class ReactionPathDialog(QtWidgets.QDialog):
         s_layout.addWidget(self.lbl_product_info, 1, 1)
 
         btn_p_current = QtWidgets.QPushButton("Use Active Canvas")
-        btn_p_current.setToolTip("Use the molecule currently open in AgyMolden as the Product")
+        btn_p_current.setToolTip("Use the molecule currently open in AgyMol as the Product")
         btn_p_current.clicked.connect(self._on_use_active_as_product)
         s_layout.addWidget(btn_p_current, 1, 2)
 
@@ -156,7 +156,7 @@ class ReactionPathDialog(QtWidgets.QDialog):
         btn_row1 = QtWidgets.QHBoxLayout()
         self.btn_preview = QtWidgets.QPushButton("▶️ Preview Animation in Viewport")
         self.btn_preview.setEnabled(False)
-        self.btn_preview.setToolTip("Send reaction trajectory to AgyMolden's player slider for real-time inspection")
+        self.btn_preview.setToolTip("Send reaction trajectory to AgyMol's player slider for real-time inspection")
         self.btn_preview.clicked.connect(self._on_preview_trajectory)
         btn_row1.addWidget(self.btn_preview)
 
@@ -221,7 +221,7 @@ class ReactionPathDialog(QtWidgets.QDialog):
                 self.r_coords = np.array(mw.coords, dtype=np.float64)
                 self._update_status()
                 return
-        QtWidgets.QMessageBox.information(self, "No Active Molecule", "The active canvas in AgyMolden does not currently contain a molecule.")
+        QtWidgets.QMessageBox.information(self, "No Active Molecule", "The active canvas in AgyMol does not currently contain a molecule.")
 
     def _on_use_active_as_product(self):
         mw = self._get_main_window()
@@ -232,7 +232,7 @@ class ReactionPathDialog(QtWidgets.QDialog):
                 self.p_coords = np.array(mw.coords, dtype=np.float64)
                 self._update_status()
                 return
-        QtWidgets.QMessageBox.information(self, "No Active Molecule", "The active canvas in AgyMolden does not currently contain a molecule.")
+        QtWidgets.QMessageBox.information(self, "No Active Molecule", "The active canvas in AgyMol does not currently contain a molecule.")
 
     def _on_paste_reactant(self):
         clipboard = QtWidgets.QApplication.clipboard()

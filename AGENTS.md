@@ -76,7 +76,8 @@
     - Store all project rules (`AGENTS.md`) and skills (`.agents/skills/*/SKILL.md`) inside the Git repo so `git pull` / `git push` synchronizes them across all machines.
     - Keep GitHub activity clean and low-usage (lightweight/manual-only CI, no unnecessary binary churn).
     - **NEVER** generate/update distribution `.zip` bundles (`scripts/make_oneclick_bundle.sh`), run `git commit`, or run `git push` unless the user **explicitly asks for that specific action in the current request**. Always leave changes local and wait for explicit approval.
-11. **Stringent Testing & Regression Discipline**:
+11. **Stringent Testing & Regression Discipline (Verify Before Reporting)**:
+    - **Only report a task or fix as complete when you are 100% sure it works end-to-end** — verified via real execution/event delivery, not assumptions or partial checks. If anything is unverified or failing, say so explicitly and fix it before reporting.
     - Always run stringent tests before declaring work complete. Whenever a bug or issue is found and fixed, **add a targeted regression test** (with isolated state/`QSettings`) so it never recurs.
     - **Never declare a UI, shortcut, or mouse-wheel fix complete based only on synthetic helper calls**: verify with real Qt event delivery (`QApplication.sendEvent` / `QShortcut` / live widget hierarchy) and check QSS selector validity when appending rules.
 12. **Clean, Extensible Architecture (Refactor Early)**:

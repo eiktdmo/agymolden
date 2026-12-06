@@ -124,7 +124,7 @@ def test_conformers_and_vibrational_displacement_and_qm_scan(qapp):
     dlg = QMCalculationDialog(
         None, symbols=symbols, coords=coords, selected_atoms=[0, 1, 2, 3], auto_enable_scan=True
     )
-    assert dlg.grp_pes_scan.isChecked()
+    assert dlg.chk_pes_scan.isChecked()
     orca_inp = dlg.text_preview.toPlainText()
     assert "Scan" in orca_inp and "D 0 1 2 3" in orca_inp
     dlg.combo_qm_code.setCurrentText("Gaussian (09/16)")

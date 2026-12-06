@@ -25,7 +25,7 @@ except ImportError:
     _HAS_RDKIT = False
 
 
-def format_xyz_string(symbols: List[str], coords: np.ndarray, comment: str = "AgyMolden structure") -> str:
+def format_xyz_string(symbols: List[str], coords: np.ndarray, comment: str = "AgyMol structure") -> str:
     """Format molecule into standard Cartesian XYZ text."""
     n = len(symbols)
     lines = [str(n), comment]
@@ -119,7 +119,7 @@ def resolve_chemical_name_to_smiles(name: str, timeout: float = 4.0) -> Optional
     encoded = urllib.parse.quote(name.strip())
     url = f"https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/{encoded}/property/IsomericSMILES,CanonicalSMILES/JSON"
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "AgyMolden/1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "AgyMol/1.0"})
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             import json
             data = json.loads(resp.read().decode("utf-8", errors="replace"))
@@ -235,7 +235,7 @@ def fetch_3d_from_cactus(query: str, timeout: float = 4.0) -> Optional[Tuple[Lis
 
     enc = urllib.parse.quote(query.strip())
     url = f"https://cactus.nci.nih.gov/chemical/structure/{enc}/file?format=xyz"
-    req = urllib.request.Request(url, headers={"User-Agent": "AgyMolden/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "AgyMol/1.0"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             content = resp.read().decode("utf-8", errors="replace")
@@ -307,7 +307,7 @@ def fetch_3d_from_pubchem_sdf(query: str, timeout: float = 4.0) -> Optional[Tupl
     import urllib.request
     enc = urllib.parse.quote(query.strip())
     url = f"https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/{enc}/SDF?record_type=3d"
-    req = urllib.request.Request(url, headers={"User-Agent": "AgyMolden/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "AgyMol/1.0"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             content = resp.read().decode("utf-8", errors="replace")

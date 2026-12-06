@@ -1,5 +1,5 @@
 """
-Centralized Qt Stylesheet (QSS) and Theme Definitions for AgyMolden.
+Centralized Qt Stylesheet (QSS) and Theme Definitions for AgyMol.
 
 Provides DARK_THEME_QSS and LIGHT_THEME_QSS along with resource arrow paths.
 """

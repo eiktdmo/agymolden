@@ -1,5 +1,5 @@
 """
-Unified Molecule Model & State Manager for AgyMolden.
+Unified Molecule Model & State Manager for AgyMol.
 
 Decouples the core molecular representation from UI mixins and viewers.
 Acts as a central, reactive data model providing:

@@ -1,4 +1,4 @@
-"""Companion IPC bridge between AgyMolden and agemacs."""
+"""Companion IPC bridge between AgyMol and agemacs."""
 
 import json
 import os
@@ -14,7 +14,7 @@ except ImportError:
 
 
 def _clean_subprocess_env() -> Dict[str, str]:
-    """Return a clean environment stripped of AppImage/PyInstaller/venv/AgyMolden wrapper variables."""
+    """Return a clean environment stripped of AppImage/PyInstaller/venv/AgyMol wrapper variables."""
     env = os.environ.copy()
     for var in (
         "APPIMAGE",

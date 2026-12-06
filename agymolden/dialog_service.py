@@ -1,5 +1,5 @@
 """
-Dialog and Notification Service for AgyMolden.
+Dialog and Notification Service for AgyMol.
 
 Decouples GUI dialog presentations (QMessageBox, confirmations, prompts) from core logic,
 enabling headless automated testing and scriptable batch workflows without GUI blocking.

@@ -1,5 +1,5 @@
 """
-Automated Supporting Information (SI) & Computational Methods Generator for AgyMolden.
+Automated Supporting Information (SI) & Computational Methods Generator for AgyMol.
 
 Synthesizes publication-ready SI sections in:
 1. LaTeX (.tex) format formatted for JACS / Angewandte / Nature Chemistry / ACS Catalysis
@@ -89,7 +89,7 @@ def generate_latex_si_document(
         r"\lstset{basicstyle=\footnotesize\ttfamily,breaklines=true}",
         "",
         rf"\title{{{title}}}",
-        r"\author{Generated automatically via AgyMolden}",
+        r"\author{Generated automatically via AgyMol}",
         r"\date{\today}",
         r"\begin{document}",
         r"\maketitle",

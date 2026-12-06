@@ -1,5 +1,5 @@
 """
-Interactive Embedded Python Scripting Console for AgyMolden.
+Interactive Embedded Python Scripting Console for AgyMol.
 
 Provides a dockable, live Python REPL exposing high-level chemical manipulation
 APIs (`agy.*`) directly connected to the 3D viewport, undo stack, and event bus.
@@ -170,7 +170,7 @@ class PythonConsoleWidget(QtWidgets.QWidget):
 
         # Welcome banner
         self._append_html(
-            "<span style='color: #38bdf8;'><b>AgyMolden Interactive Python Console</b></span><br>"
+            "<span style='color: #38bdf8;'><b>AgyMol Interactive Python Console</b></span><br>"
             "<span style='color: #94a3b8;'>Type Python expressions or commands. "
             "Use <b>agy</b> for molecular manipulation (e.g. <code>agy.symbols</code>, <code>agy.rotate(45, 'z')</code>, <code>agy.center()</code>).</span><br>"
         )

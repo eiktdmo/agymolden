@@ -1,5 +1,5 @@
 """
-Interactive 2D Molecular Sketcher Canvas & 3D Builder Dialog for AgyMolden.
+Interactive 2D Molecular Sketcher Canvas & 3D Builder Dialog for AgyMol.
 Draws 2D bond-line structures and converts them directly to 3D Cartesian/Z-Matrix geometries.
 Features interactive drawing, atom moving/re-positioning, intuitive functional group stamping,
 live canonical SMILES preview, undo/redo (Ctrl+Z), and robust 3D ETKDG/UFF coordinate embedding.

@@ -1,5 +1,5 @@
 """
-Interactive Natural Transition Orbitals (NTO) & Photochemistry Dialog for AgyMolden.
+Interactive Natural Transition Orbitals (NTO) & Photochemistry Dialog for AgyMol.
 
 Provides:
 - Excited state list (energy in eV, wavelength in nm, oscillator strength f)

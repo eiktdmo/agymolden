@@ -1,4 +1,4 @@
-"""Hückel Molecular Orbital (HMO) Theory Pedagogical Engine for AgyMolden.
+"""Hückel Molecular Orbital (HMO) Theory Pedagogical Engine for AgyMol.
 
 Theoretical Foundation:
 - Identifies conjugated sp2/sp pi-systems across arbitrary molecules.

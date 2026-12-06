@@ -421,7 +421,7 @@ class JobMonitorDialog(QtWidgets.QDialog):
             return False
         # 3. Fall back to QSettings
         from agymolden.session_state import get_settings
-        settings = get_settings("AgyMolden")
+        settings = get_settings("AgyMol")
         return settings.value("color_theme", "white") == "white"
 
     def _apply_theme_styles(self):

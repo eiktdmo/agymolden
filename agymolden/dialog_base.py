@@ -1,5 +1,5 @@
 """
-Shared base dialog and theme-variant helpers for AgyMolden tool dialogs.
+Shared base dialog and theme-variant helpers for AgyMol tool dialogs.
 
 Provides consistent margins, spacing, header banners, and standard button
 boxes so new and refactored dialogs avoid boilerplate duplication.
@@ -31,12 +31,12 @@ def apply_style_variant(widget: QtWidgets.QWidget, variant: str) -> None:
 
 
 class BaseToolDialog(QtWidgets.QDialog):
-    """Reusable base class for AgyMolden analysis and builder dialogs."""
+    """Reusable base class for AgyMol analysis and builder dialogs."""
 
     def __init__(
         self,
         parent: Optional[QtWidgets.QWidget] = None,
-        title: str = "AgyMolden Tool",
+        title: str = "AgyMol Tool",
         width: int = 640,
         height: int = 480,
         subtitle: str = "",

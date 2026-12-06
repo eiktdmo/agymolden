@@ -206,6 +206,23 @@ CHARACTER_TABLES: Dict[str, Dict] = {
         "trans": {"A2u": 1, "Eu": 1},
         "rot": {"A2g": 1, "Eg": 1},
     },
+    "D4h": {
+        "classes": [("E", 1), ("2C4", 2), ("C2", 1), ("2C2'", 2), ("2C2''", 2), ("i", 1), ("2S4", 2), ("sigma_h", 1), ("2sigma_v", 2), ("2sigma_d", 2)],
+        "irreps": {
+            "A1g": [1,  1,  1,  1,  1,  1,  1,  1,  1,  1],
+            "A2g": [1,  1,  1, -1, -1,  1,  1,  1, -1, -1],
+            "B1g": [1, -1,  1,  1, -1,  1, -1,  1,  1, -1],
+            "B2g": [1, -1,  1, -1,  1,  1, -1,  1, -1,  1],
+            "Eg":  [2,  0, -2,  0,  0,  2,  0, -2,  0,  0],
+            "A1u": [1,  1,  1,  1,  1, -1, -1, -1, -1, -1],
+            "A2u": [1,  1,  1, -1, -1, -1, -1, -1,  1,  1],
+            "B1u": [1, -1,  1,  1, -1, -1,  1, -1, -1,  1],
+            "B2u": [1, -1,  1, -1,  1, -1,  1, -1,  1, -1],
+            "Eu":  [2,  0, -2,  0,  0, -2,  0,  2,  0,  0],
+        },
+        "trans": {"A2u": 1, "Eu": 1},
+        "rot":   {"A2g": 1, "Eg": 1},
+    },
     "D6h": {
         "classes": [("E", 1), ("2C6", 2), ("2C3", 2), ("C2", 1), ("3C2'", 3), ("3C2''", 3),
                     ("i", 1), ("2S3", 2), ("2S6", 2), ("sigma_h", 1), ("3sigma_d", 3), ("3sigma_v", 3)],
@@ -1701,7 +1718,7 @@ def calculate_symmetry_representations(
                 for op in result.operations:
                     if op.op_type == "Cn" and op.order == 4:
                         return op
-            if "C2'" in class_label:
+            if "C2'" in class_label and "C2''" not in class_label:
                 for op in result.operations:
                     if op.op_type == "Cn" and op.label == "C2'":
                         return op
@@ -1740,7 +1757,7 @@ def calculate_symmetry_representations(
             if op.op_type == "Cn" and op.order == 2 and
             not np.allclose(op.axis, p_ax, atol=1e-2) and not np.allclose(op.axis, -p_ax, atol=1e-2)
         ]
-        if "C2'" in class_label or class_label == "C2(y)":
+        if ("C2'" in class_label and "C2''" not in class_label) or class_label == "C2(y)":
             if perp_c2_ops:
                 return max(perp_c2_ops, key=lambda op: sum(1 for p in centered if np.linalg.norm(op.matrix @ p - p) <= result.tolerance))
         if "C2''" in class_label or class_label == "C2(x)":
@@ -1912,6 +1929,89 @@ def classify_vibrational_mode_irrep(
 
         proj = (float(d_irr) / float(h)) * proj
         weight = float(np.sum(proj * proj) / m_norm2)
+        if weight > best_weight:
+            best_weight = weight
+            best_irrep = irr_name
+
+    return best_irrep if best_weight >= 0.25 else "-"
+
+
+def classify_scalar_field_irrep(
+    symbols: List[str],
+    coords: np.ndarray,
+    eval_fn,
+    sym_res: Optional[PointGroupResult] = None,
+) -> str:
+    """
+    Project a 3D scalar wavefunction/orbital `eval_fn(pts_angstrom) -> np.ndarray`
+    onto the irreps of the point group *sym_res* using a symmetry-closed 3D point cloud.
+    """
+    if len(symbols) == 0 or coords is None or len(coords) != len(symbols):
+        return "-"
+
+    if sym_res is None or sym_res.order <= 1 or sym_res.symbol == "C1":
+        sym_res = find_symmetry_operations(symbols, coords, tolerance=0.15)
+        if sym_res.order <= 1 or sym_res.symbol == "C1":
+            return "A" if sym_res.symbol == "C1" else "-"
+
+    group = sym_res.symbol
+    if group not in CHARACTER_TABLES:
+        return "-"
+
+    ctable = CHARACTER_TABLES[group]
+    classes = ctable["classes"]
+    irreps = ctable["irreps"]
+    h = sum(g for _, g in classes)
+
+    reps_info = calculate_symmetry_representations(symbols, coords, sym_res)
+    class_ops = reps_info.get("class_ops", [])
+    if len(class_ops) != len(classes):
+        return "-"
+
+    centered, centroid = _center_molecule(symbols, coords)
+    # Build a compact, symmetry-closed 3D sample cloud around atoms (off-axis so nodal planes are avoided)
+    seeds = []
+    offsets = np.array([
+        [0.45, 0.31, 0.52],
+        [-0.37, 0.49, -0.41],
+        [0.29, -0.53, 0.38],
+    ], dtype=np.float64)
+    for c_pt in centered[:min(12, len(centered))]:
+        for off in offsets:
+            seeds.append(c_pt + off)
+    seed_arr = np.asarray(seeds, dtype=np.float64)
+
+    # Close the sample cloud under all class representative operations
+    cloud_list = list(seed_arr)
+    for op in class_ops:
+        mapped = (op.matrix @ seed_arr.T).T
+        for pt in mapped:
+            if not any(np.linalg.norm(pt - q) < 1e-3 for q in cloud_list):
+                cloud_list.append(pt)
+    cloud = np.asarray(cloud_list, dtype=np.float64)
+    m_pts = len(cloud)
+
+    vals = np.asarray(eval_fn(cloud + centroid), dtype=np.float64)
+    v_norm2 = float(np.sum(vals * vals))
+    if v_norm2 < 1e-16:
+        return "-"
+
+    # Permutation for each class op on the symmetry-closed cloud
+    class_perms = []
+    for op in class_ops:
+        mapped = (op.matrix @ cloud.T).T
+        dists = np.linalg.norm(mapped[:, None, :] - cloud[None, :, :], axis=2)
+        class_perms.append(np.argmin(dists, axis=1))
+
+    best_irrep = "-"
+    best_weight = 0.0
+    for irr_name, irr_chars in irreps.items():
+        d_irr = irr_chars[0]
+        proj = np.zeros(m_pts, dtype=np.float64)
+        for (_c_name, g), chi, perm in zip(classes, irr_chars, class_perms):
+            proj += (g * chi) * vals[perm]
+        proj = (float(d_irr) / float(h)) * proj
+        weight = float(np.sum(proj * proj) / v_norm2)
         if weight > best_weight:
             best_weight = weight
             best_irrep = irr_name

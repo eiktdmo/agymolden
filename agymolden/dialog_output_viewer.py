@@ -236,7 +236,7 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
         if window_lum < 100:
             return False
         from agymolden.session_state import get_settings
-        settings = get_settings("AgyMolden")
+        settings = get_settings("AgyMol")
         return settings.value("color_theme", "white") == "white"
 
     def refresh_theme(self, is_white: Optional[bool] = None):
@@ -739,7 +739,7 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
             QtWidgets.QMessageBox.warning(
                 self._dialog_parent(),
                 "Load in 3D",
-                "Could not locate the main AgyMolden 3D window.",
+                "Could not locate the main AgyMol 3D window.",
             )
 
     def _on_open_file_clicked(self):

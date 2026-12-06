@@ -1,5 +1,5 @@
 """Open-Shell Spin Contamination, Yamaguchi Approximate Spin Projection,
-and Heisenberg Exchange Coupling (J) Module for AgyMolden.
+and Heisenberg Exchange Coupling (J) Module for AgyMol.
 
 Theoretical Foundation:
 - Unrestricted DFT/HF (UKS/UHF) yields broken-symmetry states contaminated by higher multiplets:

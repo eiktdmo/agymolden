@@ -1,4 +1,4 @@
-"""Curated Sample & Benchmark Gallery Dialog for AgyMolden."""
+"""Curated Sample & Benchmark Gallery Dialog for AgyMol."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ class SampleGalleryDialog(QtWidgets.QDialog):
 
     def __init__(self, parent: Optional[QtWidgets.QWidget] = None):
         super().__init__(parent)
-        self.setWindowTitle("📚 Chemistry Sample & Benchmark Gallery — AgyMolden")
+        self.setWindowTitle("📚 Chemistry Sample & Benchmark Gallery — AgyMol")
         self.resize(800, 520)
         self._build_ui()
 

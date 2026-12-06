@@ -1,5 +1,5 @@
 """
-Centralized Event Bus and Signal Dispatcher for AgyMolden.
+Centralized Event Bus and Signal Dispatcher for AgyMol.
 
 Provides a decoupled Publish-Subscribe architecture (AppEventBus) connecting:
 - 3D OpenGL Viewport
@@ -20,7 +20,7 @@ from PyQt6 import QtCore
 
 class AppEventBus(QtCore.QObject):
     """
-    Central event dispatcher for AgyMolden.
+    Central event dispatcher for AgyMol.
     Subscribers can connect directly to typed pyqtSignals without holding
     references to MainWindow or child widgets.
     """

@@ -1,4 +1,4 @@
-"""Curated Sample and Tutorial Chemistry Systems for AgyMolden.
+"""Curated Sample and Tutorial Chemistry Systems for AgyMol.
 
 Provides instant 1-click loading of benchmark systems ranging from organometallics,
 nanostructures, and transition states to periodic crystals and hydrogen bonding networks.

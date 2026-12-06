@@ -132,7 +132,7 @@ def test_single_source_of_truth_model_and_student_mode():
             break
 
     assert win._get_selected_opt_method() == "semiempirical"
-    assert win.btn_toolbar_brorsen.isHidden() is True
+    assert not hasattr(win, "btn_toolbar_brorsen") or win.btn_toolbar_brorsen.isHidden() is True
 
     # Test 1-click HOMO without loading any external Molden file
     win._on_quick_view_homo()

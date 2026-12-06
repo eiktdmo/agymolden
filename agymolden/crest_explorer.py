@@ -438,7 +438,7 @@ def generate_qm_batch_scripts(
             route_line = " ".join(route_parts)
 
             content = [
-                f"# AgyMolden Batch Conformer Optimization: {tag}",
+                f"# AgyMol Batch Conformer Optimization: {tag}",
                 f"# Conformer {c.index}: dE={c.delta_e_kcal:.2f} kcal/mol, Pop={c.boltzmann_pop:.2f}%",
                 route_line,
                 "%pal nprocs 4 end",

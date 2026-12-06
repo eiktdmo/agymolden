@@ -1,5 +1,5 @@
 """
-Modern searchable Command Palette (Ctrl+K) for AgyMolden.
+Modern searchable Command Palette (Ctrl+K) for AgyMol.
 Provides fuzzy filtering and instantaneous keyboard navigation to all calculation engines,
 analytical tools, builder operations, view modes, and exporters.
 """
@@ -31,7 +31,7 @@ class CommandPaletteDialog(QtWidgets.QDialog):
         super().__init__(parent)
         self.commands = commands or []
         self.filtered_commands: List[CommandItem] = []
-        self.setWindowTitle("AgyMolden Command Palette")
+        self.setWindowTitle("AgyMol Command Palette")
         self.setModal(True)
         self.setMinimumWidth(560)
         self.setMaximumWidth(700)

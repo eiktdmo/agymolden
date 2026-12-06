@@ -1,5 +1,5 @@
 """
-Microkinetics and Catalytic Cycle Simulation Engine for AgyMolden.
+Microkinetics and Catalytic Cycle Simulation Engine for AgyMol.
 
 Computes:
 1. Eyring transition state theory rate constants:

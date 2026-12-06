@@ -1,5 +1,5 @@
 """
-Visual Workflow DAG Pipeline Editor for AgyMolden.
+Visual Workflow DAG Pipeline Editor for AgyMol.
 
 Provides an interactive node/DAG visual editor for chaining multi-stage
 quantum chemical calculations:

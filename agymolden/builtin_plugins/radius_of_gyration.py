@@ -1,5 +1,5 @@
 """
-Radius of Gyration & Inertial Shape Descriptors Plugin for AgyMolden.
+Radius of Gyration & Inertial Shape Descriptors Plugin for AgyMol.
 
 Calculates molecular mass-weighted center of mass, radius of gyration (Rg),
 principal moments of inertia (I1 <= I2 <= I3), asphericity, and acylindricity.
@@ -14,7 +14,7 @@ class GyrationShapeDescriptorPlugin(PluginBase):
     metadata = PluginMetadata(
         name="Gyration Radius & Shape Descriptors",
         version="1.0.0",
-        author="AgyMolden Core Team",
+        author="AgyMol Core Team",
         description="Calculates mass-weighted Radius of Gyration (Rg), principal moments of inertia, and molecular asphericity.",
         menu_label="📐 Radius of Gyration & Shape Descriptors...",
         category="Analysis",

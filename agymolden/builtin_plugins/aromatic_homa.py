@@ -1,5 +1,5 @@
 """
-Aromatic HOMA & Delocalization Index Analyzer Plugin for AgyMolden.
+Aromatic HOMA & Delocalization Index Analyzer Plugin for AgyMol.
 
 Computes the Harmonic Oscillator Model of Aromaticity (HOMA) and ring planarity metrics
 for detected conjugated carbo- and heterocyclic rings in the active molecular structure.
@@ -16,7 +16,7 @@ from agymolden.forcefield import detect_connectivity
 @register_plugin(
     name="Aromatic Ring HOMA & Planarity Descriptor",
     version="1.1.0",
-    author="AgyMolden Computational Chemistry Team",
+    author="AgyMol Computational Chemistry Team",
     description="Identifies conjugated carbocycles and calculates HOMA indices and RMSD planarity deviations.",
     menu_label="🧪 Aromatic HOMA & Ring Planarity",
     category="Analysis",

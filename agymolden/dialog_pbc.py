@@ -1,5 +1,5 @@
 """
-Periodic Boundary Conditions (PBC) & Supercell Generator Dialog for AgyMolden.
+Periodic Boundary Conditions (PBC) & Supercell Generator Dialog for AgyMol.
 """
 
 from __future__ import annotations

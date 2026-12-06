@@ -1,4 +1,4 @@
-"""In-App Extension and Dependency Manager for AgyMolden.
+"""In-App Extension and Dependency Manager for AgyMol.
 
 Allows users to inspect installed scientific backends (PySCF, RDKit, ASE, Spglib,
 TorchANI, cclib, etc.), view versions, and install or update them directly
@@ -159,7 +159,7 @@ class ExtensionManagerDialog(QtWidgets.QDialog):
 
     def __init__(self, parent: Optional[QtWidgets.QWidget] = None):
         super().__init__(parent)
-        self.setWindowTitle("🧩 Add-on & Scientific Backend Manager — AgyMolden")
+        self.setWindowTitle("🧩 Add-on & Scientific Backend Manager — AgyMol")
         self.resize(880, 580)
         self.setMinimumSize(750, 480)
         self._thread: Optional[ExtensionInstallThread] = None

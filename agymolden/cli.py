@@ -1,5 +1,5 @@
 """
-Headless Command-Line Interface (CLI) for AgyMolden.
+Headless Command-Line Interface (CLI) for AgyMol.
 
 Provides fast terminal-based tools for HPC clusters and scripts without requiring an X11 display:
 - `agymolden parse <logfile>`: Parse QM logs (Gaussian, ORCA, newBRORSEN, openLOWDIN, PySCF) to terminal summary or JSON.
@@ -75,7 +75,7 @@ def cmd_parse(args: argparse.Namespace) -> int:
     term_status = "✔ Normal Termination" if normal_term else "✖ Abnormal / Incomplete Termination"
     conv_status = "Converged" if result.converged else "Not Converged"
     print(f"============================================================")
-    print(f" AgyMolden QM Log Summary: {os.path.basename(args.file)}")
+    print(f" AgyMol QM Log Summary: {os.path.basename(args.file)}")
     print(f"============================================================")
     print(f" Program:               {result.program_name}")
     print(f" Status:                {term_status} ({conv_status})")
@@ -118,13 +118,13 @@ def _load_structure(filepath: str):
 
 
 def cmd_doctor(args: argparse.Namespace) -> int:
-    """Run an automated diagnostic check on the local AgyMolden environment and installed engines."""
+    """Run an automated diagnostic check on the local AgyMol environment and installed engines."""
     import platform
     import shutil
     from .qm_detect import detect_qm_executable
 
     print("============================================================")
-    print(" AgyMolden Environment & QM Engines Diagnostic (Doctor)")
+    print(" AgyMol Environment & QM Engines Diagnostic (Doctor)")
     print("============================================================")
     print(f" OS / Platform:         {platform.system()} {platform.release()} ({platform.machine()})")
     print(f" Python Executable:     {sys.executable}")
@@ -268,7 +268,7 @@ def cmd_install_desktop(args: argparse.Namespace) -> int:
         desktop_file = os.path.join(desktop_dir, "agymolden.desktop")
         content = f"""[Desktop Entry]
 Type=Application
-Name=AgyMolden
+Name=AgyMol
 Comment=Quantum Chemistry Molecular Builder & Orbitals Viewer
 Exec="{py_exe}" -m agymolden %F
 Icon={icon_path if os.path.isfile(icon_path) else 'applications-science'}
@@ -283,7 +283,7 @@ StartupNotify=true
         print(f"✔ Created Linux Desktop Entry: {desktop_file}")
         desktop_user_dir = _linux_desktop_dir()
         if os.path.isdir(desktop_user_dir):
-            user_shortcut = os.path.join(desktop_user_dir, "AgyMolden.desktop")
+            user_shortcut = os.path.join(desktop_user_dir, "AgyMol.desktop")
             shutil.copy2(desktop_file, user_shortcut)
             os.chmod(user_shortcut, os.stat(user_shortcut).st_mode | stat.S_IXUSR | stat.S_IRUSR)
             _mark_desktop_trusted(user_shortcut)
@@ -292,7 +292,7 @@ StartupNotify=true
 
     elif "darwin" in os_type:
         desktop_user_dir = os.path.expanduser("~/Desktop")
-        launcher_path = os.path.join(desktop_user_dir, "AgyMolden.command")
+        launcher_path = os.path.join(desktop_user_dir, "AgyMol.command")
         content = f"""#!/bin/bash
 cd "{os.path.expanduser('~')}"
 exec "{py_exe}" -m agymolden "$@"
@@ -305,7 +305,7 @@ exec "{py_exe}" -m agymolden "$@"
 
     elif "win" in os_type:
         desktop_user_dir = os.path.expanduser("~/Desktop")
-        bat_path = os.path.join(desktop_user_dir, "AgyMolden.bat")
+        bat_path = os.path.join(desktop_user_dir, "AgyMol.bat")
         py_win = py_exe.replace("python.exe", "pythonw.exe") if os.path.isfile(py_exe.replace("python.exe", "pythonw.exe")) else py_exe
         content = f"""@echo off\r\nstart "" "{py_win}" -m agymolden %*\r\n"""
         with open(bat_path, "w", encoding="utf-8") as f:
@@ -435,7 +435,7 @@ def cmd_convert(args: argparse.Namespace) -> int:
         zat = zatoms if zatoms else cartesian_to_zmatrix(syms, coords)
         txt = format_zmatrix_text(zat, vars_dict or {})
     elif out_lower.endswith(".xyz"):
-        txt = format_xyz_string(syms, coords, comment=f"Converted by AgyMolden from {os.path.basename(args.input)}")
+        txt = format_xyz_string(syms, coords, comment=f"Converted by AgyMol from {os.path.basename(args.input)}")
     else:
         sys.stderr.write("Error: supported conversion output formats are .xyz and .zmat\n")
         return 1
@@ -519,7 +519,7 @@ def build_cli_parser() -> argparse.ArgumentParser:
     """Create root parser with CLI subcommands."""
     parser = argparse.ArgumentParser(
         prog="agymolden",
-        description="AgyMolden: Quantum Chemistry Workbench & Molecular Z-Matrix Builder",
+        description="AgyMol: Quantum Chemistry Workbench & Molecular Z-Matrix Builder",
     )
     subparsers = parser.add_subparsers(dest="subcommand", help="Available subcommands")
 

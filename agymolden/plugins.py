@@ -1,5 +1,5 @@
 """
-Extensible Python Scripting & Plugin Runner for AgyMolden.
+Extensible Python Scripting & Plugin Runner for AgyMol.
 
 Provides researchers with a scripting hook to automate molecular manipulation,
 custom property calculations, geometry transformations, and custom file exporters.
@@ -36,7 +36,7 @@ def discover_user_plugins() -> List[str]:
 
 def execute_plugin_script(script_text: str, window: Any, filename: str = "<plugin>") -> Dict[str, Any]:
     """
-    Execute a user Python script with full access to the AgyMolden API and context.
+    Execute a user Python script with full access to the AgyMol API and context.
     
     Exposed namespace:
     - window: MainWindow instance
@@ -109,7 +109,7 @@ def execute_plugin_script(script_text: str, window: Any, filename: str = "<plugi
 
 
 class PythonScriptRunnerDialog(QtWidgets.QDialog):
-    """Interactive dialog for executing custom Python scripts and plugins inside AgyMolden."""
+    """Interactive dialog for executing custom Python scripts and plugins inside AgyMol."""
 
     def __init__(self, window: Any = None, parent: Optional[QtWidgets.QWidget] = None):
         qparent = parent if parent is not None else (window if isinstance(window, QtWidgets.QWidget) else None)

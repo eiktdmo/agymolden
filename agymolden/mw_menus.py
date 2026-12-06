@@ -960,7 +960,7 @@ class MenusMixin:
                 saved = save_ui_scale(val)
                 if hasattr(self, "statusBar"):
                     self.statusBar().showMessage(
-                        f"Startup UI scale saved as {int(round(saved * 100))}% — restart AgyMolden to apply.",
+                        f"Startup UI scale saved as {int(round(saved * 100))}% — restart AgyMol to apply.",
                         6000,
                     )
 
@@ -1198,7 +1198,7 @@ class MenusMixin:
             QtGui.QKeySequence("Ctrl+Shift+P"),
             QtGui.QKeySequence("Ctrl+K"),
         ])
-        self.act_command_palette.setToolTip("Instant searchable command palette for all 60+ AgyMolden tools and actions (Ctrl+K / Ctrl+Shift+P)")
+        self.act_command_palette.setToolTip("Instant searchable command palette for all 60+ AgyMol tools and actions (Ctrl+K / Ctrl+Shift+P)")
         self.act_command_palette.triggered.connect(self._on_open_command_palette)
         menu_help.addAction(self.act_command_palette)
 
@@ -1209,13 +1209,13 @@ class MenusMixin:
         menu_help.addAction(act_examples)
 
         act_tour = QtGui.QAction("🎓 &Quick Tour && Onboarding Guide...", self)
-        act_tour.setToolTip("Interactive 4-step guided walkthrough of AgyMolden core features")
+        act_tour.setToolTip("Interactive 4-step guided walkthrough of AgyMol core features")
         act_tour.triggered.connect(self._on_open_onboarding_tour)
         menu_help.addAction(act_tour)
 
         act_manual = QtGui.QAction("📖 &User Manual...", self)
         act_manual.setShortcut("Shift+F1")
-        act_manual.setToolTip("Open the built-in AgyMolden User Manual (Shift+F1)")
+        act_manual.setToolTip("Open the built-in AgyMol User Manual (Shift+F1)")
         act_manual.triggered.connect(self._on_open_user_manual)
         menu_help.addAction(act_manual)
 
@@ -1251,7 +1251,7 @@ class MenusMixin:
         menu_diag.addAction(act_diag_bundle)
 
         act_desktop_icon = QtGui.QAction("🖥️ Create &Desktop / App Shortcut...", self)
-        act_desktop_icon.setToolTip("Create a convenient 1-click desktop icon for launching AgyMolden on your operating system.")
+        act_desktop_icon.setToolTip("Create a convenient 1-click desktop icon for launching AgyMol on your operating system.")
         act_desktop_icon.triggered.connect(self._on_create_desktop_shortcut)
         menu_diag.addAction(act_desktop_icon)
 
@@ -1267,12 +1267,12 @@ class MenusMixin:
         menu_classroom.addAction(act_copy_methods)
 
         act_citations = QtGui.QAction("📜 &Cite Used Tools && Methods...", self)
-        act_citations.setToolTip("Generate BibTeX and computational methods text acknowledging AgyMolden, UFF, PySCF, IDPP, and Spglib")
+        act_citations.setToolTip("Generate BibTeX and computational methods text acknowledging AgyMol, UFF, PySCF, IDPP, and Spglib")
         act_citations.triggered.connect(self._on_open_citations_dialog)
         menu_classroom.addAction(act_citations)
 
         menu_help.addSeparator()
 
-        act_about = QtGui.QAction("&About AgyMolden", self)
+        act_about = QtGui.QAction("&About AgyMol", self)
         act_about.triggered.connect(self._on_about)
         menu_help.addAction(act_about)

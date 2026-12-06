@@ -216,7 +216,7 @@ def test_cmd_install_desktop_quotes_spaces_and_uses_xdg_dirs(monkeypatch, tmp_pa
     assert rc == 0
 
     menu_entry = data_home / "applications" / "agymolden.desktop"
-    desk_entry = desktop_dir / "AgyMolden.desktop"
+    desk_entry = desktop_dir / "AgyMol.desktop"
     assert menu_entry.is_file()
     assert desk_entry.is_file()
     text = desk_entry.read_text(encoding="utf-8")

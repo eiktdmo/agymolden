@@ -173,6 +173,10 @@ class QMCalculationDialog(QtWidgets.QDialog):
         self._update_route_ui()
         self._update_preview()
 
+    def minimumSizeHint(self) -> QtCore.QSize:
+        s = super().minimumSizeHint()
+        return QtCore.QSize(min(s.width(), 680), min(s.height(), 560))
+
     def _init_ui(self):
         layout = QtWidgets.QVBoxLayout(self)
         layout.setSpacing(10)
@@ -375,7 +379,7 @@ class QMCalculationDialog(QtWidgets.QDialog):
 
         t2_layout.addRow(self.grp_orca_extras)
 
-        self.txt_title = QtWidgets.QLineEdit("AgyMolden generated calculation")
+        self.txt_title = QtWidgets.QLineEdit("AgyMol generated calculation")
         self.txt_title.textChanged.connect(self._update_preview)
         t2_layout.addRow("Title / Comment:", self.txt_title)
 
@@ -709,6 +713,10 @@ class QMCalculationDialog(QtWidgets.QDialog):
         self._update_route_ui()
         self._update_preview()
 
+    def minimumSizeHint(self) -> QtCore.QSize:
+        s = super().minimumSizeHint()
+        return QtCore.QSize(min(s.width(), 680), min(s.height(), 560))
+
     def _on_browse_basis(self):
         from .brorsen_builder.dialog_basis import SmartBasisDialog
         from .qm_input_generator import GaussianGenerator
@@ -925,7 +933,7 @@ class QMCalculationDialog(QtWidgets.QDialog):
             n_procs=self.spin_procs.value(),
             memory_gb=self.spin_mem.value(),
             dispersion=self.combo_dispersion.currentText(),
-            title=self.txt_title.text().strip() or "AgyMolden calculation",
+            title=self.txt_title.text().strip() or "AgyMol calculation",
             use_zmatrix=self.chk_zmatrix.isChecked(),
             extra_keywords=extra_kw,
             frozen_atoms=self.frozen_atoms,
@@ -971,7 +979,7 @@ class QMCalculationDialog(QtWidgets.QDialog):
         try:
             from agymolden.session_state import get_settings
 
-            s = get_settings("AgyMolden")
+            s = get_settings("AgyMol")
             s.beginGroup("last_qm_calc")
             s.setValue("qm_code", self.combo_qm_code.currentText())
             s.setValue("job_type", self.combo_job_type.currentText())
@@ -995,7 +1003,7 @@ class QMCalculationDialog(QtWidgets.QDialog):
         try:
             from agymolden.session_state import get_settings
 
-            s = get_settings("AgyMolden")
+            s = get_settings("AgyMol")
             s.beginGroup("last_qm_calc")
             try:
                 if not s.childKeys():

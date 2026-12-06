@@ -74,7 +74,7 @@ log = logging.getLogger(__name__)
 class FileIOMixin:
     def _settings(self):
         from .session_state import get_settings
-        return get_settings("AgyMolden")
+        return get_settings("AgyMol")
 
     def _last_dir(self) -> str:
         from .session_state import get_last_dir
@@ -221,7 +221,7 @@ class FileIOMixin:
             "Open File (All Supported Molecular & QM Formats)",
             self._last_dir(),
             "All Supported Files (*.agyproj *.out *.log *.xyz *.pdb *.sdf *.mol *.sd *.mol2 *.cif *.molden.input *.molden *.molf *.gbw *.fchk *.fch *.cube *.gjf *.com *.lowdin *.zmat *.dat *.inp *.in *.py *.txt *.smi *.smiles *.inchi);;"
-            "AgyMolden Project Bundles (*.agyproj);;"
+            "AgyMol Project Bundles (*.agyproj);;"
             "QM Output Logs & Checkpoints (*.out *.log *.output *.fchk *.fch);;"
             "Molden & ORCA Wavefunctions (*.molden.input *.molden *.molf *.gbw);;"
             "Molecular Structures & Crystals (*.xyz *.pdb *.sdf *.mol *.sd *.mol2 *.cif);;"
@@ -486,6 +486,12 @@ class FileIOMixin:
                 if not dock.isFloating() and self.dockWidgetArea(dock) == QtCore.Qt.DockWidgetArea.RightDockWidgetArea:
                     dock.hide()
         target.setVisible(show)
+        if show and hasattr(self, "splitter") and self.splitter is not None:
+            sizes = self.splitter.sizes()
+            if len(sizes) >= 2 and sizes[-1] < 120:
+                total = max(600, sum(sizes))
+                right_w = max(360, int(total * 0.36))
+                self.splitter.setSizes([max(240, total - right_w), right_w])
         if hasattr(self, "btn_toggle_right_pane") and self.btn_toggle_right_pane.isChecked() != show:
             self.btn_toggle_right_pane.blockSignals(True)
             self.btn_toggle_right_pane.setChecked(show)
@@ -531,7 +537,7 @@ class FileIOMixin:
 
         # Detach into a resizable non-modal floating window with full minimize/maximize/fullscreen support
         win = QtWidgets.QDialog(self)
-        win.setWindowTitle("AgyMolden — Z-Matrix & Inspector")
+        win.setWindowTitle("AgyMol — Z-Matrix & Inspector")
         win.setWindowFlags(
             win.windowFlags()
             | QtCore.Qt.WindowType.WindowMinimizeButtonHint
@@ -590,7 +596,7 @@ class FileIOMixin:
         try:
             state = json.loads(txt)
         except Exception:
-            self.statusBar().showMessage("Clipboard does not contain a valid AgyMolden camera view.", 3500)
+            self.statusBar().showMessage("Clipboard does not contain a valid AgyMol camera view.", 3500)
             return
         if self.viewer.set_camera_state(state):
             if hasattr(self, "btn_camera_proj"):
@@ -614,7 +620,7 @@ class FileIOMixin:
         with open(doc_path, "r", encoding="utf-8", errors="replace") as f:
             md_text = f.read()
         dlg = QtWidgets.QDialog(self)
-        dlg.setWindowTitle(f"AgyMolden — {os.path.basename(doc_path)}")
+        dlg.setWindowTitle(f"AgyMol — {os.path.basename(doc_path)}")
         dlg.resize(820, 620)
         layout = QtWidgets.QVBoxLayout(dlg)
         browser = QtWidgets.QTextBrowser(dlg)
@@ -2031,7 +2037,7 @@ class FileIOMixin:
             return
 
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Save AgyMolden Project Bundle", "session.agyproj", "AgyMolden Project (*.agyproj);;All Files (*)"
+            self, "Save AgyMol Project Bundle", "session.agyproj", "AgyMol Project (*.agyproj);;All Files (*)"
         )
         if not path:
             return
@@ -2552,7 +2558,7 @@ class FileIOMixin:
     def _on_show_shortcuts(self):
         """Display an interactive dialog showing keyboard and mouse shortcuts with search filter."""
         dlg = QtWidgets.QDialog(self)
-        dlg.setWindowTitle("AgyMolden - Keyboard & Mouse Shortcuts")
+        dlg.setWindowTitle("AgyMol - Keyboard & Mouse Shortcuts")
         dlg.resize(750, 560)
         layout = QtWidgets.QVBoxLayout(dlg)
 
@@ -2638,7 +2644,7 @@ class FileIOMixin:
 
         log_path = _log_file_path()
         dlg = QtWidgets.QDialog(self)
-        dlg.setWindowTitle("AgyMolden - Diagnostic Log")
+        dlg.setWindowTitle("AgyMol - Diagnostic Log")
         dlg.resize(800, 520)
         layout = QtWidgets.QVBoxLayout(dlg)
 
@@ -2759,7 +2765,7 @@ class FileIOMixin:
         browser = QtWidgets.QTextBrowser(dlg)
         browser.setOpenExternalLinks(True)
         browser.setHtml(
-            f"<h3>agymol (AgyMolden) v{__version__}</h3>"
+            f"<h3>agymol (AgyMol) v{__version__}</h3>"
             "<p>Created in <b>Antigravity</b> by <b>Prof. Andrés Reyes</b>,<br>"
             "Department of Chemistry, <b>Universidad Nacional de Colombia</b>.</p>"
             "<p><b>agymol</b> is a cross-platform 3D molecular modeling, quantum chemistry, "
@@ -2787,7 +2793,7 @@ class FileIOMixin:
         dlg.exec()
 
     def _on_create_desktop_shortcut(self):
-        """Create a native Desktop or Application Menu shortcut for AgyMolden without standalone binaries."""
+        """Create a native Desktop or Application Menu shortcut for AgyMol without standalone binaries."""
         import sys
         import stat
 
@@ -2804,7 +2810,7 @@ class FileIOMixin:
             desktop_dir = _linux_desktop_dir()
             if not os.path.isdir(desktop_dir):
                 desktop_dir = home
-            desktop_file = os.path.join(desktop_dir, "AgyMolden.desktop")
+            desktop_file = os.path.join(desktop_dir, "AgyMol.desktop")
             data_home = os.environ.get("XDG_DATA_HOME") or os.path.join(home, ".local", "share")
             app_menu_dir = os.path.join(data_home, "applications")
             os.makedirs(app_menu_dir, exist_ok=True)
@@ -2818,7 +2824,7 @@ class FileIOMixin:
             content = f"""[Desktop Entry]
 Version=1.0
 Type=Application
-Name=AgyMolden
+Name=AgyMol
 Comment=Quantum Chemistry & Molecular Builder Workbench
 Exec="{py_exe}" -m agymolden %f
 Icon={icon_path if os.path.isfile(icon_path) else 'applications-science'}
@@ -2841,14 +2847,14 @@ StartupNotify=true
 
                 QtWidgets.QMessageBox.information(
                     self, "Desktop Shortcut Created",
-                    f"Successfully created shortcut and App Menu entry:\n• {desktop_file}\n• {app_menu_file}\n\nAgyMolden is now integrated into your OS launcher and Desktop!"
+                    f"Successfully created shortcut and App Menu entry:\n• {desktop_file}\n• {app_menu_file}\n\nAgyMol is now integrated into your OS launcher and Desktop!"
                 )
             except Exception as e:
                 QtWidgets.QMessageBox.warning(self, "Shortcut Error", f"Could not write desktop shortcut: {e}")
 
         # 2. Windows: .bat or VBScript shortcut
         elif sys.platform.startswith("win"):
-            bat_file = os.path.join(desktop_dir, "AgyMolden.bat")
+            bat_file = os.path.join(desktop_dir, "AgyMol.bat")
             try:
                 with open(bat_file, "w", encoding="utf-8") as f:
                     f.write(f'@echo off\nstart "" "{py_exe}" -m agymolden %*\n')
@@ -2861,7 +2867,7 @@ StartupNotify=true
 
         # 3. macOS: .command shell shortcut
         elif sys.platform == "darwin":
-            cmd_file = os.path.join(desktop_dir, "AgyMolden.command")
+            cmd_file = os.path.join(desktop_dir, "AgyMol.command")
             try:
                 with open(cmd_file, "w", encoding="utf-8") as f:
                     f.write(f'#!/bin/bash\nexec "{py_exe}" -m agymolden "$@"\n')

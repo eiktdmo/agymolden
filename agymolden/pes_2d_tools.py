@@ -1,4 +1,4 @@
-"""2D Relaxed Potential Energy Surface (PES) Scan Grid Builder for AgyMolden.
+"""2D Relaxed Potential Energy Surface (PES) Scan Grid Builder for AgyMol.
 
 Generates 2D coordinate scan grids across two independent internal degrees of freedom:
 - Coordinate 1: Bond distance (Å), Bond angle (deg), or Dihedral (deg)
@@ -103,7 +103,7 @@ def generate_gaussian_2d_scan_input(
 %mem=8GB
 #p {functional}/{basis} Opt=ModRedundant
 
-AgyMolden 2D PES Scan Setup
+AgyMol 2D PES Scan Setup
 
 {charge} {multiplicity}
 {geom_str}

@@ -1,6 +1,6 @@
 """Aromaticity and resonance (delocalized bond) detection.
 
-Bond orders elsewhere in AgyMolden are integers (a Kekulé structure). This module
+Bond orders elsewhere in AgyMol are integers (a Kekulé structure). This module
 derives, from topology + geometry, which bonds are *delocalized* so they can be
 displayed and treated as bond order 1.5 instead of alternating single/double:
 

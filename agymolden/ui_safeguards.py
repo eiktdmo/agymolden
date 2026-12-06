@@ -1,4 +1,4 @@
-"""Low-resolution screen safeguards for AgyMolden windows and dialogs.
+"""Low-resolution screen safeguards for AgyMol windows and dialogs.
 
 Ensures that no QDialog or QMainWindow exceeds the available screen geometry
 on low-resolution displays (e.g., 800x600, 1024x600, 1366x768), preventing

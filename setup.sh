@@ -44,7 +44,11 @@ for cmd in "${CANDIDATES[@]}"; do
 done
 
 if [ -z "$PYTHON_BIN" ]; then
-    echo "❌ Error: Python 3.9+ (with venv support) is required."
+    echo "❌ Error: Standard (non-Conda) Python 3.9+ with venv support is required."
+    echo ""
+    echo "⚠️  IMPORTANT: Do NOT use Conda / Anaconda / Miniconda for AgyMolden."
+    echo "   Conda's bundled C++ / OpenGL libraries conflict with system Mesa/Qt6 drivers."
+    echo ""
     if [ "$(uname -s)" = "Darwin" ]; then
         echo "Install via Homebrew:  brew install python"
         echo "Or download from:      https://www.python.org/downloads/macos/"
@@ -53,6 +57,12 @@ if [ -z "$PYTHON_BIN" ]; then
         echo "Install on Fedora/RHEL:    sudo dnf install -y python3 python3-pip"
         echo "Install on Arch Linux:     sudo pacman -S --needed python python-pip"
         echo "Install on openSUSE:       sudo zypper install -y python3 python3-pip"
+        echo ""
+        echo "On older Linux (e.g. Ubuntu 20.04 with Python 3.8), install standalone Python 3.11 via uv:"
+        echo "  curl -LsSf https://astral.sh/uv/install.sh | sh"
+        echo "  ~/.local/bin/uv venv --python 3.11 .venv"
+        echo "  ~/.local/bin/uv pip install --python .venv/bin/python --only-binary=PyQt6,PyQt6-Qt6,PyQt6-sip \"PyQt6>=6.4\""
+        echo "  ~/.local/bin/uv pip install --python .venv/bin/python -e ."
     fi
     exit 1
 fi

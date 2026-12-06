@@ -1,4 +1,4 @@
-"""Nuclear Magnetic Resonance (NMR) Chemical Shielding Referencing and Spectrum Synthesis Module for AgyMolden.
+"""Nuclear Magnetic Resonance (NMR) Chemical Shielding Referencing and Spectrum Synthesis Module for AgyMol.
 
 Computes:
 1. Chemical Shift Referencing (delta in ppm) from isotropic shielding (sigma_iso):

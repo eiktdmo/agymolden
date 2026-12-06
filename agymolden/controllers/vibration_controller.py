@@ -255,7 +255,14 @@ class VibrationController:
 
         selected = self.mw.table_vibrations.selectedItems()
         if not selected:
-            return
+            # Auto-select first visible mode if user clicked Play before clicking a row
+            for r in range(self.mw.table_vibrations.rowCount()):
+                if not self.mw.table_vibrations.isRowHidden(r):
+                    self.mw.table_vibrations.selectRow(r)
+                    selected = self.mw.table_vibrations.selectedItems()
+                    break
+            if not selected:
+                return
         row = selected[0].row()
 
         if self.mw.viewer.vibrating:

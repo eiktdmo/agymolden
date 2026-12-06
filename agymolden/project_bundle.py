@@ -1,5 +1,5 @@
 """
-AgyMolden Project Bundle (.agyproj) format reader and writer.
+AgyMol Project Bundle (.agyproj) format reader and writer.
 Preserves molecular structure, internal coordinates, calculation history,
 QM inputs, and camera/visualization state in an open, portable JSON/ZIP format.
 """
@@ -33,7 +33,7 @@ def save_project_bundle(
     Save complete modeling session into an .agyproj bundle archive.
     """
     manifest = {
-        "format": "AgyMolden Project Bundle",
+        "format": "AgyMol Project Bundle",
         "schema_version": PROJECT_SCHEMA_VERSION,
         "metadata": metadata or {},
         "molecule": {

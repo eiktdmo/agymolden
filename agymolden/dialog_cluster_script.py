@@ -1,5 +1,5 @@
 """
-HPC & Cluster Job Submission Script Dialog for AgyMolden.
+HPC & Cluster Job Submission Script Dialog for AgyMol.
 
 Enables users to configure, preview, customize, and export production-ready
 batch scripts (SLURM, PBS Pro, IBM LSF, SGE) for high-performance computing clusters.

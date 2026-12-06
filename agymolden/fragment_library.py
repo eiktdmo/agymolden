@@ -294,6 +294,144 @@ EXPANDED_FRAGMENTS: Dict[str, Dict] = {
     },
 
     # --- Ligands & Coordination ---
+    "Aqua (-OH2 / Water)": {
+        "category": "Ligands & Coordination",
+        "symbols": ["O", "H", "H"],
+        "coords": [
+            (0.000, 0.000, 0.000),
+            (0.000, 0.757, 0.586),
+            (0.000, -0.757, 0.586),
+        ],
+        "connect_idx": 0,
+        "default_bond": 2.05,
+    },
+    "Ammine (-NH3 / Ammonia)": {
+        "category": "Ligands & Coordination",
+        "symbols": ["N", "H", "H", "H"],
+        "coords": [
+            (0.000, 0.000, 0.000),
+            (0.000, 0.942, 0.365),
+            (0.816, -0.471, 0.365),
+            (-0.816, -0.471, 0.365),
+        ],
+        "connect_idx": 0,
+        "default_bond": 2.05,
+    },
+    "Hydroxo (-OH)": {
+        "category": "Ligands & Coordination",
+        "symbols": ["O", "H"],
+        "coords": [
+            (0.000, 0.000, 0.000),
+            (0.000, 0.785, 0.555),
+        ],
+        "connect_idx": 0,
+        "default_bond": 1.95,
+    },
+    "Cyanide (-CN)": {
+        "category": "Ligands & Coordination",
+        "symbols": ["C", "N"],
+        "coords": [
+            (0.000, 0.000, 0.000),
+            (0.000, 0.000, 1.158),
+        ],
+        "bond_orders": {(0, 1): 3},
+        "connect_idx": 0,
+        "default_bond": 1.95,
+    },
+    "Nitrosyl (-NO)": {
+        "category": "Ligands & Coordination",
+        "symbols": ["N", "O"],
+        "coords": [
+            (0.000, 0.000, 0.000),
+            (0.000, 0.000, 1.150),
+        ],
+        "bond_orders": {(0, 1): 2},
+        "connect_idx": 0,
+        "default_bond": 1.80,
+    },
+    "Isothiocyanato (-NCS)": {
+        "category": "Ligands & Coordination",
+        "symbols": ["N", "C", "S"],
+        "coords": [
+            (0.000, 0.000, 0.000),
+            (0.000, 0.000, 1.170),
+            (0.000, 0.000, 2.790),
+        ],
+        "bond_orders": {(0, 1): 2, (1, 2): 2},
+        "connect_idx": 0,
+        "default_bond": 2.00,
+    },
+    "Thiocyanato (-SCN)": {
+        "category": "Ligands & Coordination",
+        "symbols": ["S", "C", "N"],
+        "coords": [
+            (0.000, 0.000, 0.000),
+            (0.000, 1.380, 0.900),
+            (0.000, 2.340, 1.530),
+        ],
+        "bond_orders": {(0, 1): 1, (1, 2): 3},
+        "connect_idx": 0,
+        "default_bond": 2.35,
+    },
+    "Azido (-N3)": {
+        "category": "Ligands & Coordination",
+        "symbols": ["N", "N", "N"],
+        "coords": [
+            (0.000, 0.000, 0.000),
+            (0.000, 0.620, 1.000),
+            (0.000, 1.210, 1.980),
+        ],
+        "bond_orders": {(0, 1): 2, (1, 2): 2},
+        "connect_idx": 0,
+        "default_bond": 2.00,
+    },
+    "Nitro Ligand (-NO2)": {
+        "category": "Ligands & Coordination",
+        "symbols": ["N", "O", "O"],
+        "coords": [
+            (0.000, 0.000, 0.000),
+            (0.000, 1.060, 0.610),
+            (0.000, -1.060, 0.610),
+        ],
+        "bond_orders": {(0, 1): 2, (0, 2): 1},
+        "connect_idx": 0,
+        "default_bond": 2.00,
+    },
+    "Acetonitrile (-NCMe)": {
+        "category": "Ligands & Coordination",
+        "symbols": ["N", "C", "C", "H", "H", "H"],
+        "coords": [
+            (0.000, 0.000, 0.000),
+            (0.000, 0.000, 1.157),
+            (0.000, 0.000, 2.617),
+            (0.000, 1.028, 2.980),
+            (0.890, -0.514, 2.980),
+            (-0.890, -0.514, 2.980),
+        ],
+        "bond_orders": {(0, 1): 3},
+        "connect_idx": 0,
+        "default_bond": 2.00,
+    },
+    "Pyridine Ligand (-py)": {
+        "category": "Ligands & Coordination",
+        "symbols": ["N", "C", "C", "C", "C", "C", "H", "H", "H", "H", "H"],
+        "coords": [
+            (0.000, 0.000, 0.000),
+            (0.000, 1.140, 0.695),
+            (0.000, 1.195, 2.085),
+            (0.000, 0.000, 2.790),
+            (0.000, -1.195, 2.085),
+            (0.000, -1.140, 0.695),
+            (0.000, 2.060, 0.120),
+            (0.000, 2.155, 2.590),
+            (0.000, 0.000, 3.875),
+            (0.000, -2.155, 2.590),
+            (0.000, -2.060, 0.120),
+        ],
+        "bond_orders": {(0, 1): 2, (1, 2): 1, (2, 3): 2, (3, 4): 1, (4, 5): 2, (5, 0): 1},
+        "connect_idx": 0,
+        "default_bond": 2.05,
+    },
     "Carbonyl Ligand (-CO)": {
         "category": "Ligands & Coordination",
         "symbols": ["C", "O"],
@@ -548,7 +686,7 @@ FRAGMENT_CATEGORIES: List[str] = [
 
 def _custom_fragments_path() -> str:
     """Return path to `~/.config/AgyMolden/custom_fragments.json`."""
-    cfg_dir = os.path.join(os.path.expanduser("~"), ".config", "AgyMolden")
+    cfg_dir = os.path.join(os.path.expanduser("~"), ".config", "AgyMol")
     return os.path.join(cfg_dir, "custom_fragments.json")
 
 

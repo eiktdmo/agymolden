@@ -1,4 +1,4 @@
-"""Main application window for AgyMolden: Modern Molden-inspired Z-Matrix Generator & Editor."""
+"""Main application window for AgyMol: Modern Molden-inspired Z-Matrix Generator & Editor."""
 
 import os
 import math
@@ -79,7 +79,7 @@ from .mw_editing import EditingMixin
 class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderMixin, QtWidgets.QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("AgyMolden - Z-Matrix Molecular Builder")
+        self.setWindowTitle("AgyMol - Z-Matrix Molecular Builder")
         self.setWindowFlags(
             self.windowFlags()
             | QtCore.Qt.WindowType.WindowMinimizeButtonHint
@@ -180,7 +180,7 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
         # Check for first-launch onboarding tour
         QtCore.QTimer.singleShot(1200, self._check_first_run_tour)
 
-        # Start companion IPC server for agemacs <-> AgyMolden integration
+        # Start companion IPC server for agemacs <-> AgyMol integration
         from agymolden.companion import start_agymolden_ipc
         start_agymolden_ipc(self)
 
@@ -282,7 +282,7 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
                     reply = QtWidgets.QMessageBox.question(
                         self,
                         "🔄 Recover Previous Session?",
-                        "AgyMolden detected an unsaved session from your previous run.\n\n"
+                        "AgyMol detected an unsaved session from your previous run.\n\n"
                         "Would you like to restore your full molecular model, Z-matrix, and calculation history?",
                         QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No,
                         QtWidgets.QMessageBox.StandardButton.Yes,
@@ -846,7 +846,7 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
         if hasattr(self, "text_raw_xyz") and len(self.zatoms) > 0 and len(self.coords) == len(self.zatoms):
             from .chem_identifiers import format_xyz_string
             symbols = [a.symbol for a in self.zatoms]
-            xyz_txt = format_xyz_string(symbols, self.coords, comment="AgyMolden structure")
+            xyz_txt = format_xyz_string(symbols, self.coords, comment="AgyMol structure")
             self.text_raw_xyz.blockSignals(True)
             self.text_raw_xyz.setPlainText(xyz_txt)
             self.text_raw_xyz.blockSignals(False)
@@ -2107,7 +2107,7 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
         dlg.exec()
 
     def _on_open_qc_doctor(self):
-        """Analyze calculation logs or output files with the AgyMolden QC Doctor."""
+        """Analyze calculation logs or output files with the AgyMol QC Doctor."""
         path = getattr(self, "_last_loaded_qm_log_path", None)
         log_text = ""
         if path and os.path.isfile(path):
@@ -2158,7 +2158,7 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
 
         commands = [
             # Calculations & Execution
-            CommandItem("AgyMolden QC Doctor (Crash Diagnostician)", "Calculate", "Ctrl+Alt+D", self._on_open_qc_doctor, "doctor diagnostic scf fix repair crash error"),
+            CommandItem("AgyMol QC Doctor (Crash Diagnostician)", "Calculate", "Ctrl+Alt+D", self._on_open_qc_doctor, "doctor diagnostic scf fix repair crash error"),
             CommandItem("Run ORCA Calculation", "Calculate", "Ctrl+R", self._on_quick_run_orca, "orca dft dft-d opt freq sp"),
             CommandItem("Open Universal Job Monitor & Convergence", "Calculate", "Ctrl+J", self._on_open_job_monitor, "monitor scf plot live logs"),
             CommandItem("HPC Batch Script Generator (SLURM / PBS)", "Calculate", "", self._on_open_cluster_script_generator, "cluster slurm pbs sge hpc submit"),

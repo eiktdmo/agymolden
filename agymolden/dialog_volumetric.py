@@ -44,6 +44,7 @@ from .volumetric import (
     parse_molden_file,
     write_cube_file,
     compute_grid_difference,
+    compute_grid_linear_combination,
     _HAS_MARCHING_CUBES,
 )
 from .dialog_esp_2d import ESP2DContourDialog
@@ -105,9 +106,9 @@ class VolumetricSurfaceDialog(QtWidgets.QDialog):
         btn_load_cube.clicked.connect(self._on_open_cube)
         f_layout.addWidget(btn_load_cube)
 
-        btn_grid_math = QtWidgets.QPushButton("➗ Grid Math (A - B)...")
+        btn_grid_math = QtWidgets.QPushButton("➗ Grid Math (Σ cᵢρᵢ)...")
         btn_grid_math.setStyleSheet("background-color: #7c3aed; font-weight: bold; padding: 6px;")
-        btn_grid_math.setToolTip("Multiwfn style: Compute difference density (Δρ = A - B), sum, or product between two .cube grids")
+        btn_grid_math.setToolTip("Multiwfn style: Add, subtract, or multiply 2, 3, or more .cube densities (e.g. Δρ = ρ_AB − ρ_A − ρ_B)")
         btn_grid_math.clicked.connect(self._on_grid_arithmetic)
         f_layout.addWidget(btn_grid_math)
 
@@ -624,44 +625,108 @@ class VolumetricSurfaceDialog(QtWidgets.QDialog):
         self._cube_loader.start()
 
     def _on_grid_arithmetic(self):
-        """Perform grid operations between two Gaussian .cube files (Multiwfn style)."""
+        """Perform multi-grid linear combination (Σ c_i ρ_i) or product across 2, 3, or more .cube files."""
         dlg = QtWidgets.QDialog(self)
-        dlg.setWindowTitle("Volumetric Grid Arithmetic (A - B / Difference Density)")
-        dlg.resize(480, 240)
+        dlg.setWindowTitle("Multi-Cube Volumetric Grid Arithmetic (Σ cᵢ ρᵢ)")
+        dlg.resize(620, 380)
         vbox = QtWidgets.QVBoxLayout(dlg)
 
-        form = QtWidgets.QFormLayout()
-        
-        row_a = QtWidgets.QHBoxLayout()
-        edit_a = QtWidgets.QLineEdit()
-        if hasattr(self, "_last_cube_path") and self._last_cube_path:
-            edit_a.setText(self._last_cube_path)
-        btn_browse_a = QtWidgets.QPushButton("Browse...")
-        btn_browse_a.clicked.connect(lambda: edit_a.setText(
-            QtWidgets.QFileDialog.getOpenFileName(dlg, "Select Grid A (.cube)", "", "Cube Files (*.cube)")[0] or edit_a.text()
-        ))
-        row_a.addWidget(edit_a, stretch=1)
-        row_a.addWidget(btn_browse_a)
-        form.addRow("Grid A (e.g. Complex / Total):", row_a)
+        info = QtWidgets.QLabel(
+            "Combine any number of matching <b>.cube</b> grids with custom weights "
+            "(e.g. <b>+1·ρ<sub>AB</sub> − 1·ρ<sub>A</sub> − 1·ρ<sub>B</sub></b> for interaction density)."
+        )
+        info.setWordWrap(True)
+        vbox.addWidget(info)
 
-        row_b = QtWidgets.QHBoxLayout()
-        edit_b = QtWidgets.QLineEdit()
-        btn_browse_b = QtWidgets.QPushButton("Browse...")
-        btn_browse_b.clicked.connect(lambda: edit_b.setText(
-            QtWidgets.QFileDialog.getOpenFileName(dlg, "Select Grid B (.cube)", "", "Cube Files (*.cube)")[0] or edit_b.text()
-        ))
-        row_b.addWidget(edit_b, stretch=1)
-        row_b.addWidget(btn_browse_b)
-        form.addRow("Grid B (e.g. Monomer / Reference):", row_b)
+        # Quick Presets Row
+        preset_row = QtWidgets.QHBoxLayout()
+        preset_row.addWidget(QtWidgets.QLabel("<b>Presets:</b>"))
+        btn_p_ab = QtWidgets.QPushButton("A − B")
+        btn_p_3 = QtWidgets.QPushButton("AB − A − B (3 cubes)")
+        btn_p_sum = QtWidgets.QPushButton("A + B + C")
+        btn_add_row = QtWidgets.QPushButton("➕ Add Cube")
+        btn_add_row.setStyleSheet("background-color: #0284c7; color: #ffffff; font-weight: bold;")
+        preset_row.addWidget(btn_p_ab)
+        preset_row.addWidget(btn_p_3)
+        preset_row.addWidget(btn_p_sum)
+        preset_row.addStretch()
+        preset_row.addWidget(btn_add_row)
+        vbox.addLayout(preset_row)
 
-        combo_op = QtWidgets.QComboBox()
-        combo_op.addItem("Difference (A - B) [Density difference / Interaction]", "A - B")
-        combo_op.addItem("Sum (A + B)", "A + B")
-        combo_op.addItem("Product (A * B)", "A * B")
-        form.addRow("Operation:", combo_op)
+        # Dynamic table of (Coeff, Cube File Path, Browse, Remove)
+        table = QtWidgets.QTableWidget(0, 4)
+        table.setHorizontalHeaderLabels(["Weight (cᵢ)", "Cube File (.cube)", "", ""])
+        hdr = table.horizontalHeader()
+        hdr.setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
+        hdr.setSectionResizeMode(1, QtWidgets.QHeaderView.ResizeMode.Stretch)
+        hdr.setSectionResizeMode(2, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
+        hdr.setSectionResizeMode(3, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
+        table.verticalHeader().setVisible(False)
+        vbox.addWidget(table, stretch=1)
 
-        vbox.addLayout(form)
-        vbox.addStretch()
+        def _add_cube_row(coeff: float = 1.0, path: str = ""):
+            r = table.rowCount()
+            table.insertRow(r)
+            spin = QtWidgets.QDoubleSpinBox()
+            spin.setRange(-100.0, 100.0)
+            spin.setDecimals(3)
+            spin.setSingleStep(0.5)
+            spin.setValue(coeff)
+            table.setCellWidget(r, 0, spin)
+
+            edit = QtWidgets.QLineEdit(path)
+            edit.setPlaceholderText("Select .cube file...")
+            table.setCellWidget(r, 1, edit)
+
+            btn_br = QtWidgets.QPushButton("Browse...")
+            def _browse(_checked=False, ed=edit):
+                p, _ = QtWidgets.QFileDialog.getOpenFileName(dlg, "Select Volumetric Grid (.cube)", "", "Cube Files (*.cube);;All Files (*)")
+                if p:
+                    ed.setText(p)
+            btn_br.clicked.connect(_browse)
+            table.setCellWidget(r, 2, btn_br)
+
+            btn_rm = QtWidgets.QPushButton("✕")
+            btn_rm.setFixedWidth(28)
+            btn_rm.setToolTip("Remove this cube row")
+            def _remove(_checked=False, b=btn_rm):
+                if table.rowCount() <= 2:
+                    return
+                for row_idx in range(table.rowCount()):
+                    if table.cellWidget(row_idx, 3) is b:
+                        table.removeRow(row_idx)
+                        break
+            btn_rm.clicked.connect(_remove)
+            table.setCellWidget(r, 3, btn_rm)
+
+        def _apply_preset(weights: List[float]):
+            existing_paths = [
+                table.cellWidget(r, 1).text().strip()
+                for r in range(table.rowCount())
+                if table.cellWidget(r, 1) is not None
+            ]
+            table.setRowCount(0)
+            for idx, w in enumerate(weights):
+                p = existing_paths[idx] if idx < len(existing_paths) else ""
+                _add_cube_row(w, p)
+
+        btn_add_row.clicked.connect(lambda: _add_cube_row(-1.0, ""))
+        btn_p_ab.clicked.connect(lambda: _apply_preset([1.0, -1.0]))
+        btn_p_3.clicked.connect(lambda: _apply_preset([1.0, -1.0, -1.0]))
+        btn_p_sum.clicked.connect(lambda: _apply_preset([1.0, 1.0, 1.0]))
+
+        # Seed with 2 default rows (A - B)
+        first_path = getattr(self, "_last_cube_path", "") or ""
+        _add_cube_row(1.0, first_path)
+        _add_cube_row(-1.0, "")
+
+        mode_row = QtWidgets.QHBoxLayout()
+        mode_row.addWidget(QtWidgets.QLabel("<b>Operation Mode:</b>"))
+        combo_mode = QtWidgets.QComboBox()
+        combo_mode.addItem("Linear Combination (Σ cᵢ · ρᵢ)  [Sum / Difference / Interaction Density]", "linear")
+        combo_mode.addItem("Product (Π cᵢ · ρᵢ)", "product")
+        mode_row.addWidget(combo_mode, stretch=1)
+        vbox.addLayout(mode_row)
 
         btns = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.StandardButton.Ok | QtWidgets.QDialogButtonBox.StandardButton.Cancel)
         btns.accepted.connect(dlg.accept)
@@ -671,18 +736,26 @@ class VolumetricSurfaceDialog(QtWidgets.QDialog):
         if dlg.exec() != QtWidgets.QDialog.DialogCode.Accepted:
             return
 
-        path_a = edit_a.text().strip()
-        path_b = edit_b.text().strip()
-        if not path_a or not os.path.isfile(path_a) or not path_b or not os.path.isfile(path_b):
-            QtWidgets.QMessageBox.warning(self, "Invalid Files", "Please select valid files for both Grid A and Grid B.")
+        entries: List[Tuple[str, float]] = []
+        for r in range(table.rowCount()):
+            spin = table.cellWidget(r, 0)
+            edit = table.cellWidget(r, 1)
+            p = edit.text().strip() if edit is not None else ""
+            c = float(spin.value()) if spin is not None else 1.0
+            if not p or not os.path.isfile(p):
+                QtWidgets.QMessageBox.warning(self, "Invalid Files", f"Row {r + 1} does not point to a valid .cube file.")
+                return
+            entries.append((p, c))
+
+        if len(entries) < 2:
+            QtWidgets.QMessageBox.warning(self, "Grid Arithmetic", "At least 2 .cube files are required.")
             return
 
         try:
-            grid_a = parse_cube_file(path_a)
-            grid_b = parse_cube_file(path_b)
-            op = combo_op.currentData() or "A - B"
-            diff_vol = compute_grid_difference(grid_a, grid_b, operation=op)
-            
+            grids_and_coeffs = [(parse_cube_file(p), c) for p, c in entries]
+            mode = combo_mode.currentData() or "linear"
+            diff_vol = compute_grid_linear_combination(grids_and_coeffs, mode=mode)
+
             self.current_vol_data = diff_vol
             self.current_molden_data = None
             self.current_molden_path = None
@@ -700,7 +773,7 @@ class VolumetricSurfaceDialog(QtWidgets.QDialog):
             self._update_surface()
             QtWidgets.QMessageBox.information(
                 self, "Grid Calculation Complete",
-                f"Calculated grid operation '{op}' successfully!\n\n"
+                f"Combined {len(entries)} grids ({mode}) successfully!\n\n"
                 f"Min value: {float(np.min(diff_vol.grid_data)):.4e}\n"
                 f"Max value: {float(np.max(diff_vol.grid_data)):.4e}\n"
                 f"Auto-selected Isovalue: {sugg_iso:.4e}\n"

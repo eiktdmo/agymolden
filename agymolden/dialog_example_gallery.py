@@ -1,4 +1,4 @@
-"""Interactive Example Molecule & Calculation Gallery Dialog for AgyMolden."""
+"""Interactive Example Molecule & Calculation Gallery Dialog for AgyMol."""
 
 import os
 from typing import List, Tuple
@@ -27,7 +27,7 @@ EXAMPLES: List[Tuple[str, str, str, str]] = [
     ),
     (
         "Water Frequency & Vibrations (Gaussian 16)",
-        "examples/AgyMolden_generated_calculation.log",
+        "examples/AgyMol_generated_calculation.log",
         "Gaussian Log",
         "Gaussian 16 Opt+Freq calculation. Inspect animated normal vibrational modes, harmonic IR frequencies, and synthesized spectrum.",
     ),
@@ -83,7 +83,7 @@ class ExampleGalleryDialog(QtWidgets.QDialog):
 
         # Header description
         header = QtWidgets.QLabel(
-            "<h3>🧪 AgyMolden Example Gallery</h3>"
+            "<h3>🧪 AgyMol Example Gallery</h3>"
             "<p>Select any bundled molecule or quantum chemistry calculation to immediately load and explore in the 3D workbench.</p>"
         )
         header.setWordWrap(True)

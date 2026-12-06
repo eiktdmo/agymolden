@@ -1,5 +1,5 @@
 """
-Molecular Cycle Welder & Ring Fusion Studio Dialog for AgyMolden.
+Molecular Cycle Welder & Ring Fusion Studio Dialog for AgyMol.
 
 Provides an intuitive UI for:
 1. Fusing aromatic or saturated carbo- and heterocycles onto selected bonds.

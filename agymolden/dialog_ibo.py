@@ -5,7 +5,7 @@ Provides:
 - One-click localization of delocalized molecular orbitals into intuitive chemical bonds and lone pairs
 - Automatic classification of bonds (σ-bonds, π-bonds, lone pairs, core)
 - Interactive table showing atomic population percentages for each bond
-- Instant 3D orbital visualization or transmission into AgyMolden's primary 3D viewport
+- Instant 3D orbital visualization or transmission into AgyMol's primary 3D viewport
 - Export localized orbital Molden files or tabular summary
 """
 

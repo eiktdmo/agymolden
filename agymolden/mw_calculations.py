@@ -495,6 +495,8 @@ class CalculationsMixin:
         sym = combo.itemData(idx)
         if sym:
             self.select_symmetry_group(str(sym), enforce_if_higher=False)
+        else:
+            self._on_detect_symmetry(switch_tab=False)
 
     def _on_view_sym_group_changed(self, idx: int):
         combo = getattr(self, "combo_view_sym_group", None)
@@ -503,6 +505,8 @@ class CalculationsMixin:
         sym = combo.itemData(idx)
         if sym:
             self.select_symmetry_group(str(sym), enforce_if_higher=False)
+        else:
+            self._on_detect_symmetry(switch_tab=False)
 
     def _on_step_higher_symmetry(self):
         """Step to the next higher-order symmetry group in _available_symmetries."""
@@ -2164,7 +2168,7 @@ class CalculationsMixin:
         from PyQt6 import QtWidgets
         info_text = (
             "<h3>🤖 ChemMCP AI Assistant Server</h3>"
-            "<p>AgyMolden includes a built-in <b>Model Context Protocol (MCP)</b> stdio server, "
+            "<p>AgyMol includes a built-in <b>Model Context Protocol (MCP)</b> stdio server, "
             "allowing Claude Desktop, Cursor, or local LLM agents to interactively analyze your molecules.</p>"
             "<p><b>How to configure Claude Desktop / MCP Clients:</b></p>"
             "<pre style='background:#1e1e1e; color:#00ffcc; padding:10px; border-radius:4px;'>"

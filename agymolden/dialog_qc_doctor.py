@@ -13,7 +13,7 @@ class QCDoctorDialog(QtWidgets.QDialog):
 
     def __init__(self, parent=None, results: Optional[List[DiagnosisResult]] = None, log_text: str = ""):
         super().__init__(parent)
-        self.setWindowTitle("🩺 AgyMolden QC Doctor — Calculation Diagnostics & Auto-Repair")
+        self.setWindowTitle("🩺 AgyMol QC Doctor — Calculation Diagnostics & Auto-Repair")
         self.resize(750, 520)
         self.results = results or (diagnose_qm_log(log_text) if log_text else [])
 
@@ -35,7 +35,7 @@ class QCDoctorDialog(QtWidgets.QDialog):
         txt_v = QtWidgets.QVBoxLayout()
         title_lbl = QtWidgets.QLabel("Quantum Chemistry Calculation Diagnostics")
         title_lbl.setStyleSheet("font-size: 15px; font-weight: bold; color: #f38ba8;")
-        sub_lbl = QtWidgets.QLabel("AgyMolden QC Doctor analyzed your log file to detect failure root causes and generate fixes.")
+        sub_lbl = QtWidgets.QLabel("AgyMol QC Doctor analyzed your log file to detect failure root causes and generate fixes.")
         sub_lbl.setStyleSheet("color: #a6adc8; font-size: 12px;")
         txt_v.addWidget(title_lbl)
         txt_v.addWidget(sub_lbl)

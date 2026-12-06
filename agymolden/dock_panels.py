@@ -1,5 +1,5 @@
 """
-Unified Dockable Workspace System for AgyMolden.
+Unified Dockable Workspace System for AgyMol.
 
 Provides professional multi-panel workspace docking (QDockWidget) for:
 - Calculation Job Monitor & Live Output Stream
@@ -449,13 +449,13 @@ class WorkspaceDockManager:
     def save_layout(self):
         """Save dock states and positions into user preferences."""
         from agymolden.session_state import get_settings
-        settings = get_settings("AgyMolden")
+        settings = get_settings("AgyMol")
         settings.setValue("workspace/dock_state", self.mw.saveState())
 
     def restore_layout(self):
         """Restore dock states and positions from user preferences."""
         from agymolden.session_state import get_settings
-        settings = get_settings("AgyMolden")
+        settings = get_settings("AgyMol")
         state = settings.value("workspace/dock_state", None)
         if state is not None and isinstance(state, (QtCore.QByteArray, bytes)):
             self.mw.restoreState(state)

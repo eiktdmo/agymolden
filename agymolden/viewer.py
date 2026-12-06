@@ -1224,7 +1224,7 @@ class MoleculeViewer(ViewerInteractionMixin, QOpenGLWidget):
                     or (now_t - getattr(self, "_cached_recent_paths_t", 0.0)) > 5.0
                 ):
                     from .session_state import get_settings
-                    raw_rec = get_settings("AgyMolden").value("recent_files", []) or []
+                    raw_rec = get_settings("AgyMol").value("recent_files", []) or []
                     if isinstance(raw_rec, str):
                         raw_rec = [raw_rec]
                     found: List[str] = []
@@ -1253,7 +1253,7 @@ class MoleculeViewer(ViewerInteractionMixin, QOpenGLWidget):
             # Logo & Welcome Title
             painter.setFont(QtGui.QFont("DejaVu Sans", 14, QtGui.QFont.Weight.Bold))
             painter.setPen(QtGui.QColor("#0284c7" if is_white_vp else "#38bdf8"))
-            painter.drawText(card_x + 20, card_y + 36, "⚛️ AgyMolden Quantum Workbench")
+            painter.drawText(card_x + 20, card_y + 36, "⚛️ AgyMol Quantum Workbench")
 
             # Quick Tips / Shortcuts subtitle
             painter.setFont(QtGui.QFont("DejaVu Sans", 9))

@@ -1,5 +1,5 @@
 """
-Vector SVG & High-DPI Publication Graphics Exporter for AgyMolden.
+Vector SVG & High-DPI Publication Graphics Exporter for AgyMol.
 
 Provides publication-grade 2D vector graphic generation (SVG) for molecular graphs,
 Z-matrix reference trees, and spectroscopic profiles with:

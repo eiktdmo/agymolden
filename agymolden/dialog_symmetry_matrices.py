@@ -1,4 +1,4 @@
-"""Symmetry operation matrices dialog for AgyMolden."""
+"""Symmetry operation matrices dialog for AgyMol."""
 
 from __future__ import annotations
 

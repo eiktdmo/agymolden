@@ -1,12 +1,12 @@
 """
-Universal Machine Learning Interatomic Potentials (MLIP) & Neural Potential Engine for AgyMolden.
+Universal Machine Learning Interatomic Potentials (MLIP) & Neural Potential Engine for AgyMol.
 
 Supports:
 1. Optional neural network potentials when installed in the Python environment:
    - TorchANI (ANI-2x / ANI-1ccx)
    - MACE (MACE-MP-0 universal foundation model)
    - AIMNet2
-2. Seamless, zero-compiler fallback to AgyMolden's Self-Consistent Tight-Binding + D3 Dispersion
+2. Seamless, zero-compiler fallback to AgyMol's Self-Consistent Tight-Binding + D3 Dispersion
    quantum potential (`semiempirical.py`) when neural weights/torch are not installed,
    ensuring 100% reliability on every machine.
 """
@@ -51,6 +51,7 @@ def optimize_geometry_mlip(
     coords: np.ndarray,
     user_bonds: Optional[List[Tuple[int, int]]] = None,
     max_iter: int = 200,
+    strict_bonds: bool = False,
     user_bond_orders: Optional[Dict[Tuple[int, int], int]] = None,
     frozen_indices: Optional[set] = None,
 ) -> Tuple[np.ndarray, float, Dict]:
@@ -126,6 +127,7 @@ def optimize_geometry_mlip(
         coords,
         user_bonds=user_bonds,
         max_iter=max_iter,
+        strict_bonds=strict_bonds,
         user_bond_orders=user_bond_orders,
         frozen_indices=frozen_indices,
     )

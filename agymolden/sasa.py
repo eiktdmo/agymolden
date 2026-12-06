@@ -1,5 +1,5 @@
 """
-Solvent-Accessible Surface Area (SASA) & Polar Surface Area (PSA) Module for AgyMolden.
+Solvent-Accessible Surface Area (SASA) & Polar Surface Area (PSA) Module for AgyMol.
 
 Computes:
 1. Solvent-Accessible Surface Area (SASA in Å²) via the Shrake-Rupley "rolling probe sphere"

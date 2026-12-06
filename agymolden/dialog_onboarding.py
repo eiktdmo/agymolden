@@ -1,4 +1,4 @@
-"""Interactive Onboarding Tour & First-Launch Walkthrough Dialog for AgyMolden."""
+"""Interactive Onboarding Tour & First-Launch Walkthrough Dialog for AgyMol."""
 
 from __future__ import annotations
 
@@ -8,11 +8,11 @@ from PyQt6 import QtCore, QtGui, QtWidgets
 
 
 class OnboardingTourDialog(QtWidgets.QDialog):
-    """Multi-step interactive onboarding tour introducing core features of AgyMolden."""
+    """Multi-step interactive onboarding tour introducing core features of AgyMol."""
 
     def __init__(self, parent: Optional[QtWidgets.QWidget] = None):
         super().__init__(parent)
-        self.setWindowTitle("Welcome to AgyMolden — Quick Tour & Onboarding")
+        self.setWindowTitle("Welcome to AgyMol — Quick Tour & Onboarding")
         self.setWindowFlags(
             self.windowFlags()
             | QtCore.Qt.WindowType.WindowMinimizeButtonHint
@@ -38,7 +38,7 @@ class OnboardingTourDialog(QtWidgets.QDialog):
         if self.palette().color(QtGui.QPalette.ColorRole.Window).lightness() >= 128:
             return True
         from .session_state import get_settings
-        return get_settings("AgyMolden").value("color_theme", "white") == "white"
+        return get_settings("AgyMol").value("color_theme", "white") == "white"
 
     def _theme_colors(self) -> Dict[str, str]:
         if self._is_white_theme():
@@ -80,7 +80,7 @@ class OnboardingTourDialog(QtWidgets.QDialog):
         header.addWidget(logo_lbl)
 
         title_box = QtWidgets.QVBoxLayout()
-        self.lbl_title = QtWidgets.QLabel("Welcome to AgyMolden")
+        self.lbl_title = QtWidgets.QLabel("Welcome to AgyMol")
         self.lbl_title.setStyleSheet(f"font-size: 18px; font-weight: bold; color: {colors['heading_col']};")
         self.lbl_subtitle = QtWidgets.QLabel("Interactive Quantum Chemistry & Molecular Modeling Workbench")
         self.lbl_subtitle.setStyleSheet(f"font-size: 12px; color: {colors['sub_col']};")
@@ -149,7 +149,7 @@ class OnboardingTourDialog(QtWidgets.QDialog):
         lbl1 = QtWidgets.QLabel(
             f"<h3 style='color:{heading_col}; margin:0;'>1. Interactive 3D Canvas Navigation</h3>"
             "<p style='line-height: 1.5; font-size: 13px;'>"
-            "AgyMolden provides a high-performance OpenGL molecular viewport with hardware-accelerated instanced rendering:"
+            "AgyMol provides a high-performance OpenGL molecular viewport with hardware-accelerated instanced rendering:"
             "</p>"
             "<ul style='line-height: 1.6; font-size: 12px;'>"
             "<li><b>Left-Click Drag:</b> Rotate molecule smoothly in 3D arcball space.</li>"

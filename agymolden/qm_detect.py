@@ -684,7 +684,7 @@ class QMEnginesStatusDialog(QtCore.QObject):
         lbl = QtWidgets.QLabel(
             "<b>Detected Quantum Chemistry Packages & Execution Routes</b><br>"
             "<span style='color: #64748b; font-size: 11px;'>"
-            "AgyMolden automatically probes your PATH, Conda environments, and standard install folders. "
+            "AgyMol automatically probes your PATH, Conda environments, and standard install folders. "
             "You can override any executable path or command route below."
             "</span>"
         )
@@ -799,7 +799,7 @@ class QMEnginesStatusDialog(QtCore.QObject):
                     dlg,
                     "xTB Provisioning",
                     "Could not auto-download xTB (check internet connection or install via 'conda install -c conda-forge xtb').\n"
-                    "Note: AgyMolden's built-in Python GFN0-xTB engine is always active with zero external binaries!",
+                    "Note: AgyMol's built-in Python GFN0-xTB engine is always active with zero external binaries!",
                 )
 
         btn_auto_xtb.clicked.connect(_on_auto_xtb)

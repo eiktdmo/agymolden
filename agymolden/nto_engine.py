@@ -1,5 +1,5 @@
 """
-Natural Transition Orbitals (NTO) Engine for Excited States & Photochemistry in AgyMolden.
+Natural Transition Orbitals (NTO) Engine for Excited States & Photochemistry in AgyMol.
 
 Computes:
 1. Transition density matrix T from CIS / TD-DFT CI excitation coefficients:

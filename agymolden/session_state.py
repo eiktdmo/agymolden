@@ -1,4 +1,4 @@
-"""Session-level state helpers for AgyMolden (e.g., remembering last working folder)."""
+"""Session-level state helpers for AgyMol (e.g., remembering last working folder)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ _last_dir: str = ""
 _installed: bool = False
 
 
-def get_settings(app: str = "AgyMolden"):
+def get_settings(app: str = "AgyMol"):
     """Return a QSettings instance under the unified 'AgyMolden' organization."""
     from PyQt6 import QtCore
     return QtCore.QSettings("AgyMolden", app)

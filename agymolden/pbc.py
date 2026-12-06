@@ -1,5 +1,5 @@
 """
-Periodic Boundary Conditions (PBC) & Supercell Module for AgyMolden.
+Periodic Boundary Conditions (PBC) & Supercell Module for AgyMol.
 
 Provides:
 - UnitCell dataclass: lattice parameters (a, b, c, alpha, beta, gamma),

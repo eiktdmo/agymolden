@@ -1,4 +1,4 @@
-"""Energy Decomposition Analysis (EDA) and SAPT Interaction Module for AgyMolden.
+"""Energy Decomposition Analysis (EDA) and SAPT Interaction Module for AgyMol.
 
 Decomposes non-covalent or donor-acceptor interaction energies into:
 1. Electrostatic Energy (ΔE_elstat): Classical Coulombic interaction between frozen fragment densities.

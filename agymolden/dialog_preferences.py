@@ -1,5 +1,5 @@
 """
-Preferences dialog for AgyMolden.
+Preferences dialog for AgyMol.
 Allows configuring default viewport colors, background modes, rendering options,
 and default calculation parameters with persistence via QSettings.
 """
@@ -12,7 +12,7 @@ class PreferencesDialog(QtWidgets.QDialog):
 
     def __init__(self, parent: QtWidgets.QWidget = None):
         super().__init__(parent)
-        self.setWindowTitle("⚙️ AgyMolden Preferences")
+        self.setWindowTitle("⚙️ AgyMol Preferences")
         self.resize(520, 380)
 
         from .session_state import get_settings
@@ -70,7 +70,7 @@ class PreferencesDialog(QtWidgets.QDialog):
         v_layout.addRow("Default Export DPI:", self.combo_default_dpi)
 
         self.combo_mouse_mode = QtWidgets.QComboBox()
-        self.combo_mouse_mode.addItem("AgyMolden / Standard (Left: Rotate, Right: Pan, Wheel/Mid: Zoom)", "standard")
+        self.combo_mouse_mode.addItem("AgyMol / Standard (Left: Rotate, Right: Pan, Wheel/Mid: Zoom)", "standard")
         self.combo_mouse_mode.addItem("GaussView Preset (Left: Rotate, Right: Zoom, Mid: Pan)", "gaussview")
         self.combo_mouse_mode.addItem("Chemcraft / PyMOL Preset (Left: Rotate, Right: Pan, Shift+Right: Zoom)", "chemcraft")
         v_layout.addRow("Mouse Navigation Style:", self.combo_mouse_mode)

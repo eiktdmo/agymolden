@@ -1,4 +1,4 @@
-"""Built-in UI scaling and live font-size management for AgyMolden.
+"""Built-in UI scaling and live font-size management for AgyMol.
 
 Provides two complementary readability controls for small/high-DPI screens:
 1. Live font size (pt): updates QApplication.font() and scales hardcoded
@@ -48,7 +48,7 @@ def get_saved_font_size() -> int:
     """Return the persisted base font size in points, clamped to [MIN_FONT_PT, MAX_FONT_PT]."""
     from .session_state import get_settings
 
-    settings = get_settings("AgyMolden")
+    settings = get_settings("AgyMol")
     raw = settings.value("ui/font_size_pt", DEFAULT_FONT_PT)
     try:
         return _clamp_font_pt(int(raw))
@@ -61,7 +61,7 @@ def save_font_size(pt: int) -> int:
     from .session_state import get_settings
 
     clamped = _clamp_font_pt(pt)
-    settings = get_settings("AgyMolden")
+    settings = get_settings("AgyMol")
     settings.setValue("ui/font_size_pt", clamped)
     settings.sync()
     return clamped
@@ -71,7 +71,7 @@ def get_saved_ui_scale() -> float:
     """Return the persisted startup UI scale factor, clamped to [MIN_UI_SCALE, MAX_UI_SCALE]."""
     from .session_state import get_settings
 
-    settings = get_settings("AgyMolden")
+    settings = get_settings("AgyMol")
     raw = settings.value("ui/scale_factor", DEFAULT_UI_SCALE)
     try:
         return _clamp_ui_scale(float(raw))
@@ -84,7 +84,7 @@ def save_ui_scale(scale: float) -> float:
     from .session_state import get_settings
 
     clamped = _clamp_ui_scale(scale)
-    settings = get_settings("AgyMolden")
+    settings = get_settings("AgyMol")
     settings.setValue("ui/scale_factor", round(clamped, 2))
     settings.sync()
     return clamped

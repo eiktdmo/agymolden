@@ -161,7 +161,7 @@ class OrcaRunner(BaseCalcRunner):
                     self._serial_fallback_used = True
                     self._requested_nprocs = 1
                     notice = (
-                        f"[AgyMolden] ⚠️ Parallel MPI unavailable ({mpi_msg}). "
+                        f"[AgyMol] ⚠️ Parallel MPI unavailable ({mpi_msg}). "
                         f"Automatically switched to 1-core serial mode "
                         f"(original deck saved to {os.path.basename(backup_path)})."
                     )
@@ -537,7 +537,7 @@ class OrcaRunner(BaseCalcRunner):
                     self._serial_fallback_used = True
                     self._requested_nprocs = 1
                     banner = (
-                        f"[AgyMolden] ⚠️ ORCA parallel MPI startup failed (exit code {exit_code}). "
+                        f"[AgyMol] ⚠️ ORCA parallel MPI startup failed (exit code {exit_code}). "
                         f"Automatically retrying in 1-core serial mode..."
                     )
                     self._raw_log_buffer.append(banner)

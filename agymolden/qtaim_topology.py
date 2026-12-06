@@ -1,5 +1,5 @@
 """
-Quantum Theory of Atoms in Molecules (QTAIM) Topology & Critical Point Finder for AgyMolden.
+Quantum Theory of Atoms in Molecules (QTAIM) Topology & Critical Point Finder for AgyMol.
 
 Computes:
 1. Bond Critical Points (BCP) (3, -1) where grad rho = 0, with 2 negative and 1 positive Hessian eigenvalue.

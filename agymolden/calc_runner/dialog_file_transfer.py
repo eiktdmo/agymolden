@@ -1,5 +1,5 @@
 """
-Remote File Transfer & File Manager Dialog for AgyMolden.
+Remote File Transfer & File Manager Dialog for AgyMol.
 Enables bidirectional browsing and file transfer between local computer and remote cluster/server
 over SSH/SFTP/SCP without touching the console.
 """

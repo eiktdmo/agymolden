@@ -92,6 +92,9 @@ agymolden bundle calculation.log -o SI_bundle.zip
 
 ## 🚀 Quick Start
 
+> [!WARNING]
+> **Do NOT install or run `agymol` inside Conda / Anaconda / Miniconda.** Conda's bundled C++ and OpenGL libraries conflict with system Mesa/Qt6 drivers and cause 3D viewport crashes (`MESA-LOADER` / `QOpenGLWidget` errors). Always use **standard system Python 3.9+** (via `setup.sh`, `windows-installer.bat`, or standalone `uv` Python on older Linux).
+
 ### 1. Zero-Install One-Click Bundle (Recommended)
 Download `AgyMolden_OneClick_Bundle.zip`, extract it anywhere, and launch:
 - **Linux / macOS**: Double-click or run `./Run_Mac_or_Linux.sh`

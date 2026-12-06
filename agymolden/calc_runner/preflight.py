@@ -1,5 +1,5 @@
 """
-Pre-flight calculation validation engine for AgyMolden.
+Pre-flight calculation validation engine for AgyMol.
 
 Verifies calculation setup, geometry, charge/multiplicity, hardware allocation,
 and engine-specific requirements before running or saving input files.
@@ -307,7 +307,7 @@ def validate_qm_calculation(
                 ValidationIssue(
                     severity="info",
                     title="Ahlrichs Basis Hyphen Auto-Normalized",
-                    message=f"Basis set '{basis_raw}' contains a hyphen. AgyMolden will auto-normalize it to '{basis_raw.replace('def2-', 'def2')}' for Gaussian.",
+                    message=f"Basis set '{basis_raw}' contains a hyphen. AgyMol will auto-normalize it to '{basis_raw.replace('def2-', 'def2')}' for Gaussian.",
                     remedy="No action needed; handled automatically.",
                     field="basis",
                 )
@@ -320,7 +320,7 @@ def validate_qm_calculation(
                 ValidationIssue(
                     severity="info",
                     title="Dispersion Omitted for Wavefunction Method",
-                    message=f"D3 dispersion parameters are not parameterized for pure {m_up} in Gaussian. AgyMolden will omit empirical dispersion.",
+                    message=f"D3 dispersion parameters are not parameterized for pure {m_up} in Gaussian. AgyMol will omit empirical dispersion.",
                     remedy="No action needed; handled automatically.",
                     field="dispersion",
                 )
@@ -330,7 +330,7 @@ def validate_qm_calculation(
                 ValidationIssue(
                     severity="info",
                     title="Becke-Johnson Damping Adjusted to GD3",
-                    message=f"{params.method} has no Becke-Johnson (BJ) damping parameterization in Gaussian. AgyMolden will auto-switch to GD3 zero-damping.",
+                    message=f"{params.method} has no Becke-Johnson (BJ) damping parameterization in Gaussian. AgyMol will auto-switch to GD3 zero-damping.",
                     remedy="No action needed; handled automatically.",
                     field="dispersion",
                 )

@@ -1,5 +1,5 @@
 """
-Scalable Vector Graphics (SVG) Publication Exporter for AgyMolden.
+Scalable Vector Graphics (SVG) Publication Exporter for AgyMol.
 
 Projects 3D molecular coordinates onto the current 2D camera viewport, sorts
 elements by depth (painter's algorithm), and renders infinite-resolution XML vector

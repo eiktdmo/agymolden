@@ -1,5 +1,5 @@
 """
-Molecular Cycle Welder & Ring Fusion Engine for AgyMolden.
+Molecular Cycle Welder & Ring Fusion Engine for AgyMol.
 
 Provides algorithms for:
 1. Edge Annulation (fusing a new 3-, 4-, 5-, 6-, 7-, or 8-membered carbocycle or heterocycle onto a selected bond)

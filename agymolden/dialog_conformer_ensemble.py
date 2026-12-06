@@ -224,7 +224,7 @@ class ConformerEnsembleDialog(QtWidgets.QDialog):
         tb_layout.addWidget(self.btn_open_file)
 
         self.btn_load_active = QtWidgets.QPushButton("📥 Load Active Trajectory")
-        self.btn_load_active.setToolTip("Import conformational search or optimization steps from the active AgyMolden session")
+        self.btn_load_active.setToolTip("Import conformational search or optimization steps from the active AgyMol session")
         self.btn_load_active.clicked.connect(self._on_load_active_trajectory)
         tb_layout.addWidget(self.btn_load_active)
 
@@ -400,7 +400,7 @@ class ConformerEnsembleDialog(QtWidgets.QDialog):
         btn_row1 = QtWidgets.QHBoxLayout()
         self.btn_adopt = QtWidgets.QPushButton("🎯 Adopt Conformer into 3D Editor")
         self.btn_adopt.setStyleSheet("background-color: #059669; color: #ffffff; font-weight: bold; padding: 6px;")
-        self.btn_adopt.setToolTip("Load the selected conformer directly into AgyMolden's editable Z-Matrix table (with Undo support)")
+        self.btn_adopt.setToolTip("Load the selected conformer directly into AgyMol's editable Z-Matrix table (with Undo support)")
         self.btn_adopt.clicked.connect(self._on_adopt_conformer)
         btn_row1.addWidget(self.btn_adopt)
 

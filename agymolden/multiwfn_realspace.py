@@ -1,5 +1,5 @@
 """
-Multiwfn & Real-Space Grid Wavefunction Analysis Engine for AgyMolden.
+Multiwfn & Real-Space Grid Wavefunction Analysis Engine for AgyMol.
 
 Provides algorithms for:
 1. Real-space scalar field classification (ELF, LOL, ESP, RDG/NCI, Laplacians, Electron Density).

@@ -1,4 +1,4 @@
-"""Package initialization and CLI entrypoint for AgyMolden.
+"""Package initialization and CLI entrypoint for AgyMol.
 
 Created in Antigravity by Prof. Andres Reyes, Universidad Nacional de Colombia.
 """
@@ -63,7 +63,9 @@ def _install_window_resize_filter(app, QtCore, QtWidgets) -> None:
                 focus = QtWidgets.QApplication.focusWidget()
                 in_text = isinstance(focus, (QtWidgets.QLineEdit, QtWidgets.QTextEdit,
                                              QtWidgets.QPlainTextEdit, QtWidgets.QAbstractSpinBox))
+                # QMainWindow has its own ApplicationShortcut Ctrl+Arrow handler (_on_ctrl_arrow_resize); never hijack it
                 if (ctrl_only and active is not None and not in_text
+                        and not isinstance(active, QtWidgets.QMainWindow)
                         and event.key() in (
                     QtCore.Qt.Key.Key_Left,
                     QtCore.Qt.Key.Key_Right,
@@ -71,52 +73,65 @@ def _install_window_resize_filter(app, QtCore, QtWidgets) -> None:
                     QtCore.Qt.Key.Key_Down,
                 )):
                     key = event.key()
-                    if active.isFullScreen():
-                        want_orient = (
-                            QtCore.Qt.Orientation.Horizontal
-                            if key in (QtCore.Qt.Key.Key_Left, QtCore.Qt.Key.Key_Right)
-                            else QtCore.Qt.Orientation.Vertical
-                        )
-                        # Find splitter containing focused widget first, else any visible splitter in active window
-                        target_sp = None
-                        w_cur = focus
-                        while w_cur is not None and w_cur is not active.parent():
-                            if isinstance(w_cur, QtWidgets.QSplitter) and w_cur.orientation() == want_orient:
-                                target_sp = w_cur
+                    want_orient = (
+                        QtCore.Qt.Orientation.Horizontal
+                        if key in (QtCore.Qt.Key.Key_Left, QtCore.Qt.Key.Key_Right)
+                        else QtCore.Qt.Orientation.Vertical
+                    )
+                    # Check for a visible multi-pane QSplitter in the arrow's orientation
+                    def _visible_pane_count(sp):
+                        return sum(1 for i in range(sp.count()) if sp.widget(i) is not None and not sp.widget(i).isHidden())
+
+                    target_sp = None
+                    w_cur = focus
+                    while w_cur is not None and w_cur is not active.parent():
+                        if (
+                            isinstance(w_cur, QtWidgets.QSplitter)
+                            and w_cur.orientation() == want_orient
+                            and _visible_pane_count(w_cur) >= 2
+                        ):
+                            target_sp = w_cur
+                            break
+                        w_cur = w_cur.parentWidget()
+                    if target_sp is None:
+                        for sp in active.findChildren(QtWidgets.QSplitter):
+                            if sp.isVisible() and sp.orientation() == want_orient and _visible_pane_count(sp) >= 2:
+                                target_sp = sp
                                 break
-                            w_cur = w_cur.parentWidget()
-                        if target_sp is None:
-                            for sp in active.findChildren(QtWidgets.QSplitter):
-                                if sp.isVisible() and sp.orientation() == want_orient and sp.count() >= 2:
-                                    target_sp = sp
-                                    break
-                        if target_sp is not None and target_sp.count() >= 2:
-                            if etype == QtCore.QEvent.Type.ShortcutOverride:
-                                event.accept()
-                                return True
-                            sizes = target_sp.sizes()
-                            delta = -40 if key in (QtCore.Qt.Key.Key_Left, QtCore.Qt.Key.Key_Up) else 40
-                            if sizes[0] + delta >= 80 and sizes[1] - delta >= 80:
-                                sizes[0] += delta
-                                sizes[1] -= delta
-                                target_sp.setSizes(sizes)
-                        elif etype == QtCore.QEvent.Type.ShortcutOverride:
-                            event.accept()
-                        return True
-                    elif isinstance(active, QtWidgets.QDialog):
+
+                    if target_sp is not None:
                         if etype == QtCore.QEvent.Type.ShortcutOverride:
                             event.accept()
                             return True
-                        step = 30
+                        sizes = target_sp.sizes()
+                        vis_idx = [i for i in range(target_sp.count()) if target_sp.widget(i) is not None and not target_sp.widget(i).isHidden()]
+                        if len(vis_idx) >= 2:
+                            i0, i1 = vis_idx[0], vis_idx[1]
+                            # Arrow direction matches divider movement:
+                            # Ctrl+Left/Up moves divider left/up (-40); Ctrl+Right/Down moves divider right/down (+40)
+                            delta = -40 if key in (QtCore.Qt.Key.Key_Left, QtCore.Qt.Key.Key_Up) else 40
+                            if sizes[i0] + delta >= 80 and sizes[i1] - delta >= 80:
+                                sizes[i0] += delta
+                                sizes[i1] -= delta
+                                target_sp.setSizes(sizes)
+                        return True
+                    elif not active.isFullScreen():
+                        # Only 1 pane open in this orientation: resize window up to full screen width/height
+                        if etype == QtCore.QEvent.Type.ShortcutOverride:
+                            event.accept()
+                            return True
+                        step = 40
+                        scr = active.screen() or QtWidgets.QApplication.primaryScreen()
+                        avail = scr.availableGeometry() if scr is not None else QtCore.QRect(0, 0, 1920, 1080)
                         w, h = active.width(), active.height()
                         if key == QtCore.Qt.Key.Key_Left:
                             active.resize(max(active.minimumWidth(), w - step), h)
                         elif key == QtCore.Qt.Key.Key_Right:
-                            active.resize(w + step, h)
+                            active.resize(min(avail.width(), w + step), h)
                         elif key == QtCore.Qt.Key.Key_Up:
                             active.resize(w, max(active.minimumHeight(), h - step))
                         elif key == QtCore.Qt.Key.Key_Down:
-                            active.resize(w, h + step)
+                            active.resize(w, min(avail.height(), h + step))
                         return True
             return False
 
@@ -182,7 +197,7 @@ def _check_dependencies() -> None:
             missing.append(pip_name)
     if missing:
         sys.stderr.write(
-            "AgyMolden cannot start: missing Python package(s): "
+            "AgyMol cannot start: missing Python package(s): "
             + ", ".join(missing)
             + "\nInstall them with:\n    pip install "
             + " ".join(missing)
@@ -215,7 +230,7 @@ def _log_startup_environment() -> None:
 
     g_status = "yes" if bins["g16"] == "found" or bins["g09"] == "found" else "no"
     log.info(
-        f"AgyMolden v{__version__} starting on {sys.platform} | Python {py_ver} | PyQt6 {qt_ver} | "
+        f"AgyMol v{__version__} starting on {sys.platform} | Python {py_ver} | PyQt6 {qt_ver} | "
         f"Libs: rdkit={opts['rdkit']}, pyscf={opts['pyscf']}, cclib={opts['cclib']} | "
         f"Bins: orca={bins['orca']}, xtb={bins['xtb']}, gaussian={g_status}"
     )
@@ -266,7 +281,7 @@ def _install_excepthook(QtWidgets) -> None:
             if QtWidgets.QApplication.instance() is not None:
                 box = QtWidgets.QMessageBox()
                 box.setIcon(QtWidgets.QMessageBox.Icon.Critical)
-                box.setWindowTitle("AgyMolden - Unexpected error")
+                box.setWindowTitle("AgyMol - Unexpected error")
                 box.setText(f"{exc_type.__name__}: {exc}")
                 box.setDetailedText(text)
                 box.exec()
@@ -374,7 +389,7 @@ def main(argv=None):
             sys.exit(cmd_mcp(cli_args))
 
     parser = argparse.ArgumentParser(
-        prog="agymolden", description="AgyMolden - Z-Matrix molecular builder & quantum chemistry viewer"
+        prog="agymolden", description="AgyMol - Z-Matrix molecular builder & quantum chemistry viewer"
     )
     parser.add_argument("file", nargs="?", help="molecule file to open (.zmat, .inp, .gjf, .xyz, .cube, .molden, .out, .log)")
     parser.add_argument("--render-image", dest="render_image", help="render publication-quality PNG offscreen and exit without opening GUI")
@@ -385,7 +400,7 @@ def main(argv=None):
     parser.add_argument("--scale", type=float, default=None, help="global UI scale factor, e.g. 1.25 or 1.5")
     parser.add_argument("--font-size", dest="font_size", type=int, default=None, help="base UI font size in points (8-22)")
     parser.add_argument("--debug", action="store_true", help="verbose logging to the console")
-    parser.add_argument("--version", action="version", version=f"AgyMolden {__version__}")
+    parser.add_argument("--version", action="version", version=f"AgyMol {__version__}")
     args, qt_args = parser.parse_known_args(sys.argv[1:] if argv is None else argv)
 
     # Guard against Conda's bundled libstdc++.so.6 lacking GLIBCXX symbols needed by Mesa/OpenGL on Linux.
@@ -424,7 +439,7 @@ def main(argv=None):
         and not os.environ.get("WAYLAND_DISPLAY")
     ):
         sys.stderr.write(
-            "AgyMolden GUI cannot start: no graphical display (DISPLAY or WAYLAND_DISPLAY) detected.\n"
+            "AgyMol GUI cannot start: no graphical display (DISPLAY or WAYLAND_DISPLAY) detected.\n"
             "Options on headless Linux / SSH / HPC:\n"
             "  - Reconnect with X11 forwarding: ssh -X <host> (or use VNC / XPRA)\n"
             "  - Render offscreen: agymolden mol.xyz --render-image out.png\n"
@@ -485,6 +500,7 @@ def main(argv=None):
     install_file_dialog_session_memory()
     install_low_resolution_safeguards(app)
     app.setApplicationName("AgyMolden")
+    # Keep legacy org name: it determines AppDataLocation (autosave/cache paths) and must stay stable
     app.setOrganizationName("AgyMolden")
     app.setApplicationVersion(__version__)
     _install_excepthook(QtWidgets)

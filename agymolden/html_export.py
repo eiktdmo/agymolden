@@ -46,7 +46,7 @@ def get_element_hex_color(symbol: str) -> str:
 def generate_interactive_html(
     symbols: List[str],
     coords: np.ndarray,
-    title: str = "AgyMolden 3D Molecule",
+    title: str = "AgyMol 3D Molecule",
     bonds: Optional[List[Tuple[int, int]]] = None,
     trajectory: Optional[List[np.ndarray]] = None,
     trajectory_energies: Optional[List[float]] = None,
@@ -140,7 +140,7 @@ def generate_interactive_html(
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>{_html.escape(str(title))} - AgyMolden 3D</title>
+<title>{_html.escape(str(title))} - AgyMol 3D</title>
 <style>
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   body {{

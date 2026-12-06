@@ -1997,7 +1997,7 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
         analyze_menu = QtWidgets.QMenu(btn_analyze)
         analyze_menu.addAction("🌐 Orbitals / Grid...", self._on_open_volumetric_dialog)
         analyze_menu.addAction("🌈 ESP Map", self._on_quick_view_esp_map)
-        analyze_menu.addAction("🎵 Vibrations", lambda: self._open_inspector_tab("Vibrations"))
+        analyze_menu.addAction("🎵 Vibrations", lambda: (self._open_inspector_tab("Vibrations"), self._on_calculate_vibrations() if (getattr(self, "vibrational_analysis", None) is None and len(getattr(self, "zatoms", [])) >= 2) else None))
         analyze_menu.addAction("🔮 Symmetry", lambda: self._on_detect_symmetry(switch_tab=True))
         analyze_menu.addSeparator()
         analyze_menu.addAction("📊 Character Table...", lambda: self._on_open_character_table())
@@ -2100,7 +2100,7 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
         return items
 
     def _on_open_command_palette(self):
-        """Open a fast, searchable Quick Command Palette (Ctrl+Shift+P) to trigger any AgyMolden tool or action."""
+        """Open a fast, searchable Quick Command Palette (Ctrl+Shift+P) to trigger any AgyMol tool or action."""
         dlg = QtWidgets.QDialog(self)
         dlg.setWindowTitle("🚀 Quick Command Palette (Ctrl+Shift+P)")
         dlg.resize(560, 400)
@@ -2242,7 +2242,7 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
     def _on_show_shortcuts_cheat_sheet(self):
         """Show a concise keyboard & mouse shortcuts cheat sheet."""
         html = (
-            "<h3>⌨️ AgyMolden Quick Shortcuts</h3>"
+            "<h3>⌨️ AgyMol Quick Shortcuts</h3>"
             "<table>"
             "<tr><td><b>Tab</b></td><td>&nbsp;Toggle Build / Inspect Mode</td></tr>"
             "<tr><td><b>Space</b></td><td>&nbsp;Reset & Center 3D View</td></tr>"
@@ -2268,7 +2268,7 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
     def _on_copy_methods_paragraph(self):
         """Copy a ready-to-paste computational methods paragraph to clipboard."""
         text = (
-            "All molecular geometries were built and visualized using AgyMolden. "
+            "All molecular geometries were built and visualized using AgyMol. "
             "Quantum chemical calculations were performed with ORCA at the B3LYP/def2-SVP level of theory, "
             "and harmonic vibrational frequency analyses were carried out to confirm true minima."
         )
@@ -2331,7 +2331,7 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
                     return
 
         if getattr(self, "zatoms", None) and getattr(self, "coords", None) is not None and len(self.coords) > 0:
-            lines = [f"{len(self.zatoms)}", "Exported from AgyMolden"]
+            lines = [f"{len(self.zatoms)}", "Exported from AgyMol"]
             for atom, xyz in zip(self.zatoms, self.coords):
                 sym = getattr(atom, "symbol", getattr(atom, "element", "X"))
                 lines.append(f"{sym:<3s} {xyz[0]:14.8f} {xyz[1]:14.8f} {xyz[2]:14.8f}")
@@ -2378,7 +2378,7 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin):
 
         txt = self.text_raw_xyz.toPlainText().strip() if hasattr(self, "text_raw_xyz") else ""
         if not txt and getattr(self, "zatoms", None) and getattr(self, "coords", None) is not None and len(self.coords) > 0:
-            lines = [f"{len(self.zatoms)}", "Exported from AgyMolden"]
+            lines = [f"{len(self.zatoms)}", "Exported from AgyMol"]
             for atom, xyz in zip(self.zatoms, self.coords):
                 sym = getattr(atom, "symbol", getattr(atom, "element", "X"))
                 lines.append(f"{sym:<3s} {xyz[0]:14.8f} {xyz[1]:14.8f} {xyz[2]:14.8f}")

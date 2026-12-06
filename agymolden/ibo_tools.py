@@ -1,5 +1,5 @@
 """
-Intrinsic Bond Orbitals (IBO) and Intrinsic Atomic Orbitals (IAO) Localization Engine for AgyMolden.
+Intrinsic Bond Orbitals (IBO) and Intrinsic Atomic Orbitals (IAO) Localization Engine for AgyMol.
 
 Provides:
 1. PySCF IAO/IBO orbital localization (Knizia, J. Chem. Theory Comput. 2013, 9, 4834-4843).
@@ -8,7 +8,7 @@ Provides:
    - Sigma / Pi covalent bonds (2-center or 3-center shared electrons)
    - Lone pairs (1-center localized valence electron pairs)
 3. Direct conversion of localized orbital coefficients into Molden volumetric grid representation
-   for real-time 3D isosurface rendering in AgyMolden's OpenGL / Vispy viewer.
+   for real-time 3D isosurface rendering in AgyMol's OpenGL / Vispy viewer.
 """
 
 from __future__ import annotations

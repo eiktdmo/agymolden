@@ -1,5 +1,5 @@
 """
-Lighting, Shading, and Publication Figure Studio Dialog for AgyMolden.
+Lighting, Shading, and Publication Figure Studio Dialog for AgyMol.
 Provides interactive controls for ambient intensity, specular shininess,
 outline rendering, depth cueing, and custom color palettes (Okabe-Ito, Colorblind-safe, Jmol).
 """

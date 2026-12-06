@@ -1,5 +1,5 @@
 """
-Quasi-Harmonic Thermochemistry Module for AgyMolden (Grimme mRRHO & Truhlar Models).
+Quasi-Harmonic Thermochemistry Module for AgyMol (Grimme mRRHO & Truhlar Models).
 
 Solves the low-frequency breakdown of standard Rigid-Rotor Harmonic Oscillator (RRHO)
 entropy calculations (which diverges as omega -> 0) by smoothly interpolating

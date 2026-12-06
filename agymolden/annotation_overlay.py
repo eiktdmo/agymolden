@@ -57,6 +57,7 @@ class AnnotationOverlay(QtWidgets.QWidget):
         self._shape_snap: bool = False
         self._eraser_mode: str = "stroke"  # "stroke" | "pixel"
         self._lock_to_text: bool = False
+        self._temp_passthrough: bool = False
         self._connected_scrollbars: set[int] = set()
         self._selected_indices: set[int] = set()
         self._select_rect: Optional[QtCore.QRectF] = None
@@ -155,6 +156,13 @@ class AnnotationOverlay(QtWidgets.QWidget):
         self.btn_shapes.toggled.connect(lambda on: setattr(self, "_shape_snap", bool(on)))
         lay.addWidget(self.btn_shapes)
 
+        self.btn_arrow = QtWidgets.QPushButton("↗ Arrow")
+        self.btn_arrow.setCheckable(True)
+        self.btn_arrow.setToolTip("Draw straight arrows (drag from tail to tip). Hold Space to use pen as mouse; Esc to close.")
+        self.btn_arrow.clicked.connect(lambda: self.set_tool("arrow"))
+        self._tool_group.addButton(self.btn_arrow)
+        lay.addWidget(self.btn_arrow)
+
         # Color swatches (rendered as QIcon circles so theme QSS checks never flag ink colors)
         self._color_buttons: List[QtWidgets.QPushButton] = []
         for name, hex_col in self.PALETTE:
@@ -226,7 +234,7 @@ class AnnotationOverlay(QtWidgets.QWidget):
 
         self.btn_done = QtWidgets.QPushButton("✕")
         self.btn_done.setFixedWidth(26)
-        self.btn_done.setToolTip("Exit Annotate mode (your drawings stay visible until cleared)")
+        self.btn_done.setToolTip("Exit Annotate mode (Esc · Hold Space to use pen as mouse)")
         self.btn_done.clicked.connect(lambda: self.set_drawing_enabled(False))
         lay.addWidget(self.btn_done)
 
@@ -255,6 +263,7 @@ class AnnotationOverlay(QtWidgets.QWidget):
         if self._drawing_enabled == enabled:
             return
         self._drawing_enabled = enabled
+        self._temp_passthrough = False
         self._active_stroke = None
         self._tablet_down = False
 
@@ -350,21 +359,63 @@ class AnnotationOverlay(QtWidgets.QWidget):
         p.end()
         self.setCursor(QtGui.QCursor(pix, sz // 2, sz // 2))
 
+    def set_temp_passthrough(self, passthrough: bool):
+        """Temporarily pass pen/mouse events through to the underlying UI (e.g. while holding Space)."""
+        passthrough = bool(passthrough)
+        if not self._drawing_enabled or self._temp_passthrough == passthrough:
+            return
+        self._temp_passthrough = passthrough
+        if passthrough:
+            if self._active_stroke is not None:
+                self._end_stroke()
+            self._tablet_down = False
+            self.releaseMouse()
+            self.hide()
+            self.setAttribute(QtCore.Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+            self.setAttribute(QtCore.Qt.WidgetAttribute.WA_TabletTracking, False)
+            self.unsetCursor()
+            if self._strokes:
+                self.show()
+                self.raise_()
+            if self.toolbar.isVisible():
+                self.toolbar.raise_()
+        else:
+            self.hide()
+            self.setAttribute(QtCore.Qt.WidgetAttribute.WA_TransparentForMouseEvents, False)
+            self.setAttribute(QtCore.Qt.WidgetAttribute.WA_TabletTracking, True)
+            self._update_cursor()
+            self.show()
+            self.raise_()
+            if self.toolbar.isVisible():
+                self.toolbar.raise_()
+
+    def is_temp_passthrough(self) -> bool:
+        return self._temp_passthrough
+
     def set_lock_to_text(self, locked: bool):
         self._lock_to_text = bool(locked)
+        if self._lock_to_text:
+            ed = self._find_text_editor()
+            if ed is not None:
+                sb = ed.verticalScrollBar()
+                if sb is not None and id(sb) not in self._connected_scrollbars:
+                    sb.valueChanged.connect(lambda _v: self.update())
+                    self._connected_scrollbars.add(id(sb))
 
     def _find_text_editor(self):
-        """Return the primary QPlainTextEdit/QTextEdit inside the target window, if any."""
+        """Return the primary (largest visible) QPlainTextEdit/QTextEdit inside the target window, if any."""
         if self._viewer is None:
             return None
+        if isinstance(self._viewer, (QtWidgets.QPlainTextEdit, QtWidgets.QTextEdit)):
+            return self._viewer
+        candidates = []
         for cls in (QtWidgets.QPlainTextEdit, QtWidgets.QTextEdit):
-            found = self._viewer.findChildren(cls)
-            for ed in found:
-                if ed.isVisible():
-                    return ed
-            if found:
-                return found[0]
-        return None
+            candidates.extend(self._viewer.findChildren(cls))
+        if not candidates:
+            return None
+        visible = [ed for ed in candidates if ed.isVisible()]
+        pool = visible if visible else candidates
+        return max(pool, key=lambda ed: ed.width() * ed.height())
 
     def _doc_viewport_origin_and_scroll(self) -> Tuple[QtCore.QPointF, float]:
         ed = self._find_text_editor()
@@ -373,6 +424,17 @@ class AnnotationOverlay(QtWidgets.QWidget):
         vp = ed.viewport()
         top_left = vp.mapTo(self._viewer, QtCore.QPoint(0, 0))
         sb = ed.verticalScrollBar()
+        if isinstance(ed, QtWidgets.QPlainTextEdit):
+            # QPlainTextEdit verticalScrollBar().value() is in block/line units, NOT pixels!
+            # Convert to exact pixel offset so strokes stay locked to their text lines while scrolling.
+            line_h = max(1.0, float(ed.fontMetrics().lineSpacing()))
+            block_num = float(sb.value() if sb else 0)
+            try:
+                content_off_y = float(ed.contentOffset().y())
+            except Exception:
+                content_off_y = 0.0
+            scroll_px = block_num * line_h - content_off_y
+            return QtCore.QPointF(top_left.x(), top_left.y()), scroll_px
         return QtCore.QPointF(top_left.x(), top_left.y()), float(sb.value() if sb else 0.0)
 
     def _to_doc_pos(self, pos: QtCore.QPointF) -> QtCore.QPointF:
@@ -431,7 +493,7 @@ class AnnotationOverlay(QtWidgets.QWidget):
         return True
 
     def set_tool(self, tool: str):
-        if tool in ("pen", "highlighter", "eraser", "select"):
+        if tool in ("pen", "highlighter", "eraser", "select", "arrow"):
             self._tool = tool
             if tool != "select":
                 self._selected_indices.clear()
@@ -445,6 +507,8 @@ class AnnotationOverlay(QtWidgets.QWidget):
                 self.btn_eraser.setChecked(True)
             elif tool == "select":
                 self.btn_select.setChecked(True)
+            elif tool == "arrow":
+                self.btn_arrow.setChecked(True)
             self._update_cursor()
 
     def set_color(self, hex_color: str):
@@ -550,10 +614,14 @@ class AnnotationOverlay(QtWidgets.QWidget):
             if etype == QtCore.QEvent.Type.Resize:
                 self.setGeometry(viewer.rect())
                 self._reposition_toolbar()
-            elif getattr(self, "_drawing_enabled", False) and etype in (
-                QtCore.QEvent.Type.TabletPress,
-                QtCore.QEvent.Type.TabletMove,
-                QtCore.QEvent.Type.TabletRelease,
+            elif (
+                getattr(self, "_drawing_enabled", False)
+                and not getattr(self, "_temp_passthrough", False)
+                and etype in (
+                    QtCore.QEvent.Type.TabletPress,
+                    QtCore.QEvent.Type.TabletMove,
+                    QtCore.QEvent.Type.TabletRelease,
+                )
             ):
                 # Never steal stylus taps aimed at the floating mini-toolbar
                 tb = getattr(self, "toolbar", None)
@@ -713,6 +781,14 @@ class AnnotationOverlay(QtWidgets.QWidget):
             return
         cur_pos = self._to_doc_pos(pos) if self._active_stroke.doc_locked else pos
         pts = self._active_stroke.points
+        if self._active_stroke.tool == "arrow":
+            pr_val = max(0.05, min(1.0, float(pressure)))
+            if len(pts) == 1:
+                pts.append((QtCore.QPointF(cur_pos), pr_val))
+            else:
+                pts[-1] = (QtCore.QPointF(cur_pos), pr_val)
+            self.update()
+            return
         if pts:
             prev = pts[-1][0]
             if (cur_pos.x() - prev.x()) ** 2 + (cur_pos.y() - prev.y()) ** 2 < 0.75:
@@ -824,7 +900,7 @@ class AnnotationOverlay(QtWidgets.QWidget):
             event.ignore()
 
     def tabletEvent(self, event: QtGui.QTabletEvent):
-        if not self._drawing_enabled:
+        if not self._drawing_enabled or self._temp_passthrough:
             event.ignore()
             return
         self._handle_tablet_event(event)
@@ -839,7 +915,7 @@ class AnnotationOverlay(QtWidgets.QWidget):
         )
 
     def mousePressEvent(self, event: QtGui.QMouseEvent):
-        if not self._drawing_enabled or self._is_qt_synthesized_duplicate(event):
+        if not self._drawing_enabled or self._temp_passthrough or self._is_qt_synthesized_duplicate(event):
             event.ignore()
             return
         if self.toolbar.isVisible() and self.toolbar.geometry().contains(event.position().toPoint()):
@@ -853,7 +929,7 @@ class AnnotationOverlay(QtWidgets.QWidget):
             event.ignore()
 
     def mouseMoveEvent(self, event: QtGui.QMouseEvent):
-        if not self._drawing_enabled or self._is_qt_synthesized_duplicate(event):
+        if not self._drawing_enabled or self._temp_passthrough or self._is_qt_synthesized_duplicate(event):
             event.ignore()
             return
         is_eraser = self._is_stylus_eraser_event(event)
@@ -867,7 +943,7 @@ class AnnotationOverlay(QtWidgets.QWidget):
             event.ignore()
 
     def mouseReleaseEvent(self, event: QtGui.QMouseEvent):
-        if not self._drawing_enabled or self._is_qt_synthesized_duplicate(event):
+        if not self._drawing_enabled or self._temp_passthrough or self._is_qt_synthesized_duplicate(event):
             event.ignore()
             return
         if event.button() in (
@@ -918,6 +994,40 @@ class AnnotationOverlay(QtWidgets.QWidget):
                 pen = QtGui.QPen(col, w, QtCore.Qt.PenStyle.SolidLine, QtCore.Qt.PenCapStyle.RoundCap)
                 painter.setPen(pen)
                 painter.drawPoint(p0)
+                continue
+
+            # Draw arrow: crisp straight shaft + filled triangular arrowhead
+            if stroke.tool == "arrow" and len(pts) >= 2:
+                import math
+                p0 = pts[0][0]
+                p1 = pts[-1][0]
+                w = max(1.8, stroke.base_width)
+                pen = QtGui.QPen(
+                    col, w,
+                    QtCore.Qt.PenStyle.SolidLine,
+                    QtCore.Qt.PenCapStyle.RoundCap,
+                    QtCore.Qt.PenJoinStyle.RoundJoin,
+                )
+                painter.setPen(pen)
+                dx = p1.x() - p0.x()
+                dy = p1.y() - p0.y()
+                length = math.hypot(dx, dy)
+                if length > 2.0:
+                    ux, uy = dx / length, dy / length
+                    head_len = min(max(12.0, w * 4.2), length * 0.45)
+                    head_w = head_len * 0.48
+                    base_x = p1.x() - ux * head_len
+                    base_y = p1.y() - uy * head_len
+                    painter.drawLine(p0, QtCore.QPointF(base_x, base_y))
+                    left_pt = QtCore.QPointF(base_x - uy * head_w, base_y + ux * head_w)
+                    right_pt = QtCore.QPointF(base_x + uy * head_w, base_y - ux * head_w)
+                    poly = QtGui.QPolygonF([p1, left_pt, right_pt])
+                    painter.setBrush(col)
+                    painter.setPen(QtCore.Qt.PenStyle.NoPen)
+                    painter.drawPolygon(poly)
+                    painter.setBrush(QtCore.Qt.BrushStyle.NoBrush)
+                else:
+                    painter.drawPoint(p0)
                 continue
 
             # Draw highlighter as a single QPainterPath so alpha never stacks/blobs at joints
@@ -1010,19 +1120,63 @@ def get_or_create_overlay(window: QtWidgets.QWidget) -> AnnotationOverlay:
 
 
 class GlobalAnnotationShortcutFilter(QtCore.QObject):
-    """App-wide F8 shortcut that toggles AnnotationOverlay on whichever agymol window is focused."""
+    """App-wide F8 toggle, Esc close, and hold-Space mouse passthrough for AnnotationOverlay."""
+
+    def _active_overlay(self, obj) -> Optional[AnnotationOverlay]:
+        active_win = QtWidgets.QApplication.activeWindow()
+        win = obj.window() if isinstance(obj, QtWidgets.QWidget) else active_win
+        if isinstance(win, QtWidgets.QWidget):
+            ov = getattr(win, "annotation_overlay", None)
+            if isinstance(ov, AnnotationOverlay):
+                return ov
+        if isinstance(active_win, QtWidgets.QWidget):
+            ov = getattr(active_win, "annotation_overlay", None)
+            if isinstance(ov, AnnotationOverlay):
+                return ov
+        return None
 
     def eventFilter(self, obj, event):
-        if (
-            event.type() == QtCore.QEvent.Type.KeyPress
-            and event.key() == QtCore.Qt.Key.Key_F8
-            and event.modifiers() == QtCore.Qt.KeyboardModifier.NoModifier
-        ):
-            win = obj.window() if isinstance(obj, QtWidgets.QWidget) else QtWidgets.QApplication.activeWindow()
-            if isinstance(win, QtWidgets.QWidget):
-                overlay = get_or_create_overlay(win)
-                overlay.set_drawing_enabled(not overlay.is_drawing_enabled())
-                return True
+        etype = event.type()
+        if etype == QtCore.QEvent.Type.ShortcutOverride:
+            key = event.key()
+            mods = event.modifiers()
+            if key == QtCore.Qt.Key.Key_Escape and mods == QtCore.Qt.KeyboardModifier.NoModifier:
+                ov = self._active_overlay(obj)
+                if ov is not None and ov.is_drawing_enabled():
+                    event.accept()
+                    return True
+            elif key == QtCore.Qt.Key.Key_Space and mods == QtCore.Qt.KeyboardModifier.NoModifier:
+                ov = self._active_overlay(obj)
+                if ov is not None and ov.is_drawing_enabled():
+                    event.accept()
+                    return True
+        elif etype == QtCore.QEvent.Type.KeyPress:
+            key = event.key()
+            mods = event.modifiers()
+            if key == QtCore.Qt.Key.Key_F8 and mods == QtCore.Qt.KeyboardModifier.NoModifier:
+                win = obj.window() if isinstance(obj, QtWidgets.QWidget) else QtWidgets.QApplication.activeWindow()
+                if isinstance(win, QtWidgets.QWidget):
+                    overlay = get_or_create_overlay(win)
+                    overlay.set_drawing_enabled(not overlay.is_drawing_enabled())
+                    return True
+            elif key == QtCore.Qt.Key.Key_Escape and mods == QtCore.Qt.KeyboardModifier.NoModifier:
+                ov = self._active_overlay(obj)
+                if ov is not None and ov.is_drawing_enabled():
+                    ov.set_drawing_enabled(False)
+                    return True
+            elif key == QtCore.Qt.Key.Key_Space and mods == QtCore.Qt.KeyboardModifier.NoModifier:
+                ov = self._active_overlay(obj)
+                if ov is not None and ov.is_drawing_enabled():
+                    if not event.isAutoRepeat():
+                        ov.set_temp_passthrough(True)
+                    return True
+        elif etype == QtCore.QEvent.Type.KeyRelease:
+            if event.key() == QtCore.Qt.Key.Key_Space:
+                ov = self._active_overlay(obj)
+                if ov is not None and ov.is_temp_passthrough():
+                    if not event.isAutoRepeat():
+                        ov.set_temp_passthrough(False)
+                    return True
         return super().eventFilter(obj, event)
 
 

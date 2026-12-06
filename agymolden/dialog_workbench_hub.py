@@ -1,5 +1,5 @@
 """
-Unified Chemistry Workbench Hub & Workflow Dashboard for AgyMolden.
+Unified Chemistry Workbench Hub & Workflow Dashboard for AgyMol.
 
 Provides:
 - High-level categorized visual dashboard organizing all 40+ specialized tools into clear workflows:
@@ -300,7 +300,7 @@ HUB_TOOLS: List[HubToolItem] = [
     HubToolItem(
         title="ChemMCP AI Assistant Server (Stdio)",
         category="Publishing & HPC Automation",
-        description="Model Context Protocol JSON-RPC 2.0 server connecting external AI assistants (Claude Desktop, local LLMs) directly to AgyMolden.",
+        description="Model Context Protocol JSON-RPC 2.0 server connecting external AI assistants (Claude Desktop, local LLMs) directly to AgyMol.",
         icon="🤖",
         shortcut="",
         badge="Built-in",
@@ -315,7 +315,7 @@ class WorkbenchHubDialog(QtWidgets.QDialog):
     def __init__(self, parent: QtWidgets.QMainWindow):
         super().__init__(parent)
         self.parent_mw = parent
-        self.setWindowTitle("⚡ AgyMolden Chemistry Workbench Hub")
+        self.setWindowTitle("⚡ AgyMol Chemistry Workbench Hub")
         self.resize(980, 680)
 
         self._init_ui()
@@ -335,7 +335,7 @@ class WorkbenchHubDialog(QtWidgets.QDialog):
         h_lay.addWidget(h_icon)
 
         t_lay = QtWidgets.QVBoxLayout()
-        t_lay.addWidget(QtWidgets.QLabel("<b style='color: #38bdf8; font-size: 16px;'>AgyMolden Chemistry Workbench Hub</b>"))
+        t_lay.addWidget(QtWidgets.QLabel("<b style='color: #38bdf8; font-size: 16px;'>AgyMol Chemistry Workbench Hub</b>"))
         t_lay.addWidget(QtWidgets.QLabel("<span style='color: #94a3b8; font-size: 12px;'>Select a workflow or search 40+ specialized tools for reaction mechanisms, spectroscopy, wavefunction bonding, and publishing.</span>"))
         h_lay.addLayout(t_lay)
         h_lay.addStretch()

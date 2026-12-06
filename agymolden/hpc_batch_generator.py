@@ -1,5 +1,5 @@
 """
-HPC & Cluster Batch Script Generator Engine for AgyMolden.
+HPC & Cluster Batch Script Generator Engine for AgyMol.
 
 Generates production-grade submission scripts for:
 - SLURM Workload Manager (`sbatch`)

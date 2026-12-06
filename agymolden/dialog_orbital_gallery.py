@@ -533,7 +533,7 @@ class OrbitalSnapshotDialog(QtWidgets.QDialog):
         painter.setFont(f_sub)
         painter.setPen(subtext_col)
         iso = self.spin_iso.value()
-        painter.drawText(QtCore.QRectF(margin, margin // 2 + 30, total_w - 2 * margin, 20), QtCore.Qt.AlignmentFlag.AlignCenter, f"Isovalue = ±{iso:.3f} | Rendered with AgyMolden")
+        painter.drawText(QtCore.QRectF(margin, margin // 2 + 30, total_w - 2 * margin, 20), QtCore.Qt.AlignmentFlag.AlignCenter, f"Isovalue = ±{iso:.3f} | Rendered with AgyMol")
 
         # Draw Cells
         f_card = QtGui.QFont("Sans", 11, QtGui.QFont.Weight.Bold)

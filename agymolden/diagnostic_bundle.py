@@ -1,5 +1,5 @@
 """
-Diagnostic & Telemetry Bundle Exporter for AgyMolden.
+Diagnostic & Telemetry Bundle Exporter for AgyMol.
 
 Packages environment diagnostics, detected QM binaries, sanitized QSettings,
 and agymolden.log into a single .zip archive for troubleshooting and support.
@@ -74,7 +74,7 @@ def collect_sanitized_settings() -> Dict[str, Dict[str, Any]]:
     from .session_state import get_settings
 
     out: Dict[str, Dict[str, Any]] = {}
-    for app_name in ("AgyMolden", "Preferences", "QMExecutableRoutes", "RemoteProfiles"):
+    for app_name in ("AgyMol", "Preferences", "QMExecutableRoutes", "RemoteProfiles"):
         try:
             s = get_settings(app_name)
             entries: Dict[str, Any] = {}

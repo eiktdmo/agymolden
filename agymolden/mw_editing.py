@@ -918,7 +918,7 @@ class EditingMixin:
         if hasattr(self, "text_raw_xyz") and hasattr(self, "tabs") and self.tabs.tabText(self.tabs.currentIndex()) == "Cartesian XYZ":
             from .chem_identifiers import format_xyz_string
             symbols = [a.symbol for a in self.zatoms]
-            xyz_txt = format_xyz_string(symbols, self.coords, comment="AgyMolden structure")
+            xyz_txt = format_xyz_string(symbols, self.coords, comment="AgyMol structure")
             self.text_raw_xyz.blockSignals(True)
             self.text_raw_xyz.setPlainText(xyz_txt)
             self.text_raw_xyz.blockSignals(False)
@@ -1773,12 +1773,12 @@ class EditingMixin:
         dlg = LightingStudioDialog(self.viewer, parent=self)
         dlg.exec()
 
-    def _mutate_atom_element(self, atom_idx: int, new_element: str):
-        """Mutate an atom's element symbol cleanly (and across its symmetry orbit if Impose Symmetry is enabled)."""
+    def _mutate_atom_element(self, atom_idx: int, new_element: str, coord_tpl: str = "auto"):
+        """Mutate an atom's element symbol cleanly (respecting chosen coordination/hybridization without distorting central atoms)."""
         if atom_idx < 0 or atom_idx >= len(self.zatoms):
             return
         old_sym = self.zatoms[atom_idx].symbol
-        if old_sym == new_element:
+        if old_sym == new_element and coord_tpl == "auto":
             return
         self._push_undo_state()
 
@@ -1796,7 +1796,7 @@ class EditingMixin:
         for idx in mutate_indices:
             self.zatoms[idx].symbol = new_element
 
-        # Update bond distances for newly mutated terminal atoms (or atoms with ref1) so C-Cl -> C-H / C-C etc.
+        # Update bond distances for newly mutated terminal atoms (or atoms with ref1) so M-H -> M-N / M-O etc.
         for idx in mutate_indices:
             ref1 = self.zatoms[idx].ref1
             if ref1 is not None and 0 <= ref1 < len(self.zatoms):
@@ -1804,7 +1804,62 @@ class EditingMixin:
                 self.zatoms[idx].dist = estimate_bond_length(new_element, parent_sym)
 
         auto_h = bool(getattr(self, "chk_auto_h", None) and self.chk_auto_h.isChecked())
-        if auto_h and new_element not in ("H", "X") and sym_res is None:
+        if coord_tpl != "auto" and new_element not in ("H", "X"):
+            # Respect user's explicit coordination/hybridization template without altering the central atom's geometry
+            from .alignment import apply_rigid_frame, rotation_matrix_from_vectors
+            from .coordination import get_coordination_vectors
+
+            new_syms = [a.symbol for a in self.zatoms]
+            local_coords = zmatrix_to_cartesian(self.zatoms)
+            if getattr(self, "_rigid_frame", None) is not None and len(local_coords) > 0:
+                new_coords = apply_rigid_frame(local_coords, self._rigid_frame)
+            else:
+                new_coords = local_coords
+            curr_bonds = list(self._current_explicit_bonds())
+            curr_bo = dict(self._current_bond_orders())
+            adj = build_adj(len(new_syms), curr_bonds)
+
+            dirs = get_coordination_vectors(new_element, coord_tpl)
+            d_h = estimate_bond_length(new_element, "H")
+            extra_syms: List[str] = []
+            extra_coords: List[np.ndarray] = []
+            extra_bonds: List[Tuple[int, int]] = []
+
+            if auto_h and dirs:
+                base_n = len(new_syms)
+                for idx in mutate_indices:
+                    nbs = adj[idx]
+                    n_needed = max(0, len(dirs) - len(nbs))
+                    if n_needed == 0:
+                        continue
+                    # Align template vector 0 along existing bond (idx -> neighbor) so central atom geometry is untouched
+                    if nbs:
+                        v_exist = new_coords[nbs[0]] - new_coords[idx]
+                        vn = float(np.linalg.norm(v_exist))
+                        if vn > 1e-5:
+                            R = rotation_matrix_from_vectors(dirs[0], v_exist / vn)
+                            open_dirs = [R @ dv for dv in dirs[1:1 + n_needed]]
+                        else:
+                            open_dirs = list(dirs[:n_needed])
+                    else:
+                        open_dirs = list(dirs[:n_needed])
+                    for dv in open_dirs:
+                        new_h_idx = base_n + len(extra_syms)
+                        extra_syms.append("H")
+                        extra_coords.append(new_coords[idx] + dv * d_h)
+                        extra_bonds.append((idx, new_h_idx))
+
+            if extra_syms:
+                new_syms = new_syms + extra_syms
+                new_coords = np.vstack([new_coords, np.array(extra_coords)])
+                curr_bonds = curr_bonds + extra_bonds
+
+            # relax_iters=0 guarantees the central atom's coordination geometry is NEVER distorted
+            self._commit_explicit_structure(
+                new_syms, new_coords, curr_bonds, curr_bo,
+                relax_iters=0, add_h=False, fix_valence=False,
+            )
+        elif auto_h and new_element not in ("H", "X") and sym_res is None:
             from .alignment import apply_rigid_frame
             new_syms = [a.symbol for a in self.zatoms]
             local_coords = zmatrix_to_cartesian(self.zatoms)
@@ -1814,9 +1869,13 @@ class EditingMixin:
                 new_coords = local_coords
             curr_bonds = self._current_explicit_bonds()
             curr_bo = self._current_bond_orders()
+            adj = build_adj(len(new_syms), curr_bonds)
+            # Do not run unconstrained FF relaxation if bonded to a high-coordination central atom (>= 5 bonds)
+            bonded_to_center = any(len(adj[nb]) >= 5 for idx in mutate_indices for nb in adj[idx])
             self._commit_explicit_structure(
                 new_syms, new_coords, curr_bonds, curr_bo,
-                relax_iters=80, add_h=True, fix_valence=True, target_indices=set(mutate_indices)
+                relax_iters=0 if bonded_to_center else 80,
+                add_h=True, fix_valence=True, target_indices=set(mutate_indices)
             )
         else:
             self.table_widget.load_zatoms(self.zatoms)
@@ -1829,10 +1888,11 @@ class EditingMixin:
             self.statusBar().showMessage(f"Mutated atom #{atom_idx+1}: {old_sym} ➔ {new_element}", 3000)
 
     def _prompt_mutate_periodic_table(self, atom_idx: int):
-        """Open periodic table dialog to choose a mutation element."""
-        dlg = PeriodicTableDialog(self)
+        """Open periodic table dialog to choose a mutation element and coordination/hybridization."""
+        dlg = PeriodicTableDialog(self, initial_coordination=getattr(self, "last_coordination_template", "auto"))
         if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted and dlg.chosen_element:
-            self._mutate_atom_element(atom_idx, dlg.chosen_element)
+            coord_tpl = getattr(dlg, "chosen_coordination", "auto") or "auto"
+            self._mutate_atom_element(atom_idx, dlg.chosen_element, coord_tpl=coord_tpl)
 
     def _attach_specific_fragment(self, atom_idx: int, frag_name: str):
         """Attach a specific fragment from FRAGMENTS to the selected atom."""
@@ -2173,10 +2233,10 @@ class EditingMixin:
         self.last_item_type = "fragment"
         self._update_viewer_drag_label()
 
-        # Also copy XYZ format to system clipboard for seamless pasting across apps or within AgyMolden
+        # Also copy XYZ format to system clipboard for seamless pasting across apps or within AgyMol
         try:
             from .chem_identifiers import format_xyz_string
-            xyz_txt = format_xyz_string(symbols, self.coords[sel], comment=f"AgyMolden Selection ({len(sel)} atoms)")
+            xyz_txt = format_xyz_string(symbols, self.coords[sel], comment=f"AgyMol Selection ({len(sel)} atoms)")
             QtWidgets.QApplication.clipboard().setText(xyz_txt)
         except Exception as e:
             log.debug("Failed copying selection XYZ to clipboard: %s", e)
@@ -2326,7 +2386,7 @@ class EditingMixin:
             return
         from .chem_identifiers import format_xyz_string
         symbols = [a.symbol for a in self.zatoms]
-        xyz_txt = format_xyz_string(symbols, self.coords, comment="AgyMolden structure")
+        xyz_txt = format_xyz_string(symbols, self.coords, comment="AgyMol structure")
         QtWidgets.QApplication.clipboard().setText(xyz_txt)
         QtWidgets.QToolTip.showText(QtGui.QCursor.pos(), "Copied Cartesian XYZ to clipboard!", self)
         self.statusBar().showMessage(f"Copied XYZ ({len(symbols)} atoms) to clipboard.", 3500)

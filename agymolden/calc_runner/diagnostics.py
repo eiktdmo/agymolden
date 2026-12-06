@@ -134,7 +134,7 @@ def diagnose_xtb_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiagnosti
             title="Unphysical Interatomic Distance in xTB",
             summary="xTB detected atomic coordinates that overlap (< 0.5 Å) or exceed realistic bonding distances.",
             remedy=(
-                "• Inspect input structure in AgyMolden viewer for overlapping atoms.\n"
+                "• Inspect input structure in AgyMol viewer for overlapping atoms.\n"
                 "• Run pre-flight check ('agymolden check <file>') to isolate atomic clashes."
             )
         )
@@ -286,7 +286,7 @@ def diagnose_gaussian_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiag
             summary="Gaussian cannot locate its link executables because GAUSS_EXEDIR or g16root is not configured.",
             remedy=(
                 "• Ensure Gaussian 16 root folder is properly configured under 'Executable & Route'.\n"
-                "• AgyMolden automatically synthesizes GAUSS_EXEDIR and GAUSS_SCRDIR when launched through the app."
+                "• AgyMol automatically synthesizes GAUSS_EXEDIR and GAUSS_SCRDIR when launched through the app."
             )
         )
 
@@ -444,7 +444,7 @@ def diagnose_orca_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiagnost
             title="ORCA Executable Not Found",
             summary="The system could not locate the ORCA executable.",
             remedy=(
-                "• Configure ORCA path in AgyMolden: Menu -> Configure QM Engines & Routes.\n"
+                "• Configure ORCA path in AgyMol: Menu -> Configure QM Engines & Routes.\n"
                 "• Or add the ORCA installation directory to your system PATH."
             )
         )

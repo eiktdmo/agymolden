@@ -184,7 +184,7 @@ def test_mcp_initialize():
     }
     resp = handle_mcp_request(req)
     assert resp["id"] == 1
-    assert resp["result"]["serverInfo"]["name"] == "AgyMolden-ChemMCP"
+    assert resp["result"]["serverInfo"]["name"] == "AgyMol-ChemMCP"
     assert "tools" in resp["result"]["capabilities"]
 
 

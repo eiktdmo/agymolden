@@ -1,4 +1,4 @@
-"""Quantitative Steric & Catalysis Descriptors Module for AgyMolden.
+"""Quantitative Steric & Catalysis Descriptors Module for AgyMol.
 
 Computes:
 1. Percent Buried Volume (%V_bur) around a coordination metal/reference center

@@ -1,4 +1,4 @@
-"""Minimum Energy Crossing Point (MECP) and Two-State Reactivity (TSR) Explorer for AgyMolden.
+"""Minimum Energy Crossing Point (MECP) and Two-State Reactivity (TSR) Explorer for AgyMol.
 
 Theoretical Foundation:
 - Non-adiabatic spin-forbidden reactions cross between two potential energy surfaces

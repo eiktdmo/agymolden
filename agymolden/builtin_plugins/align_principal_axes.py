@@ -1,5 +1,5 @@
 """
-Inertial Frame Principal Axis Aligner Plugin for AgyMolden.
+Inertial Frame Principal Axis Aligner Plugin for AgyMol.
 
 Computes the molecular moment of inertia tensor, shifts center-of-mass to origin,
 and rigidly rotates the molecule so that principal axes align exactly with the standard
@@ -15,7 +15,7 @@ class PrincipalAxesAlignerPlugin(PluginBase):
     metadata = PluginMetadata(
         name="Align Molecule to Principal Inertial Axes",
         version="1.0.0",
-        author="AgyMolden Core Team",
+        author="AgyMol Core Team",
         description="Translates molecule COM to origin and rotates coordinates so principal inertial axes coincide with X, Y, and Z axes.",
         menu_label="🔄 Align to Principal Inertial Axes",
         category="Geometry",

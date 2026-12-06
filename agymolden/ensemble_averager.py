@@ -1,5 +1,5 @@
 """
-Boltzmann Conformer Ensemble & Property Averager for AgyMolden.
+Boltzmann Conformer Ensemble & Property Averager for AgyMol.
 
 Computes statistically rigorous conformational ensemble properties:
 - Conformational entropy S_conf = -R * sum(w_i * ln(w_i))

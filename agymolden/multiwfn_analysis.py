@@ -1,5 +1,5 @@
 """
-Multiwfn Integration & Wavefunction Analysis Module for AgyMolden.
+Multiwfn Integration & Wavefunction Analysis Module for AgyMol.
 
 Provides four essential quantum chemical wavefunction tools:
 1. Mayer & Wiberg Lowdin Bond Orders & Atomic Valences
@@ -1035,7 +1035,7 @@ def _compute_native_promolecular_grid(
 
     target_path = output_cube or os.path.splitext(input_path)[0] + f"_{grid_type.lower()}.cube"
     vol = VolumetricData(
-        title=f"AgyMolden {grid_type} 3D Grid",
+        title=f"AgyMol {grid_type} 3D Grid",
         comment=f"Generated via native promolecular engine (N={n_pts}^3)",
         symbols=symbols,
         atom_coords=c_arr,
@@ -1054,7 +1054,7 @@ def _compute_native_promolecular_grid(
         grid_type=grid_type,
         cube_path=target_path,
         vol_data=vol,
-        method="AgyMolden Native Promolecular Engine",
+        method="AgyMol Native Promolecular Engine",
     )
 
 

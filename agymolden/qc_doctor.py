@@ -66,7 +66,7 @@ DIAGNOSIS_RULES = [
         "severity": "warning",
         "headline": "Multiple Imaginary Frequencies (Higher-Order Saddle Point)",
         "explanation": "A transition state search should have exactly ONE imaginary frequency (negative eigenvalue). Finding multiple imaginary frequencies means the structure is an unphysical hilltop rather than a true transition state.",
-        "remedy": "Distort the molecule along the 2nd imaginary normal mode vector using AgyMolden's SmartSlide, then re-optimize TS.",
+        "remedy": "Distort the molecule along the 2nd imaginary normal mode vector using AgyMol's SmartSlide, then re-optimize TS.",
         "keywords": ["! OptTS CalcHess"],
     },
     {

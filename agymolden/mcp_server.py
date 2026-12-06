@@ -1,9 +1,9 @@
 """
-Model Context Protocol (ChemMCP) Server Module for AgyMolden.
+Model Context Protocol (ChemMCP) Server Module for AgyMol.
 
 Provides a standard JSON-RPC 2.0 interface over standard input/output (stdio)
 enabling AI desktop assistants (Claude Desktop, local LLMs, AI agents) to query and control
-AgyMolden directly.
+AgyMol directly.
 
 Supported Tools:
 1. `get_molecule_info`: Returns chemical formula, molecular weight, atom count.
@@ -59,7 +59,7 @@ def handle_mcp_request(request: Dict[str, Any], context_molecule: Optional[Dict[
                 "result": {
                     "protocolVersion": "2024-11-05",
                     "serverInfo": {
-                        "name": "AgyMolden-ChemMCP",
+                        "name": "AgyMol-ChemMCP",
                         "version": "1.2.0",
                     },
                     "capabilities": {
@@ -171,7 +171,7 @@ def handle_mcp_request(request: Dict[str, Any], context_molecule: Optional[Dict[
                         },
                         {
                             "name": "validate_orca_input",
-                            "description": "Runs AgyMolden pre-flight chemistry and executable checks for an ORCA calculation.",
+                            "description": "Runs AgyMol pre-flight chemistry and executable checks for an ORCA calculation.",
                             "inputSchema": {
                                 "type": "object",
                                 "properties": {
@@ -227,7 +227,7 @@ def handle_mcp_request(request: Dict[str, Any], context_molecule: Optional[Dict[
 
             elif tool_name == "get_coordinates":
                 from .chem_identifiers import format_xyz_string
-                xyz_str = format_xyz_string(symbols, coords, comment="AgyMolden Active Structure")
+                xyz_str = format_xyz_string(symbols, coords, comment="AgyMol Active Structure")
                 return {
                     "jsonrpc": "2.0",
                     "id": req_id,

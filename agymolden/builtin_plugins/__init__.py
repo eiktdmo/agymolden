@@ -1,1 +1,1 @@
-"""Bundled core plugins for AgyMolden."""
+"""Bundled core plugins for AgyMol."""

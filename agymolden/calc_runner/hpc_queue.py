@@ -1,5 +1,5 @@
 """
-HPC Cluster Job Queue & Workload Manager for AgyMolden.
+HPC Cluster Job Queue & Workload Manager for AgyMol.
 
 Provides remote queue monitoring and management for:
 - Slurm Workload Manager (squeue / scancel)

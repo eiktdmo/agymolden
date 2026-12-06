@@ -1,5 +1,5 @@
 """
-Spatial indexing and neighbor search accelerations for AgyMolden.
+Spatial indexing and neighbor search accelerations for AgyMol.
 Provides high-performance O(N log N) spatial querying using scipy.spatial.cKDTree
 with automatic fallback to spatial hash partitioning.
 """
