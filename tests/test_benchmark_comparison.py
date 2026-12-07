@@ -1,6 +1,7 @@
 """Test Cross-Engine Benchmark & Calculation Comparison Dialog."""
 
 import os
+
 import numpy as np
 import pytest
 

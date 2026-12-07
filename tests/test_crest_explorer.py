@@ -14,25 +14,26 @@ Tests:
 import math
 import os
 import tempfile
+
 import numpy as np
 import pytest
 from PyQt6 import QtWidgets
 
 from agymolden.crest_explorer import (
+    HARTREE_TO_KCAL,
+    KB_KCAL_MOL_K,
     ConformerRecord,
+    cluster_conformers,
+    export_ensemble_csv,
+    export_ensemble_xyz,
     extract_energy_from_comment,
+    generate_qm_batch_scripts,
+    load_conformer_ensemble,
     parse_crest_energies,
     recalculate_boltzmann,
     recalculate_rmsds,
-    cluster_conformers,
-    load_conformer_ensemble,
-    export_ensemble_xyz,
-    export_ensemble_csv,
-    generate_qm_batch_scripts,
-    HARTREE_TO_KCAL,
-    KB_KCAL_MOL_K,
 )
-from agymolden.dialog_conformer_ensemble import ConformerEnsembleDialog, BoltzmannBarWidget
+from agymolden.dialog_conformer_ensemble import BoltzmannBarWidget, ConformerEnsembleDialog
 
 
 def test_energy_comment_extraction():

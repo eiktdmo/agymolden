@@ -8,10 +8,10 @@ live canonical SMILES preview, undo/redo (Ctrl+Z), and robust 3D ETKDG/UFF coord
 from __future__ import annotations
 
 import copy
-import math
 import logging
+import math
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Tuple, Any
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 from PyQt6 import QtCore, QtGui, QtWidgets

@@ -9,7 +9,8 @@ Implements:
 4. Input file generation for ORCA NEB-TS, Gaussian QST2/QST3, and xTB path scans.
 """
 
-from typing import List, Tuple, Optional
+from typing import List, Optional, Tuple
+
 import numpy as np
 from scipy.optimize import minimize
 
@@ -161,7 +162,7 @@ def generate_orca_neb_input(
     """Generate ready-to-run ORCA NEB-TS calculation input file."""
     disp_str = f" {dispersion}" if dispersion and dispersion != "None" else ""
     lines = [
-        f"# AgyMol IDPP Reaction Path -> ORCA NEB-TS",
+        "# AgyMol IDPP Reaction Path -> ORCA NEB-TS",
         f"! {method} {basis}{disp_str} NEB-TS Opt",
         f"%pal nprocs {n_procs} end",
         f"%maxcore {int(memory_gb * 1024 / max(1, n_procs))}",

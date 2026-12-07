@@ -10,13 +10,13 @@ Computes statistically rigorous conformational ensemble properties:
 - Publication-ready summary formatting for Supporting Information
 """
 
-from typing import List, Dict, Any, Tuple
 import math
+from typing import Any, Dict, List, Tuple
+
 import numpy as np
 
-from .crest_explorer import ConformerRecord, KB_KCAL_MOL_K
+from .crest_explorer import KB_KCAL_MOL_K, ConformerRecord
 from .elements import get_mass
-
 
 # Gas constant R in cal / (mol * K)
 R_CAL_MOL_K = 1.98720425864083

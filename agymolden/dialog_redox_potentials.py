@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from typing import Optional
+
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .electrochemistry import (
     REFERENCE_ELECTRODES,
-    compute_redox_potential,
     RedoxPotentialResult,
+    compute_redox_potential,
 )
 from .solvation import SOLVENT_DATABASE
 

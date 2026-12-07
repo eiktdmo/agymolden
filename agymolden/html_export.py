@@ -9,7 +9,8 @@ external server processes, or installing Python.
 import html as _html
 import json
 import math
-from typing import List, Tuple, Optional, Dict, Any
+from typing import Any, Dict, List, Optional, Tuple
+
 import numpy as np
 
 from .elements import ELEMENT_DATA, estimate_bond_length, get_cov_radius

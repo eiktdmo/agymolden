@@ -9,10 +9,16 @@ from __future__ import annotations
 
 import os
 from typing import Dict, List, Optional
+
 import numpy as np
 from PyQt6 import QtCore, QtGui, QtWidgets
 
-from .cdft import compute_global_cdft, compute_condensed_fukui, GlobalCDFTDescriptors, LocalCDFTDescriptors
+from .cdft import (
+    GlobalCDFTDescriptors,
+    LocalCDFTDescriptors,
+    compute_condensed_fukui,
+    compute_global_cdft,
+)
 
 
 class CDFTWorkbenchDialog(QtWidgets.QDialog):

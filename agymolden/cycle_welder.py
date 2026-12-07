@@ -10,11 +10,12 @@ Provides algorithms for:
 
 import logging
 import math
-from typing import List, Tuple, Dict, Optional, Set, Any
+from typing import Any, Dict, List, Optional, Set, Tuple
+
 import numpy as np
 
 from .alignment import rodrigues_rotation
-from .forcefield import optimize_geometry_force_field, detect_connectivity
+from .forcefield import detect_connectivity, optimize_geometry_force_field
 
 logger = logging.getLogger(__name__)
 
@@ -381,7 +382,7 @@ def bridge_cycle_atoms(
     # Determine bridgehead normal direction
     n1_list = _find_adjacent_heavy_neighbors(symbols, coords, a1, a2)
     n2_list = _find_adjacent_heavy_neighbors(symbols, coords, a2, a1)
-    
+
     cand_normals = []
     if n1_list:
         cand_normals.append(coords[n1_list[0]] - r1)

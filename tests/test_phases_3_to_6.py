@@ -8,39 +8,40 @@ Comprehensive unit tests for Phases 3, 4, 5, and 6:
 """
 
 import os
+
 import numpy as np
 import pytest
 from PyQt6 import QtWidgets
 
-from agymolden.zmatrix import (
-    ZAtom,
-    zmatrix_to_cartesian,
-    parse_zmatrix_text,
-    calculate_bond_distance,
-    calculate_angle,
-    calculate_dihedral,
-)
-from agymolden.fragments import FRAGMENTS, SAMPLE_MOLECULES
-from agymolden.smartslides import (
-    modify_distance,
-    modify_angle,
-    modify_dihedral,
-    invert_chiral_center,
-)
+from agymolden.conformer_scan import run_dihedral_rotor_scan
 from agymolden.coordination import (
     COORDINATION_TEMPLATES,
     get_coordination_vectors,
     resolve_coordination_template,
 )
+from agymolden.forcefield import detect_connectivity, optimize_geometry_force_field
 from agymolden.fragment_library import (
     FRAGMENT_CATEGORIES,
     get_fragments_by_category,
-    save_custom_fragment,
     load_custom_fragments_into_registry,
+    save_custom_fragment,
 )
-from agymolden.forcefield import optimize_geometry_force_field, detect_connectivity
-from agymolden.conformer_scan import run_dihedral_rotor_scan
+from agymolden.fragments import FRAGMENTS, SAMPLE_MOLECULES
 from agymolden.main_window import MainWindow
+from agymolden.smartslides import (
+    invert_chiral_center,
+    modify_angle,
+    modify_dihedral,
+    modify_distance,
+)
+from agymolden.zmatrix import (
+    ZAtom,
+    calculate_angle,
+    calculate_bond_distance,
+    calculate_dihedral,
+    parse_zmatrix_text,
+    zmatrix_to_cartesian,
+)
 
 
 @pytest.fixture(scope="module")
@@ -402,7 +403,11 @@ def test_oh_zmat_octahedral_detection_and_impose_symmetry_co_replacement(qapp):
     3. Element substitution and bond-length adjustments under imposed symmetry also replicate
        across all symmetry-equivalent atoms while preserving Oh symmetry.
     """
-    from agymolden.symmetry import find_symmetry_operations, calculate_symmetry_representations, get_symmetry_orbits
+    from agymolden.symmetry import (
+        calculate_symmetry_representations,
+        find_symmetry_operations,
+        get_symmetry_orbits,
+    )
 
     oh_path = _find_sample("oh.zmat")
     win = MainWindow()
@@ -498,8 +503,8 @@ def test_choose_lower_and_higher_symmetry_subgroups_and_supergroups(qapp):
          geometry back into exact Oh symmetry (order 48)!
     """
     from agymolden.symmetry import (
-        find_symmetry_operations,
         find_available_symmetries,
+        find_symmetry_operations,
         get_symmetry_orbits,
     )
 
@@ -612,11 +617,11 @@ def test_choose_lower_and_higher_symmetry_subgroups_and_supergroups(qapp):
 
 def test_optimize_geometry_keeps_imposed_symmetry(qapp):
     """Optimize with Impose Symmetry active keeps the point group; falls back when impossible."""
+    from agymolden.forcefield import detect_connectivity, optimize_geometry_force_field
     from agymolden.symmetry import (
         find_symmetry_operations,
         optimize_with_imposed_symmetry,
     )
-    from agymolden.forcefield import optimize_geometry_force_field, detect_connectivity
 
     # 1. Direct unit test of optimize_with_imposed_symmetry on a perturbed benzene molecule
     s_benzene = ["C"] * 6 + ["H"] * 6

@@ -13,41 +13,41 @@ Provides controls for:
 import logging
 import os
 import re
-from typing import List, Optional, Tuple, Dict
+from typing import Dict, List, Optional, Tuple
 
 log = logging.getLogger(__name__)
 import numpy as np
 from PyQt6 import QtCore, QtGui, QtWidgets
 
+from .dialog_esp_2d import ESP2DContourDialog
 from .volumetric import (
-    VolumetricData,
+    _HAS_MARCHING_CUBES,
+    IsosurfaceMesh,
     MoldenFileData,
     MoldenMO,
-    IsosurfaceMesh,
-    extract_isosurface,
-    generate_orbital_surfaces,
-    evaluate_molden_orbital_grid,
-    compute_molden_esp_grid,
-    compute_molden_electron_density_grid,
-    compute_molden_spin_density_grid,
-    compute_molden_esp_mapped_density,
-    compute_molden_nci_rdg,
-    compute_molden_alie_mapped_density,
+    VolumetricData,
     build_density_colormap_slice_mesh,
     build_density_mapped_vdw_mesh,
-    compute_molden_orbital_decomposition,
-    compute_molden_elf_grid,
-    compute_molden_localized_orbitals,
-    evaluate_lmo_orbital_grid,
+    compute_grid_difference,
+    compute_grid_linear_combination,
+    compute_molden_alie_mapped_density,
     compute_molden_chelpg_charges,
+    compute_molden_electron_density_grid,
+    compute_molden_elf_grid,
+    compute_molden_esp_grid,
+    compute_molden_esp_mapped_density,
+    compute_molden_localized_orbitals,
+    compute_molden_nci_rdg,
+    compute_molden_orbital_decomposition,
+    compute_molden_spin_density_grid,
+    evaluate_lmo_orbital_grid,
+    evaluate_molden_orbital_grid,
+    extract_isosurface,
+    generate_orbital_surfaces,
     parse_cube_file,
     parse_molden_file,
     write_cube_file,
-    compute_grid_difference,
-    compute_grid_linear_combination,
-    _HAS_MARCHING_CUBES,
 )
-from .dialog_esp_2d import ESP2DContourDialog
 from .workers import run_in_background
 
 
@@ -881,6 +881,7 @@ class VolumetricSurfaceDialog(QtWidgets.QDialog):
         """Convert an ORCA .gbw file to .molden.input using orca_2mkl (or return existing .molden.input if newer)."""
         import shutil
         import subprocess
+
         from .qm_detect import detect_qm_executable
 
         stem = os.path.splitext(os.path.abspath(gbw_path))[0]

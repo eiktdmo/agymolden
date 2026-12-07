@@ -13,10 +13,10 @@ from PyQt6 import QtCore, QtGui, QtWidgets
 from .elements import get_mass
 from .pbc import (
     UnitCell,
-    create_box_from_molecule,
-    replicate_supercell,
     analyze_spacegroup,
     build_surface_slab,
+    create_box_from_molecule,
+    replicate_supercell,
 )
 
 

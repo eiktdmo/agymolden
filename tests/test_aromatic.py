@@ -160,9 +160,10 @@ def test_viewer_reports_aromatic_bond_name():
     pytest.importorskip("PyQt6")
     pytest.importorskip("OpenGL")
     from PyQt6 import QtWidgets
-    from agymolden.zmatrix import parse_zmatrix_text, zmatrix_to_cartesian
+
     from agymolden.forcefield import detect_connectivity
     from agymolden.viewer import MoleculeViewer
+    from agymolden.zmatrix import parse_zmatrix_text, zmatrix_to_cartesian
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
     with open(os.path.join(EXAMPLES, "toluene.zmat")) as f:
         zat, _ = parse_zmatrix_text(f.read())
@@ -175,9 +176,13 @@ def test_viewer_reports_aromatic_bond_name():
 
 
 def test_kekule_benzene_optimizes_to_symmetric_d6h():
-    from agymolden.zmatrix import parse_zmatrix_text, zmatrix_to_cartesian
-    from agymolden.forcefield import detect_connectivity, detect_bond_orders, optimize_geometry_force_field
+    from agymolden.forcefield import (
+        detect_bond_orders,
+        detect_connectivity,
+        optimize_geometry_force_field,
+    )
     from agymolden.symmetry import find_symmetry_operations
+    from agymolden.zmatrix import parse_zmatrix_text, zmatrix_to_cartesian
 
     kekule_zmat = """C   
 C       1    1.3956

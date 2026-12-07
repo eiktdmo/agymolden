@@ -14,8 +14,8 @@ from __future__ import annotations
 import os
 from typing import List, Optional
 
-from PyQt6 import QtCore, QtGui, QtWidgets
 import numpy as np
+from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .sasa import SASAResult, calculate_sasa
 

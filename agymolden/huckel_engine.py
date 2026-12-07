@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import math
 from typing import Dict, List, NamedTuple, Optional, Set, Tuple
+
 import numpy as np
 
 # Streitwieser / Van-Catledge standard HMO heteroatom parameters

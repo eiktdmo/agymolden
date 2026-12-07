@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import math
 from typing import Dict, NamedTuple, Optional
+
 import numpy as np
 
 

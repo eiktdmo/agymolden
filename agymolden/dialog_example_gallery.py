@@ -2,9 +2,10 @@
 
 import os
 from typing import List, Tuple
-from PyQt6 import QtCore, QtGui, QtWidgets
-from .resources import find_resource
 
+from PyQt6 import QtCore, QtGui, QtWidgets
+
+from .resources import find_resource
 
 EXAMPLES: List[Tuple[str, str, str, str]] = [
     (

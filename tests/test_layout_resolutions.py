@@ -15,10 +15,13 @@ Checks:
 """
 
 import os
+
 import pytest
+
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PyQt6 import QtWidgets, QtCore
+from PyQt6 import QtCore, QtWidgets
+
 from agymolden.main_window import MainWindow
 from agymolden.zmatrix import ZAtom
 

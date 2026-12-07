@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import os
 from typing import Dict, List, NamedTuple, Optional, Tuple
+
 import numpy as np
 
 
@@ -37,7 +38,8 @@ def compute_ibos(molden_path: str, exponent: int = 4) -> IBOResult:
     """Localizes occupied molecular orbitals from a Molden file using PySCF IAO/IBO."""
     try:
         from pyscf.lo import iao, ibo
-        from .volumetric import _load_pyscf_molden, BOHR_TO_ANGSTROM
+
+        from .volumetric import BOHR_TO_ANGSTROM, _load_pyscf_molden
     except ImportError as exc:
         raise RuntimeError(
             "PySCF is required for Intrinsic Bond Orbital (IBO) calculations. "

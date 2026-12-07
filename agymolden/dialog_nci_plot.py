@@ -6,12 +6,13 @@ Interactive identification of Hydrogen bonding, van der Waals interactions, and 
 
 import os
 from typing import Optional
-import numpy as np
-from PyQt6 import QtCore, QtGui, QtWidgets
+
 import matplotlib
+import numpy as np
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as NavigationToolbar
 from matplotlib.figure import Figure
+from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .workers import run_in_background
 
@@ -83,10 +84,13 @@ class NCIRdgPlotDialog(QtWidgets.QDialog):
         self.lbl_status.setText("Computing RDG grid & density Hessian in background (PySCF)...")
 
         def _worker():
-            from .volumetric import _load_pyscf_molden, BOHR_TO_ANGSTROM
+            import contextlib
+            import io
+
             from pyscf.dft import numint
             from pyscf.tools import cubegen
-            import contextlib, io
+
+            from .volumetric import BOHR_TO_ANGSTROM, _load_pyscf_molden
 
             with contextlib.redirect_stdout(io.StringIO()):
                 res = _load_pyscf_molden(self.molden_path)

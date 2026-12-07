@@ -11,11 +11,10 @@ import numpy as np
 import pytest
 
 from agymolden.forcefield import (
+    detect_connectivity,
     optimize_geometry_force_field,
     optimize_geometry_rdkit_mmff,
-    detect_connectivity,
 )
-
 
 ETHANOL_SYMBOLS = ["C", "C", "O", "H", "H", "H", "H", "H", "H"]
 ETHANOL_COORDS = np.array([

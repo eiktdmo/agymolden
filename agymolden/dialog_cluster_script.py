@@ -6,14 +6,15 @@ batch scripts (SLURM, PBS Pro, IBM LSF, SGE) for high-performance computing clus
 """
 
 import os
-from typing import Optional, List
+from typing import List, Optional
+
 from PyQt6 import QtCore, QtGui, QtWidgets
 
+from .dialog_service import dialog_service
 from .hpc_batch_generator import (
     ClusterScriptOptions,
     generate_cluster_script,
 )
-from .dialog_service import dialog_service
 
 
 class ClusterScriptDialog(QtWidgets.QDialog):

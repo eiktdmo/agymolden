@@ -12,7 +12,8 @@ Uses RDKit when available, with a pure-Python fallback for standalone Cartesian 
 """
 
 import logging
-from typing import Any, List, Tuple, Optional, Dict
+from typing import Any, Dict, List, Optional, Tuple
+
 import numpy as np
 
 log = logging.getLogger(__name__)
@@ -230,8 +231,9 @@ def fetch_3d_from_cactus(query: str, timeout: float = 4.0) -> Optional[Tuple[Lis
     """Fetch 3D Cartesian coordinates from NIH Cactus Chemical Identifier Resolver."""
     import urllib.parse
     import urllib.request
+
+    from .forcefield import detect_bond_orders, detect_connectivity
     from .zmatrix import parse_xyz
-    from .forcefield import detect_connectivity, detect_bond_orders
 
     enc = urllib.parse.quote(query.strip())
     url = f"https://cactus.nci.nih.gov/chemical/structure/{enc}/file?format=xyz"

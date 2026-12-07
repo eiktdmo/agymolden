@@ -343,6 +343,7 @@ def analyze_spacegroup(
 
     try:
         import spglib
+
         from .elements import get_atomic_number
     except ImportError:
         intl, pg, num = _classify_bravais_crystal_system(unit_cell, tol=max(1e-2, symprec))

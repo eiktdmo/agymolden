@@ -5,11 +5,12 @@ calculation history, and viewer metadata.
 """
 
 import os
+
 import numpy as np
 import pytest
 
+from agymolden.project_bundle import load_project_bundle, save_project_bundle
 from agymolden.zmatrix import ZAtom
-from agymolden.project_bundle import save_project_bundle, load_project_bundle
 
 
 def test_project_bundle_save_and_load(tmp_path):

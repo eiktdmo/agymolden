@@ -27,10 +27,10 @@ This module provides:
 import math
 from dataclasses import dataclass
 from typing import List, Optional, Tuple
+
 import numpy as np
 
 from .elements import ELEMENT_DATA, normalize_symbol
-
 
 AXIS_VECTORS = {
     "X": np.array([1.0, 0.0, 0.0], dtype=np.float64),
@@ -233,7 +233,7 @@ def align_atoms_to_axis(
 
     # Fallback (0 atoms selected, or selected atom is at the origin):
     # Use highest Cn symmetry axis if present, else principal axis of inertia
-    from .symmetry import find_symmetry_operations, _calculate_inertia_tensor
+    from .symmetry import _calculate_inertia_tensor, find_symmetry_operations
     sym_res = find_symmetry_operations(symbols, coords, tolerance=0.20)
     if sym_res.principal_axis is not None and np.linalg.norm(sym_res.principal_axis) > 1e-5:
         vec = sym_res.principal_axis

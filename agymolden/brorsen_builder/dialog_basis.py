@@ -8,7 +8,8 @@ Provides:
 - Detailed info panel showing citations, description, and element coverage
 """
 
-from typing import List, Optional, Dict
+from typing import Dict, List, Optional
+
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 try:
@@ -148,7 +149,7 @@ class SmartBasisDialog(QtWidgets.QDialog):
         d_layout = QtWidgets.QVBoxLayout(detail_widget)
         d_layout.setContentsMargins(6, 0, 0, 0)
         d_layout.addWidget(QtWidgets.QLabel("<b>Basis Set Description & Coverage:</b>"))
-        
+
         self.txt_details = QtWidgets.QTextEdit()
         self.txt_details.setReadOnly(True)
         is_white = self.parent() and getattr(self.parent(), "viewer", None) and getattr(self.parent().viewer, "bg_color_mode", "") == "white"

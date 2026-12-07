@@ -9,10 +9,11 @@ Verifies parser extraction accuracy against real computational outputs from:
 """
 
 import os
-import pytest
-import numpy as np
 
-from agymolden.qm_log_parser import parse_qm_logfile, QMLogParseResult
+import numpy as np
+import pytest
+
+from agymolden.qm_log_parser import QMLogParseResult, parse_qm_logfile
 
 
 def _ref_path(filename: str) -> str:

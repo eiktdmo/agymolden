@@ -6,23 +6,24 @@ Tests for Tier 1 Features:
 """
 
 import tempfile
+
 import numpy as np
 import pytest
 
 from agymolden.qm_input_generator import (
     QM_GENERATORS,
-    QMCalculationParameters,
-    GaussianGenerator,
-    OrcaGenerator,
-    PySCFGenerator,
-    OpenLOWDINGenerator,
-    XTBGenerator,
-    QChemGenerator,
-    Psi4Generator,
-    register_qm_generator,
     BaseQMGenerator,
+    GaussianGenerator,
+    OpenLOWDINGenerator,
+    OrcaGenerator,
+    Psi4Generator,
+    PySCFGenerator,
+    QChemGenerator,
+    QMCalculationParameters,
+    XTBGenerator,
+    register_qm_generator,
 )
-from agymolden.qm_log_parser import parse_qm_logfile, can_parse_with_cclib
+from agymolden.qm_log_parser import can_parse_with_cclib, parse_qm_logfile
 from agymolden.spectrum_widget import calculate_broadened_spectrum
 
 

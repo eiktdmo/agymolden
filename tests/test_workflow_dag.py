@@ -1,9 +1,10 @@
 import json
 import os
-import pytest
-import numpy as np
 
-from agymolden.dialog_workflow_dag import DAGStage, VisualWorkflowDAGDialog, DAG_TEMPLATES
+import numpy as np
+import pytest
+
+from agymolden.dialog_workflow_dag import DAG_TEMPLATES, DAGStage, VisualWorkflowDAGDialog
 
 
 def test_dag_stage_config_conversion():

@@ -17,10 +17,11 @@ from __future__ import annotations
 
 import math
 from typing import Optional
+
 import numpy as np
-from PyQt6 import QtCore, QtGui, QtWidgets
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.figure import Figure
+from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .solvation import SOLVENT_DATABASE
 

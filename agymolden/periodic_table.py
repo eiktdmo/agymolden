@@ -1,8 +1,9 @@
 """Molden-style Periodic Table picker dialog/widget."""
 
 from PyQt6 import QtCore, QtGui, QtWidgets
-from .elements import MOLDEN_PERIODIC_TABLE, ELEMENT_DATA, get_color
+
 from .coordination import COORDINATION_TEMPLATES, resolve_coordination_template
+from .elements import ELEMENT_DATA, MOLDEN_PERIODIC_TABLE, get_color
 
 
 class PeriodicTableDialog(QtWidgets.QDialog):
@@ -103,7 +104,7 @@ class PeriodicTableDialog(QtWidgets.QDialog):
                 name = obj.property("elem_name") or sym
                 z_num = obj.property("elem_z") or ""
                 try:
-                    from .elements import get_mass, get_cov_radius, get_vdw_radius
+                    from .elements import get_cov_radius, get_mass, get_vdw_radius
                     mass = get_mass(sym)
                     rcov = get_cov_radius(sym)
                     rvdw = get_vdw_radius(sym)

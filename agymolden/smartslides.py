@@ -6,17 +6,18 @@ All functions in this module are pure geometric / graph transformations on
 (symbols, coords, bonds) so they never interfere with existing Z-matrix parsing or table editing.
 """
 
-import math
 import logging
+import math
 from collections import deque
-from typing import List, Tuple, Set, Optional, Dict
+from typing import Dict, List, Optional, Set, Tuple
+
 import numpy as np
 
 logger = logging.getLogger(__name__)
 
-from .zmatrix import calculate_bond_distance, calculate_angle, calculate_dihedral
-from .topology import build_adj, norm_bond
 from .alignment import rodrigues_rotation, rotation_matrix_from_vectors
+from .topology import build_adj, norm_bond
+from .zmatrix import calculate_angle, calculate_bond_distance, calculate_dihedral
 
 
 def get_connected_subgraph(

@@ -9,13 +9,13 @@ Provides:
 """
 
 import math
-from typing import List, Tuple, Dict, Optional
+from typing import Dict, List, Optional, Tuple
+
 import numpy as np
 from scipy.linalg import eigh
 from scipy.optimize import minimize
 
-from .elements import ELEMENT_DATA, get_cov_radius, get_vdw_radius, estimate_bond_length
-
+from .elements import ELEMENT_DATA, estimate_bond_length, get_cov_radius, get_vdw_radius
 
 # Valence shell parameters for pure-Python Tight-Binding / Semiempirical QM:
 # (n_val_electrons, n_orbitals, H_ss [eV], H_pp [eV], zeta_s [Bohr^-1], zeta_p [Bohr^-1], hardness_eta [eV], EN_pauling, C6 [eV*A^6])
@@ -288,7 +288,7 @@ def evaluate_semiempirical_orbital_grid(
     from the built-in Semiempirical Tight-Binding (GFN0-xTB / SCC-TB) wavefunction.
     Requires ZERO external binaries or PySCF installation.
     """
-    from .volumetric import VolumetricData, BOHR_TO_ANGSTROM
+    from .volumetric import BOHR_TO_ANGSTROM, VolumetricData
 
     if qm_props is None or "eigvecs" not in qm_props:
         qm_props = compute_semiempirical_properties(symbols, coords)
@@ -400,7 +400,7 @@ def compute_semiempirical_esp_mapped_density(
     using the built-in Semiempirical Tight-Binding SCC charges and promolecular/valence density.
     Works out-of-the-box with zero external QM binaries!
     """
-    from .volumetric import VolumetricData, extract_isosurface, BOHR_TO_ANGSTROM
+    from .volumetric import BOHR_TO_ANGSTROM, VolumetricData, extract_isosurface
 
     if qm_props is None or "charges" not in qm_props:
         qm_props = compute_semiempirical_properties(symbols, coords)
@@ -504,7 +504,7 @@ def optimize_geometry_semiempirical(
     Returns:
       (optimized_coords, final_energy_kcal_mol, qm_properties_dict)
     """
-    from .forcefield import optimize_geometry_force_field, detect_connectivity
+    from .forcefield import detect_connectivity, optimize_geometry_force_field
 
     n = len(symbols)
     if n < 2 or len(coords) != n:

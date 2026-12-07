@@ -7,14 +7,15 @@
 
 import os
 import tempfile
+
 import numpy as np
 import pytest
-from PyQt6 import QtWidgets, QtCore
+from PyQt6 import QtCore, QtWidgets
 
-from agymolden.dialog_addons import ExtensionManagerDialog, check_module_status, BACKEND_CATALOG
 from agymolden.data_samples import SAMPLE_CATALOG
-from agymolden.dialog_samples import SampleGalleryDialog
+from agymolden.dialog_addons import BACKEND_CATALOG, ExtensionManagerDialog, check_module_status
 from agymolden.dialog_reaction_path import ReactionPathDialog
+from agymolden.dialog_samples import SampleGalleryDialog
 
 
 @pytest.fixture(scope="session")

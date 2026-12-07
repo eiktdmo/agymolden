@@ -9,8 +9,8 @@ import numpy as np
 import pytest
 from PyQt6 import QtCore, QtWidgets
 
-from agymolden.main_window import MainWindow
 from agymolden.dialog_conformer_scan import DihedralScanDialog
+from agymolden.main_window import MainWindow
 
 
 @pytest.fixture(scope="module")
@@ -100,8 +100,8 @@ def test_conformer_pes_scan_dialog(qapp):
 
 
 def test_conformers_and_vibrational_displacement_and_qm_scan(qapp):
-    from agymolden.smartslides import find_rotatable_bonds, generate_conformers
     from agymolden.dialog_qm_input import QMCalculationDialog
+    from agymolden.smartslides import find_rotatable_bonds, generate_conformers
 
     # 1. Test rotatable bond detection and conformer generation on butane-like chain
     symbols = ["C", "C", "C", "C", "H", "H"]

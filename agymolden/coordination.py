@@ -9,11 +9,11 @@ the entire periodic table.
 """
 
 import math
-from typing import Dict, List, Tuple, Optional
+from typing import Dict, List, Optional, Tuple
+
 import numpy as np
 
 from .alignment import rotation_matrix_from_vectors
-
 
 # Canonical VSEPR / Coordination Geometry templates:
 # Key -> (Display Label, Coordination Number, List of Unit Vectors from Origin)

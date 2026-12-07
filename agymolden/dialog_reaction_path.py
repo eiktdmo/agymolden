@@ -4,20 +4,20 @@ Supports Image-Dependent Pair Potential (IDPP), Kabsch alignment, live 3D animat
 and input generation for ORCA NEB-TS and Gaussian QST2/QST3.
 """
 import logging
-
 import os
 from typing import List, Optional, Tuple
+
 import numpy as np
-from PyQt6 import QtWidgets, QtCore, QtGui
+from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .ts_interpolator import (
-    kabsch_align,
-    interpolate_linear,
-    interpolate_idpp,
     format_path_xyz,
-    generate_orca_neb_input,
     generate_gaussian_qst2_input,
     generate_gaussian_qst3_input,
+    generate_orca_neb_input,
+    interpolate_idpp,
+    interpolate_linear,
+    kabsch_align,
 )
 
 
@@ -372,7 +372,7 @@ class ReactionPathDialog(QtWidgets.QDialog):
             return
         n_frames = len(self.path_images)
         frames = [self.path_images[k] for k in range(n_frames)]
-        
+
         # Calculate approximate relative energy profile curve for reaction coordinate (kcal/mol)
         # Using a smooth Gaussian bell curve normalized around the transition state crest
         mid = n_frames // 2

@@ -15,12 +15,14 @@ Features:
 import logging
 import os
 from typing import List, Optional
+
 import numpy as np
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 log = logging.getLogger(__name__)
 
 import matplotlib
+
 matplotlib.use("QtAgg")
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as NavigationToolbar
@@ -34,8 +36,8 @@ from .irc_sweeper import (
     IRCPoint,
     assemble_irc_pathway,
     parse_gaussian_irc_text,
-    parse_orca_irc_text,
     parse_irc_xyz,
+    parse_orca_irc_text,
 )
 
 

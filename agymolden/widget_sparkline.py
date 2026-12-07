@@ -6,6 +6,7 @@ Clicking or dragging on the curve seeks directly to the corresponding trajectory
 """
 
 from typing import List, Optional
+
 import numpy as np
 from PyQt6 import QtCore, QtGui, QtWidgets
 

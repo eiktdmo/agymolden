@@ -1,15 +1,16 @@
 """Test Chained Workflow Pipeline Engine and Dialog."""
 
 import os
+
 import numpy as np
 import pytest
 
+from agymolden.calc_runner.dialog_pipeline import WorkflowPipelineDialog
 from agymolden.calc_runner.pipeline import (
-    ChainedWorkflowPipeline,
     WORKFLOW_TEMPLATES,
+    ChainedWorkflowPipeline,
     WorkflowStageConfig,
 )
-from agymolden.calc_runner.dialog_pipeline import WorkflowPipelineDialog
 from agymolden.qm_input_generator import QMCalculationParameters
 
 

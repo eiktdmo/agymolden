@@ -11,8 +11,9 @@ Supports:
    ensuring 100% reliability on every machine.
 """
 
-from typing import List, Tuple, Dict, Optional
 import logging
+from typing import Dict, List, Optional, Tuple
+
 import numpy as np
 
 from .semiempirical import compute_semiempirical_properties, optimize_geometry_semiempirical
@@ -77,8 +78,8 @@ def optimize_geometry_mlip(
     try:
         import ase
         from ase import Atoms
-        from ase.optimize import BFGS
         from ase.constraints import FixAtoms
+        from ase.optimize import BFGS
 
         calc = None
         backend_name = ""

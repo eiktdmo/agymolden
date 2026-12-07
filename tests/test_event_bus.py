@@ -2,11 +2,11 @@
 Unit tests for AgyMolden Decoupled Event-Bus Architecture (Phase D).
 """
 
-import pytest
 import numpy as np
+import pytest
 from PyQt6 import QtWidgets
 
-from agymolden.events import get_event_bus, reset_event_bus, AppEventBus
+from agymolden.events import AppEventBus, get_event_bus, reset_event_bus
 
 
 @pytest.fixture(scope="module")

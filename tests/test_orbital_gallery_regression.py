@@ -2,11 +2,11 @@
 
 import sys
 
+import numpy as np
 from PyQt6 import QtCore, QtWidgets
 
 from agymolden.controllers.orbital_controller import OrbitalController
 from agymolden.volumetric import MoldenFileData, MoldenMO
-import numpy as np
 
 
 def test_open_orbital_snapshot_gallery_no_qtcore_nameerror(tmp_path):

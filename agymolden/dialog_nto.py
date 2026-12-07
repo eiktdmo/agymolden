@@ -14,10 +14,15 @@ from __future__ import annotations
 import os
 from typing import Optional
 
-from PyQt6 import QtCore, QtGui, QtWidgets
 import numpy as np
+from PyQt6 import QtCore, QtGui, QtWidgets
 
-from .nto_engine import ExcitedStateInfo, NTOResult, compute_ntos_from_amplitudes, parse_td_dft_and_compute_ntos
+from .nto_engine import (
+    ExcitedStateInfo,
+    NTOResult,
+    compute_ntos_from_amplitudes,
+    parse_td_dft_and_compute_ntos,
+)
 
 
 class NTODialog(QtWidgets.QDialog):

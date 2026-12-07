@@ -3,22 +3,22 @@ Unit tests for TS Interpolator (IDPP, Linear Transit, Kabsch alignment, and Inpu
 Journal Presets, and Quick ORCA Solvent/Dispersion options.
 """
 
-import pytest
 import numpy as np
+import pytest
 from PyQt6 import QtWidgets
 
+from agymolden.dialog_quick_orca import QuickOrcaDialog
+from agymolden.dialog_reaction_path import ReactionPathDialog
 from agymolden.ts_interpolator import (
-    kabsch_align,
-    interpolate_linear,
-    interpolate_idpp,
     compute_pair_distances,
     format_path_xyz,
-    generate_orca_neb_input,
     generate_gaussian_qst2_input,
     generate_gaussian_qst3_input,
+    generate_orca_neb_input,
+    interpolate_idpp,
+    interpolate_linear,
+    kabsch_align,
 )
-from agymolden.dialog_reaction_path import ReactionPathDialog
-from agymolden.dialog_quick_orca import QuickOrcaDialog
 from agymolden.zmatrix import ZAtom
 
 

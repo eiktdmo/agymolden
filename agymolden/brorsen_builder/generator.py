@@ -4,10 +4,11 @@ Decoupled model of a multi-stage input file.
 """
 
 import re
-from typing import Dict, List, Optional, Any, Union, Tuple
+from typing import Any, Dict, List, Optional, Tuple, Union
+
 import numpy as np
 
-from .schema import RUN_TYPES, METHODS, SECTORS, INTEGRAL_MODES, COORD_UNITS
+from .schema import COORD_UNITS, INTEGRAL_MODES, METHODS, RUN_TYPES, SECTORS
 
 
 class BrorsenStage:
@@ -16,23 +17,23 @@ class BrorsenStage:
     def __init__(self, number: int = 1):
         self.number: int = number
         self.jobname: str = f"Stage_{number}"
-        
+
         # Bang line components
         self.run_type: str = "SP_ENERGY"
         self.method: str = "HF"
         self.sector: str = "ELECTRONIC"
         self.integrals: str = "DF"
         self.coords_unit: str = "Angs"
-        
+
         # Physical settings
         self.charge: int = 0
         self.mult: int = 1
         self.nprocs: int = 1
         self.memory: int = 4000
-        
+
         # General options
         self.verbose: int = 4  # Default to verbose=4 for rich detailed SCF/CC convergence and output info
-        
+
         # Electronic options
         self.basis: str = "cc-pvdz"
         self.frozen: str = "0"
@@ -41,7 +42,7 @@ class BrorsenStage:
         self.aux_conditioning: str = ""
         self.df_mem_cap: str = ""
         self.xc: str = "b3lyp"
-        
+
         # Positron options
         self.n_pos: int = 1
         self.pos_basis: str = "PSX-TZ"
@@ -50,14 +51,14 @@ class BrorsenStage:
         self.pos_mult: int = 1
         self.pos_mass: str = "positron"
         self.quantum_site: str = ""
-        
+
         # Proton / NEO options
         self.nuc_basis: str = "pb4f1"
         self.quantum_nuc: str = ""
         self.cneo: bool = False
         self.cneo_variant: str = "ccd"
         self.epc: str = "17-2"
-        
+
         # Optimization & TS options
         self.opt_engine: str = "GEOMETRIC"
         self.opt_max_cycles: int = 50
@@ -66,7 +67,7 @@ class BrorsenStage:
         self.neb_product: str = ""
         self.neb_images: int = 7
         self.neb_optimize_ends: bool = False
-        
+
         # ZOPT options
         self.zopt_max_evals: int = 60
         self.zopt_etol: float = 1e-6
@@ -77,7 +78,7 @@ class BrorsenStage:
         self.zopt_gradient_every: int = 0
         self.zopt_final_gradient: bool = False
         self.zopt_restart: bool = True
-        
+
         # Properties / Output
         self.cube: bool = False
         self.cube_points: int = 80
@@ -89,7 +90,7 @@ class BrorsenStage:
         self.density_map: bool = False
         self.density_map_type: str = "both"  # "electron", "positron", "both", "esp"
         self.density_map_plane: str = "AUTO"
-        
+
         # Scan
         self.scan_enabled: bool = False
         self.scan_type: str = "bond"
@@ -102,7 +103,7 @@ class BrorsenStage:
         self.pinnings: List[int] = []  # 1-based atom indices to freeze, e.g. [1, 2] -> %pin 1,2
         self.constraints: List[str] = []  # e.g. ["bond 1 2 1.40", "angle 1 2 3", "dihedral 1 2 3 4 180.0"]
         self.equivalences: List[str] = []  # e.g. ["1,2,3,4"] -> %equivalence 1,2,3,4 (bond 1-2 == bond 3-4)
-        
+
         # Geometry override: if None, inherits from previous stage or parent molecule
         self.has_own_geometry: bool = True
         self.geometry_format: str = "xyz"  # "xyz" or "zmat"
@@ -131,7 +132,7 @@ class BrorsenStage:
         lines.append(f"%memory {self.memory}")
         if self.verbose != 0:
             lines.append(f"%verbose {self.verbose}")
-        
+
         # Sector-specific directives
         if self.sector == "ELECTRONIC":
             lines.append(f"%basis {self.basis}")
@@ -284,7 +285,7 @@ class BrorsenInputGenerator:
                 lines.append(f"# Stage {st.number}: {st.jobname}")
                 lines.append("# " + "=" * 50)
                 lines.append("%next")
-            
+
             lines.append(st.build_bang_line())
             lines.extend(st.generate_directives(final_opt=(i == final_opt_idx)))
 

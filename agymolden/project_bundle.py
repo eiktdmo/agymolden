@@ -8,13 +8,13 @@ import json
 import logging
 import os
 import zipfile
-from typing import Dict, Any, Optional, List
+from typing import Any, Dict, List, Optional
+
 import numpy as np
 
 log = logging.getLogger(__name__)
 
 from .zmatrix import ZAtom, cartesian_to_zmatrix, zmatrix_to_cartesian
-
 
 PROJECT_SCHEMA_VERSION = "1.0"
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+
 import pytest
 from PyQt6 import QtCore, QtWidgets
 
@@ -125,8 +126,8 @@ def test_startup_scale_env_and_persistence(monkeypatch):
 
 
 def test_mainwindow_actions_and_preferences_dialog(qapp):
-    from agymolden.main_window import MainWindow
     from agymolden.dialog_preferences import PreferencesDialog
+    from agymolden.main_window import MainWindow
 
     win = MainWindow()
     assert hasattr(win, "act_font_inc")
@@ -249,6 +250,7 @@ def test_output_viewer_font_buttons_preserve_theme(qapp):
 def test_ctrl_wheel_zoom_output_viewer(qapp):
     """Verify Ctrl+Wheel zooms OutputViewerDialog.txt_viewer."""
     from PyQt6 import QtCore, QtGui
+
     from agymolden.dialog_output_viewer import QMOutputViewerDialog
 
     filt = install_ui_scale_filter(qapp)

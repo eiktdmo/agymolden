@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import stat
+
 from PyQt6 import QtCore
 
 from agymolden.calc_runner.orca_runner import OrcaRunner

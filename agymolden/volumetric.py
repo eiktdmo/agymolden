@@ -1,1188 +1,66 @@
 """
 Gaussian Cube (.cube) and Molden Format File Parsers, and Marching Cubes Isosurface Generator.
 
-Supports:
-- Standard Gaussian volumetric grid files (.cube) for Electron Density, Electrostatic Potential (ESP),
-  and Molecular Orbitals (HOMO, LUMO, etc.)
-- Molden files (.molden) with [Atoms], [MO], [GTO], and geometries
-- High-performance marching cubes isosurface extraction (positive and negative lobes for orbitals)
+Core I/O, pure-NumPy fallback GTO evaluation, and surface mesh extraction are modularized into:
+- `agymolden.volumetric_io`
+- `agymolden.volumetric_fallback`
+- `agymolden.volumetric_surfaces`
+
+All public and helper symbols remain re-exported here for backwards compatibility.
 """
 
-import math
 import logging
 import os
 import threading
-import warnings
-from dataclasses import dataclass
-from typing import List, Tuple, Optional, Dict, Any
+from typing import Any, Dict, List, Optional, Tuple
+
 import numpy as np
 
-try:
-    from skimage.measure import marching_cubes
-    _HAS_MARCHING_CUBES = True
-except ImportError:
-    marching_cubes = None
-    _HAS_MARCHING_CUBES = True  # Pure-NumPy marching tetrahedra fallback is always available
-
-
-def _pure_numpy_marching_tetrahedra(
-    grid: np.ndarray, level: float
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """
-    Pure-NumPy vectorized Marching Tetrahedra isosurface extractor.
-    Provides a zero-compiler fallback when scikit-image is not installed.
-    Decomposes each 3D voxel cube into 6 tetrahedra and interpolates edge crossings.
-    """
-    nx, ny, nz = grid.shape
-    if nx < 2 or ny < 2 or nz < 2:
-        return np.empty((0, 3)), np.empty((0, 3), dtype=np.uint32), np.empty((0, 3))
-
-    # 8 cube corner offsets: (dx, dy, dz)
-    # 0:(0,0,0), 1:(1,0,0), 2:(1,1,0), 3:(0,1,0), 4:(0,0,1), 5:(1,0,1), 6:(1,1,1), 7:(0,1,1)
-    c_offsets = np.array([
-        [0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0],
-        [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]
-    ], dtype=np.float32)
-
-    # 6 tetrahedra sharing the main diagonal (0 -> 6)
-    tets = [
-        (0, 5, 1, 6),
-        (0, 1, 2, 6),
-        (0, 2, 3, 6),
-        (0, 3, 7, 6),
-        (0, 7, 4, 6),
-        (0, 4, 5, 6),
-    ]
-
-    # Precompute voxel values at the 8 corners for active cells
-    v0 = grid[:-1, :-1, :-1]
-    v1 = grid[1:, :-1, :-1]
-    v2 = grid[1:, 1:, :-1]
-    v3 = grid[:-1, 1:, :-1]
-    v4 = grid[:-1, :-1, 1:]
-    v5 = grid[1:, :-1, 1:]
-    v6 = grid[1:, 1:, 1:]
-    v7 = grid[:-1, 1:, 1:]
-
-    c_min = np.minimum.reduce([v0, v1, v2, v3, v4, v5, v6, v7])
-    c_max = np.maximum.reduce([v0, v1, v2, v3, v4, v5, v6, v7])
-    active_mask = (c_min <= level) & (c_max >= level)
-    ix, iy, iz = np.nonzero(active_mask)
-    if len(ix) == 0:
-        return np.empty((0, 3)), np.empty((0, 3), dtype=np.uint32), np.empty((0, 3))
-
-    base_coords = np.column_stack([ix, iy, iz]).astype(np.float32)
-    c_vals = np.column_stack([
-        v0[ix, iy, iz], v1[ix, iy, iz], v2[ix, iy, iz], v3[ix, iy, iz],
-        v4[ix, iy, iz], v5[ix, iy, iz], v6[ix, iy, iz], v7[ix, iy, iz],
-    ]).astype(np.float32) - float(level)
-
-    all_tris = []
-
-    def _interp(p_a, p_b, val_a, val_b):
-        denom = val_a - val_b
-        denom = np.where(np.abs(denom) < 1e-12, 1e-12, denom)
-        t = np.clip(val_a / denom, 0.0, 1.0)[:, None]
-        return p_a + t * (p_b - p_a)
-
-    for t0, t1, t2, t3 in tets:
-        p = [base_coords + c_offsets[tk] for tk in (t0, t1, t2, t3)]
-        val = [c_vals[:, tk] for tk in (t0, t1, t2, t3)]
-        # Classify vertices > 0
-        b0 = val[0] > 0.0
-        b1 = val[1] > 0.0
-        b2 = val[2] > 0.0
-        b3 = val[3] > 0.0
-        code = (b0.astype(np.int32) << 3) | (b1.astype(np.int32) << 2) | (b2.astype(np.int32) << 1) | b3.astype(np.int32)
-
-        for case_id in range(1, 15):
-            sel = np.nonzero(code == case_id)[0]
-            if len(sel) == 0:
-                continue
-            ins = [i for i in range(4) if (case_id >> (3 - i)) & 1]
-            outs = [i for i in range(4) if not ((case_id >> (3 - i)) & 1)]
-
-            if len(ins) == 1:
-                i0 = ins[0]
-                o0, o1, o2 = outs
-                va = _interp(p[i0][sel], p[o0][sel], val[i0][sel], val[o0][sel])
-                vb = _interp(p[i0][sel], p[o1][sel], val[i0][sel], val[o1][sel])
-                vc = _interp(p[i0][sel], p[o2][sel], val[i0][sel], val[o2][sel])
-                all_tris.append(np.stack([va, vb, vc], axis=1))
-            elif len(ins) == 3:
-                o0 = outs[0]
-                i0, i1, i2 = ins
-                va = _interp(p[o0][sel], p[i0][sel], val[o0][sel], val[i0][sel])
-                vb = _interp(p[o0][sel], p[i2][sel], val[o0][sel], val[i2][sel])
-                vc = _interp(p[o0][sel], p[i1][sel], val[o0][sel], val[i1][sel])
-                all_tris.append(np.stack([va, vb, vc], axis=1))
-            elif len(ins) == 2:
-                i0, i1 = ins
-                o0, o1 = outs
-                v00 = _interp(p[i0][sel], p[o0][sel], val[i0][sel], val[o0][sel])
-                v01 = _interp(p[i0][sel], p[o1][sel], val[i0][sel], val[o1][sel])
-                v10 = _interp(p[i1][sel], p[o0][sel], val[i1][sel], val[o0][sel])
-                v11 = _interp(p[i1][sel], p[o1][sel], val[i1][sel], val[o1][sel])
-                all_tris.append(np.stack([v00, v01, v11], axis=1))
-                all_tris.append(np.stack([v00, v11, v10], axis=1))
-
-    if not all_tris:
-        return np.empty((0, 3)), np.empty((0, 3), dtype=np.uint32), np.empty((0, 3))
-
-    tris = np.concatenate(all_tris, axis=0)  # shape (N_tri, 3, 3)
-    verts_vox = tris.reshape(-1, 3)
-    faces = np.arange(len(verts_vox), dtype=np.uint32).reshape(-1, 3)
-
-    # Compute outward normals from gradient of scalar field (-grad(field))
-    gx, gy, gz = np.gradient(grid)
-    vi = np.clip(np.round(verts_vox[:, 0]).astype(int), 0, nx - 1)
-    vj = np.clip(np.round(verts_vox[:, 1]).astype(int), 0, ny - 1)
-    vk = np.clip(np.round(verts_vox[:, 2]).astype(int), 0, nz - 1)
-    normals = -np.column_stack([gx[vi, vj, vk], gy[vi, vj, vk], gz[vi, vj, vk]]).astype(np.float32)
-    n_norm = np.linalg.norm(normals, axis=1, keepdims=True) + 1e-12
-    normals /= n_norm
-    return verts_vox, faces, normals
-
-from .elements import ELEMENT_DATA
-
-BOHR_TO_ANGSTROM = 0.529177210903
-ANGSTROM_TO_BOHR = 1.0 / BOHR_TO_ANGSTROM
-
+from .elements import ELEMENT_DATA  # noqa: F401
+from .volumetric_fallback import (
+    _CART2SPH_L2,  # noqa: F401
+    _CART2SPH_L3,  # noqa: F401
+    _CART2SPH_L4,  # noqa: F401
+    _cart_ang_norm,  # noqa: F401
+    _cart_powers_for_l,  # noqa: F401
+    _double_factorial,  # noqa: F401
+    _eval_ao_chunk_size,
+    _FallbackCube,
+    _FallbackMol,
+    _gto_gaussian_int_np,  # noqa: F401
+    _gto_norm_np,  # noqa: F401
+    _load_fallback_molden,
+)
+from .volumetric_io import (
+    ANGSTROM_TO_BOHR,
+    BOHR_TO_ANGSTROM,
+    IsosurfaceMesh,
+    MoldenFileData,  # noqa: F401
+    MoldenMO,  # noqa: F401
+    VolumetricData,
+    compute_grid_difference,  # noqa: F401
+    compute_grid_linear_combination,  # noqa: F401
+    convert_gbw_to_molden_if_possible,  # noqa: F401
+    parse_cube_file,  # noqa: F401
+    parse_molden_file,  # noqa: F401
+    write_cube_file,  # noqa: F401
+)
+from .volumetric_surfaces import (
+    _HAS_MARCHING_CUBES,  # noqa: F401
+    _pure_numpy_marching_tetrahedra,  # noqa: F401
+    build_density_colormap_slice_mesh,  # noqa: F401
+    build_density_mapped_vdw_mesh,  # noqa: F401
+    extract_isosurface,
+    generate_orbital_surfaces,  # noqa: F401
+    marching_cubes,  # noqa: F401
+)
 
 log = logging.getLogger(__name__)
-
-
-@dataclass
-class VolumetricData:
-    title: str
-    comment: str
-    symbols: List[str]
-    atom_coords: np.ndarray  # in Angstroms, shape: (n_atoms, 3)
-    origin: np.ndarray       # in Angstroms, shape: (3,)
-    voxels_x: int
-    voxels_y: int
-    voxels_z: int
-    step_x: np.ndarray       # in Angstroms, shape: (3,)
-    step_y: np.ndarray       # in Angstroms, shape: (3,)
-    step_z: np.ndarray       # in Angstroms, shape: (3,)
-    grid_data: np.ndarray    # 3D array of shape (voxels_x, voxels_y, voxels_z)
-    is_orbital: bool = True
-    orbital_index: Optional[int] = None
-
-
-@dataclass
-class MoldenMO:
-    sym: str
-    energy: float
-    spin: str
-    occupancy: float
-    coefficients: Dict[int, float]  # 1-based index to coeff
-
-
-@dataclass
-class MoldenFileData:
-    title: str
-    symbols: List[str]
-    coords: np.ndarray       # in Angstroms
-    orbitals: List[MoldenMO]
-    frequencies: Optional[List[float]] = None
-    vibrations: Optional[Any] = None
-
-
-@dataclass
-class IsosurfaceMesh:
-    isovalue: float
-    vertices: np.ndarray   # shape: (n_verts, 3) in Angstroms
-    normals: np.ndarray    # shape: (n_verts, 3) normalized
-    faces: np.ndarray      # shape: (n_faces, 3) uint32
-    color: Tuple[float, float, float]  # (R, G, B) in [0, 1]
-    vertex_colors: Optional[np.ndarray] = None  # shape: (n_verts, 3) or (n_verts, 4) in [0, 1]
-    surface_values: Optional[np.ndarray] = None  # Raw scalar property values at vertices (e.g. ESP a.u., ALIE eV)
-    extrema_points: Optional[List[Dict[str, Any]]] = None  # Local surface extrema [{"type": "min"|"max", "pos": [x,y,z], "val": float, "label": str}]
-    esp_range: Optional[Tuple[float, float]] = None  # (min_v, max_v) potential mapping range in a.u.
-    colormap_name: str = "bwr_r"
-    colorbar_title: str = "ESP Heatmap (a.u.)"
-
-
-
-def parse_cube_file(path: str) -> VolumetricData:
-    """Parse standard Gaussian volumetric .cube file into 3D grid and molecular coordinates."""
-    with open(path, "r") as f:
-        lines = f.readlines()
-
-    if len(lines) < 6:
-        raise ValueError(f"File {path} is too short to be a valid Gaussian .cube file.")
-
-    title = lines[0].strip()
-    comment = lines[1].strip()
-
-    # Line 3: Natoms, Origin_x, Origin_y, Origin_z (in Bohr by convention; sign of Natoms indicates extra orbital headers)
-    toks3 = lines[2].split()
-    n_atoms_raw = int(toks3[0])
-    n_atoms = abs(n_atoms_raw)
-    has_mo_header = (n_atoms_raw < 0)
-
-    # In standard .cube files, coordinates are in atomic units (Bohr)
-    origin_bohr = np.array([float(toks3[1]), float(toks3[2]), float(toks3[3])], dtype=np.float64)
-    origin_ang = origin_bohr * BOHR_TO_ANGSTROM
-
-    # Lines 4-6: Nvoxels, Step_x, Step_y, Step_z
-    toks4 = lines[3].split()
-    nx = int(toks4[0])
-    step_x = np.array([float(toks4[1]), float(toks4[2]), float(toks4[3])], dtype=np.float64) * BOHR_TO_ANGSTROM
-
-    toks5 = lines[4].split()
-    ny = int(toks5[0])
-    step_y = np.array([float(toks5[1]), float(toks5[2]), float(toks5[3])], dtype=np.float64) * BOHR_TO_ANGSTROM
-
-    toks6 = lines[5].split()
-    nz = int(toks6[0])
-    step_z = np.array([float(toks6[1]), float(toks6[2]), float(toks6[3])], dtype=np.float64) * BOHR_TO_ANGSTROM
-
-    # Atoms: lines 7 to 6 + n_atoms
-    atomic_num_to_sym = {d["atomic_number"]: s for s, d in ELEMENT_DATA.items() if "atomic_number" in d}
-    symbols = []
-    atom_coords_ang = np.empty((n_atoms, 3), dtype=np.float64)
-
-    curr_line = 6
-    for i in range(n_atoms):
-        parts = lines[curr_line].split()
-        at_num = int(parts[0])
-        sym = atomic_num_to_sym.get(at_num, f"X{at_num}")
-        symbols.append(sym)
-        c_bohr = np.array([float(parts[2]), float(parts[3]), float(parts[4])], dtype=np.float64)
-        atom_coords_ang[i] = c_bohr * BOHR_TO_ANGSTROM
-        curr_line += 1
-
-    mo_index = None
-    if has_mo_header and curr_line < len(lines):
-        mo_parts = lines[curr_line].split()
-        if mo_parts:
-            try:
-                mo_index = int(mo_parts[1]) if len(mo_parts) > 1 else int(mo_parts[0])
-            except ValueError:
-                pass
-        curr_line += 1
-
-    # Remaining lines contain the 3D grid data in Fortran format
-    raw_vals = []
-    for line in lines[curr_line:]:
-        for val_str in line.split():
-            raw_vals.append(float(val_str))
-
-    total_voxels = nx * ny * nz
-    if len(raw_vals) < total_voxels:
-        raise ValueError(
-            f"Expected {total_voxels} grid data points in cube file, but found only {len(raw_vals)}."
-        )
-
-    grid_arr = np.array(raw_vals[:total_voxels], dtype=np.float32).reshape((nx, ny, nz))
-
-    return VolumetricData(
-        title=title,
-        comment=comment,
-        symbols=symbols,
-        atom_coords=atom_coords_ang,
-        origin=origin_ang,
-        voxels_x=nx,
-        voxels_y=ny,
-        voxels_z=nz,
-        step_x=step_x,
-        step_y=step_y,
-        step_z=step_z,
-        grid_data=grid_arr,
-        is_orbital=(mo_index is not None or "MO" in comment.upper() or "ORBITAL" in comment.upper() or np.min(grid_arr) < -1e-4),
-        orbital_index=mo_index,
-    )
-
-
-def write_cube_file(path: str, vol_data: VolumetricData):
-    """Write VolumetricData back to a standard Gaussian .cube file format."""
-    n_atoms = len(vol_data.symbols)
-    origin_bohr = vol_data.origin * ANGSTROM_TO_BOHR
-    step_x_bohr = vol_data.step_x * ANGSTROM_TO_BOHR
-    step_y_bohr = vol_data.step_y * ANGSTROM_TO_BOHR
-    step_z_bohr = vol_data.step_z * ANGSTROM_TO_BOHR
-
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(f"{vol_data.title or 'Generated by AgyMol'}\n")
-        f.write(f"{vol_data.comment or 'Cube Grid Output'}\n")
-        f.write(f"{n_atoms:5d}{origin_bohr[0]:12.6f}{origin_bohr[1]:12.6f}{origin_bohr[2]:12.6f}\n")
-        f.write(f"{vol_data.voxels_x:5d}{step_x_bohr[0]:12.6f}{step_x_bohr[1]:12.6f}{step_x_bohr[2]:12.6f}\n")
-        f.write(f"{vol_data.voxels_y:5d}{step_y_bohr[0]:12.6f}{step_y_bohr[1]:12.6f}{step_y_bohr[2]:12.6f}\n")
-        f.write(f"{vol_data.voxels_z:5d}{step_z_bohr[0]:12.6f}{step_z_bohr[1]:12.6f}{step_z_bohr[2]:12.6f}\n")
-
-        for s, c_ang in zip(vol_data.symbols, vol_data.atom_coords):
-            at_num = ELEMENT_DATA.get(s, {}).get("atomic_number", 1)
-            c_bohr = c_ang * ANGSTROM_TO_BOHR
-            f.write(f"{at_num:5d}{float(at_num):12.6f}{c_bohr[0]:12.6f}{c_bohr[1]:12.6f}{c_bohr[2]:12.6f}\n")
-
-        # Flat array written with 6 numbers per line
-        flat = vol_data.grid_data.flatten()
-        for idx in range(0, len(flat), 6):
-            chunk = flat[idx : idx + 6]
-            f.write(" ".join(f"{v:13.5e}" for v in chunk) + "\n")
-
-
-def compute_grid_difference(grid_a: VolumetricData, grid_b: VolumetricData, operation: str = "A - B") -> VolumetricData:
-    """
-    Perform volumetric grid arithmetic (Multiwfn style).
-    Supports operations: 'A - B', 'A + B', 'A * B'.
-    Validates dimensional compatibility.
-    """
-    if (grid_a.voxels_x != grid_b.voxels_x or
-        grid_a.voxels_y != grid_b.voxels_y or
-        grid_a.voxels_z != grid_b.voxels_z):
-        raise ValueError(
-            f"Grid dimension mismatch: Grid A is ({grid_a.voxels_x}, {grid_a.voxels_y}, {grid_a.voxels_z}) "
-            f"while Grid B is ({grid_b.voxels_x}, {grid_b.voxels_y}, {grid_b.voxels_z}). Grids must match exactly."
-        )
-
-    if operation == "A - B":
-        res_data = grid_a.grid_data - grid_b.grid_data
-        title = f"Difference Grid: ({grid_a.title}) - ({grid_b.title})"
-    elif operation == "A + B":
-        res_data = grid_a.grid_data + grid_b.grid_data
-        title = f"Sum Grid: ({grid_a.title}) + ({grid_b.title})"
-    elif operation == "A * B":
-        res_data = grid_a.grid_data * grid_b.grid_data
-        title = f"Product Grid: ({grid_a.title}) * ({grid_b.title})"
-    else:
-        raise ValueError(f"Unknown operation {operation}")
-
-    return VolumetricData(
-        title=title,
-        comment=f"Operation {operation} computed with AgyMol",
-        symbols=list(grid_a.symbols),
-        atom_coords=np.array(grid_a.atom_coords, copy=True),
-        origin=np.array(grid_a.origin, copy=True),
-        voxels_x=grid_a.voxels_x,
-        voxels_y=grid_a.voxels_y,
-        voxels_z=grid_a.voxels_z,
-        step_x=np.array(grid_a.step_x, copy=True),
-        step_y=np.array(grid_a.step_y, copy=True),
-        step_z=np.array(grid_a.step_z, copy=True),
-        grid_data=res_data.astype(np.float32),
-        is_orbital=(np.min(res_data) < -1e-5 and np.max(res_data) > 1e-5),
-        orbital_index=None,
-    )
-
-
-def compute_grid_linear_combination(
-    grids_and_coeffs: List[Tuple[VolumetricData, float]],
-    mode: str = "linear",
-) -> VolumetricData:
-    """
-    Combine N >= 2 volumetric grids with arbitrary scalar weights:
-      - mode == 'linear': sum_i (c_i * grid_i)  (e.g. Δρ = ρ_AB - ρ_A - ρ_B)
-      - mode == 'product': prod_i (c_i * grid_i)
-    Validates exact dimensional compatibility across all grids.
-    """
-    if len(grids_and_coeffs) < 2:
-        raise ValueError("At least 2 volumetric grids are required for grid arithmetic.")
-
-    ref = grids_and_coeffs[0][0]
-    ref_shape = (ref.voxels_x, ref.voxels_y, ref.voxels_z)
-    for idx, (g, _c) in enumerate(grids_and_coeffs[1:], start=2):
-        g_shape = (g.voxels_x, g.voxels_y, g.voxels_z)
-        if g_shape != ref_shape:
-            raise ValueError(
-                f"Grid dimension mismatch: Grid 1 is {ref_shape} while Grid {idx} is {g_shape}. "
-                "All grids must have identical voxel dimensions."
-            )
-
-    if mode == "product":
-        res_data = np.ones_like(ref.grid_data, dtype=np.float64)
-        terms = []
-        for g, c in grids_and_coeffs:
-            res_data *= float(c) * g.grid_data.astype(np.float64)
-            terms.append(f"{c:g}*({g.title})")
-        title = "Product: " + " * ".join(terms)
-    elif mode == "linear":
-        res_data = np.zeros_like(ref.grid_data, dtype=np.float64)
-        terms = []
-        for idx, (g, c) in enumerate(grids_and_coeffs):
-            cf = float(c)
-            res_data += cf * g.grid_data.astype(np.float64)
-            if idx == 0:
-                terms.append(f"{cf:g}*({g.title})")
-            else:
-                sign = "+" if cf >= 0 else "-"
-                terms.append(f"{sign} {abs(cf):g}*({g.title})")
-        title = "Linear Combination: " + " ".join(terms)
-    else:
-        raise ValueError(f"Unknown multi-grid mode: {mode}")
-
-    return VolumetricData(
-        title=title,
-        comment=f"Multi-grid {mode} ({len(grids_and_coeffs)} cubes) computed with AgyMol",
-        symbols=list(ref.symbols),
-        atom_coords=np.array(ref.atom_coords, copy=True),
-        origin=np.array(ref.origin, copy=True),
-        voxels_x=ref.voxels_x,
-        voxels_y=ref.voxels_y,
-        voxels_z=ref.voxels_z,
-        step_x=np.array(ref.step_x, copy=True),
-        step_y=np.array(ref.step_y, copy=True),
-        step_z=np.array(ref.step_z, copy=True),
-        grid_data=res_data.astype(np.float32),
-        is_orbital=(float(np.min(res_data)) < -1e-5 and float(np.max(res_data)) > 1e-5),
-        orbital_index=None,
-    )
-
-
-def convert_gbw_to_molden_if_possible(gbw_path: str) -> Optional[str]:
-    """Convert an ORCA binary wavefunction (.gbw) file to .molden.input / .molden using orca_2mkl if available."""
-    import shutil
-    import subprocess
-    if not gbw_path or not os.path.isfile(gbw_path):
-        return None
-    stem = os.path.splitext(os.path.abspath(gbw_path))[0]
-    molden_inp = f"{stem}.molden.input"
-    molden_std = f"{stem}.molden"
-    gbw_mtime = os.path.getmtime(gbw_path)
-    for cand in (molden_inp, molden_std):
-        if os.path.isfile(cand) and os.path.getmtime(cand) >= gbw_mtime - 2.0:
-            return cand
-
-    orca_2mkl = shutil.which("orca_2mkl")
-    if not orca_2mkl:
-        try:
-            from .qm_detect import detect_qm_executable
-            info = detect_qm_executable("orca")
-            if info.found and info.resolved_path:
-                cand_2mkl = os.path.join(os.path.dirname(info.resolved_path), "orca_2mkl")
-                if os.path.isfile(cand_2mkl):
-                    orca_2mkl = cand_2mkl
-        except Exception:
-            logging.getLogger(__name__).debug("Ignored exception", exc_info=True)
-    if not orca_2mkl:
-        return None
-
-    try:
-        subprocess.run(
-            [orca_2mkl, os.path.basename(stem), "-molden"],
-            cwd=os.path.dirname(stem),
-            capture_output=True,
-            timeout=30,
-        )
-        if os.path.isfile(molden_inp):
-            if not os.path.isfile(molden_std):
-                try:
-                    shutil.copy2(molden_inp, molden_std)
-                except OSError:
-                    pass
-            return molden_inp
-        if os.path.isfile(molden_std):
-            return molden_std
-    except Exception as e:
-        log.debug("orca_2mkl conversion failed for %s: %s", gbw_path, e)
-    return None
-
-
-def parse_molden_file(path: str) -> MoldenFileData:
-    """Parse standard .molden / .molf format file containing geometry, orbitals and frequencies."""
-    # Automatic conversion if ORCA binary wavefunction (.gbw) is passed
-    if path.lower().endswith(".gbw"):
-        conv_gbw = convert_gbw_to_molden_if_possible(path)
-        if conv_gbw and os.path.isfile(conv_gbw):
-            path = conv_gbw
-    # Automatic conversion if Gaussian FCHK file is passed
-    if path.lower().endswith((".fchk", ".fch")):
-        stem = os.path.splitext(os.path.abspath(path))[0]
-        cand_m = f"{stem}.fchk.molden"
-        if not (os.path.isfile(cand_m) and os.path.getmtime(cand_m) >= os.path.getmtime(path) - 2.0):
-            try:
-                import cclib
-                p_cclib = cclib.io.ccopen(path)
-                data_cclib = p_cclib.parse()
-                if data_cclib is not None:
-                    m_str = cclib.io.moldenwriter.MOLDEN(data_cclib).generate_repr()
-                    if m_str and len(m_str) > 50:
-                        with open(cand_m, "w", encoding="utf-8") as f_fchk:
-                            f_fchk.write(m_str)
-            except Exception as e_fchk:
-                log.debug("Auto-generation of Molden from FCHK in parse_molden_file skipped: %s", e_fchk)
-        if os.path.isfile(cand_m):
-            path = cand_m
-
-    with open(path, "r", encoding="utf-8", errors="replace") as f:
-        content = f.read()
-
-    lines = content.splitlines()
-    title = "Molden File"
-    symbols = []
-    coords_list = []
-    orbitals = []
-    freqs = []
-    fr_coords_list = []
-    norm_coords_list = []
-    ir_ints = []
-
-    current_section = None
-    atom_units = "AU"  # default atomic units (Bohr)
-    fr_units = "AU"
-
-    i = 0
-    while i < len(lines):
-        line = lines[i].strip()
-        if not line:
-            i += 1
-            continue
-
-        if line.startswith("[") and "]" in line:
-            sec_name = line.split("]")[0].strip("[").strip().upper()
-            current_section = sec_name
-            if "ATOMS" in sec_name:
-                if "(AU)" in line.upper() or "AU" in line.upper():
-                    atom_units = "AU"
-                elif "(ANGS)" in line.upper() or "ANG" in line.upper():
-                    atom_units = "ANGS"
-            elif "FR-COORD" in sec_name:
-                fr_units = "ANGS" if "ANG" in line.upper() else "AU"
-            i += 1
-            continue
-
-        if current_section == "TITLE":
-            title = line
-        elif current_section and "ATOMS" in current_section:
-            toks = line.split()
-            if len(toks) >= 6:
-                # Format: AtomName AtomIndex AtomicNumber X Y Z
-                sym = toks[0]
-                # Normalize symbol if it contains numbers like C1 -> C
-                clean_sym = "".join([c for c in sym if c.isalpha()]).capitalize() or sym
-                x, y, z = float(toks[3]), float(toks[4]), float(toks[5])
-                scale = BOHR_TO_ANGSTROM if atom_units == "AU" else 1.0
-                symbols.append(clean_sym)
-                coords_list.append([x * scale, y * scale, z * scale])
-        elif current_section and "FREQ" in current_section:
-            try:
-                freqs.append(float(line.split()[0]))
-            except ValueError:
-                pass
-        elif current_section and "FR-COORD" in current_section:
-            toks = line.split()
-            if len(toks) >= 4:
-                try:
-                    sym = "".join([c for c in toks[0] if c.isalpha()]).capitalize() or toks[0]
-                    scale = BOHR_TO_ANGSTROM if fr_units == "AU" else 1.0
-                    x, y, z = float(toks[1]) * scale, float(toks[2]) * scale, float(toks[3]) * scale
-                    fr_coords_list.append((sym, [x, y, z]))
-                except ValueError:
-                    pass
-        elif current_section and "FR-NORM-COORD" in current_section:
-            if line.lower().startswith("vibration"):
-                norm_coords_list.append([])
-            else:
-                toks = line.split()
-                if len(toks) >= 3 and norm_coords_list:
-                    try:
-                        norm_coords_list[-1].append([float(toks[0]), float(toks[1]), float(toks[2])])
-                    except ValueError:
-                        pass
-        elif current_section and "INT" in current_section:
-            try:
-                ir_ints.append(float(line.split()[0]))
-            except ValueError:
-                pass
-        elif current_section == "MO":
-            if "=" in line:
-                key_part, val_part = line.split("=", 1)
-                key_up = key_part.strip().upper()
-                val_str = val_part.strip()
-            else:
-                key_up, val_str = "", ""
-
-            if key_up in ("SYM", "ENE"):
-                # Start a new orbital block
-                sym_val = val_str if key_up == "SYM" else "1a"
-                try:
-                    init_ene = float(val_str.replace("D", "E").replace("d", "e")) if key_up == "ENE" else 0.0
-                except ValueError:
-                    init_ene = 0.0
-                seen_ene = (key_up == "ENE")
-                seen_sym = (key_up == "SYM")
-                seen_coeff = False
-                mo = MoldenMO(sym=sym_val, energy=init_ene, spin="Alpha", occupancy=0.0, coefficients={})
-                i += 1
-                while i < len(lines):
-                    sub = lines[i].strip()
-                    if not sub:
-                        i += 1
-                        continue
-                    if sub.startswith("["):
-                        i -= 1
-                        break
-                    if "=" in sub:
-                        s_key, s_val = sub.split("=", 1)
-                        s_key_up = s_key.strip().upper()
-                        s_val_str = s_val.strip()
-                    else:
-                        s_key_up, s_val_str = "", ""
-
-                    if s_key_up == "SYM":
-                        if seen_sym or seen_coeff:
-                            i -= 1
-                            break
-                        mo.sym = s_val_str or mo.sym
-                        seen_sym = True
-                    elif s_key_up == "ENE":
-                        if seen_ene or seen_coeff:
-                            i -= 1
-                            break
-                        try:
-                            mo.energy = float(s_val_str.replace("D", "E").replace("d", "e"))
-                        except ValueError:
-                            pass
-                        seen_ene = True
-                    elif s_key_up == "SPIN":
-                        mo.spin = s_val_str
-                    elif s_key_up.startswith("OCC"):
-                        try:
-                            mo.occupancy = float(s_val_str.replace("D", "E").replace("d", "e"))
-                        except ValueError:
-                            pass
-                    else:
-                        # Coefficient line: AO_Index Value
-                        ctoks = sub.replace("D", "E").replace("d", "e").split()
-                        if len(ctoks) >= 2:
-                            try:
-                                mo.coefficients[int(ctoks[0])] = float(ctoks[1])
-                                seen_coeff = True
-                            except ValueError:
-                                pass
-                    i += 1
-                orbitals.append(mo)
-        i += 1
-
-    if not symbols and fr_coords_list:
-        symbols = [s for s, _ in fr_coords_list]
-        coords_list = [c for _, c in fr_coords_list]
-
-    coords = np.array(coords_list, dtype=np.float64) if coords_list else np.empty((0, 3))
-    vib_obj = None
-    if freqs and norm_coords_list and len(symbols) > 0:
-        try:
-            from .vibrations import VibrationalAnalysis
-            n_atoms = len(symbols)
-            valid_freqs = []
-            valid_disps = []
-            valid_irs = []
-            for idx_f, (f_val, disp_rows) in enumerate(zip(freqs, norm_coords_list)):
-                if len(disp_rows) == n_atoms and abs(f_val) > 5.0:
-                    valid_freqs.append(f_val)
-                    valid_disps.append(np.array(disp_rows, dtype=np.float64))
-                    if idx_f < len(ir_ints):
-                        valid_irs.append(ir_ints[idx_f])
-            if valid_freqs and valid_disps:
-                vib_obj = VibrationalAnalysis(
-                    frequencies=valid_freqs,
-                    displacements=np.array(valid_disps, dtype=np.float64),
-                    symbols=symbols,
-                    base_coords=coords,
-                    source="Molden Frequency File",
-                    ir_intensities=valid_irs if len(valid_irs) == len(valid_freqs) else None,
-                )
-        except Exception:
-            log.debug("Ignored non-fatal exception", exc_info=True)
-
-    return MoldenFileData(
-        title=title,
-        symbols=symbols,
-        coords=coords,
-        orbitals=orbitals,
-        frequencies=freqs if freqs else None,
-        vibrations=vib_obj,
-    )
-
 
 _MO_CTX_LOCK = threading.Lock()
 _MO_CTX_CACHE: Dict[tuple, dict] = {}
 _MO_CTX_MAX_BYTES = 128 * 1024 * 1024
 
-
-def _eval_ao_chunk_size(nao: int, target_bytes: int = 16 * 1024 * 1024) -> int:
-    """Return a grid-point chunk size that keeps each AO block within ~target_bytes."""
-    return max(256, min(4096, target_bytes // max(1, int(nao) * 8)))
-
-_CART2SPH_L2 = np.array([
-    [0.0, 0.0, -0.31539156525252005, 0.0, 0.5462742152960395],
-    [1.092548430592079, 0.0, 0.0, 0.0, 0.0],
-    [0.0, 0.0, 0.0, 1.092548430592079, 0.0],
-    [0.0, 0.0, -0.31539156525252005, 0.0, -0.5462742152960395],
-    [0.0, 1.092548430592079, 0.0, 0.0, 0.0],
-    [0.0, 0.0, 0.6307831305050401, 0.0, 0.0],
-], dtype=np.float64)
-
-_CART2SPH_L3 = np.array([
-    [0.0, 0.0, 0.0, 0.0, -0.4570457994644658, 0.0, 0.5900435899266435],
-    [1.7701307697799304, 0.0, -0.4570457994644658, 0.0, 0.0, 0.0, 0.0],
-    [0.0, 0.0, 0.0, -1.1195289977703462, 0.0, 1.445305721320277, 0.0],
-    [0.0, 0.0, 0.0, 0.0, -0.4570457994644658, 0.0, -1.7701307697799304],
-    [0.0, 2.890611442640554, 0.0, 0.0, 0.0, 0.0, 0.0],
-    [0.0, 0.0, 0.0, 0.0, 1.8281831978578632, 0.0, 0.0],
-    [-0.5900435899266435, 0.0, -0.4570457994644658, 0.0, 0.0, 0.0, 0.0],
-    [0.0, 0.0, 0.0, -1.1195289977703462, 0.0, -1.445305721320277, 0.0],
-    [0.0, 0.0, 1.8281831978578632, 0.0, 0.0, 0.0, 0.0],
-    [0.0, 0.0, 0.0, 0.7463526651802308, 0.0, 0.0, 0.0],
-], dtype=np.float64)
-
-_CART2SPH_L4 = np.array([
-    [0.0, 0.0, 0.0, 0.0, 0.317356640745, 0.0, -0.473087347879, 0.0, 0.625835735449],
-    [2.503342941796, 0.0, -0.946174695758, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-    [0.0, 0.0, 0.0, 0.0, 0.0, -2.007139630672, 0.0, 1.77013076978, 0.0],
-    [0.0, 0.0, 0.0, 0.0, 0.63471328149, 0.0, 0.0, 0.0, -3.755014412695],
-    [0.0, 5.31039230934, 0.0, -2.007139630672, 0.0, 0.0, 0.0, 0.0, 0.0],
-    [0.0, 0.0, 0.0, 0.0, -2.53885312596, 0.0, 2.838524087273, 0.0, 0.0],
-    [-2.503342941796, 0.0, -0.946174695758, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-    [0.0, 0.0, 0.0, 0.0, 0.0, -2.007139630672, 0.0, -5.31039230934, 0.0],
-    [0.0, 0.0, 5.677048174545, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-    [0.0, 0.0, 0.0, 0.0, 0.0, 2.676186174229, 0.0, 0.0, 0.0],
-    [0.0, 0.0, 0.0, 0.0, 0.317356640745, 0.0, 0.473087347879, 0.0, 0.625835735449],
-    [0.0, -1.77013076978, 0.0, -2.007139630672, 0.0, 0.0, 0.0, 0.0, 0.0],
-    [0.0, 0.0, 0.0, 0.0, -2.53885312596, 0.0, -2.838524087273, 0.0, 0.0],
-    [0.0, 0.0, 0.0, 2.676186174229, 0.0, 0.0, 0.0, 0.0, 0.0],
-    [0.0, 0.0, 0.0, 0.0, 0.84628437532, 0.0, 0.0, 0.0, 0.0],
-], dtype=np.float64)
-
-
-def _gto_gaussian_int_np(n: int, alpha: np.ndarray) -> np.ndarray:
-    from scipy.special import gamma
-    n1 = (n + 1) * 0.5
-    return float(gamma(n1)) / (2.0 * (alpha ** n1))
-
-
-def _gto_norm_np(l_ang: int, expnt: np.ndarray) -> np.ndarray:
-    return 1.0 / np.sqrt(_gto_gaussian_int_np(l_ang * 2 + 2, 2.0 * expnt))
-
-
-def _cart_powers_for_l(l_ang: int) -> List[Tuple[int, int, int]]:
-    powers = []
-    for lx in range(l_ang, -1, -1):
-        for ly in range(l_ang - lx, -1, -1):
-            lz = l_ang - lx - ly
-            powers.append((lx, ly, lz))
-    return powers
-
-
-def _double_factorial(n: int) -> int:
-    """Return n!! (with (-1)!! = 1 and 0!! = 1)."""
-    res = 1
-    while n > 1:
-        res *= n
-        n -= 2
-    return res
-
-
-def _cart_ang_norm(lx: int, ly: int, lz: int) -> float:
-    """Angular normalization factor for a Cartesian GTO x^lx y^ly z^lz."""
-    l_ang = lx + ly + lz
-    denom = (
-        4.0
-        * np.pi
-        * _double_factorial(2 * lx - 1)
-        * _double_factorial(2 * ly - 1)
-        * _double_factorial(2 * lz - 1)
-    )
-    return float(np.sqrt(_double_factorial(2 * l_ang + 1) / denom))
-
-
-class _FallbackCube:
-    """Pure-NumPy drop-in replacement for pyscf.tools.cubegen.Cube."""
-
-    def __init__(self, mol: Any, nx: int = 48, ny: int = 48, nz: int = 48, margin: float = 5.5, extent: Optional[Tuple[float, float, float]] = None):
-        self.nx = int(nx)
-        self.ny = int(ny)
-        self.nz = int(nz)
-        atom_coords = mol.atom_coords()
-        if extent is not None and all(e > 0 for e in extent):
-            center = 0.5 * (np.max(atom_coords, axis=0) + np.min(atom_coords, axis=0))
-            box_diag = np.asarray(extent, dtype=np.float64)
-            self.boxorig = center - 0.5 * box_diag
-        else:
-            box_diag = np.max(atom_coords, axis=0) - np.min(atom_coords, axis=0) + 2.0 * float(margin)
-            self.boxorig = np.min(atom_coords, axis=0) - float(margin)
-        self.box = np.diag(box_diag)
-
-    def get_coords(self) -> np.ndarray:
-        xs = np.arange(self.nx, dtype=np.float64) * (self.box[0, 0] / max(1, self.nx - 1))
-        ys = np.arange(self.ny, dtype=np.float64) * (self.box[1, 1] / max(1, self.ny - 1))
-        zs = np.arange(self.nz, dtype=np.float64) * (self.box[2, 2] / max(1, self.nz - 1))
-        return np.vstack(np.meshgrid(xs, ys, zs, indexing="ij")).reshape(3, -1).T + self.boxorig
-
-
-class _FallbackMol:
-    """Pure-NumPy molecular GTO representation and evaluator when PySCF is unavailable."""
-
-    def __init__(
-        self,
-        symbols: List[str],
-        coords_bohr: np.ndarray,
-        shells: List[Dict[str, Any]],
-        cart: bool = False,
-        cart_l: Optional[Dict[int, bool]] = None,
-    ):
-        self._symbols = list(symbols)
-        self._coords_bohr = np.asarray(coords_bohr, dtype=np.float64)
-        self._shells = shells
-        self._cart_l: Dict[int, bool] = dict(cart_l) if cart_l is not None else {2: bool(cart), 3: bool(cart), 4: bool(cart)}
-        self.cart = bool(cart)
-        self.natm = len(self._symbols)
-        self._basis = True  # truthy sentinel for callers checking getattr(mol, "_basis", None)
-        from .elements import ELEMENT_DATA
-        self._charges = np.array([ELEMENT_DATA.get(s, {}).get("number", 6) for s in self._symbols], dtype=np.int32)
-        self.nelectron = int(np.sum(self._charges))
-
-    def atom_coords(self) -> np.ndarray:
-        return self._coords_bohr
-
-    def atom_symbol(self, idx: int) -> str:
-        return self._symbols[idx]
-
-    def atom_charges(self) -> np.ndarray:
-        return self._charges
-
-    def ao_labels(self, fmt: bool = True) -> List[Any]:
-        labels = []
-        shell_counts: Dict[Tuple[int, int], int] = {}
-        l_names = {0: "s", 1: "p", 2: "d", 3: "f", 4: "g"}
-        for sh in self._shells:
-            at_idx = int(sh["atom_idx"])
-            l_ang = int(sh["l"])
-            sym = self._symbols[at_idx]
-            base_n = l_ang + 1 + shell_counts.get((at_idx, l_ang), 0)
-            shell_counts[(at_idx, l_ang)] = shell_counts.get((at_idx, l_ang), 0) + 1
-            nl_str = f"{base_n}{l_names.get(l_ang, 's')}"
-            is_cart = self._cart_l.get(l_ang, self.cart) if l_ang >= 2 else True
-            n_comp = ((l_ang + 1) * (l_ang + 2)) // 2 if is_cart else (2 * l_ang + 1)
-            for c_i in range(n_comp):
-                if fmt:
-                    labels.append(f"{at_idx} {sym}{at_idx + 1} {nl_str}")
-                else:
-                    labels.append((at_idx, sym, nl_str, str(c_i)))
-        return labels
-
-    def eval_gto(self, eval_name: str, coords: np.ndarray) -> np.ndarray:
-        pts = np.asarray(coords, dtype=np.float64)
-        n_pts = pts.shape[0]
-        cols = []
-        for sh in self._shells:
-            at_idx = int(sh["atom_idx"])
-            l_ang = int(sh["l"])
-            exps = sh["exps"]
-            weights = sh["weights"]
-            r = pts - self._coords_bohr[at_idx]
-            x, y, z = r[:, 0], r[:, 1], r[:, 2]
-            r2 = x * x + y * y + z * z
-            rad = np.exp(-r2[:, None] * exps[None, :]) @ weights  # (n_pts,)
-
-            if l_ang == 0:
-                cols.append((rad * 0.28209479177387814)[:, None])
-            elif l_ang == 1:
-                cols.append(np.column_stack([x, y, z]) * (rad * 0.4886025119029199)[:, None])
-            else:
-                powers = _cart_powers_for_l(l_ang)
-                cart_ang = np.empty((n_pts, len(powers)), dtype=np.float64)
-                for p_idx, (lx, ly, lz) in enumerate(powers):
-                    val = np.ones(n_pts, dtype=np.float64)
-                    if lx:
-                        val = val * (x ** lx if lx > 1 else x)
-                    if ly:
-                        val = val * (y ** ly if ly > 1 else y)
-                    if lz:
-                        val = val * (z ** lz if lz > 1 else z)
-                    cart_ang[:, p_idx] = val
-                cart_block = cart_ang * rad[:, None]
-                is_cart = self._cart_l.get(l_ang, self.cart)
-                if is_cart:
-                    ang_norms = np.array([_cart_ang_norm(lx, ly, lz) for lx, ly, lz in powers], dtype=np.float64)
-                    cols.append(cart_block * ang_norms[None, :])
-                elif l_ang == 2:
-                    cols.append(cart_block @ _CART2SPH_L2)
-                elif l_ang == 3:
-                    cols.append(cart_block @ _CART2SPH_L3)
-                elif l_ang == 4:
-                    cols.append(cart_block @ _CART2SPH_L4)
-                else:
-                    cols.append(cart_block[:, : (2 * l_ang + 1)])
-
-        if not cols:
-            return np.zeros((n_pts, 0), dtype=np.float64)
-        return np.hstack(cols)
-
-
-def _load_fallback_molden(molden_path: str):
-    """Pure-NumPy Molden [Atoms] + [GTO] + [MO] loader when PySCF is not installed."""
-    with open(molden_path, "r", encoding="utf-8", errors="replace") as f:
-        lines = f.read().splitlines()
-
-    symbols: List[str] = []
-    coords_bohr_list: List[List[float]] = []
-    atom_units = "AU"
-    cart_l: Dict[int, bool] = {2: True, 3: True, 4: True}
-
-    raw_shells: List[Dict[str, Any]] = []
-    mo_energies: List[float] = []
-    mo_occs: List[float] = []
-    mo_syms: List[str] = []
-    mo_spins: List[str] = []
-    mo_coeffs_dicts: List[Dict[int, float]] = []
-
-    l_map = {"s": 0, "p": 1, "d": 2, "f": 3, "g": 4}
-    sec = None
-    cur_atom_idx = 0
-    i = 0
-    n_lines = len(lines)
-
-    while i < n_lines:
-        raw = lines[i].strip()
-        if not raw:
-            i += 1
-            continue
-        if raw.startswith("[") and "]" in raw:
-            sec_header = raw[1:raw.index("]")].strip().upper()
-            sec = sec_header.split()[0]
-            if "ATOMS" in sec_header:
-                sec = "ATOMS"
-                if "ANG" in raw.upper():
-                    atom_units = "ANGS"
-                else:
-                    atom_units = "AU"
-            else:
-                if "5D" in sec_header:
-                    cart_l[2] = False
-                    if "10F" not in sec_header:
-                        cart_l[3] = False
-                    if "15G" not in sec_header:
-                        cart_l[4] = False
-                if "6D" in sec_header:
-                    cart_l[2] = True
-                if "7F" in sec_header:
-                    cart_l[3] = False
-                if "10F" in sec_header:
-                    cart_l[3] = True
-                if "9G" in sec_header:
-                    cart_l[4] = False
-                if "15G" in sec_header:
-                    cart_l[4] = True
-            i += 1
-            continue
-
-        if sec == "ATOMS":
-            toks = raw.split()
-            if len(toks) >= 6:
-                sym = "".join(c for c in toks[0] if c.isalpha()).capitalize() or toks[0]
-                x, y, z = float(toks[3]), float(toks[4]), float(toks[5])
-                scale = ANGSTROM_TO_BOHR if atom_units == "ANGS" else 1.0
-                symbols.append(sym)
-                coords_bohr_list.append([x * scale, y * scale, z * scale])
-        elif sec == "GTO":
-            toks = raw.split()
-            if len(toks) >= 1 and toks[0].isdigit():
-                cur_atom_idx = int(toks[0]) - 1
-            elif len(toks) >= 2 and toks[0].lower() == "sp":
-                n_prim = int(toks[1])
-                fac = float(toks[2].replace("D", "E").replace("d", "e")) if len(toks) >= 3 else 1.0
-                if fac == 0.0:
-                    fac = 1.0
-                exps, cs_s, cs_p = [], [], []
-                for _ in range(n_prim):
-                    i += 1
-                    if i >= n_lines:
-                        break
-                    ptoks = lines[i].replace("D", "E").replace("d", "e").split()
-                    if len(ptoks) >= 3:
-                        exps.append(float(ptoks[0]))
-                        cs_s.append(float(ptoks[1]) * fac)
-                        cs_p.append(float(ptoks[2]) * fac)
-                if exps:
-                    exps_arr = np.array(exps, dtype=np.float64)
-                    raw_shells.append({"atom_idx": cur_atom_idx, "l": 0, "exps": exps_arr, "cs": np.array(cs_s, dtype=np.float64)})
-                    raw_shells.append({"atom_idx": cur_atom_idx, "l": 1, "exps": exps_arr, "cs": np.array(cs_p, dtype=np.float64)})
-            elif len(toks) >= 2 and toks[0].lower() in l_map:
-                lsym = toks[0].lower()
-                n_prim = int(toks[1])
-                fac = float(toks[2].replace("D", "E").replace("d", "e")) if len(toks) >= 3 else 1.0
-                if fac == 0.0:
-                    fac = 1.0
-                exps = []
-                cs = []
-                for _ in range(n_prim):
-                    i += 1
-                    if i >= n_lines:
-                        break
-                    ptoks = lines[i].replace("D", "E").replace("d", "e").split()
-                    if len(ptoks) >= 2:
-                        exps.append(float(ptoks[0]))
-                        cs.append(float(ptoks[1]) * fac)
-                if exps:
-                    raw_shells.append({
-                        "atom_idx": cur_atom_idx,
-                        "l": l_map[lsym],
-                        "exps": np.array(exps, dtype=np.float64),
-                        "cs": np.array(cs, dtype=np.float64),
-                    })
-        elif sec == "MO":
-            if "=" in raw:
-                k_part, v_part = raw.split("=", 1)
-                k_up = k_part.strip().upper()
-                v_str = v_part.strip()
-            else:
-                k_up, v_str = "", ""
-            if k_up in ("SYM", "ENE"):
-                sym_val = v_str if k_up == "SYM" else "1a"
-                try:
-                    ene_val = float(v_str.replace("D", "E").replace("d", "e")) if k_up == "ENE" else 0.0
-                except ValueError:
-                    ene_val = 0.0
-                spin_val = "Alpha"
-                occ_val = 0.0
-                c_dict: Dict[int, float] = {}
-                seen_sym = (k_up == "SYM")
-                seen_ene = (k_up == "ENE")
-                seen_coeff = False
-                i += 1
-                while i < n_lines:
-                    sub = lines[i].strip()
-                    if not sub:
-                        i += 1
-                        continue
-                    if sub.startswith("["):
-                        i -= 1
-                        break
-                    if "=" in sub:
-                        sk_part, sv_part = sub.split("=", 1)
-                        sk_up = sk_part.strip().upper()
-                        sv_str = sv_part.strip()
-                    else:
-                        sk_up, sv_str = "", ""
-                    if sk_up == "SYM":
-                        if seen_sym or seen_coeff:
-                            i -= 1
-                            break
-                        sym_val = sv_str or sym_val
-                        seen_sym = True
-                    elif sk_up == "ENE":
-                        if seen_ene or seen_coeff:
-                            i -= 1
-                            break
-                        try:
-                            ene_val = float(sv_str.replace("D", "E").replace("d", "e"))
-                        except ValueError:
-                            pass
-                        seen_ene = True
-                    elif sk_up == "SPIN":
-                        spin_val = sv_str
-                    elif sk_up.startswith("OCC"):
-                        try:
-                            occ_val = float(sv_str.replace("D", "E").replace("d", "e"))
-                        except ValueError:
-                            pass
-                    else:
-                        ctoks = sub.replace("D", "E").replace("d", "e").split()
-                        if len(ctoks) >= 2:
-                            try:
-                                c_dict[int(ctoks[0]) - 1] = float(ctoks[1])
-                                seen_coeff = True
-                            except ValueError:
-                                pass
-                    i += 1
-                mo_syms.append(sym_val)
-                mo_energies.append(ene_val)
-                mo_spins.append(spin_val)
-                mo_occs.append(occ_val)
-                mo_coeffs_dicts.append(c_dict)
-        i += 1
-
-    if not symbols or not raw_shells or not mo_coeffs_dicts:
-        return None
-
-    # Build AO permutation from Molden order to internal PySCF AO order
-    order_idx: List[int] = []
-    off = 0
-    for sh in raw_shells:
-        l_ang = int(sh["l"])
-        is_cart = cart_l.get(l_ang, True) if l_ang >= 2 else True
-        if is_cart:
-            if l_ang == 2:
-                order_idx.extend([off + 0, off + 3, off + 5, off + 1, off + 2, off + 4])
-            elif l_ang == 3:
-                order_idx.extend([off + 0, off + 6, off + 9, off + 3, off + 1, off + 2, off + 5, off + 8, off + 7, off + 4])
-            elif l_ang == 4:
-                order_idx.extend([off + 0, off + 10, off + 14, off + 1, off + 2, off + 6, off + 11, off + 9, off + 13, off + 3, off + 5, off + 12, off + 4, off + 7, off + 8])
-            else:
-                order_idx.extend(range(off, off + ((l_ang + 1) * (l_ang + 2)) // 2))
-            off += ((l_ang + 1) * (l_ang + 2)) // 2
-        else:
-            if l_ang == 2:
-                order_idx.extend([off + 2, off + 3, off + 1, off + 4, off + 0])
-            elif l_ang == 3:
-                order_idx.extend([off + 3, off + 4, off + 2, off + 5, off + 1, off + 6, off + 0])
-            elif l_ang == 4:
-                order_idx.extend([off + 4, off + 5, off + 3, off + 6, off + 2, off + 7, off + 1, off + 8, off + 0])
-            else:
-                order_idx.extend(range(off, off + 2 * l_ang + 1))
-            off += 2 * l_ang + 1
-
-    n_ao = off
-    n_mo = len(mo_coeffs_dicts)
-    mo_raw = np.zeros((n_ao, n_mo), dtype=np.float64)
-    for m_i, c_dict in enumerate(mo_coeffs_dicts):
-        for ao_i, val in c_dict.items():
-            if 0 <= ao_i < n_ao:
-                mo_raw[ao_i, m_i] = val
-
-    aoidx = np.argsort(order_idx)
-    mo_coeff = mo_raw[aoidx]
-
-    # Compute contracted radial weights for both unnormalized and pre-normalized (orca_2mkl) conventions
-    # Check which convention gives cleaner shell self-normalization
-    shells_built: List[Dict[str, Any]] = []
-    for sh in raw_shells:
-        l_ang = int(sh["l"])
-        exps = sh["exps"]
-        cs = sh["cs"]
-        # In _nomalize_contracted_ao, dividing cs by gto_norm before multiplying by gto_norm cancels out!
-        # Wait: make_bas_env multiplies cs by gto_norm(l, es). If the Molden file (like orca_2mkl) already
-        # multiplied cs by gto_norm(l, es), then dividing cs by gto_norm(l, es) means make_bas_env's
-        # multiplication restores cs! Let's detect whether cs is already pre-normalized by checking
-        # the shell radial self-overlap int_0^inf r^(2l+2) (sum_p c_p exp(-a_p r^2))^2 dr:
-        ee = _gto_gaussian_int_np(l_ang * 2 + 2, exps[:, None] + exps[None, :])
-        ovlp_direct = float(cs @ ee @ cs)
-        cs_times_gn = cs * _gto_norm_np(l_ang, exps)
-        ovlp_unnorm = float(cs_times_gn @ ee @ cs_times_gn)
-        if abs(ovlp_direct - 1.0) < abs(ovlp_unnorm - 1.0):
-            w_raw = cs.copy()
-            s1 = 1.0 / np.sqrt(max(1e-30, ovlp_direct))
-        else:
-            w_raw = cs_times_gn
-            s1 = 1.0 / np.sqrt(max(1e-30, ovlp_unnorm))
-        shells_built.append({
-            "atom_idx": sh["atom_idx"],
-            "l": l_ang,
-            "exps": exps,
-            "weights": w_raw * s1,
-        })
-
-    mol = _FallbackMol(symbols, np.array(coords_bohr_list, dtype=np.float64), shells_built, cart=all(cart_l.values()), cart_l=cart_l)
-    mo_en_arr = np.array(mo_energies, dtype=np.float64)
-    mo_occ_arr = np.array(mo_occs, dtype=np.float64)
-    spins_up = [s.upper() for s in mo_spins]
-    if any(s.startswith("B") for s in spins_up) and any(s.startswith("A") for s in spins_up):
-        beta_mask = np.array([s.startswith("B") for s in spins_up])
-        alpha_mask = ~beta_mask
-        if np.sum(alpha_mask) == np.sum(beta_mask):
-            mo_en_arr = np.stack([mo_en_arr[alpha_mask], mo_en_arr[beta_mask]], axis=0)
-            mo_coeff = np.stack([mo_coeff[:, alpha_mask], mo_coeff[:, beta_mask]], axis=0)
-            mo_occ_arr = np.stack([mo_occ_arr[alpha_mask], mo_occ_arr[beta_mask]], axis=0)
-            irrep_arr = (
-                [mo_syms[idx] for idx in np.where(alpha_mask)[0]],
-                [mo_syms[idx] for idx in np.where(beta_mask)[0]],
-            )
-            return (mol, mo_en_arr, mo_coeff, mo_occ_arr, irrep_arr, mo_spins)
-
-    return (mol, mo_en_arr, mo_coeff, mo_occ_arr, mo_syms, mo_spins)
 
 
 def _split_uhf_molden_mo_sections(text: str) -> Optional[str]:
@@ -1271,9 +149,9 @@ def _load_pyscf_molden(molden_path: str):
     contracted shells (1s, 2s, 2p) to lose ~3.4 electrons on ethanol (`Tr(P*S) = 22.6`
     instead of `26.0`), shifting the entire ESP positive!
     """
+    import contextlib
     import copy
     import io
-    import contextlib
     import tempfile
     try:
         from pyscf import gto
@@ -1535,7 +413,7 @@ def classify_molden_orbitals_irreps(
     if getattr(sym_res, "order", 1) <= 1 or group == "C1":
         return ["A"] * n_mo_total
 
-    from .symmetry import CHARACTER_TABLES, calculate_symmetry_representations, _center_molecule
+    from .symmetry import CHARACTER_TABLES, _center_molecule, calculate_symmetry_representations
     if group not in CHARACTER_TABLES:
         return []
 
@@ -1836,11 +714,11 @@ def compute_molden_esp_grid(
     from a Molden file using PySCF's analytic 1-electron grid integrals.
     ESP(r) = V_nuc(r) - V_elec(r) = sum_A (Z_A / |r - R_A|) - int (rho(r') / |r - r'|) dr'.
     """
-    import io
     import contextlib
+    import io
 
     try:
-        from pyscf.tools import molden, cubegen
+        from pyscf.tools import cubegen, molden
     except ImportError:
         return None
 
@@ -2141,8 +1019,8 @@ def compute_molden_spin_density_grid(
         coords = ctx["coords"]
         ao_val = ctx["ao_val"]
     else:
-        import io
         import contextlib
+        import io
         try:
             from pyscf.tools import cubegen
         except ImportError:
@@ -2242,12 +1120,12 @@ def compute_molden_esp_mapped_density(
     computed from the surface values so that neutral regions are neutral white/gray, nucleophilic (negative)
     regions display full red hues, and electrophilic (positive) regions display full blue hues.
     """
-    import io
     import contextlib
+    import io
 
     try:
-        from pyscf.tools import molden, cubegen
         import matplotlib as mpl
+        from pyscf.tools import cubegen, molden
     except ImportError:
         return None
 
@@ -2439,11 +1317,11 @@ def compute_molden_elf_grid(
     Multiwfn far-field stability constant (1e-5) and fast O(N_pts * N_ao * N_occ) contractions.
     Values range from 0.0 to 1.0; isosurface at 0.80 - 0.85 reveals electron pairs, bonds, and lone pairs.
     """
-    import io
     import contextlib
+    import io
 
     try:
-        from pyscf.tools import molden, cubegen
+        from pyscf.tools import cubegen, molden
     except ImportError:
         return None
 
@@ -2576,12 +1454,12 @@ def compute_molden_localized_orbitals(
         {"labels": lmo_labels, "lmo_coeff": lmo_coefficients, "centroids": lmo_centers}
     where lmo_coefficients has shape (nao, n_occ).
     """
-    import io
     import contextlib
+    import io
 
     try:
-        from pyscf.tools import molden
         from pyscf import lo
+        from pyscf.tools import molden
     except ImportError:
         return None
 
@@ -2658,11 +1536,11 @@ def evaluate_lmo_orbital_grid(
     margin_bohr: float = 5.5,
 ) -> Optional[VolumetricData]:
     """Evaluate a single localized molecular orbital column onto a 3D Cartesian grid."""
-    import io
     import contextlib
+    import io
 
     try:
-        from pyscf.tools import molden, cubegen
+        from pyscf.tools import cubegen, molden
     except ImportError:
         return None
 
@@ -2725,13 +1603,13 @@ def compute_molden_nci_rdg(
         Green = Weak dispersion (van der Waals)
         Red   = Steric repulsion (non-bonded clash, ring center strain)
     """
-    import io
     import contextlib
+    import io
 
     try:
-        from pyscf.tools import molden, cubegen
-        from pyscf.dft import numint
         from matplotlib.colors import LinearSegmentedColormap
+        from pyscf.dft import numint
+        from pyscf.tools import cubegen, molden
     except ImportError:
         return None
 
@@ -2898,12 +1776,12 @@ def compute_molden_alie_mapped_density(
     Compute Average Local Ionization Energy (ALIE / I_bar(r)) mapped onto electron isodensity envelope.
     ALIE reveals sites of electrophilic and radical reactivity (surface minima indicate highest reactivity).
     """
-    import io
     import contextlib
+    import io
 
     try:
-        from pyscf.tools import molden, cubegen
         import matplotlib as mpl
+        from pyscf.tools import cubegen, molden
     except ImportError:
         return None
 
@@ -3049,8 +1927,8 @@ def compute_molden_orbital_decomposition(
     Compute atomic orbital decomposition (% contribution per atom) for a molecular orbital.
     Uses Mulliken-type AO projection (C_mu,i * (S * C_i)_mu).
     """
-    import io
     import contextlib
+    import io
 
     try:
         from pyscf.tools import molden
@@ -3117,8 +1995,8 @@ def compute_molden_chelpg_charges(
     Optimized 0.45 A grid spacing provides >3x speedup while matching charges within 0.003 e.
     Returns (charges_array, rmse).
     """
-    import io
     import contextlib
+    import io
 
     try:
         from pyscf.tools import molden
@@ -3205,298 +2083,3 @@ def compute_molden_chelpg_charges(
 
     return q, rmse
 
-
-def extract_isosurface(
-    vol_data: VolumetricData,
-    isovalue: float = 0.03,
-    color: Tuple[float, float, float] = (0.2, 0.6, 1.0),
-) -> Optional[IsosurfaceMesh]:
-    """
-    Extract a 3D polygonal triangle mesh at the given isovalue using Marching Cubes.
-    Transforms voxel coordinates back into Angstrom 3D Cartesian space.
-    """
-    if not _HAS_MARCHING_CUBES:
-        raise RuntimeError(
-            "scikit-image is required for Marching Cubes surface extraction.\n"
-            "Install it with:  pip install scikit-image  (or: pip install .[all])"
-        )
-
-    grid = vol_data.grid_data
-    val_min, val_max = float(np.min(grid)), float(np.max(grid))
-
-    if isovalue < val_min or isovalue > val_max:
-        return None
-
-    try:
-        if marching_cubes is not None:
-            # marching_cubes returns vertices in fractional voxel coordinates (0 to nx-1, etc.)
-            # Suppress NumPy 2.5+ in-place shape mutation warnings originating inside skimage Lewiner implementation
-            with warnings.catch_warnings():
-                warnings.filterwarnings("ignore", category=DeprecationWarning, message=".*Setting the shape on a NumPy array.*")
-                verts_vox, faces, normals, _ = marching_cubes(grid, level=isovalue)
-        else:
-            verts_vox, faces, normals = _pure_numpy_marching_tetrahedra(grid, level=isovalue)
-    except (RuntimeError, ValueError):
-        return None
-
-    if len(verts_vox) == 0:
-        return None
-
-    # Transform voxel coords (i, j, k) to 3D Cartesian world space:
-    # r = origin + i * step_x + j * step_y + k * step_z
-    v_i = verts_vox[:, 0:1]
-    v_j = verts_vox[:, 1:2]
-    v_k = verts_vox[:, 2:3]
-
-    world_verts = (
-        vol_data.origin
-        + v_i * vol_data.step_x
-        + v_j * vol_data.step_y
-        + v_k * vol_data.step_z
-    ).astype(np.float32)
-
-    # Normals transformation: inverse transpose of affine matrix
-    aff_matrix = np.column_stack([vol_data.step_x, vol_data.step_y, vol_data.step_z])
-    inv_t = np.linalg.inv(aff_matrix).T
-    world_normals = (normals @ inv_t).astype(np.float32)
-    norms = np.linalg.norm(world_normals, axis=1, keepdims=True) + 1e-12
-    world_normals /= norms
-
-    return IsosurfaceMesh(
-        isovalue=isovalue,
-        vertices=world_verts,
-        normals=world_normals,
-        faces=faces.astype(np.uint32),
-        color=color,
-    )
-
-
-def generate_orbital_surfaces(
-    vol_data: VolumetricData,
-    isovalue: float = 0.03,
-    pos_color: Tuple[float, float, float] = (0.22, 0.58, 0.94), # Vibrant Cyan-Blue (+)
-    neg_color: Tuple[float, float, float] = (0.95, 0.30, 0.25), # Vibrant Coral-Red (-)
-) -> List[IsosurfaceMesh]:
-    """Generate both positive and negative lobe isosurfaces for molecular orbitals."""
-    meshes = []
-    # Positive lobe
-    mesh_pos = extract_isosurface(vol_data, isovalue=+abs(isovalue), color=pos_color)
-    if mesh_pos is not None:
-        meshes.append(mesh_pos)
-
-    # Negative lobe (if grid has negative values)
-    if np.min(vol_data.grid_data) < -1e-5:
-        mesh_neg = extract_isosurface(vol_data, isovalue=-abs(isovalue), color=neg_color)
-        if mesh_neg is not None:
-            meshes.append(mesh_neg)
-
-    return meshes
-
-
-def build_density_colormap_slice_mesh(
-    vol_data: VolumetricData,
-    plane: str = "AUTO",
-    offset_angstrom: float = 0.0,
-    colormap_name: str = "viridis",
-    log_scale: bool = True,
-    resolution: int = 88,
-    alpha: float = 0.88,
-) -> IsosurfaceMesh:
-    """Build a 3D color-mapped slice plane mesh from any VolumetricData density grid."""
-    from scipy.ndimage import map_coordinates
-
-    res = max(16, int(resolution))
-    origin = np.asarray(vol_data.origin, dtype=np.float64)
-    step_mat = np.column_stack([
-        np.asarray(vol_data.step_x, dtype=np.float64),
-        np.asarray(vol_data.step_y, dtype=np.float64),
-        np.asarray(vol_data.step_z, dtype=np.float64),
-    ])
-    inv_step_mat = np.linalg.inv(step_mat)
-    box_diag = (
-        (vol_data.voxels_x - 1) * step_mat[:, 0]
-        + (vol_data.voxels_y - 1) * step_mat[:, 1]
-        + (vol_data.voxels_z - 1) * step_mat[:, 2]
-    )
-    p_min = np.minimum(origin, origin + box_diag)
-    p_max = np.maximum(origin, origin + box_diag)
-    box_center = 0.5 * (p_min + p_max)
-
-    plane_key = (plane or "AUTO").upper()
-    if plane_key == "AUTO":
-        coords = np.asarray(vol_data.atom_coords, dtype=np.float64) if len(vol_data.atom_coords) > 0 else np.empty((0, 3))
-        if len(coords) >= 2:
-            stds = np.std(coords, axis=0)
-            min_ax = int(np.argmin(stds))
-            plane_key = ("YZ", "XZ", "XY")[min_ax]
-        else:
-            plane_key = "XY"
-
-    if plane_key == "XZ":
-        ax1, ax2, ax_n = 0, 2, 1
-        n_vec = np.array([0.0, 1.0, 0.0], dtype=np.float32)
-    elif plane_key == "YZ":
-        ax1, ax2, ax_n = 1, 2, 0
-        n_vec = np.array([1.0, 0.0, 0.0], dtype=np.float32)
-    else:  # XY
-        ax1, ax2, ax_n = 0, 1, 2
-        n_vec = np.array([0.0, 0.0, 1.0], dtype=np.float32)
-
-    u_vals = np.linspace(p_min[ax1], p_max[ax1], res, dtype=np.float64)
-    v_vals = np.linspace(p_min[ax2], p_max[ax2], res, dtype=np.float64)
-    uu, vv = np.meshgrid(u_vals, v_vals, indexing="ij")
-
-    pts = np.empty((res * res, 3), dtype=np.float64)
-    pts[:, ax1] = uu.ravel()
-    pts[:, ax2] = vv.ravel()
-    pts[:, ax_n] = box_center[ax_n] + float(offset_angstrom)
-
-    vox_coords = ((pts - origin[None, :]) @ inv_step_mat.T).T
-    rho_slice = map_coordinates(
-        np.asarray(vol_data.grid_data, dtype=np.float64),
-        vox_coords,
-        order=1,
-        mode="constant",
-        cval=0.0,
-    )
-
-    if log_scale:
-        vals = np.log10(np.maximum(np.abs(rho_slice), 1e-6))
-        pos_vals = vals[vals > -5.9]
-        vmin = max(-6.0, float(np.percentile(pos_vals, 5)) if len(pos_vals) > 0 else -5.0)
-        vmax = max(vmin + 0.5, float(np.max(vals)))
-        cbar_title = "log10 Density (e/a0^3)"
-    else:
-        vals = rho_slice
-        vmin = float(np.min(vals))
-        vmax = max(vmin + 1e-6, float(np.max(vals)))
-        cbar_title = "Density rho (e/a0^3)"
-
-    norm_val = np.clip((vals - vmin) / max(1e-9, vmax - vmin), 0.0, 1.0)
-    try:
-        import matplotlib as mpl
-        cmap = mpl.colormaps.get(colormap_name, mpl.colormaps["viridis"])
-        rgb = cmap(norm_val)[:, :3].astype(np.float32)
-    except Exception:
-        rgb = np.column_stack([norm_val, 0.5 * (1.0 - np.abs(2.0 * norm_val - 1.0)), 1.0 - norm_val]).astype(np.float32)
-
-    idx_grid = np.arange(res * res, dtype=np.uint32).reshape(res, res)
-    i00 = idx_grid[:-1, :-1].ravel()
-    i10 = idx_grid[1:, :-1].ravel()
-    i01 = idx_grid[:-1, 1:].ravel()
-    i11 = idx_grid[1:, 1:].ravel()
-    faces = np.vstack([
-        np.column_stack([i00, i10, i11]),
-        np.column_stack([i00, i11, i01]),
-    ]).astype(np.uint32)
-
-    normals = np.tile(n_vec, (res * res, 1))
-    return IsosurfaceMesh(
-        isovalue=0.0,
-        vertices=pts.astype(np.float32),
-        normals=normals,
-        faces=faces,
-        color=(0.2, 0.7, 0.6),
-        vertex_colors=rgb,
-        surface_values=vals.astype(np.float32),
-        esp_range=(vmin, vmax),
-        colormap_name=colormap_name,
-        colorbar_title=cbar_title,
-    )
-
-
-def build_density_mapped_vdw_mesh(
-    vol_data: VolumetricData,
-    vdw_scale: float = 0.85,
-    colormap_name: str = "viridis",
-    log_scale: bool = False,
-    grid_n: int = 48,
-) -> Optional[IsosurfaceMesh]:
-    """Map 3D density onto a smooth Gaussian vdW molecular envelope (like 3D ESP-mapped density)."""
-    import math
-    from scipy.ndimage import map_coordinates
-
-    coords = np.asarray(vol_data.atom_coords, dtype=np.float64)
-    if len(coords) == 0:
-        return build_density_colormap_slice_mesh(vol_data, colormap_name=colormap_name, log_scale=log_scale)
-
-    try:
-        from .elements import get_vdw_radius
-        radii = np.array([max(0.8, float(get_vdw_radius(s))) for s in vol_data.symbols], dtype=np.float64)
-    except Exception:
-        radii = np.full(len(coords), 1.7, dtype=np.float64)
-
-    eff_radii = radii * max(0.4, float(vdw_scale))
-    pad = float(np.max(eff_radii)) + 1.5
-    p_min = np.min(coords, axis=0) - pad
-    p_max = np.max(coords, axis=0) + pad
-    n = max(24, int(grid_n))
-    xs = np.linspace(p_min[0], p_max[0], n, dtype=np.float64)
-    ys = np.linspace(p_min[1], p_max[1], n, dtype=np.float64)
-    zs = np.linspace(p_min[2], p_max[2], n, dtype=np.float64)
-    dx, dy, dz = (p_max[0] - p_min[0]) / (n - 1), (p_max[1] - p_min[1]) / (n - 1), (p_max[2] - p_min[2]) / (n - 1)
-    X, Y, Z = np.meshgrid(xs, ys, zs, indexing="ij")
-
-    field = np.zeros((n, n, n), dtype=np.float64)
-    for (ax, ay, az), rad in zip(coords, eff_radii):
-        r2 = (X - ax) ** 2 + (Y - ay) ** 2 + (Z - az) ** 2
-        field += np.exp(-r2 / (rad * rad))
-
-    env_vol = VolumetricData(
-        title="vdW Envelope",
-        comment="metaball",
-        symbols=list(vol_data.symbols),
-        atom_coords=coords,
-        origin=p_min,
-        voxels_x=n,
-        voxels_y=n,
-        voxels_z=n,
-        step_x=np.array([dx, 0.0, 0.0]),
-        step_y=np.array([0.0, dy, 0.0]),
-        step_z=np.array([0.0, 0.0, dz]),
-        grid_data=field,
-        is_orbital=False,
-    )
-    mesh = extract_isosurface(env_vol, isovalue=math.exp(-1.0), color=(0.2, 0.7, 0.6))
-    if mesh is None or len(mesh.vertices) == 0:
-        return build_density_colormap_slice_mesh(vol_data, colormap_name=colormap_name, log_scale=log_scale)
-
-    origin = np.asarray(vol_data.origin, dtype=np.float64)
-    step_mat = np.column_stack([
-        np.asarray(vol_data.step_x, dtype=np.float64),
-        np.asarray(vol_data.step_y, dtype=np.float64),
-        np.asarray(vol_data.step_z, dtype=np.float64),
-    ])
-    inv_step_mat = np.linalg.inv(step_mat)
-    vox_coords = ((np.asarray(mesh.vertices, dtype=np.float64) - origin[None, :]) @ inv_step_mat.T).T
-    rho_verts = map_coordinates(
-        np.asarray(vol_data.grid_data, dtype=np.float64),
-        vox_coords,
-        order=1,
-        mode="constant",
-        cval=0.0,
-    )
-
-    if log_scale:
-        vals = np.log10(np.maximum(np.abs(rho_verts), 1e-6))
-        cbar_title = "log10 Density (e/a0^3)"
-    else:
-        vals = rho_verts
-        cbar_title = "Density rho (e/a0^3)"
-
-    vmin = float(np.percentile(vals, 2))
-    vmax = max(vmin + 1e-6, float(np.percentile(vals, 98)))
-    norm_val = np.clip((vals - vmin) / (vmax - vmin), 0.0, 1.0)
-    try:
-        import matplotlib as mpl
-        cmap = mpl.colormaps.get(colormap_name, mpl.colormaps["viridis"])
-        rgb = cmap(norm_val)[:, :3].astype(np.float32)
-    except Exception:
-        rgb = np.column_stack([norm_val, 0.5 * (1.0 - np.abs(2.0 * norm_val - 1.0)), 1.0 - norm_val]).astype(np.float32)
-
-    mesh.vertex_colors = rgb
-    mesh.surface_values = vals.astype(np.float32)
-    mesh.esp_range = (vmin, vmax)
-    mesh.colormap_name = colormap_name
-    mesh.colorbar_title = cbar_title
-    return mesh

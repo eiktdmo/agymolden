@@ -6,19 +6,19 @@ import numpy as np
 import pytest
 
 from agymolden.irc_sweeper import (
-    IRCPoint,
+    HARTREE_TO_KCAL,
     IRCPathway,
+    IRCPoint,
     assemble_irc_pathway,
     parse_gaussian_irc_text,
-    parse_orca_irc_text,
     parse_irc_xyz,
-    HARTREE_TO_KCAL,
+    parse_orca_irc_text,
 )
 
 
 def test_assemble_irc_pathway_bidirectional():
     symbols = ["H", "C", "N"]
-    
+
     # 5 points: TS at s=0, Forward at s=+0.5, +1.0, Reverse at s=-0.5, -1.0
     # Provide them in disjoint order (TS -> Forward -> Reverse) as often printed by QM packages
     raw_s = [0.0, 0.5, 1.0, -0.5, -1.0]

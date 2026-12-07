@@ -15,6 +15,7 @@ Reference Electrodes:
 from __future__ import annotations
 
 from typing import Dict, NamedTuple, Optional
+
 import numpy as np
 
 # Faraday constant in kcal/(mol * V)

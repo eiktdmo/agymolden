@@ -8,12 +8,13 @@ Validates that:
 """
 
 import time
-import pytest
+
 import numpy as np
+import pytest
 
 from agymolden.forcefield import (
-    detect_connectivity,
     _detect_pairs_spatial_hash,
+    detect_connectivity,
 )
 
 

@@ -6,10 +6,10 @@ import numpy as np
 import pytest
 
 from agymolden.chem_identifiers import (
-    format_xyz_string,
-    get_smiles,
-    get_inchi_and_key,
     _HAS_RDKIT,
+    format_xyz_string,
+    get_inchi_and_key,
+    get_smiles,
 )
 
 
@@ -106,7 +106,7 @@ def test_chemical_name_to_3d():
 
 
 def test_uv_vis_spectrum_multi_units(qapp):
-    from agymolden.spectrum_widget import calculate_uv_vis_spectrum, UVVisSpectrumWidget
+    from agymolden.spectrum_widget import UVVisSpectrumWidget, calculate_uv_vis_spectrum
     wls = [340.0, 420.0, 510.0]
     oscs = [0.15, 0.45, 0.08]
 

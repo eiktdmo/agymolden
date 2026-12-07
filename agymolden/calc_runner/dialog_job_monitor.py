@@ -13,9 +13,9 @@ Features:
 import html
 import os
 import sys
-from typing import List, Optional, Tuple, Dict, Any
-import numpy as np
+from typing import Any, Dict, List, Optional, Tuple
 
+import numpy as np
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .base import BaseCalcRunner, JobStatus, OptimizationStep

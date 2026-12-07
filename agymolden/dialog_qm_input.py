@@ -8,19 +8,20 @@ openLOWDIN, xTB, Q-Chem, etc.).
 """
 
 import os
-from typing import List, Optional, Dict
+from typing import Dict, List, Optional
+
 import numpy as np
 from PyQt6 import QtCore, QtGui, QtWidgets
 
-from .zmatrix import ZAtom
 from .qm_input_generator import (
+    COMMON_BASIS_SETS,
+    COMMON_METHODS,
+    COMMON_SOLVENTS,
     QM_GENERATORS,
     GaussianGenerator,
     QMCalculationParameters,
-    COMMON_METHODS,
-    COMMON_BASIS_SETS,
-    COMMON_SOLVENTS,
 )
+from .zmatrix import ZAtom
 
 
 class QMRunConfirmDialog(QtWidgets.QDialog):
@@ -144,8 +145,13 @@ class QMCalculationDialog(QtWidgets.QDialog):
         self.selected_atoms = [i for i in (selected_atoms or []) if 0 <= i < len(symbols)]
         self.auto_enable_scan = bool(auto_enable_scan)
 
-        from .chemistry_checker import detect_cpu_cores, detect_system_ram_gb, recommended_qm_ram_gb, predict_default_multiplicity
         from .calc_runner.orca_runner import OrcaRunner
+        from .chemistry_checker import (
+            detect_cpu_cores,
+            detect_system_ram_gb,
+            predict_default_multiplicity,
+            recommended_qm_ram_gb,
+        )
         init_symbols = [getattr(a, "symbol", "C") for a in self.zatoms] if self.zatoms else []
         n_cpus = detect_cpu_cores()
         has_orca_mpi, _ = OrcaRunner.check_mpi_health()
@@ -713,10 +719,6 @@ class QMCalculationDialog(QtWidgets.QDialog):
         self._update_route_ui()
         self._update_preview()
 
-    def minimumSizeHint(self) -> QtCore.QSize:
-        s = super().minimumSizeHint()
-        return QtCore.QSize(min(s.width(), 680), min(s.height(), 560))
-
     def _on_browse_basis(self):
         from .brorsen_builder.dialog_basis import SmartBasisDialog
         from .qm_input_generator import GaussianGenerator
@@ -829,7 +831,7 @@ class QMCalculationDialog(QtWidgets.QDialog):
             )
 
     def _populate_scan_defaults_from_selection(self):
-        from .zmatrix import calculate_bond_distance, calculate_angle, calculate_dihedral
+        from .zmatrix import calculate_angle, calculate_bond_distance, calculate_dihedral
         sel = self.selected_atoms
         k = len(sel)
         self.spin_scan_start.blockSignals(True)
@@ -1073,8 +1075,8 @@ class QMCalculationDialog(QtWidgets.QDialog):
         info = detect_qm_executable(qm_name)
 
         # Pre-Flight Calculation Validation (Prevents crashes before job execution)
-        from .calc_runner.preflight import validate_qm_calculation
         from .calc_runner.dialog_preflight import PreflightValidationDialog
+        from .calc_runner.preflight import validate_qm_calculation
         params = self._get_params()
         report = validate_qm_calculation(
             code_key=qm_name,

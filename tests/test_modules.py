@@ -8,14 +8,18 @@ import pytest
 pytest.importorskip("PyQt6")
 pytest.importorskip("OpenGL")
 
-from agymolden.zmatrix import (  # noqa: E402
-    ZAtom, zmatrix_to_cartesian, parse_xyz, write_xyz,
-    parse_zmatrix_text, format_zmatrix_text,
-)
-from agymolden.symmetry import find_symmetry_operations  # noqa: E402
-from agymolden.vibrations import compute_force_field_vibrations  # noqa: E402
 from agymolden.forcefield import optimize_geometry_force_field  # noqa: E402
 from agymolden.semiempirical import optimize_geometry_semiempirical  # noqa: E402
+from agymolden.symmetry import find_symmetry_operations  # noqa: E402
+from agymolden.vibrations import compute_force_field_vibrations  # noqa: E402
+from agymolden.zmatrix import (  # noqa: E402
+    ZAtom,
+    format_zmatrix_text,
+    parse_xyz,
+    parse_zmatrix_text,
+    write_xyz,
+    zmatrix_to_cartesian,
+)
 
 EXAMPLES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "examples")
 
@@ -98,6 +102,7 @@ def _wait(qapp, cond, timeout=60):
 
 def test_background_worker_success_and_error(qapp, threaded_jobs):
     from PyQt6 import QtWidgets
+
     from agymolden.workers import run_in_background
     parent = QtWidgets.QWidget()
     got = {}
@@ -114,6 +119,7 @@ def test_background_worker_success_and_error(qapp, threaded_jobs):
 
 def test_background_worker_cancel_discards_result(qapp, threaded_jobs):
     from PyQt6 import QtWidgets
+
     from agymolden.workers import run_in_background
     parent = QtWidgets.QWidget()
     got = []

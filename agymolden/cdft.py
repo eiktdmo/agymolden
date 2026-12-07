@@ -11,9 +11,9 @@ formulation (Parr, Yang, Geerlings, Domingo, and Morell frameworks):
 from __future__ import annotations
 
 import math
-from typing import Dict, List, Optional, Tuple, NamedTuple
-import numpy as np
+from typing import Dict, List, NamedTuple, Optional, Tuple
 
+import numpy as np
 
 # Tetracyanoethylene (TCE) standard reference HOMO energy in eV for Domingo's nucleophilicity scale
 TCE_HOMO_EV = -9.13  # B3LYP/6-31G(d) standard reference

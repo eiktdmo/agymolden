@@ -10,14 +10,15 @@ Verifies strict physical and chemical invariants across all molecular builder op
 4. Planarity preservation: aromatic rings remain planar within tight tolerance.
 """
 
-import numpy as np
-import pytest
 from collections import Counter
 
+import numpy as np
+import pytest
+
 from agymolden.cycle_welder import (
+    detect_peri_bays,
     fuse_ring_to_bond,
     fuse_ring_to_triad,
-    detect_peri_bays,
 )
 from agymolden.forcefield import detect_connectivity
 

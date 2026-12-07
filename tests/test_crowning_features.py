@@ -7,8 +7,8 @@
 import pytest
 from PyQt6 import QtWidgets
 
+from agymolden.dialog_citations import CITATIONS_DB, CitationDialog
 from agymolden.dialog_fmo_alignment import FMOAlignmentDialog
-from agymolden.dialog_citations import CitationDialog, CITATIONS_DB
 
 
 @pytest.fixture(scope="session")

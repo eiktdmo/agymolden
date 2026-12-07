@@ -8,11 +8,12 @@ Provides a clean, publication-ready summary of calculation results:
 - Quick Action buttons (View Orbitals, View IR Vibrations, View Full Log, Export Summary)
 """
 
-import os
 import html
-from typing import Optional, Dict, Any, List
-from PyQt6 import QtCore, QtGui, QtWidgets
+import os
+from typing import Any, Dict, List, Optional
+
 import numpy as np
+from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .qm_log_parser import QMLogParseResult
 

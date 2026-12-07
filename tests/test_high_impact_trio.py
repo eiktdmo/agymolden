@@ -6,26 +6,27 @@ Unit and Integration Tests for High-Impact Trio Features:
 """
 
 import os
-import pytest
+
 import numpy as np
+import pytest
 from PyQt6 import QtWidgets
 
+from agymolden.qtaim_topology import (
+    BondCriticalPoint,
+    QTAIMTopologyResult,
+    find_bond_critical_points,
+)
 from agymolden.quasiharmonic import (
     calculate_quasiharmonic_thermo,
-    vibrational_entropy_harmonic,
     vibrational_entropy_free_rotor,
+    vibrational_entropy_harmonic,
 )
 from agymolden.si_generator import (
     SISpecies,
+    format_xyz_block,
     generate_computational_methods_paragraph,
     generate_latex_si_document,
     generate_markdown_si_document,
-    format_xyz_block,
-)
-from agymolden.qtaim_topology import (
-    find_bond_critical_points,
-    BondCriticalPoint,
-    QTAIMTopologyResult,
 )
 
 
@@ -119,9 +120,9 @@ def test_qtaim_bcp_search_water():
 
 def test_high_impact_dialogs_smoke(app):
     """Verify GUI lifecycle for QuasiHarmonic, SI Generator, and QTAIM dialogs."""
+    from agymolden.dialog_qtaim import QTAIMDialog
     from agymolden.dialog_quasiharmonic import QuasiHarmonicDialog
     from agymolden.dialog_si_generator import SIGeneratorDialog
-    from agymolden.dialog_qtaim import QTAIMDialog
 
     # 1. QuasiHarmonic Dialog
     q_dlg = QuasiHarmonicDialog(frequencies_cm1=[45.0, 120.0, 850.0, 1600.0])

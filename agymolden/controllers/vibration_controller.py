@@ -6,17 +6,18 @@ interactive 3D normal-mode animations, IR/Raman spectrum peak linking, mode scru
 geometry displacement along imaginary/transition modes, and animated GIF exports.
 """
 
-import os
 import math
-from typing import Optional, Any
+import os
+from typing import Any, Optional
+
 import numpy as np
 from PyQt6 import QtCore, QtGui, QtWidgets
 
-from ..vibrations import compute_force_field_vibrations
-from ..symmetry import classify_vibrational_mode_irrep
-from ..zmatrix import cartesian_to_zmatrix
 from ..dialog_service import dialog_service
+from ..symmetry import classify_vibrational_mode_irrep
+from ..vibrations import compute_force_field_vibrations
 from ..workers import run_in_background
+from ..zmatrix import cartesian_to_zmatrix
 
 
 class VibrationController:

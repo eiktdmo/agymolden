@@ -499,7 +499,11 @@ def _hybrid_trust_sphere_correction(
     Replace coarse Cartesian grid integration inside r < r_trust around each nucleus
     with accurate Gauss-Legendre radial x Fibonacci spherical quadrature of Molden GTOs.
     """
-    from .volumetric import _eval_molden_density_on_coords, _load_fallback_molden, _load_pyscf_molden
+    from .volumetric import (
+        _eval_molden_density_on_coords,
+        _load_fallback_molden,
+        _load_pyscf_molden,
+    )
 
     res = _load_pyscf_molden(molden_path)
     if res is None:
@@ -926,7 +930,11 @@ def integrate_molden_becke_quadrature(
             "Install pyscf or use the 3D Grid Yu-Trinkle / Plane integration modes."
         ) from exc
 
-    from .volumetric import _eval_molden_density_on_coords, _load_fallback_molden, _load_pyscf_molden
+    from .volumetric import (
+        _eval_molden_density_on_coords,
+        _load_fallback_molden,
+        _load_pyscf_molden,
+    )
 
     res = _load_pyscf_molden(molden_path)
     if res is None:

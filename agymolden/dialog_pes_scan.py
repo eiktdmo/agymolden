@@ -9,14 +9,15 @@ Allows users to:
 
 import os
 from typing import List, Optional, Tuple
+
+import matplotlib
 import numpy as np
 from PyQt6 import QtCore, QtWidgets
 
-import matplotlib
 matplotlib.use("QtAgg")
-from matplotlib.figure import Figure
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as NavigationToolbar
+from matplotlib.figure import Figure
 
 
 class PESScanDialog(QtWidgets.QDialog):

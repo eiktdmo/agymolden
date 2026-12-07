@@ -1,9 +1,11 @@
-import pytest
 import os
-import numpy as np
 import tempfile
+
+import numpy as np
+import pytest
+
+from agymolden.qm_log_parser import _parse_fchk_logfile_native, parse_qm_logfile
 from agymolden.zmatrix import parse_mol2, write_mol2
-from agymolden.qm_log_parser import parse_qm_logfile, _parse_fchk_logfile_native
 
 
 def test_fchk_native_parser():

@@ -147,7 +147,7 @@ def test_mlip_optimization_accepts_strict_bonds():
 
 
 def test_huckel_3d_mo_grid_generation():
-    from agymolden.dialog_huckel import HUCKEL_PRESETS, solve_huckel, build_huckel_3d_mo_grid
+    from agymolden.dialog_huckel import HUCKEL_PRESETS, build_huckel_3d_mo_grid, solve_huckel
     from agymolden.volumetric import generate_orbital_surfaces
 
     atoms, bonds, _nref = HUCKEL_PRESETS["Benzene (C6H6)"]
@@ -162,6 +162,7 @@ def test_huckel_3d_mo_grid_generation():
 
 def test_huckel_opens_with_canvas_molecule(qapp):
     from types import SimpleNamespace
+
     from agymolden.dialog_huckel import HuckelTeachingDialog
 
     parent = QtWidgets.QWidget()

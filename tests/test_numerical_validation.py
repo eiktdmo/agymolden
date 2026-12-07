@@ -9,11 +9,12 @@ Validates:
 """
 
 import math
+
 import numpy as np
 import pytest
 
 from agymolden.alignment import calculate_kabsch_alignment
-from agymolden.crest_explorer import ConformerRecord, recalculate_boltzmann, KB_KCAL_MOL_K
+from agymolden.crest_explorer import KB_KCAL_MOL_K, ConformerRecord, recalculate_boltzmann
 from agymolden.zmatrix import cartesian_to_zmatrix, zmatrix_to_cartesian
 
 

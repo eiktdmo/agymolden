@@ -22,8 +22,8 @@ def _pump(app, seconds):
 @pytest.fixture
 def dialog(monkeypatch):
     import agymolden.workers as workers
-    from agymolden.main_window import MainWindow
     from agymolden.dialog_volumetric import VolumetricSurfaceDialog
+    from agymolden.main_window import MainWindow
 
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
     monkeypatch.setattr(workers, "SYNCHRONOUS", True)
@@ -144,8 +144,9 @@ State   Energy (cm-1)   Wavelength (nm)   fosc         T2
     assert win.mo_ladder_widget._homo_idx is not None
 
     # 4. Verify Brorsen pre-flight validator detects charge/multiplicity parity mismatch
-    from agymolden.brorsen_builder import BrorsenInputBuilderDialog
     import numpy as np
+
+    from agymolden.brorsen_builder import BrorsenInputBuilderDialog
     b_dlg = BrorsenInputBuilderDialog(win, symbols=["O", "H", "H"], coords=np.zeros((3, 3)))
     assert b_dlg._validate_stages_preflight() == []
     b_dlg.generator.stages[0].charge = 0
@@ -159,6 +160,7 @@ State   Energy (cm-1)   Wavelength (nm)   fosc         T2
 def test_audit_regressions_frozen_undo_and_html_export(dialog, tmp_path, monkeypatch):
     """Verify frozen_atoms undo/redo/deletion remapping, HTML QM summary export, and surface GL cache retirement."""
     import numpy as np
+
     from agymolden.qm_log_parser import QMLogParseResult
 
     _app, dlg = dialog
@@ -215,6 +217,7 @@ def test_audit_regressions_frozen_undo_and_html_export(dialog, tmp_path, monkeyp
 def test_easy_wins_features(dialog):
     """Verify all 6 Easy Wins + zero shortcut collisions and toolbar objectName."""
     import numpy as np
+
     from agymolden.chem_identifiers import format_coords_block_string, parse_smiles_or_inchi_to_3d
 
     _app, dlg = dialog
@@ -284,8 +287,9 @@ def test_phase3_improvements(dialog):
     """Verify Phase 3 features: pre-flight sanity in QuickOrcaDialog, Show All Bond Lengths,
     multi-metric PES/Convergence plotter, 1-Click Spin Density button, and GPU cylinder instancing shader."""
     import numpy as np
-    from agymolden.dialog_quick_orca import QuickOrcaDialog
+
     from agymolden.dialog_pes_scan import PESScanDialog
+    from agymolden.dialog_quick_orca import QuickOrcaDialog
     from agymolden.viewer_meshes import VERTEX_SHADER_SRC
 
     _app, dlg = dialog
@@ -340,9 +344,10 @@ def test_phase4_easy_wins(dialog):
     """Verify Phase 4 Easy Wins: Supporting Information generator, 1-Click ESP Map,
     3D Axis Triad & Scale Bar overlays, MO Atom/Shell % Breakdown, and CSV Exports."""
     import numpy as np
+
     from agymolden.chem_identifiers import format_supporting_information_entry
-    from agymolden.volumetric import compute_molden_mo_atom_contributions
     from agymolden.dialog_pes_scan import PESScanDialog
+    from agymolden.volumetric import compute_molden_mo_atom_contributions
 
     _app, dlg = dialog
     win = dlg.parent()
@@ -410,11 +415,13 @@ def test_phase5_frontier_features(dialog):
     PySCF Orbital Localization (Pipek-Mezey / Boys), Isotropic NMR Shielding Parser & Spectrum Widget,
     and Publication Frontier Quartet (HOMO-1 to LUMO+1) preset."""
     import os
+
     import numpy as np
+
     from agymolden.coordination import compute_buried_volume, compute_sterimol_and_cone_angle
-    from agymolden.volumetric import localize_molden_orbitals
-    from agymolden.qm_log_parser import _extract_nmr_shieldings_from_text
     from agymolden.dialog_orbital_gallery import OrbitalSnapshotDialog
+    from agymolden.qm_log_parser import _extract_nmr_shieldings_from_text
+    from agymolden.volumetric import localize_molden_orbitals
 
     _app, dlg = dialog
     win = dlg.parent()
@@ -488,15 +495,17 @@ def test_phase6_high_impact_additions(dialog):
     PED Normal Mode Motion Assignment, Isotopologue Vibrational Shift & KIE, Boltzmann PES Populations,
     and Electronic Density of States (TDOS) Spectrum Widget."""
     import math
+
     import numpy as np
+
     from agymolden.aromatic import compute_ring_homa_and_planarity
     from agymolden.coordination import compute_coordination_geometry_indices
+    from agymolden.dialog_pes_scan import PESScanDialog
     from agymolden.vibrations import (
         VibrationalAnalysis,
         assign_normal_mode_motion,
         compute_isotopologue_vibrational_shifts,
     )
-    from agymolden.dialog_pes_scan import PESScanDialog
 
     _app, dlg = dialog
     win = dlg.parent()
@@ -572,12 +581,13 @@ def test_phase6_high_impact_additions(dialog):
 def test_qm_usability_audit_improvements(dialog, tmp_path, monkeypatch):
     """Verify usability audit improvements across PySCF, ORCA, Gaussian, and openLOWDIN."""
     import numpy as np
+
     from agymolden.qm_input_generator import (
-        QMCalculationParameters,
         GaussianGenerator,
+        OpenLOWDINGenerator,
         OrcaGenerator,
         PySCFGenerator,
-        OpenLOWDINGenerator,
+        QMCalculationParameters,
     )
     from agymolden.qm_log_parser import parse_qm_logfile
 

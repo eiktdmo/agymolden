@@ -1,60 +1,67 @@
 """Mixin modules extracted from MainWindow for clean separation of concerns."""
 
-import os
-import math
 import copy
 import logging
-from typing import List, Optional, Dict, Tuple
-import numpy as np
+import math
+import os
+from typing import Dict, List, Optional, Tuple
 
+import numpy as np
 from PyQt6 import QtCore, QtGui, QtWidgets
 
-from .workers import run_in_background
-from .elements import ELEMENT_DATA, normalize_symbol, estimate_bond_length
-from .zmatrix import (
-    ZAtom,
-    zmatrix_to_cartesian,
-    cartesian_to_zmatrix,
-    parse_zmatrix_text,
-    format_zmatrix_text,
-    parse_xyz,
-    write_xyz,
-    calculate_bond_distance,
-    calculate_angle,
-    calculate_dihedral,
-    format_zmatrix_numeric,
-    format_zmatrix_variables,
-    apply_variables,
-    sync_variables_from_atoms,
-    assign_symmetric_variables,
-    clear_variables,
-    _split_var,
-)
-from .fragments import FRAGMENTS, SAMPLE_MOLECULES
-from .viewer import MoleculeViewer
-from .table_view import ZMatrixTableWidget
-from .periodic_table import PeriodicTableDialog
-from .topology import (
-    norm_bond, build_adj, remove_atoms, fix_valence_explicit, bfs_reorder,
-    rotation_between, fragment_outward_axis, form_single_bond, BondFormationError,
-)
+from .elements import ELEMENT_DATA, estimate_bond_length, normalize_symbol
 from .forcefield import (
     DEFAULT_VALENCES,
+    _calculate_hydrogen_directions,
     add_hydrogens_to_valence,
     adjust_hydrogens_to_valence,
-    optimize_geometry_force_field,
-    detect_connectivity,
     detect_bond_orders,
+    detect_connectivity,
     get_cov_radius,
-    _calculate_hydrogen_directions,
+    optimize_geometry_force_field,
 )
-from .vibrations import VibrationalAnalysis, compute_force_field_vibrations
+from .fragments import FRAGMENTS, SAMPLE_MOLECULES
+from .periodic_table import PeriodicTableDialog
 from .symmetry import (
-    find_symmetry_operations,
     PointGroupResult,
     align_molecule_to_symmetry,
-    enforce_point_group_symmetry,
     calculate_symmetry_representations,
+    enforce_point_group_symmetry,
+    find_symmetry_operations,
+)
+from .table_view import ZMatrixTableWidget
+from .topology import (
+    BondFormationError,
+    bfs_reorder,
+    build_adj,
+    fix_valence_explicit,
+    form_single_bond,
+    fragment_outward_axis,
+    norm_bond,
+    remove_atoms,
+    rotation_between,
+)
+from .vibrations import VibrationalAnalysis, compute_force_field_vibrations
+from .viewer import MoleculeViewer
+from .workers import run_in_background
+from .zmatrix import (
+    ZAtom,
+    _split_var,
+    apply_variables,
+    assign_symmetric_variables,
+    calculate_angle,
+    calculate_bond_distance,
+    calculate_dihedral,
+    cartesian_to_zmatrix,
+    clear_variables,
+    format_zmatrix_numeric,
+    format_zmatrix_text,
+    format_zmatrix_variables,
+    parse_xyz,
+    parse_zmatrix_text,
+    sync_variables_from_atoms,
+    write_xyz,
+    zmatrix_to_cartesian,
 )
 
 log = logging.getLogger(__name__)

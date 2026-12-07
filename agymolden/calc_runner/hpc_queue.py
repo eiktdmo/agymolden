@@ -12,11 +12,12 @@ Features:
 - Automatic periodic polling or on-demand refresh
 """
 
-from dataclasses import dataclass
-from typing import List, Optional, Dict, Any
-import subprocess
-import shlex
 import logging
+import shlex
+import subprocess
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional
+
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .remote_ssh import RemoteHostConfig, parse_ssh_config_hosts

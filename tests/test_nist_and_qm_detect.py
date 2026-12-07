@@ -1,17 +1,19 @@
 """Unit tests for NIST vibrational scaling factors and QM executable detection & route configuration."""
 
 import os
+
 import pytest
-from agymolden.vibrations import (
-    get_nist_scale_factor,
-    NIST_VIBRATIONAL_SCALE_FACTORS,
-)
+
 from agymolden.qm_detect import (
-    detect_qm_executable,
-    save_qm_route,
-    get_qm_route,
-    search_qm_executable_anywhere,
     _probe_paths,
+    detect_qm_executable,
+    get_qm_route,
+    save_qm_route,
+    search_qm_executable_anywhere,
+)
+from agymolden.vibrations import (
+    NIST_VIBRATIONAL_SCALE_FACTORS,
+    get_nist_scale_factor,
 )
 
 

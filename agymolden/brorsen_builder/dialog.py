@@ -5,22 +5,33 @@ Supports multi-stage pipelines, reactive options, and direct input generation.
 
 import logging
 import os
-from typing import List, Optional, Dict, Any
+from typing import Any, Dict, List, Optional
+
 import numpy as np
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 log = logging.getLogger(__name__)
 
-from agymolden.zmatrix import ZAtom
 from agymolden.elements import ELEMENT_DATA
+from agymolden.zmatrix import ZAtom
 
-from .schema import (
-    RUN_TYPES, METHODS, SECTORS, INTEGRAL_MODES, COORD_UNITS,
-    OPT_ENGINES, TS_MODES, ELECTRONIC_BASES, POSITRON_BASES,
-    PROTON_BASES, DFT_FUNCTIONALS, EPC_FUNCTIONALS, PARTICLE_MASSES
-)
-from .generator import BrorsenStage, BrorsenInputGenerator
 from .dialog_basis import SmartBasisDialog
+from .generator import BrorsenInputGenerator, BrorsenStage
+from .schema import (
+    COORD_UNITS,
+    DFT_FUNCTIONALS,
+    ELECTRONIC_BASES,
+    EPC_FUNCTIONALS,
+    INTEGRAL_MODES,
+    METHODS,
+    OPT_ENGINES,
+    PARTICLE_MASSES,
+    POSITRON_BASES,
+    PROTON_BASES,
+    RUN_TYPES,
+    SECTORS,
+    TS_MODES,
+)
 
 
 class KeymapPlainTextEdit(QtWidgets.QPlainTextEdit):
@@ -1700,7 +1711,7 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         counts: Dict[str, int] = {}
         for s in self.symbols:
             counts[s] = counts.get(s, 0) + 1
-        
+
         # Hill system: C first, then H, then others alphabetical
         parts = []
         if "C" in counts:
@@ -1719,7 +1730,7 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         """Construct the name of the run based on atoms, method, basis set, and runtype."""
         formula = self._get_stoichiometric_formula()
         st = self.generator.stages[self.current_stage_idx]
-        
+
         run_code = self.combo_run_type.currentData() or st.run_type
         # Simplify run_code for file name
         run_map = {
@@ -1733,10 +1744,10 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
             "ANFREQ": "ANFREQ",
         }
         run_tag = run_map.get(run_code, run_code)
-        
+
         method_tag = self.combo_method.currentData() or st.method
         method_tag = method_tag.replace("(", "").replace(")", "")
-        
+
         sector_tag = self.combo_sector.currentData() or st.sector
         if sector_tag == "POSITRON":
             pbasis = self.combo_pos_basis.currentText().strip() or "PSX"
@@ -1749,10 +1760,10 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         else:
             prefix = formula
             basis_tag = self.combo_basis.currentText().strip()
-        
+
         # Clean up basis_tag for safe filename
         safe_basis = basis_tag.replace("/", "-").replace(" ", "")
-        
+
         base_name = f"{prefix}_{run_tag}_{method_tag}_{safe_basis}"
         # If this name is already taken by another stage in this pipeline, differentiate by stage number
         for i, other in enumerate(self.generator.stages):
@@ -2159,7 +2170,7 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
                 except Exception as ex:
                     print(f"Warning parsing zmat from inp: {ex}")
             else:
-                from agymolden.zmatrix import parse_xyz, cartesian_to_zmatrix
+                from agymolden.zmatrix import cartesian_to_zmatrix, parse_xyz
                 try:
                     xyz_txt = f"{len(lines)}\nfrom inp\n" + "\n".join(lines)
                     syms, crds = parse_xyz(xyz_txt, is_path=False)
@@ -2314,7 +2325,7 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
             self.accept()
             main_win.launch_calculation_job(path, runner_type="brorsen")
         else:
-            from agymolden.calc_runner import JobMonitorDialog, BrorsenLaunchDialog
+            from agymolden.calc_runner import BrorsenLaunchDialog, JobMonitorDialog
             launch_dlg = BrorsenLaunchDialog(self, path)
             if launch_dlg.exec() != QtWidgets.QDialog.DialogCode.Accepted:
                 return

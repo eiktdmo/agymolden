@@ -6,18 +6,19 @@ Unit and Regression Tests for Option A (Interactive 3D Molecular Builder & Tweez
 4. Rich Organometallic & Organic Substituent Snapping via Context Menu
 """
 
-import os
 import math
-import pytest
+import os
+
 import numpy as np
+import pytest
 from PyQt6 import QtCore, QtGui, QtWidgets
 
+from agymolden.fragment_library import FRAGMENTS
 from agymolden.smartslides import (
-    modify_dihedral,
     _get_rotatable_side_subgraph,
+    modify_dihedral,
     rodrigues_rotation,
 )
-from agymolden.fragment_library import FRAGMENTS
 
 
 @pytest.fixture(scope="module")

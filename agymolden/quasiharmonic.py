@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import math
 from typing import Dict, List, NamedTuple, Optional, Tuple
+
 import numpy as np
 
 # Physical constants (CODATA 2018)

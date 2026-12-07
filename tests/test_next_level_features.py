@@ -7,15 +7,16 @@ Automated unit tests for Next-Level Features:
 """
 
 import math
+
 import numpy as np
 import pytest
 
+from agymolden.dialog_2d_sketcher import SketchAtom2D, SketchBond2D, SketchCanvas2D
 from agymolden.thermochemistry import (
-    SpeciesThermo,
     ReactionThermoResult,
+    SpeciesThermo,
     calculate_reaction_thermochemistry,
 )
-from agymolden.dialog_2d_sketcher import SketchCanvas2D, SketchAtom2D, SketchBond2D
 
 
 def test_reaction_thermochemistry_basic():
@@ -151,6 +152,7 @@ def test_interactive_tweezers_toggle_and_drag():
     import os
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
     from PyQt6 import QtWidgets
+
     from agymolden.main_window import MainWindow
 
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
@@ -176,8 +178,9 @@ def test_lighting_studio_dialog():
     import os
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
     from PyQt6 import QtWidgets
-    from agymolden.main_window import MainWindow
+
     from agymolden.dialog_lighting import LightingStudioDialog
+    from agymolden.main_window import MainWindow
 
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
     win = MainWindow()

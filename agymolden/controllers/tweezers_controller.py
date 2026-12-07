@@ -7,13 +7,14 @@ Dedicated controller encapsulating Molecular Tweezers operations:
 - Mouse release reconstruction of canonical Z-matrix geometry
 """
 import logging
-
 from typing import Any, Set
+
 import numpy as np
 from PyQt6 import QtCore
+
+from ..alignment import capture_rigid_frame
 from ..forcefield import optimize_geometry_force_field
 from ..zmatrix import cartesian_to_zmatrix
-from ..alignment import capture_rigid_frame
 
 
 class TweezersController:

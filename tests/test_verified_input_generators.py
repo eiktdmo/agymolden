@@ -25,21 +25,21 @@ Tests that all registered QM generators in AgyMolden produce valid decks:
 
 import ast
 import re
+
 import numpy as np
 import pytest
 
+from agymolden.brorsen_builder.generator import BrorsenInputGenerator
 from agymolden.qm_input_generator import (
-    QMCalculationParameters,
     GaussianGenerator,
     OrcaGenerator,
+    Psi4Generator,
     PySCFGenerator,
     QChemGenerator,
-    Psi4Generator,
+    QMCalculationParameters,
     get_generator,
 )
-from agymolden.brorsen_builder.generator import BrorsenInputGenerator
 from agymolden.zmatrix import ZAtom
-
 
 WATER_SYMBOLS = ["O", "H", "H"]
 WATER_COORDS = np.array([

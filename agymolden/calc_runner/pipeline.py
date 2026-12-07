@@ -13,25 +13,25 @@ Orchestrates sequential, interdependent calculation workflows:
    launches Intrinsic Reaction Coordinate (IRC) forward and reverse tracking.
 """
 
-from dataclasses import dataclass, field
-import os
 import logging
-from typing import List, Optional, Dict, Any, Callable, Tuple
-import numpy as np
+import os
+from dataclasses import dataclass, field
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
+import numpy as np
 from PyQt6 import QtCore
 
-from .base import BaseCalcRunner, JobStatus, OptimizationStep
-from .generic_runner import GenericQMRunner
-from .orca_runner import OrcaRunner
-from ..qm_log_parser import parse_qm_logfile
 from ..qm_input_generator import (
-    QMCalculationParameters,
     QM_GENERATORS,
     GaussianGenerator,
     OrcaGenerator,
     PySCFGenerator,
+    QMCalculationParameters,
 )
+from ..qm_log_parser import parse_qm_logfile
+from .base import BaseCalcRunner, JobStatus, OptimizationStep
+from .generic_runner import GenericQMRunner
+from .orca_runner import OrcaRunner
 
 log = logging.getLogger(__name__)
 

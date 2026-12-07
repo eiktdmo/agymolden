@@ -4,10 +4,11 @@ import json
 import os
 import subprocess
 import sys
+
 import numpy as np
 import pytest
 
-from agymolden.cli import build_cli_parser, cmd_parse, cmd_gen, cmd_check, cmd_convert
+from agymolden.cli import build_cli_parser, cmd_check, cmd_convert, cmd_gen, cmd_parse
 
 
 @pytest.fixture

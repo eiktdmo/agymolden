@@ -1,5 +1,5 @@
-import pytest
 import numpy as np
+import pytest
 
 from agymolden.main_window import MainWindow
 from agymolden.zmatrix import ZAtom

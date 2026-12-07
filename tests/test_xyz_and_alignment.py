@@ -2,6 +2,7 @@
 and Phase 2 (Precision 3D Centering, Axis/Plane Alignment & Symmetry Matrix generation)."""
 
 import os
+
 import numpy as np
 import pytest
 
@@ -9,18 +10,19 @@ pytest.importorskip("PyQt6")
 pytest.importorskip("OpenGL")
 
 from PyQt6 import QtWidgets
-from agymolden.zmatrix import parse_xyz, write_xyz, ZAtom, zmatrix_to_cartesian
+
 from agymolden.alignment import (
-    center_at_com,
-    center_at_centroid,
-    center_at_atom,
     align_atoms_to_axis,
     align_plane_to_cartesian,
-    capture_rigid_frame,
     apply_rigid_frame,
+    capture_rigid_frame,
+    center_at_atom,
+    center_at_centroid,
+    center_at_com,
 )
-from agymolden.symmetry import find_symmetry_operations
 from agymolden.main_window import MainWindow
+from agymolden.symmetry import find_symmetry_operations
+from agymolden.zmatrix import ZAtom, parse_xyz, write_xyz, zmatrix_to_cartesian
 
 
 @pytest.fixture(scope="module")

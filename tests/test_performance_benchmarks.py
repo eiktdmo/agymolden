@@ -5,8 +5,10 @@ evaluation scale within sub-second interactive budgets across 500, 1000, and 500
 """
 
 import time
-import pytest
+
 import numpy as np
+import pytest
+
 from agymolden.forcefield import detect_connectivity
 
 

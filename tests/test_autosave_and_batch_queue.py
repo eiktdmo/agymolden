@@ -3,12 +3,13 @@ Tests for automatic session recovery (.agyproj) and batch calculation queue in J
 """
 
 import os
+
 import pytest
 from PyQt6 import QtWidgets
 
-from agymolden.zmatrix import ZAtom
-from agymolden.project_bundle import save_project_bundle, load_project_bundle
 from agymolden.calc_runner import JobMonitorDialog, OrcaRunner
+from agymolden.project_bundle import load_project_bundle, save_project_bundle
+from agymolden.zmatrix import ZAtom
 
 
 def test_autosave_recovery_project_format(tmp_path):

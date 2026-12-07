@@ -18,7 +18,7 @@ Supports automatic execution command configuration for:
 import os
 import shlex
 from dataclasses import dataclass, field
-from typing import List, Optional, Dict, Any
+from typing import Any, Dict, List, Optional
 
 
 @dataclass
@@ -166,7 +166,7 @@ def generate_cluster_script(
             lines.append(f'cp {input_file} "$SCRATCH_DIR/"')
             lines.append('cd "$SCRATCH_DIR"')
             lines.append(f'$(which orca) {input_file} > {stem}.out')
-            lines.append(f'cp * "$SLURM_SUBMIT_DIR/" 2>/dev/null || cp * "$OLDPWD/"')
+            lines.append('cp * "$SLURM_SUBMIT_DIR/" 2>/dev/null || cp * "$OLDPWD/"')
             lines.append('cd "$OLDPWD"')
             lines.append('rm -rf "$SCRATCH_DIR"')
         else:

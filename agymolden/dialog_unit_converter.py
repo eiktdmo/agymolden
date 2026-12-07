@@ -10,7 +10,6 @@ Converts quantities across 5 key quantum chemical domains:
 
 from PyQt6 import QtCore, QtGui, QtWidgets
 
-
 # --- CODATA 2018 / Exact Constants ---
 # Energy relative to 1 Hartree (Eh)
 HARTREE_TO_EV = 27.211386245988

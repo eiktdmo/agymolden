@@ -6,7 +6,7 @@ bond list so that no spurious distance-based bonds are ever created, every
 hydrogen has exactly one bond, and every heavy atom ends up with the correct
 valence.
 """
-from typing import Dict, List, Optional, Tuple, Set
+from typing import Dict, List, Optional, Set, Tuple
 
 import numpy as np
 

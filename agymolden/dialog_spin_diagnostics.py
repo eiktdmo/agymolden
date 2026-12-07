@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from typing import Optional
+
 from PyQt6 import QtCore, QtGui, QtWidgets
 
-from .spin_tools import evaluate_spin_contamination, compute_yamaguchi_projection
+from .spin_tools import compute_yamaguchi_projection, evaluate_spin_contamination
 
 
 class SpinContaminationDialog(QtWidgets.QDialog):

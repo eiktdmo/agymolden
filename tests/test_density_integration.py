@@ -231,6 +231,7 @@ def test_real_molden_hybrid_qtaim_and_becke_quadrature(tmp_path):
 def test_density_integration_dialog_headless():
     """Verify DensityIntegrationDialog works end-to-end under QT_QPA_PLATFORM=offscreen."""
     from PyQt6 import QtWidgets
+
     from agymolden import workers
     from agymolden.dialog_density_integration import DensityIntegrationDialog
 

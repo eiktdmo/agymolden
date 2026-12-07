@@ -11,13 +11,14 @@ Supports both automated execution via local Multiwfn executable and
 fast native fallback algorithms (via PySCF / NumPy) when Multiwfn is not installed.
 """
 
+import logging
 import os
 import re
 import shutil
 import subprocess
-import logging
 from dataclasses import dataclass, field
-from typing import List, Dict, Tuple, Optional, Any
+from typing import Any, Dict, List, Optional, Tuple
+
 import numpy as np
 
 log = logging.getLogger(__name__)
@@ -471,6 +472,7 @@ def _compute_qtaim_multiwfn(multiwfn_bin: str, molden_path: str) -> QTAIMResult:
 def _compute_qtaim_pyscf(molden_path: str) -> QTAIMResult:
     """High-precision native analytical QTAIM topology evaluator using PySCF GTO evaluation."""
     from pyscf.tools import molden
+
     from .forcefield import detect_connectivity
 
     mol, mo_energy, mo_coeff, mo_occ, _, _ = molden.load(molden_path)
@@ -883,7 +885,8 @@ def compute_grid_cube(
     Supported grid_type: 'ELF', 'LOL', 'Laplacian', 'Density', 'ESP'.
     """
     import tempfile
-    from .volumetric import parse_cube_file, write_cube_file, VolumetricData
+
+    from .volumetric import VolumetricData, parse_cube_file, write_cube_file
     from .zmatrix import parse_xyz
 
     bin_path = detect_multiwfn_executable()

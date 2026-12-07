@@ -11,16 +11,16 @@ PySCF, openLOWDIN, newBRORSEN, xTB) or different levels of theory / basis sets:
 - 1-Click structural superposition loaded directly into the 3D viewport.
 """
 
-from dataclasses import dataclass, field
 import os
-from typing import List, Optional, Tuple, Dict, Any
-import numpy as np
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Optional, Tuple
 
+import numpy as np
 from PyQt6 import QtCore, QtGui, QtWidgets
 
-from .qm_log_parser import parse_qm_logfile, QMLogParseResult
 from .alignment import calculate_kabsch_alignment
 from .elements import ELEMENT_DATA
+from .qm_log_parser import QMLogParseResult, parse_qm_logfile
 
 HARTREE_TO_KCAL = 627.509474
 HARTREE_TO_EV = 27.211386245988

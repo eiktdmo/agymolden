@@ -1,10 +1,11 @@
 """Z-matrix table widget with inline editing, variable support, and Molden interactive workflow."""
 
-from typing import List, Optional, Dict
+from typing import Dict, List, Optional
+
 from PyQt6 import QtCore, QtGui, QtWidgets
 
-from .zmatrix import ZAtom
 from .elements import ELEMENT_DATA
+from .zmatrix import ZAtom
 
 
 class ZMatrixTableWidget(QtWidgets.QTableWidget):

@@ -10,17 +10,16 @@ Provides:
 """
 
 from __future__ import annotations
-import logging
 
+import logging
 import os
 from typing import List, Optional
 
-from PyQt6 import QtCore, QtGui, QtWidgets
 import numpy as np
-
-from matplotlib.figure import Figure
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as NavigationToolbar
+from matplotlib.figure import Figure
+from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .quasiharmonic import (
     FREQUENCY_SCALING_FACTORS,

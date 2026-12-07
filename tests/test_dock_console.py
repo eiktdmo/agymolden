@@ -2,12 +2,12 @@
 Unit tests for AgyMolden Interactive Embedded Python Console.
 """
 
-import pytest
 import numpy as np
+import pytest
 from PyQt6 import QtCore, QtWidgets
 
 from agymolden.dock_console import AgyScriptingAPI, PythonConsoleWidget
-from agymolden.dock_panels import WorkspaceDockManager, PythonConsoleDock
+from agymolden.dock_panels import PythonConsoleDock, WorkspaceDockManager
 
 
 class DummyZAtom:

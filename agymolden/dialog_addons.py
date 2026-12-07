@@ -15,7 +15,6 @@ from typing import Dict, List, Optional, Tuple
 
 from PyQt6 import QtCore, QtGui, QtWidgets
 
-
 BACKEND_CATALOG = [
     {
         "id": "pyscf",

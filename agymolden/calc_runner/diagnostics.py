@@ -5,7 +5,7 @@ Analyzes log output and provides friendly explanations and actionable remedies f
 
 import os
 import re
-from typing import Optional, Dict
+from typing import Dict, Optional
 
 
 class QMDiagnosticResult:

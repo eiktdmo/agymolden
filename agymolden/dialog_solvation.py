@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from typing import List, Optional
+
 import numpy as np
 from PyQt6 import QtCore, QtGui, QtWidgets
 
-from .solvation import SOLVENT_DATABASE, estimate_solvation_energy, SolvationResult
+from .solvation import SOLVENT_DATABASE, SolvationResult, estimate_solvation_energy
 
 
 class SolvationDialog(QtWidgets.QDialog):

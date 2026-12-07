@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import math
 from typing import Dict, List, NamedTuple, Optional, Tuple
+
 import numpy as np
 
 # Standard referencing standards: (slope, intercept, nucleus_name)

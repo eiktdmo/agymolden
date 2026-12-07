@@ -1,6 +1,8 @@
 import pytest
-from PyQt6 import QtWidgets, QtCore, QtGui
+from PyQt6 import QtCore, QtGui, QtWidgets
+
 from agymolden.mo_ladder_widget import MOEnergyLadderWidget
+
 
 class DummyMO:
     def __init__(self, energy, occupancy, sym):

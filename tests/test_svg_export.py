@@ -2,11 +2,12 @@
 
 import os
 import tempfile
+
 import numpy as np
 import pytest
 
-from agymolden.svg_exporter import export_molecule_svg, ELEMENT_COLORS
 from agymolden.forcefield import detect_connectivity
+from agymolden.svg_exporter import ELEMENT_COLORS, export_molecule_svg
 
 
 def test_export_molecule_svg_water():

@@ -11,18 +11,17 @@ Provides:
 """
 
 from __future__ import annotations
-import logging
 
+import logging
 import os
 from typing import Dict, List, Optional
-import numpy as np
-
-from PyQt6 import QtCore, QtGui, QtWidgets
 
 import matplotlib
-from matplotlib.figure import Figure
+import numpy as np
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as NavigationToolbar
+from matplotlib.figure import Figure
+from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .nmr_engine import (
     NMR_REFERENCE_STANDARDS,

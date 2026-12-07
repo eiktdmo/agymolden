@@ -1,13 +1,14 @@
 """Steric & Coordination Descriptors Dialog (%V_bur, Sterimol, Tolman Cone Angle, tau4/tau5)."""
 
-import numpy as np
 from typing import List, Optional
+
+import numpy as np
 from PyQt6 import QtWidgets
 
 from .coordination import (
     compute_buried_volume,
-    compute_sterimol_and_cone_angle,
     compute_coordination_geometry_indices,
+    compute_sterimol_and_cone_angle,
 )
 
 

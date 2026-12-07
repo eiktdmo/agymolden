@@ -9,13 +9,13 @@ Verifies:
 import numpy as np
 import pytest
 
-from agymolden.volumetric import VolumetricData
 from agymolden.multiwfn_realspace import (
+    RealSpaceFieldInfo,
     classify_real_space_grid,
     compute_nci_color_mapping,
     create_nci_isosurface_mesh,
-    RealSpaceFieldInfo,
 )
+from agymolden.volumetric import VolumetricData
 
 
 def _make_dummy_grid(title: str, comment: str, min_val: float, max_val: float) -> VolumetricData:

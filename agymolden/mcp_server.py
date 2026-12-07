@@ -21,9 +21,10 @@ from __future__ import annotations
 
 import json
 import logging
-import sys
 import os
+import sys
 from typing import Any, Dict, List, Optional
+
 import numpy as np
 
 log = logging.getLogger(__name__)
@@ -349,8 +350,8 @@ def handle_mcp_request(request: Dict[str, Any], context_molecule: Optional[Dict[
                 }
 
             elif tool_name == "optimize_geometry":
-                from .forcefield import optimize_geometry_force_field
                 from .chem_identifiers import format_xyz_string
+                from .forcefield import optimize_geometry_force_field
                 method_ff = str(args.get("method", "UFF"))
                 max_iter = max(1, min(2000, int(args.get("max_iter", 200))))
                 opt_coords, e_kcal = optimize_geometry_force_field(

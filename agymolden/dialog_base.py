@@ -8,6 +8,7 @@ boxes so new and refactored dialogs avoid boilerplate duplication.
 from __future__ import annotations
 
 from typing import Optional
+
 from PyQt6 import QtWidgets
 
 _VARIANT_STYLES = {

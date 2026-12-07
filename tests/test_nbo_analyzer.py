@@ -1,9 +1,9 @@
 """Test NBO Second-Order Perturbation Analyzer and Dialog."""
 
 import pytest
-from agymolden.nbo_analyzer import parse_nbo_perturbation_table, NBOPerturbation
-from agymolden.dialog_nbo import NBODonorAcceptorDialog
 
+from agymolden.dialog_nbo import NBODonorAcceptorDialog
+from agymolden.nbo_analyzer import NBOPerturbation, parse_nbo_perturbation_table
 
 SAMPLE_NBO_OUTPUT = """
  Second Order Perturbation Theory Analysis of Fock Matrix in NBO Basis

@@ -14,6 +14,7 @@ Features:
 
 import os
 from typing import List, Optional
+
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .nbo_analyzer import NBOPerturbation, parse_nbo_perturbation_table

@@ -8,16 +8,17 @@ Provides:
 - Direct clicking or slider dragging to update the 3D viewport structure
 """
 
-from typing import List, Tuple, Optional, Set, Dict
+from typing import Dict, List, Optional, Set, Tuple
+
+import matplotlib
 import numpy as np
 from PyQt6 import QtCore, QtGui, QtWidgets
 
-import matplotlib
 matplotlib.use("QtAgg")
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.figure import Figure
 
-from .conformer_scan import run_dihedral_rotor_scan, DihedralScanResult
+from .conformer_scan import DihedralScanResult, run_dihedral_rotor_scan
 
 
 class DihedralScanDialog(QtWidgets.QDialog):

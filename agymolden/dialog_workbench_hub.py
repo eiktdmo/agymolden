@@ -15,6 +15,7 @@ Provides:
 from __future__ import annotations
 
 from typing import Callable, Dict, List, NamedTuple, Optional
+
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 

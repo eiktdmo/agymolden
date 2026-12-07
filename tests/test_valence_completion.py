@@ -84,6 +84,7 @@ def test_adjust_hydrogens_to_valence_main_group(elem, expected_h):
 def test_double_click_atom_suppresses_trailing_move_and_release(qapp, monkeypatch):
     """Real Qt double-click sequence must emit atom_double_clicked once and not orbit or re-trigger drag."""
     from PyQt6 import QtCore, QtGui, QtWidgets
+
     from agymolden.viewer import MoleculeViewer
 
     viewer = MoleculeViewer()
@@ -182,6 +183,7 @@ def test_inspector_pane_close_and_detach_redock(qapp):
 def test_qm_summary_card_displays_rich_properties_and_exports_text(qapp):
     """QMSummaryCardDialog must surface opt ΔE, forces, vibrations/IR peaks, charges, UV-Vis, NMR, and build_summary_text."""
     from types import SimpleNamespace
+
     from agymolden.dialog_summary_card import QMSummaryCardDialog
     from agymolden.qm_log_parser import QMLogParseResult
 
@@ -228,6 +230,7 @@ def test_qm_summary_card_displays_rich_properties_and_exports_text(qapp):
 def test_workspace_dock_widget_has_detach_redock_and_close_buttons(qapp):
     """All WorkspaceDockWidget panels must expose 1-click Detach/Re-dock (↗/↙) and Close (✕) buttons."""
     from PyQt6 import QtCore, QtWidgets
+
     from agymolden.dock_panels import WorkspaceDockWidget
 
     mw = QtWidgets.QMainWindow()

@@ -6,10 +6,11 @@ Unit and Smoke Tests for Usability & Polish Milestone:
 """
 
 import os
+
 import pytest
 from PyQt6 import QtWidgets
 
-from agymolden.dialog_workbench_hub import WorkbenchHubDialog, HUB_TOOLS
+from agymolden.dialog_workbench_hub import HUB_TOOLS, WorkbenchHubDialog
 
 
 @pytest.fixture(scope="module")
@@ -65,6 +66,7 @@ def test_windows_launcher_syntax_and_winget():
 def test_structure_overlay_dialog_smoke(app):
     """Verify Multi-Structure 3D Superposition & RMSD Overlay Dialog instantiates and calculates RMSD."""
     import numpy as np
+
     from agymolden.dialog_structure_overlay import StructureOverlayDialog
 
     symbols = ["O", "H", "H"]
@@ -89,9 +91,10 @@ def test_structure_overlay_dialog_smoke(app):
 def test_pbc_sterics_workflow_and_homo_lumo_handlers(app):
     """Verify PBCDialog, StericDescriptorsDialog, WorkflowPipelineDialog, and HOMO/LUMO duality run cleanly."""
     import numpy as np
+
+    from agymolden.dialog_steric_descriptors import StericDescriptorsDialog
     from agymolden.main_window import MainWindow
     from agymolden.zmatrix import cartesian_to_zmatrix
-    from agymolden.dialog_steric_descriptors import StericDescriptorsDialog
 
     mw = MainWindow()
     coords = np.array([[0.0, 0.0, 0.117], [0.0, 0.757, -0.469], [0.0, -0.757, -0.469]])
@@ -116,9 +119,10 @@ def test_pbc_sterics_workflow_and_homo_lumo_handlers(app):
 
 def test_all_type_annotations_resolvable():
     """Verify PEP 649 / Python 3.14 inspect.signature succeeds on every function and method in agymolden."""
-    import pkgutil
     import importlib
     import inspect
+    import pkgutil
+
     import agymolden
 
     bad = []

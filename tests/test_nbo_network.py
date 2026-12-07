@@ -3,8 +3,8 @@
 import pytest
 from PyQt6 import QtWidgets
 
-from agymolden.nbo_analyzer import NBOPerturbation
 from agymolden.dialog_nbo_network import NBONetworkDialog
+from agymolden.nbo_analyzer import NBOPerturbation
 
 
 @pytest.fixture(scope="session")

@@ -9,13 +9,13 @@ Provides visual execution of multi-stage recipes:
 
 import os
 from typing import List, Optional
-import numpy as np
 
+import numpy as np
 from PyQt6 import QtCore, QtGui, QtWidgets
 
-from .pipeline import ChainedWorkflowPipeline, WORKFLOW_TEMPLATES, WorkflowStageConfig
 from ..qm_input_generator import QMCalculationParameters
 from .base import OptimizationStep
+from .pipeline import WORKFLOW_TEMPLATES, ChainedWorkflowPipeline, WorkflowStageConfig
 
 
 class WorkflowPipelineDialog(QtWidgets.QDialog):

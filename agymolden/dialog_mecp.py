@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 from typing import List, Optional
+
+import matplotlib
 import numpy as np
 from PyQt6 import QtCore, QtGui, QtWidgets
 
-import matplotlib
 matplotlib.use("QtAgg")
-from matplotlib.figure import Figure
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
+from matplotlib.figure import Figure
 
-from .mecp_tools import interpolate_mecp_seam, generate_orca_mecp_input
+from .mecp_tools import generate_orca_mecp_input, interpolate_mecp_seam
 
 
 class MECPExplorerDialog(QtWidgets.QDialog):

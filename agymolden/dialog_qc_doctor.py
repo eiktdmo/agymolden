@@ -4,7 +4,9 @@ Presents clear root-cause explanations and 1-click recipes for repairing stalled
 """
 
 from typing import List, Optional
+
 from PyQt6 import QtCore, QtGui, QtWidgets
+
 from .qc_doctor import DiagnosisResult, diagnose_qm_log
 
 

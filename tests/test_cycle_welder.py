@@ -4,9 +4,9 @@ import numpy as np
 import pytest
 
 from agymolden.cycle_welder import (
-    fuse_ring_to_bond,
-    bridge_cycle_atoms,
     RING_PRESETS,
+    bridge_cycle_atoms,
+    fuse_ring_to_bond,
 )
 from agymolden.dialog_cycle_welder import CycleWelderDialog
 

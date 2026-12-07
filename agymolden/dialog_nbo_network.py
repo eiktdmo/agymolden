@@ -11,11 +11,11 @@ from __future__ import annotations
 import math
 from typing import Dict, List, Optional, Tuple
 
-import numpy as np
-from PyQt6 import QtCore, QtGui, QtWidgets
 import matplotlib
+import numpy as np
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.figure import Figure
+from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .nbo_analyzer import NBOPerturbation
 

@@ -4,8 +4,8 @@ of quantum chemistry failure logs across ORCA, Gaussian, Psi4, PySCF, and xTB.
 """
 
 import pytest
-from agymolden.calc_runner.diagnostics import diagnose_qm_error
 
+from agymolden.calc_runner.diagnostics import diagnose_qm_error
 
 FAILURES_CORPUS = [
     # --- ORCA FAILURES ---

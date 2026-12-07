@@ -1,6 +1,6 @@
 """Elements and periodic table database with covalent / VDW radii and CPK coloring."""
 
-from typing import Dict, Tuple, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 ELEMENT_DATA: Dict[str, Dict] = {
     "X":  {"name": "Dummy",     "atomic_number": 0,  "period": 0, "group": 0,  "mass": 0.0,    "cov_radius": 0.3,  "vdw_radius": 0.5,  "color": (0.6, 0.6, 0.6)},

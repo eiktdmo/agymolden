@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from typing import List, Optional, Tuple
+
 import numpy as np
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .pes_2d_tools import (
     ScanCoordinateDef,
-    generate_orca_2d_scan_input,
     generate_gaussian_2d_scan_input,
+    generate_orca_2d_scan_input,
 )
 
 

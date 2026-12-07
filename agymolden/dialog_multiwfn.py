@@ -8,27 +8,28 @@ Provides four tabs of advanced quantum chemical analyses:
 4. Atomic Partial Charges: CM5 (Charge Model 5) & Hirshfeld charges
 """
 
-import os
 import logging
-from typing import Optional, List, Dict, Any, Tuple
+import os
+from typing import Any, Dict, List, Optional, Tuple
+
 import numpy as np
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .multiwfn_analysis import (
-    detect_multiwfn_executable,
-    save_multiwfn_custom_path,
-    friendly_error_text,
-    compute_mayer_and_wiberg_orders,
-    compute_condensed_fukui,
-    compute_qtaim_topology,
-    compute_hirshfeld_and_cm5_charges,
-    compute_grid_cube,
-    compute_nci_analysis,
-    GridResult,
     BondOrderResult,
     FukuiResult,
-    QTAIMResult,
+    GridResult,
     PartialChargesResult,
+    QTAIMResult,
+    compute_condensed_fukui,
+    compute_grid_cube,
+    compute_hirshfeld_and_cm5_charges,
+    compute_mayer_and_wiberg_orders,
+    compute_nci_analysis,
+    compute_qtaim_topology,
+    detect_multiwfn_executable,
+    friendly_error_text,
+    save_multiwfn_custom_path,
 )
 from .workers import run_in_background
 

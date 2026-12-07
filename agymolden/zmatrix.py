@@ -1,10 +1,11 @@
 """Z-Matrix data structures, parsing, conversion to Cartesian coordinates, and file I/O."""
 
-import re
 import math
 import os
+import re
 from dataclasses import dataclass, field
-from typing import List, Optional, Tuple, Dict
+from typing import Dict, List, Optional, Tuple
+
 import numpy as np
 
 

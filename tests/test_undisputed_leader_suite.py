@@ -8,6 +8,7 @@ Comprehensive tests for the Undisputed #1 Suite upgrades:
 """
 
 import os
+
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
 import numpy as np
@@ -61,9 +62,9 @@ def test_pbc_pure_python_fallbacks():
 def test_instant_semiempirical_orbitals_and_esp():
     """Verify 1-click HOMO/LUMO and ESP surface generation work without any external Molden file."""
     from agymolden.semiempirical import (
+        compute_semiempirical_esp_mapped_density,
         compute_semiempirical_properties,
         evaluate_semiempirical_orbital_grid,
-        compute_semiempirical_esp_mapped_density,
     )
 
     symbols = ["O", "H", "H"]
@@ -92,7 +93,7 @@ def test_instant_semiempirical_orbitals_and_esp():
 
 def test_mlip_engine_optimization():
     """Verify Universal MLIP engine optimizes water cleanly with SCC-TB+D3 fallback."""
-    from agymolden.mlip_engine import optimize_geometry_mlip, detect_available_mlip_backends
+    from agymolden.mlip_engine import detect_available_mlip_backends, optimize_geometry_mlip
 
     backends = detect_available_mlip_backends()
     assert backends["builtin_scc_tb"] is True

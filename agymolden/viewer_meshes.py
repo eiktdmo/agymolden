@@ -2,7 +2,9 @@
 
 import math
 from typing import Tuple
+
 import numpy as np
+
 
 def create_sphere_mesh(stacks: int = 14, sectors: int = 14) -> Tuple[np.ndarray, np.ndarray]:
     """Generate vertex positions and normals for a unit sphere."""

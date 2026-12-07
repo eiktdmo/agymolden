@@ -6,8 +6,14 @@ Keeps all widget attributes directly on `self` (MainWindow) so existing mixins
 """
 
 from PyQt6 import QtCore, QtWidgets
-from .spectrum_widget import IRSpectrumWidget, UVVisSpectrumWidget, NMRSpectrumWidget, DOSSpectrumWidget
+
 from .mo_ladder_widget import MOEnergyLadderWidget
+from .spectrum_widget import (
+    DOSSpectrumWidget,
+    IRSpectrumWidget,
+    NMRSpectrumWidget,
+    UVVisSpectrumWidget,
+)
 
 
 class UIInspectorTabsMixin:
@@ -15,6 +21,53 @@ class UIInspectorTabsMixin:
         tab_vibrations = QtWidgets.QWidget()
         tab_vib_layout = QtWidgets.QVBoxLayout(tab_vibrations)
         tab_vib_layout.setSpacing(6)
+
+        # Method selector row (synced with main optimization method selector)
+        vib_method_row = QtWidgets.QHBoxLayout()
+        vib_method_row.setSpacing(6)
+        vib_method_row.addWidget(QtWidgets.QLabel("Method:"))
+        self.combo_vib_method = QtWidgets.QComboBox()
+        self.combo_vib_method.setSizeAdjustPolicy(QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_vib_method.setMinimumContentsLength(14)
+        self.combo_vib_method.addItem("UFF / MMFF94s (Fast FF)", "uff_mmff")
+        self.combo_vib_method.addItem("Semiempirical QM (GFN0-xTB)", "semiempirical")
+        self.combo_vib_method.addItem("MLIP / Semiempirical", "mlip")
+        self.combo_vib_method.setToolTip(
+            "Choose the potential energy method used for Hessian / normal mode frequency calculations"
+        )
+
+        def _sync_vib_method_to_opt(idx: int):
+            data = self.combo_vib_method.itemData(idx)
+            if hasattr(self, "combo_opt_method"):
+                for i in range(self.combo_opt_method.count()):
+                    if self.combo_opt_method.itemData(i) == data:
+                        if self.combo_opt_method.currentIndex() != i:
+                            self.combo_opt_method.setCurrentIndex(i)
+                        break
+
+        def _sync_opt_method_to_vib(idx: int):
+            if not hasattr(self, "combo_opt_method"):
+                return
+            data = self.combo_opt_method.itemData(idx)
+            for i in range(self.combo_vib_method.count()):
+                if self.combo_vib_method.itemData(i) == data:
+                    if self.combo_vib_method.currentIndex() != i:
+                        self.combo_vib_method.blockSignals(True)
+                        self.combo_vib_method.setCurrentIndex(i)
+                        self.combo_vib_method.blockSignals(False)
+                    break
+
+        self.combo_vib_method.currentIndexChanged.connect(_sync_vib_method_to_opt)
+        if hasattr(self, "combo_opt_method"):
+            self.combo_opt_method.currentIndexChanged.connect(_sync_opt_method_to_vib)
+            _sync_opt_method_to_vib(self.combo_opt_method.currentIndex())
+        vib_method_row.addWidget(self.combo_vib_method, stretch=1)
+
+        self.btn_qm_freq = QtWidgets.QPushButton("QM Freq...")
+        self.btn_qm_freq.setToolTip("Open QM Input Generator (ORCA / Gaussian / PySCF) for DFT frequency calculations")
+        self.btn_qm_freq.clicked.connect(lambda: self._on_open_qm_dialog() if hasattr(self, "_on_open_qm_dialog") else None)
+        vib_method_row.addWidget(self.btn_qm_freq)
+        tab_vib_layout.addLayout(vib_method_row)
 
         # Header with calculation triggers
         vib_ctrl_top = QtWidgets.QHBoxLayout()

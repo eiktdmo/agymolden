@@ -9,13 +9,13 @@ Provides:
 """
 
 from __future__ import annotations
-import logging
 
+import logging
 import os
 from typing import List, Optional
 
-from PyQt6 import QtCore, QtGui, QtWidgets
 import numpy as np
+from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .si_generator import (
     SISpecies,

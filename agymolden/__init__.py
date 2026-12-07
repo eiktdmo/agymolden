@@ -368,7 +368,17 @@ def main(argv=None):
             from .mcp_server import run_mcp_server_stdio
             run_mcp_server_stdio()
             sys.exit(0)
-        from .cli import build_cli_parser, cmd_parse, cmd_gen, cmd_check, cmd_convert, cmd_bundle, cmd_doctor, cmd_install_desktop, cmd_mcp
+        from .cli import (
+            build_cli_parser,
+            cmd_bundle,
+            cmd_check,
+            cmd_convert,
+            cmd_doctor,
+            cmd_gen,
+            cmd_install_desktop,
+            cmd_mcp,
+            cmd_parse,
+        )
         cli_p = build_cli_parser()
         cli_args = cli_p.parse_args(raw_args)
         if cli_args.subcommand == "parse":
@@ -455,7 +465,8 @@ def main(argv=None):
     ):
         os.environ["XKB_CONFIG_ROOT"] = "/usr/share/X11/xkb"
 
-    from PyQt6 import QtWidgets, QtGui, QtCore
+    from PyQt6 import QtCore, QtGui, QtWidgets
+
     from .main_window import MainWindow
     from .ui_scale import (
         apply_live_font_size,

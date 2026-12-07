@@ -9,15 +9,15 @@
 import numpy as np
 import pytest
 
-from agymolden.spin_tools import evaluate_spin_contamination, compute_yamaguchi_projection
-from agymolden.electrochemistry import compute_redox_potential, REFERENCE_ELECTRODES
-from agymolden.mecp_tools import interpolate_mecp_seam, generate_orca_mecp_input
 from agymolden.eda_tools import parse_eda_text
+from agymolden.electrochemistry import REFERENCE_ELECTRODES, compute_redox_potential
+from agymolden.mecp_tools import generate_orca_mecp_input, interpolate_mecp_seam
 from agymolden.pes_2d_tools import (
     ScanCoordinateDef,
-    generate_orca_2d_scan_input,
     generate_gaussian_2d_scan_input,
+    generate_orca_2d_scan_input,
 )
+from agymolden.spin_tools import compute_yamaguchi_projection, evaluate_spin_contamination
 
 
 def test_spin_contamination_evaluation():

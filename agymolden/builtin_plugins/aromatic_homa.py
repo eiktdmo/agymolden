@@ -5,12 +5,13 @@ Computes the Harmonic Oscillator Model of Aromaticity (HOMA) and ring planarity 
 for detected conjugated carbo- and heterocyclic rings in the active molecular structure.
 """
 
-from typing import Dict, Any, List
+from typing import Any, Dict, List
+
 import numpy as np
 
-from agymolden.plugin_api import PluginBase, PluginContext, register_plugin
 from agymolden.aromatic import compute_ring_homa_and_planarity, find_aromatic_rings
 from agymolden.forcefield import detect_connectivity
+from agymolden.plugin_api import PluginBase, PluginContext, register_plugin
 
 
 @register_plugin(

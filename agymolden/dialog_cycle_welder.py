@@ -7,19 +7,19 @@ Provides an intuitive UI for:
 3. Live preview and 1-click force field relaxation.
 """
 
-from typing import Optional, List, Dict, Any, Tuple
-import numpy as np
+from typing import Any, Dict, List, Optional, Tuple
 
-from PyQt6 import QtWidgets, QtGui, QtCore
+import numpy as np
+from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .cycle_welder import (
     RING_PRESETS,
-    fuse_ring_to_bond,
+    _find_adjacent_heavy_neighbors,
+    _find_attached_hydrogens,
     bridge_cycle_atoms,
     detect_peri_bays,
+    fuse_ring_to_bond,
     fuse_ring_to_triad,
-    _find_attached_hydrogens,
-    _find_adjacent_heavy_neighbors,
 )
 from .dialog_service import dialog_service
 
@@ -551,8 +551,8 @@ class CycleWelderDialog(QtWidgets.QDialog):
             if hasattr(self.window, "_push_undo_state"):
                 self.window._push_undo_state()
 
-            from .zmatrix import cartesian_to_zmatrix
             from .forcefield import detect_connectivity
+            from .zmatrix import cartesian_to_zmatrix
             detected_bonds = detect_connectivity(new_syms, new_coords, strict=False)
             zatoms = cartesian_to_zmatrix(new_syms, new_coords, user_bonds=detected_bonds)
 
@@ -616,8 +616,8 @@ class CycleWelderDialog(QtWidgets.QDialog):
             if hasattr(self.window, "_push_undo_state"):
                 self.window._push_undo_state()
 
-            from .zmatrix import cartesian_to_zmatrix
             from .forcefield import detect_connectivity
+            from .zmatrix import cartesian_to_zmatrix
             detected_bonds = detect_connectivity(new_syms, new_coords, strict=False)
             zatoms = cartesian_to_zmatrix(new_syms, new_coords, user_bonds=detected_bonds)
 
@@ -676,8 +676,8 @@ class CycleWelderDialog(QtWidgets.QDialog):
             if hasattr(self.window, "_push_undo_state"):
                 self.window._push_undo_state()
 
-            from .zmatrix import cartesian_to_zmatrix
             from .forcefield import detect_connectivity
+            from .zmatrix import cartesian_to_zmatrix
             detected_bonds = detect_connectivity(new_syms, new_coords, strict=False)
             zatoms = cartesian_to_zmatrix(new_syms, new_coords, user_bonds=detected_bonds)
 

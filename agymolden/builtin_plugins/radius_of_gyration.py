@@ -6,8 +6,9 @@ principal moments of inertia (I1 <= I2 <= I3), asphericity, and acylindricity.
 """
 
 import numpy as np
-from agymolden.plugin_api import PluginBase, PluginMetadata, PluginContext
+
 from agymolden.elements import ELEMENT_DATA
+from agymolden.plugin_api import PluginBase, PluginContext, PluginMetadata
 
 
 class GyrationShapeDescriptorPlugin(PluginBase):

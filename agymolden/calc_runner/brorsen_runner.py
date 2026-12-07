@@ -6,18 +6,19 @@ streams live output, and parses optimization cycles (geometry, energy, gradient)
 in real-time as they are printed to stdout.
 """
 
+import glob
+import logging
 import os
 import re
 import sys
-import glob
-import logging
-from typing import List, Optional, Tuple, Dict, Any
-import numpy as np
+from typing import Any, Dict, List, Optional, Tuple
 
+import numpy as np
 from PyQt6 import QtCore
 
-from .base import BaseCalcRunner, JobStatus, OptimizationStep
 from agymolden.elements import ELEMENT_DATA
+
+from .base import BaseCalcRunner, JobStatus, OptimizationStep
 
 log = logging.getLogger(__name__)
 
@@ -184,7 +185,7 @@ class BrorsenRunner(BaseCalcRunner):
         self.python_bin: str = sys.executable
         self.wrapper_path: str = ""
         self.extra_flags: List[str] = []
-        
+
         # State tracking for live output parsing
         self._curr_cycle: int = 0
         self._curr_energy: Optional[float] = None

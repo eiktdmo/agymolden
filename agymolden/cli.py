@@ -13,19 +13,26 @@ import json
 import os
 import sys
 from typing import List, Optional
+
 import numpy as np
 
-from .qm_log_parser import parse_qm_logfile
-from .zmatrix import parse_xyz, parse_zmatrix_text, format_zmatrix_text, cartesian_to_zmatrix, zmatrix_to_cartesian
+from .calc_runner.preflight import validate_qm_calculation
 from .chem_identifiers import format_xyz_string
 from .qm_input_generator import (
-    QMCalculationParameters,
     QM_GENERATORS,
     GaussianGenerator,
     OrcaGenerator,
     PySCFGenerator,
+    QMCalculationParameters,
 )
-from .calc_runner.preflight import validate_qm_calculation
+from .qm_log_parser import parse_qm_logfile
+from .zmatrix import (
+    cartesian_to_zmatrix,
+    format_zmatrix_text,
+    parse_xyz,
+    parse_zmatrix_text,
+    zmatrix_to_cartesian,
+)
 
 
 def cmd_parse(args: argparse.Namespace) -> int:
@@ -74,9 +81,9 @@ def cmd_parse(args: argparse.Namespace) -> int:
     # Human-readable summary
     term_status = "✔ Normal Termination" if normal_term else "✖ Abnormal / Incomplete Termination"
     conv_status = "Converged" if result.converged else "Not Converged"
-    print(f"============================================================")
+    print("============================================================")
     print(f" AgyMol QM Log Summary: {os.path.basename(args.file)}")
-    print(f"============================================================")
+    print("============================================================")
     print(f" Program:               {result.program_name}")
     print(f" Status:                {term_status} ({conv_status})")
     print(f" Molecule:              {data['formula']} ({data['n_atoms']} atoms)")
@@ -99,7 +106,7 @@ def cmd_parse(args: argparse.Namespace) -> int:
             print(f"   * Lowest Mode:       {min(lowest_pos):.1f} cm⁻¹")
     if result.gibbs_ha is not None:
         print(f" Gibbs Free Energy:     {result.gibbs_ha:.8f} Ha")
-    print(f"============================================================")
+    print("============================================================")
     return 0
 
 
@@ -121,6 +128,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     """Run an automated diagnostic check on the local AgyMol environment and installed engines."""
     import platform
     import shutil
+
     from .qm_detect import detect_qm_executable
 
     print("============================================================")
@@ -146,9 +154,9 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         print(f" PyOpenGL:              ✖ Missing ({e})")
 
     # Check SciPy stack
+    import matplotlib
     import numpy
     import scipy
-    import matplotlib
     print(f" NumPy:                 ✔ Installed (v{numpy.__version__})")
     print(f" SciPy:                 ✔ Installed (v{scipy.__version__})")
     print(f" Matplotlib:            ✔ Installed (v{matplotlib.__version__})")
@@ -395,13 +403,13 @@ def cmd_check(args: argparse.Namespace) -> int:
 
     formula = "".join(f"{s}{syms.count(s) if syms.count(s) > 1 else ''}" for s in sorted(set(syms)))
     spin_name = "Singlet" if params.multiplicity == 1 else ("Doublet" if params.multiplicity == 2 else ("Triplet" if params.multiplicity == 3 else f"Mult={params.multiplicity}"))
-    print(f"============================================================")
+    print("============================================================")
     print(f" Pre-Flight Sanity Report: {os.path.basename(args.file)}")
-    print(f"============================================================")
+    print("============================================================")
     print(f" Formula:           {formula} ({len(syms)} atoms)")
     print(f" Electronic State:  {spin_name} (Electrons: {report.total_electrons}, α={report.num_alpha}, β={report.num_beta})")
     print(f" Status:            {'✔ All Checks Passed' if report.is_valid else '✖ Validation Errors Detected'}")
-    print(f"------------------------------------------------------------")
+    print("------------------------------------------------------------")
     if not report.issues:
         print(" No issues found. Ready for calculation!")
     else:
@@ -411,7 +419,7 @@ def cmd_check(args: argparse.Namespace) -> int:
             print(f"   {iss.message}")
             if iss.remedy:
                 print(f"   Remedy: {iss.remedy}")
-    print(f"============================================================")
+    print("============================================================")
     return 0 if report.is_valid else 1
 
 

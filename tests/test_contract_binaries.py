@@ -12,13 +12,13 @@ import subprocess
 import numpy as np
 import pytest
 
+from agymolden.calc_runner.generic_runner import GenericQMRunner
 from agymolden.qm_detect import detect_qm_executable
 from agymolden.qm_input_generator import (
     GaussianGenerator,
     OrcaGenerator,
     QMCalculationParameters,
 )
-from agymolden.calc_runner.generic_runner import GenericQMRunner
 
 WATER_SYMBOLS = ["O", "H", "H"]
 WATER_COORDS = np.array([

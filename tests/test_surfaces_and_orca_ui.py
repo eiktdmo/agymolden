@@ -1,12 +1,15 @@
 """Tests for Surfaces & ESP Menu, Small Screen UI, and Quick ORCA Studio."""
 
 import os
+
 import pytest
+
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PyQt6 import QtWidgets, QtCore
-from agymolden.main_window import MainWindow
+from PyQt6 import QtCore, QtWidgets
+
 from agymolden.dialog_quick_orca import QuickOrcaDialog
+from agymolden.main_window import MainWindow
 from agymolden.zmatrix import ZAtom
 
 
@@ -26,7 +29,7 @@ def test_surfaces_menu_and_toolbar(main_win):
     # 1. Verify Surfaces Menu exists
     assert hasattr(win, "menu_surfaces")
     actions = [a.text() for a in win.menu_surfaces.actions() if not a.isSeparator()]
-    
+
     assert any("Electrostatic Potential (ESP)" in a for a in actions)
     assert any("2D Electrostatic Potential" in a for a in actions)
     assert any("Molecular Orbitals & Isosurfaces Studio" in a for a in actions)
@@ -203,7 +206,8 @@ def test_multi_mol_tabs_welcome_banner_and_zmat_xyz_preserved(main_win):
 
 def test_2d_sketcher_active_tool_readable_and_other_element(main_win):
     """Embedded 2D sketcher sidebar must not clip labels/buttons and must support any Periodic Table element."""
-    from PyQt6 import QtCore, QtWidgets
+    from PyQt6 import QtWidgets
+
     from agymolden.dialog_2d_sketcher import SketchAtom2D
 
     app, win = main_win
@@ -244,7 +248,9 @@ def test_2d_sketcher_active_tool_readable_and_other_element(main_win):
 def test_white_mode_no_dark_black_buttons(main_win):
     """In white theme mode, no QPushButton/QToolButton should have a dark/black/charcoal background."""
     import re
+
     from PyQt6 import QtGui, QtWidgets
+
     from agymolden.dialog_volumetric import VolumetricSurfaceDialog
 
     app, win = main_win
@@ -313,7 +319,7 @@ def test_2d_3d_ctrl_z_undoes_2d_when_focused(main_win):
 
 def test_2d_sketcher_ring_welder_bond_and_spiro(main_win):
     """Verify 2D Ring Welder bond fusion, exocyclic biphenyl attachment, spiro fusion, valence guard, and hit-testing."""
-    from PyQt6 import QtCore, QtWidgets
+    from PyQt6 import QtWidgets
 
     app, win = main_win
     win.resize(1200, 760)
@@ -447,8 +453,9 @@ def test_orca_and_qm_dialogs_readable_at_all_sizes(main_win):
     """Ensure QComboBox / QLineEdit / QSpinBox options in ORCA & QM dialogs are never vertically crushed across themes and sizes."""
     import numpy as np
     from PyQt6 import QtWidgets
-    from agymolden.dialog_quick_orca import QuickOrcaDialog
+
     from agymolden.dialog_qm_input import QMCalculationDialog
+    from agymolden.dialog_quick_orca import QuickOrcaDialog
 
     app, win = main_win
     for theme in ("white", "dark"):
@@ -478,8 +485,9 @@ def test_orca_and_qm_dialogs_readable_at_all_sizes(main_win):
 def test_volumetric_density_colormap_ui(main_win):
     """Verify VolumetricSurfaceDialog Density Color Map slice button and live controls."""
     import numpy as np
-    from agymolden.volumetric import VolumetricData
+
     from agymolden.dialog_volumetric import VolumetricSurfaceDialog
+    from agymolden.volumetric import VolumetricData
 
     app, win = main_win
     dlg = VolumetricSurfaceDialog(win)
@@ -526,9 +534,10 @@ def test_volumetric_density_colormap_ui(main_win):
 def test_agemacs_toolbar_and_dialog_buttons(main_win, monkeypatch):
     """Verify prominent Agemacs export menu on main toolbar and 1-click buttons in ORCA/QM dialogs."""
     import numpy as np
+
     import agymolden.companion as comp
-    from agymolden.dialog_quick_orca import QuickOrcaDialog
     from agymolden.dialog_qm_input import QMCalculationDialog
+    from agymolden.dialog_quick_orca import QuickOrcaDialog
 
     sent = []
     monkeypatch.setattr(comp, "send_to_agemacs", lambda files, parent=None: (sent.extend(files), True)[1])
@@ -609,6 +618,7 @@ def test_output_viewer_teaching_sections_and_posthf(main_win, tmp_path):
 def test_quick_orca_save_input_only_without_running(main_win, tmp_path, monkeypatch):
     """QuickOrcaDialog.btn_save_only must save a valid .inp file to any chosen path without launching ORCA."""
     from PyQt6 import QtWidgets
+
     from agymolden.dialog_quick_orca import QuickOrcaDialog
     from agymolden.zmatrix import ZAtom
 
@@ -643,9 +653,10 @@ def test_right_pane_tabs_compact_and_readable(main_win):
 def test_basis_set_upgrade_orca_and_all_codes(main_win, monkeypatch):
     """Verify expanded STO/Pople/def2/Dunning basis sets & SmartBasisDialog across ORCA and QM Studio."""
     import numpy as np
+
     import agymolden.brorsen_builder.dialog_basis as db_mod
-    from agymolden.dialog_quick_orca import QuickOrcaDialog
     from agymolden.dialog_qm_input import QMCalculationDialog
+    from agymolden.dialog_quick_orca import QuickOrcaDialog
     from agymolden.zmatrix import ZAtom
 
     app, win = main_win
@@ -748,7 +759,6 @@ def test_2d_to_3d_adjust_h_toggle_sync(main_win):
 
 def test_output_viewer_right_dock_and_ctrl_arrow_resize(main_win):
     """Ensure Output Viewer docks full-height on the right and Ctrl+Arrow resizes active panes."""
-    from PyQt6 import QtCore
 
     app, win = main_win
     win.resize(1280, 800)
@@ -758,6 +768,7 @@ def test_output_viewer_right_dock_and_ctrl_arrow_resize(main_win):
     assert win.dockWidgetArea(dock) == QtCore.Qt.DockWidgetArea.RightDockWidgetArea
 
     # Horizontal splitter resizing (main_splitter)
+    win._on_toggle_right_pane(True)
     win.main_splitter.setSizes([700, 560])
     app.processEvents()
     before_h = win.main_splitter.sizes()
@@ -844,8 +855,9 @@ def test_preset_bond_orders_never_leak_or_double_bond_hydrogen(main_win):
 def test_organized_menus_and_full_height_qm_dialogs(main_win):
     """Verify File/Edit/Tools menus are compactly organized and QM generators open full-height."""
     import numpy as np
-    from agymolden.dialog_quick_orca import QuickOrcaDialog
+
     from agymolden.dialog_qm_input import QMCalculationDialog
+    from agymolden.dialog_quick_orca import QuickOrcaDialog
     from agymolden.zmatrix import ZAtom
 
     app, win = main_win
@@ -906,7 +918,8 @@ def test_audit_upgrades_safeguards(main_win):
 def test_companion_finds_agemacs_appimage(tmp_path, monkeypatch):
     """Ensure AgyMolden discovers a sibling/downloaded Agemacs AppImage and strips AppImage env vars."""
     import shutil
-    from agymolden.companion import find_agemacs_command, _clean_subprocess_env
+
+    from agymolden.companion import _clean_subprocess_env, find_agemacs_command
 
     fake_appimage = tmp_path / "Agemacs-1.0-x86_64.AppImage"
     fake_appimage.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")

@@ -4,8 +4,12 @@ import numpy as np
 import pytest
 from PyQt6 import QtWidgets
 
-from agymolden.solvation import SOLVENT_DATABASE, compute_approximate_sasa, estimate_solvation_energy
 from agymolden.dialog_solvation import SolvationDialog
+from agymolden.solvation import (
+    SOLVENT_DATABASE,
+    compute_approximate_sasa,
+    estimate_solvation_energy,
+)
 
 
 @pytest.fixture(scope="session")

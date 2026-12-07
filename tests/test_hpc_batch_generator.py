@@ -11,16 +11,19 @@ Verifies:
 """
 
 import os
+
 import pytest
+
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6 import QtCore, QtWidgets
+
+from agymolden.dialog_cluster_script import ClusterScriptDialog
 from agymolden.hpc_batch_generator import (
     ClusterScriptOptions,
-    generate_cluster_script,
     format_walltime,
+    generate_cluster_script,
 )
-from agymolden.dialog_cluster_script import ClusterScriptDialog
 
 
 def test_slurm_script_directives_and_scratch():

@@ -6,18 +6,20 @@ on-the-fly parsing of SCF energies and geometry optimization steps across standa
 quantum chemistry codes.
 """
 
+import logging
 import os
 import re
 import shlex
 import shutil
-import logging
-from typing import List, Optional, Tuple, Dict, Any
+from typing import Any, Dict, List, Optional, Tuple
+
 import numpy as np
 from PyQt6 import QtCore
 
-from .base import BaseCalcRunner, JobStatus, OptimizationStep
 from agymolden.elements import ELEMENT_DATA
 from agymolden.qm_detect import detect_qm_executable
+
+from .base import BaseCalcRunner, JobStatus, OptimizationStep
 
 log = logging.getLogger(__name__)
 

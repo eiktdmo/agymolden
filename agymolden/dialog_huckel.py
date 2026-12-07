@@ -19,7 +19,6 @@ from typing import Dict, List, Optional, Tuple
 import numpy as np
 from PyQt6 import QtCore, QtGui, QtWidgets
 
-
 # Preset conjugated pi-systems:
 #   name -> (atoms: [(label, elem, h_X, n_pi_e, x, y)], bonds: [(i, j, k_ij)], n_double_bonds_ref)
 HUCKEL_PRESETS: Dict[str, Tuple[List[Tuple[str, str, float, int, float, float]], List[Tuple[int, int, float]], int]] = {

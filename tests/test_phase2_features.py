@@ -7,13 +7,14 @@ Unit tests for Phase 2 Deliverables:
 
 import os
 import tempfile
+
 import numpy as np
 import pytest
 from PyQt6 import QtCore, QtWidgets
 
 from agymolden.calc_runner.remote_ssh import RemoteHostConfig, generate_slurm_script
-from agymolden.volumetric import VolumetricData, generate_orbital_surfaces, extract_isosurface
 from agymolden.dialog_volumetric import _CubeLoaderThread
+from agymolden.volumetric import VolumetricData, extract_isosurface, generate_orbital_surfaces
 
 
 def test_slurm_script_generation():

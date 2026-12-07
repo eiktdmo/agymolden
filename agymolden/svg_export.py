@@ -8,11 +8,12 @@ Inkscape, LaTeX/TikZ, and journal submissions.
 """
 
 import math
-from typing import List, Tuple, Dict, Optional, Any
+from typing import Any, Dict, List, Optional, Tuple
+
 import numpy as np
 
 from .elements import ELEMENT_DATA
-from .svg_exporter import export_molecule_svg, ELEMENT_COLORS
+from .svg_exporter import ELEMENT_COLORS, export_molecule_svg
 
 
 def _color_to_hex(val: Any) -> str:

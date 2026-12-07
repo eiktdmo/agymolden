@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import math
 from typing import Dict, List, NamedTuple, Optional, Tuple
+
 import numpy as np
 
 BOHR_TO_ANGSTROM = 0.529177210903
@@ -39,8 +40,9 @@ class QTAIMTopologyResult(NamedTuple):
 
 def find_bond_critical_points(molden_path: str, max_bond_distance_angstrom: float = 2.8) -> QTAIMTopologyResult:
     """Finds all (3, -1) Bond Critical Points between bonded atom pairs using Newton-Raphson."""
-    from .volumetric import _load_pyscf_molden
     from pyscf import dft
+
+    from .volumetric import _load_pyscf_molden
 
     res = _load_pyscf_molden(molden_path)
     if not res:

@@ -1,8 +1,9 @@
-import pytest
 import numpy as np
+import pytest
+
+from agymolden.dialog_summary_card import QMSummaryCardDialog
 from agymolden.qm_log_parser import QMLogParseResult
 from agymolden.vibrations import VibrationalAnalysis
-from agymolden.dialog_summary_card import QMSummaryCardDialog
 
 
 def test_qm_summary_card_data():

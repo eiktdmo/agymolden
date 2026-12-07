@@ -11,7 +11,8 @@ Features:
 
 import os
 import re
-from typing import List, Tuple, Optional
+from typing import List, Optional, Tuple
+
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 
@@ -772,7 +773,7 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
         self.accept()
 
     def _on_open_in_agemacs(self):
-        from .companion import send_to_agemacs, send_text_to_agemacs
+        from .companion import send_text_to_agemacs, send_to_agemacs
 
         parent_w = self._dialog_parent()
         if self.file_path and os.path.isfile(self.file_path):

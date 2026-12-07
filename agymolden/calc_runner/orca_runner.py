@@ -5,18 +5,19 @@ Handles running ORCA jobs, streaming output, parsing SCF iterations,
 and updating geometries during geometry optimizations.
 """
 
+import logging
 import os
 import re
-import sys
 import shutil
-import logging
-from typing import List, Optional, Tuple, Dict, Any
-import numpy as np
+import sys
+from typing import Any, Dict, List, Optional, Tuple
 
+import numpy as np
 from PyQt6 import QtCore
 
-from .base import BaseCalcRunner, JobStatus, OptimizationStep
 from agymolden.elements import ELEMENT_DATA
+
+from .base import BaseCalcRunner, JobStatus, OptimizationStep
 
 log = logging.getLogger(__name__)
 

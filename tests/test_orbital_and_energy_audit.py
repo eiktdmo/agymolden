@@ -1,11 +1,13 @@
 """Audit regression tests for Molden orbital plotting and energy diagram rendering."""
 
 import os
+
 import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6 import QtWidgets
+
 import agymolden.workers as workers
 from agymolden.main_window import MainWindow
 from agymolden.volumetric import parse_molden_file

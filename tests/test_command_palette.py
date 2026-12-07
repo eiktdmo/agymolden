@@ -5,7 +5,8 @@ Verifies command filtering, execution, and UI activation.
 
 import pytest
 from PyQt6 import QtCore, QtWidgets
-from agymolden.dialog_command_palette import CommandPaletteDialog, CommandItem
+
+from agymolden.dialog_command_palette import CommandItem, CommandPaletteDialog
 
 
 def test_command_item_matching():

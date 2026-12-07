@@ -1,5 +1,6 @@
 import pytest
-from agymolden.calc_runner.diagnostics import diagnose_orca_error, QMDiagnosticResult
+
+from agymolden.calc_runner.diagnostics import QMDiagnosticResult, diagnose_orca_error
 
 
 def test_diagnose_orca_mpi_error():

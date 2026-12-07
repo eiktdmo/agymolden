@@ -1,7 +1,8 @@
 """Ring Aromaticity (HOMA Index) & Planarity Inspector Dialog (Multiwfn / Krygowski style)."""
 
+from typing import Callable, Dict, List, Optional, Tuple
+
 import numpy as np
-from typing import List, Optional, Tuple, Dict, Callable
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .aromatic import compute_ring_homa_and_planarity

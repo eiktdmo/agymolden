@@ -13,7 +13,8 @@ Qt signals automatically marshal across thread boundaries using Qt::QueuedConnec
 when emitting from background calculation workers or async tasks.
 """
 
-from typing import Optional, List, Set, Any
+from typing import Any, List, Optional, Set
+
 import numpy as np
 from PyQt6 import QtCore
 

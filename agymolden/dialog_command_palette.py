@@ -4,7 +4,8 @@ Provides fuzzy filtering and instantaneous keyboard navigation to all calculatio
 analytical tools, builder operations, view modes, and exporters.
 """
 
-from typing import List, Tuple, Callable, Optional
+from typing import Callable, List, Optional, Tuple
+
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 

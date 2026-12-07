@@ -4,7 +4,7 @@ Extracted and modularized from input_builder.v04.08 and MANUAL.md.
 Kept external and decoupled from the newBRORSEN wrapper engine.
 """
 
-from typing import Dict, List, Tuple, Optional, Any, Set
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 _B = ("true", "false")
 

@@ -1,17 +1,23 @@
 """Interactive Steric & Catalysis Descriptors Dialog (%V_bur, Topographic Map, Sterimol)."""
 
 from __future__ import annotations
-import logging
 
+import logging
 import os
 from typing import List, Optional
-import numpy as np
-from PyQt6 import QtCore, QtGui, QtWidgets
+
 import matplotlib.patches
+import numpy as np
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.figure import Figure
+from PyQt6 import QtCore, QtGui, QtWidgets
 
-from .sterics import compute_buried_volume, compute_sterimol, StericBuriedVolumeResult, SterimolResult
+from .sterics import (
+    StericBuriedVolumeResult,
+    SterimolResult,
+    compute_buried_volume,
+    compute_sterimol,
+)
 
 
 class StericsDialog(QtWidgets.QDialog):

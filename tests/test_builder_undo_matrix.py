@@ -11,18 +11,20 @@ Verifies that all primary molecular operations in AgyMolden are fully reversible
 8. Multi-step chained undo/redo reversibility
 """
 
-import os
 import copy
+import os
+
 import numpy as np
 import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6 import QtWidgets
+
+from agymolden.cycle_welder import detect_peri_bays, fuse_ring_to_bond, fuse_ring_to_triad
+from agymolden.forcefield import detect_connectivity
 from agymolden.main_window import MainWindow
 from agymolden.zmatrix import ZAtom
-from agymolden.cycle_welder import fuse_ring_to_bond, fuse_ring_to_triad, detect_peri_bays
-from agymolden.forcefield import detect_connectivity
 
 
 @pytest.fixture

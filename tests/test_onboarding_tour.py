@@ -1,8 +1,9 @@
 """Tests for Onboarding Tour & First-Launch Walkthrough Dialog."""
 
-import pytest
 import numpy as np
-from PyQt6 import QtWidgets, QtCore
+import pytest
+from PyQt6 import QtCore, QtWidgets
+
 from agymolden.dialog_onboarding import OnboardingTourDialog
 from agymolden.zmatrix import ZAtom
 

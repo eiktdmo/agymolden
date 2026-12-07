@@ -6,13 +6,14 @@ Designed as an extensible provider-based system so any QM package
 can be registered seamlessly with its own options, syntax, and file extensions.
 """
 
+import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-import re
-from typing import List, Dict, Optional, Type, Tuple, Any
+from typing import Any, Dict, List, Optional, Tuple, Type
+
 import numpy as np
 
-from .zmatrix import ZAtom, format_zmatrix_text, format_zmatrix_numeric, format_zmatrix_variables
+from .zmatrix import ZAtom, format_zmatrix_numeric, format_zmatrix_text, format_zmatrix_variables
 
 
 @dataclass
@@ -332,7 +333,7 @@ class PySCFGenerator(BaseQMGenerator):
             'import numpy as np',
             'from pyscf import gto, scf, dft, lib',
             '',
-            f'# Set thread limit',
+            '# Set thread limit',
             f'lib.num_threads({params.n_procs})',
             '',
             '# Build molecule',
@@ -368,22 +369,22 @@ class PySCFGenerator(BaseQMGenerator):
         disp_lower = (params.dispersion or "").lower()
         if "d3" in disp_lower:
             disp_tag = "d3bj" if "bj" in disp_lower or "d3bj" in disp_lower else "d3zero"
-            lines.append(f'try:')
+            lines.append('try:')
             lines.append(f'    mf.disp = "{disp_tag}"')
-            lines.append(f'except Exception:')
-            lines.append(f'    pass  # disp requires pyscf-dispersion or dftd3')
+            lines.append('except Exception:')
+            lines.append('    pass  # disp requires pyscf-dispersion or dftd3')
 
         # Implicit Solvation
         solv_key = self.SOLVENT_MAP.get(params.solvent)
         if solv_key:
             lines.extend([
                 f'# Implicit Solvation: {params.solvent}',
-                f'try:',
-                f'    from pyscf.solvent import ddcosmo',
-                f'    mf = ddcosmo.DDCOSMO(mf)',
+                'try:',
+                '    from pyscf.solvent import ddcosmo',
+                '    mf = ddcosmo.DDCOSMO(mf)',
                 f'    mf.with_solvent.eps = ddcosmo.get_solvent("{solv_key}")',
-                f'except Exception as e_solv:',
-                f'    print(f"Solvation warning: {{e_solv}}")',
+                'except Exception as e_solv:',
+                '    print(f"Solvation warning: {e_solv}")',
             ])
 
         # Density Fitting for speed and larger basis sets

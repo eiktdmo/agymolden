@@ -2,16 +2,17 @@
 
 import numpy as np
 import pytest
+
+from agymolden.builtin_plugins.align_principal_axes import PrincipalAxesAlignerPlugin
+from agymolden.builtin_plugins.radius_of_gyration import GyrationShapeDescriptorPlugin
 from agymolden.plugins import (
-    execute_plugin_script,
-    PythonScriptRunnerDialog,
     PluginBase,
-    PluginMetadata,
     PluginContext,
     PluginManager,
+    PluginMetadata,
+    PythonScriptRunnerDialog,
+    execute_plugin_script,
 )
-from agymolden.builtin_plugins.radius_of_gyration import GyrationShapeDescriptorPlugin
-from agymolden.builtin_plugins.align_principal_axes import PrincipalAxesAlignerPlugin
 from agymolden.zmatrix import ZAtom
 
 

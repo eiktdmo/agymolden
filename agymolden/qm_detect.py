@@ -6,16 +6,17 @@ checks their execution status, validates custom command paths or routes provided
 and persists configured routes in QSettings.
 """
 
+import glob
 import logging
 import os
-import sys
-import glob
 import re
 import shlex
 import shutil
 import subprocess
+import sys
 import time
-from typing import Dict, List, Optional, Tuple, NamedTuple, Set
+from typing import Dict, List, NamedTuple, Optional, Set, Tuple
+
 from PyQt6 import QtCore
 
 
@@ -458,7 +459,7 @@ def detect_qm_executable(code_key: str, custom_route: Optional[str] = None) -> Q
     Otherwise checks saved QSettings, then system PATH, then default install paths.
     """
     code_key = code_key.lower()
-    
+
     # Map common aliases
     if "orca" in code_key:
         key = "orca"
@@ -650,8 +651,8 @@ def download_or_install_xtb_binary() -> Optional[str]:
 
     # Check if Linux x86_64 static release can be fetched
     if sys.platform.startswith("linux"):
-        import urllib.request
         import tarfile
+        import urllib.request
         url = "https://github.com/grimme-lab/xtb/releases/download/v6.7.1/xtb-6.7.1-linux-x86_64.tar.xz"
         archive_path = os.path.join(dest_dir, "xtb-linux.tar.xz")
         try:

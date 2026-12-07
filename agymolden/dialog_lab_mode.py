@@ -3,8 +3,8 @@
 import json
 import os
 from typing import Optional
-from PyQt6 import QtCore, QtWidgets
 
+from PyQt6 import QtCore, QtWidgets
 
 DEFAULT_LAB = {
     "title": "Lab 1: Geometry Optimization & IR of Water",

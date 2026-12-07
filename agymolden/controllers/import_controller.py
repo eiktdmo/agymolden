@@ -9,17 +9,18 @@ and multi-format translation:
 - Companion file discovery (.molden, .cube, positron densities)
 """
 
-import os
 import logging
-from typing import Any, Optional, List, Tuple
+import os
+from typing import Any, List, Optional, Tuple
+
 import numpy as np
 from PyQt6 import QtWidgets
 
-from ..qm_log_parser import parse_qm_logfile, can_parse_with_cclib
-from ..forcefield import detect_connectivity, detect_bond_orders
-from ..zmatrix import cartesian_to_zmatrix, parse_xyz
-from ..topology import norm_bond
 from ..dialog_service import dialog_service
+from ..forcefield import detect_bond_orders, detect_connectivity
+from ..qm_log_parser import can_parse_with_cclib, parse_qm_logfile
+from ..topology import norm_bond
+from ..zmatrix import cartesian_to_zmatrix, parse_xyz
 
 log = logging.getLogger(__name__)
 
@@ -274,8 +275,8 @@ class ImportController:
             self.mw._remember_file(path)
 
             try:
-                from ..zmatrix import parse_multi_xyz
                 from ..crest_explorer import extract_energy_from_comment
+                from ..zmatrix import parse_multi_xyz
                 _, multi_frames = parse_multi_xyz(path, is_path=True)
                 if len(multi_frames) > 1:
                     traj_energies = []

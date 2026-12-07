@@ -5,11 +5,12 @@ Provides a dockable, live Python REPL exposing high-level chemical manipulation
 APIs (`agy.*`) directly connected to the 3D viewport, undo stack, and event bus.
 """
 
-from typing import Optional, List, Any, Dict
 import html
 import io
 import sys
 import traceback
+from typing import Any, Dict, List, Optional
+
 import numpy as np
 from PyQt6 import QtCore, QtGui, QtWidgets
 

@@ -11,7 +11,8 @@ Z-matrix reference trees, and spectroscopic profiles with:
 """
 
 import math
-from typing import List, Tuple, Dict, Optional, Any
+from typing import Any, Dict, List, Optional, Tuple
+
 import numpy as np
 
 from .elements import ELEMENT_DATA, get_cov_radius
@@ -117,11 +118,11 @@ def export_molecule_svg(
 
     svg_lines = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
-        f'  <defs>',
-        f'    <filter id="atom-shadow" x="-20%" y="-20%" width="140%" height="140%">',
-        f'      <feDropShadow dx="1" dy="2" stdDeviation="2" flood-opacity="0.25"/>',
-        f'    </filter>',
-        f'  </defs>',
+        '  <defs>',
+        '    <filter id="atom-shadow" x="-20%" y="-20%" width="140%" height="140%">',
+        '      <feDropShadow dx="1" dy="2" stdDeviation="2" flood-opacity="0.25"/>',
+        '    </filter>',
+        '  </defs>',
     ]
 
     if bg_fill.lower() != "transparent":

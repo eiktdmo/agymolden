@@ -4,8 +4,10 @@ Verifies keyword injection into failing input files and restart handling.
 """
 
 import os
+
 import pytest
 from PyQt6 import QtWidgets
+
 from agymolden.calc_runner import JobMonitorDialog, OrcaRunner
 from agymolden.calc_runner.diagnostics import QMDiagnosticResult
 

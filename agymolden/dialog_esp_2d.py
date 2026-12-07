@@ -11,15 +11,15 @@ Provides:
 import math
 import os
 from typing import List, Optional, Tuple
-import numpy as np
-from PyQt6 import QtCore, QtGui, QtWidgets
 
 import matplotlib
-from matplotlib.figure import Figure
+import numpy as np
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as NavigationToolbar
+from matplotlib.figure import Figure
+from PyQt6 import QtCore, QtGui, QtWidgets
 
-from .volumetric import BOHR_TO_ANGSTROM, ANGSTROM_TO_BOHR, VolumetricData
+from .volumetric import ANGSTROM_TO_BOHR, BOHR_TO_ANGSTROM, VolumetricData
 
 
 class ESP2DContourDialog(QtWidgets.QDialog):
@@ -142,7 +142,7 @@ class ESP2DContourDialog(QtWidgets.QDialog):
         self.slider_offset.setValue(0)
         self.slider_offset.valueChanged.connect(lambda v: self.spin_offset.setValue(v / 10.0))
         self.spin_offset.valueChanged.connect(lambda v: (self.slider_offset.setValue(int(round(v * 10.0))), self._recompute_and_plot()))
-        
+
         offset_layout = QtWidgets.QHBoxLayout()
         offset_layout.addWidget(self.slider_offset, stretch=1)
         offset_layout.addWidget(self.spin_offset)
@@ -152,7 +152,7 @@ class ESP2DContourDialog(QtWidgets.QDialog):
         self.spin_grid_pts.setRange(40, 200)
         self.spin_grid_pts.setValue(80)
         self.spin_grid_pts.setSingleStep(10)
-        
+
         self.slider_grid_pts = QtWidgets.QSlider(QtCore.Qt.Orientation.Horizontal)
         self.slider_grid_pts.setRange(40, 200)
         self.slider_grid_pts.setValue(80)
@@ -450,7 +450,7 @@ class ESP2DContourDialog(QtWidgets.QDialog):
                 # VolumetricData grid slicing mode (Cube file / Difference Density)
                 vol = self.vol_data
                 n_pts = self.spin_grid_pts.value()
-                
+
                 # Bounding box of the 3D grid
                 box_min = vol.origin
                 box_max = vol.origin + np.array([
@@ -472,7 +472,7 @@ class ESP2DContourDialog(QtWidgets.QDialog):
 
                 dims = np.array([vol.voxels_x, vol.voxels_y, vol.voxels_z])
                 idx_n = np.clip(int(norm_n * (dims[n_ax] - 1)), 0, dims[n_ax] - 1)
-                
+
                 # Take slice directly along n_ax
                 if n_ax == 0:
                     raw_slice = vol.grid_data[idx_n, :, :]

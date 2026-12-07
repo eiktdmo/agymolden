@@ -7,13 +7,14 @@
 
 import os
 import tempfile
+
 import numpy as np
 import pytest
 from PyQt6 import QtCore, QtGui, QtWidgets
 
-from agymolden.main_window import MainWindow
-from agymolden.dialog_preferences import PreferencesDialog
 from agymolden.dialog_nci_plot import NCIRdgPlotDialog
+from agymolden.dialog_preferences import PreferencesDialog
+from agymolden.main_window import MainWindow
 from agymolden.zmatrix import ZAtom
 
 

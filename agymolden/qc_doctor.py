@@ -8,9 +8,9 @@ and provides:
 3. 1-Click "Auto-Fix Deck & Rerun" recipes.
 """
 
-import re
 import os
-from typing import Dict, List, Optional, Any, NamedTuple
+import re
+from typing import Any, Dict, List, NamedTuple, Optional
 
 
 class DiagnosisResult(NamedTuple):

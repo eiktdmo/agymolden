@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import math
 from typing import Dict, List, NamedTuple, Optional, Tuple
+
 import numpy as np
 
 from .elements import get_vdw_radius

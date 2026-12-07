@@ -63,9 +63,9 @@ def test_help_menu_organized_and_no_duplicate_manual(qapp):
 
 
 def test_sample_library_white_theme_contrast_and_no_conda_labels(qapp, tmp_path):
-    from agymolden.main_window import MainWindow
-    from agymolden.dialog_samples import SampleGalleryDialog
     from agymolden.calc_runner.dialog_launch import BrorsenLaunchDialog
+    from agymolden.dialog_samples import SampleGalleryDialog
+    from agymolden.main_window import MainWindow
 
     win = MainWindow()
     win.set_color_theme("white")
@@ -90,9 +90,10 @@ def test_sample_library_white_theme_contrast_and_no_conda_labels(qapp, tmp_path)
 
 def test_qm_input_fits_small_screen_and_quick_orca_buttons_clickable(qapp):
     import inspect
+
     import agymolden.dialog_qm_input as dqi
-    from agymolden.main_window import MainWindow
     from agymolden.dialog_quick_orca import QuickOrcaDialog
+    from agymolden.main_window import MainWindow
 
     QMCls = [c for _, c in inspect.getmembers(dqi, inspect.isclass) if issubclass(c, QtWidgets.QDialog)][0]
     win = MainWindow()
@@ -132,6 +133,7 @@ def test_qm_input_fits_small_screen_and_quick_orca_buttons_clickable(qapp):
 def test_job_monitor_nonmodal_viewers_and_no_tiny_10px_fonts(qapp):
     import glob
     import re
+
     from agymolden.calc_runner.dialog_job_monitor import JobMonitorDialog
 
     assert hasattr(JobMonitorDialog, "_open_viewer_nonmodal")

@@ -2,11 +2,12 @@
 
 import math
 from typing import List, Optional, Tuple
+
 import numpy as np
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .elements import get_cov_radius, get_vdw_radius
-from .zmatrix import calculate_bond_distance, calculate_angle, calculate_dihedral
+from .zmatrix import calculate_angle, calculate_bond_distance, calculate_dihedral
 
 
 class ViewerInteractionMixin:
@@ -922,7 +923,7 @@ class ViewerInteractionMixin:
             self._hud_measurement_text = ""
             idx = self.multi_selected[0]
             p = self.coords[idx]
-            from .elements import get_cov_radius, get_vdw_radius, get_atomic_number
+            from .elements import get_atomic_number, get_cov_radius, get_vdw_radius
             cov = get_cov_radius(self.symbols[idx])
             vdw = get_vdw_radius(self.symbols[idx])
             z = get_atomic_number(self.symbols[idx])

@@ -5,11 +5,11 @@ and Marcus Electron Transfer kinetics workbench.
 import numpy as np
 import pytest
 
+from agymolden.dialog_marcus import compute_marcus_kinetics
 from agymolden.sterics import (
     compute_buried_volume,
     compute_sterimol,
 )
-from agymolden.dialog_marcus import compute_marcus_kinetics
 
 
 def test_buried_volume_water_dimer():

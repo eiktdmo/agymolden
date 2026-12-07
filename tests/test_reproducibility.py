@@ -1,14 +1,15 @@
 """Tests for Reproducibility Bundle Exporter and CLI bundle command."""
 
+import json
 import os
 import zipfile
-import json
+
 import numpy as np
 import pytest
 
-from agymolden.reproducibility import create_reproducibility_bundle, generate_si_markdown
+from agymolden.cli import build_cli_parser, cmd_bundle
 from agymolden.qm_log_parser import QMLogParseResult
-from agymolden.cli import cmd_bundle, build_cli_parser
+from agymolden.reproducibility import create_reproducibility_bundle, generate_si_markdown
 
 
 def test_create_reproducibility_bundle(tmp_path):

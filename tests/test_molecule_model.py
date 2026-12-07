@@ -13,7 +13,6 @@ import pytest
 from agymolden.molecule_model import MoleculeModel, MoleculeSnapshot
 from agymolden.zmatrix import ZAtom
 
-
 WATER_SYMBOLS = ["O", "H", "H"]
 WATER_COORDS = np.array([
     [0.0000, 0.0000, 0.1173],

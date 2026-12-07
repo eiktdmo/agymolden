@@ -3,6 +3,7 @@
 import json
 import os
 import subprocess
+
 import numpy as np
 import pytest
 from PyQt6 import QtCore, QtNetwork, QtWidgets

@@ -6,16 +6,17 @@ Tests for Volumetric Grid & Isosurface extraction:
 """
 
 import tempfile
+
 import numpy as np
 import pytest
 
 from agymolden.volumetric import (
-    parse_cube_file,
-    parse_molden_file,
+    _HAS_MARCHING_CUBES,
+    VolumetricData,
     extract_isosurface,
     generate_orbital_surfaces,
-    VolumetricData,
-    _HAS_MARCHING_CUBES,
+    parse_cube_file,
+    parse_molden_file,
 )
 
 
@@ -114,7 +115,8 @@ H 3 1 0.000000 -1.437500 -0.887000
 def test_evaluate_molden_orbital_grid_symmetry():
     pytest.importorskip("pyscf")
     import os
-    from agymolden.volumetric import evaluate_molden_orbital_grid, extract_isosurface
+
+    from agymolden.volumetric import evaluate_molden_orbital_grid
 
     sample_molden = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "examples", "C6H6_OPT_HF_cc-pvdz_hf_electrons.molden")
     if not os.path.exists(sample_molden):
@@ -144,10 +146,11 @@ def test_advanced_wavefunction_analyses():
     """Verify ESP with extrema, NCI/RDG, ALIE, and MO decomposition."""
     pytest.importorskip("pyscf")
     import os
+
     from agymolden.volumetric import (
+        compute_molden_alie_mapped_density,
         compute_molden_esp_mapped_density,
         compute_molden_nci_rdg,
-        compute_molden_alie_mapped_density,
         compute_molden_orbital_decomposition,
     )
 
@@ -185,8 +188,8 @@ def test_unrestricted_beta_orbital_evaluation_and_decomposition():
     """Verify UHF/UKS Molden files with Alpha and Beta spin channels select mo_coeff[1] for Beta orbitals."""
     pytest.importorskip("pyscf")
     from agymolden.volumetric import (
-        evaluate_molden_orbital_grid,
         compute_molden_orbital_decomposition,
+        evaluate_molden_orbital_grid,
     )
 
     uhf_molden = """[Molden Format]
@@ -252,11 +255,10 @@ H 2 1 0.000000 0.000000  0.700000
 def test_fallback_molden_6d_10f_sp_and_electron_density(tmp_path):
     """Verify 6D/10F Cartesian normalization, sp shells, MO spacing variants, and total electron density."""
     from agymolden.volumetric import (
-        BOHR_TO_ANGSTROM,
         _MO_CTX_CACHE,
+        BOHR_TO_ANGSTROM,
         compute_molden_electron_density_grid,
         evaluate_molden_orbital_grid,
-        extract_isosurface,
     )
 
     _MO_CTX_CACHE.clear()
@@ -341,6 +343,7 @@ def test_default_margin_prevents_lumo_clipping():
     """Default margin_bohr (5.5 Bohr) must keep benzene LUMO boundary amplitude well below 0.03."""
     pytest.importorskip("pyscf")
     import os
+
     from agymolden.volumetric import evaluate_molden_orbital_grid
 
     sample_molden = os.path.join(
@@ -362,7 +365,7 @@ def test_default_margin_prevents_lumo_clipping():
 
 def test_build_density_colormap_slice_mesh():
     """Verify 3D Density Color Map slice mesh generation for log and linear scales across planes."""
-    from agymolden.volumetric import VolumetricData, build_density_colormap_slice_mesh
+    from agymolden.volumetric import build_density_colormap_slice_mesh
 
     nx, ny, nz = 20, 20, 20
     xs = np.linspace(-3.0, 3.0, nx)
@@ -414,6 +417,7 @@ def test_elf_far_field_decay_uhf_and_nci_bgr(tmp_path):
     """Verify ELF decays cleanly to 0 at box edges (RHF & UHF) and NCI masks covalent cores with BGR colors."""
     pytest.importorskip("pyscf")
     import os
+
     from agymolden.volumetric import compute_molden_elf_grid, compute_molden_nci_rdg
 
     sample = os.path.join(
@@ -546,6 +550,7 @@ def test_custom_3atom_plane_orthonormal_frame():
 def test_chunked_mo_and_density_matches_cached_when_over_memory_budget(monkeypatch):
     """Large basis sets exceeding _MO_CTX_MAX_BYTES must stream AO evaluation in chunks without OOM."""
     import os
+
     import agymolden.volumetric as vol
 
     sample = os.path.join(

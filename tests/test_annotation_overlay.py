@@ -1,8 +1,9 @@
 """Tests for the transparent Wacom/stylus AnnotationOverlay on top of MoleculeViewer."""
 
 import os
-from PyQt6 import QtCore, QtGui, QtWidgets
+
 import pytest
+from PyQt6 import QtCore, QtGui, QtWidgets
 
 from agymolden.annotation_overlay import AnnotationOverlay
 

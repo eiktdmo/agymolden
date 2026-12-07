@@ -12,12 +12,13 @@ Provides:
 - 1-Click QM batch input generation (ORCA / Gaussian) for DFT conformer re-optimization.
 """
 
-from dataclasses import dataclass, field
 import logging
 import math
 import os
 import re
-from typing import Dict, List, Optional, Tuple, Set
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional, Set, Tuple
+
 import numpy as np
 
 from .alignment import calculate_kabsch_alignment

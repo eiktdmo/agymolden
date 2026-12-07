@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from PyQt6 import QtWidgets
 
-from agymolden.cdft import compute_global_cdft, compute_condensed_fukui
+from agymolden.cdft import compute_condensed_fukui, compute_global_cdft
 from agymolden.dialog_cdft import CDFTWorkbenchDialog
 
 

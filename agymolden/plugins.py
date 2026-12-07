@@ -5,17 +5,18 @@ Provides researchers with a scripting hook to automate molecular manipulation,
 custom property calculations, geometry transformations, and custom file exporters.
 """
 
-import os
-import sys
 import glob
 import logging
+import os
+import sys
 import traceback
-from typing import Dict, Any, Optional, List
-import numpy as np
+from typing import Any, Dict, List, Optional
 
-from PyQt6 import QtWidgets, QtGui, QtCore
+import numpy as np
+from PyQt6 import QtCore, QtGui, QtWidgets
+
 from .dialog_service import dialog_service
-from .plugin_api import PluginBase, PluginMetadata, PluginContext, PluginManager
+from .plugin_api import PluginBase, PluginContext, PluginManager, PluginMetadata
 
 log = logging.getLogger(__name__)
 

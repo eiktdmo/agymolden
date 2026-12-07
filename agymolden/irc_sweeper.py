@@ -9,11 +9,12 @@ Handles:
 - High-performance data structures for real-time 3D scrubbing and publication export.
 """
 
-from dataclasses import dataclass, field
 import io
 import math
 import re
+from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple, Union
+
 import numpy as np
 
 # Energy conversion constant: 1 Hartree = 627.509474 kcal/mol = 2625.50 kJ/mol = 27.211386 eV

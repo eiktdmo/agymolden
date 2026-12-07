@@ -6,12 +6,13 @@ a 2D contour and 3D surface plot of conformational energy landscapes (E(φ, ψ))
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional, Tuple, Set
-import numpy as np
-from PyQt6 import QtCore, QtGui, QtWidgets
+from typing import Dict, List, Optional, Set, Tuple
+
 import matplotlib
+import numpy as np
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.figure import Figure
+from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .forcefield import optimize_geometry_force_field
 

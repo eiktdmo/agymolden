@@ -7,12 +7,13 @@ at each step while holding the 4 dihedral atoms fixed at the target torsion angl
 """
 
 from dataclasses import dataclass
-from typing import List, Tuple, Optional, Dict, Set
+from typing import Dict, List, Optional, Set, Tuple
+
 import numpy as np
 
-from .zmatrix import calculate_dihedral
+from .forcefield import detect_connectivity, optimize_geometry_force_field
 from .smartslides import modify_dihedral
-from .forcefield import optimize_geometry_force_field, detect_connectivity
+from .zmatrix import calculate_dihedral
 
 
 @dataclass

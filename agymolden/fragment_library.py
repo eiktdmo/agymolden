@@ -16,13 +16,13 @@ import json
 import logging
 import os
 from typing import Dict, List, Optional, Tuple
+
 import numpy as np
 
 log = logging.getLogger(__name__)
 
 from .fragments import FRAGMENTS
 from .topology import norm_bond
-
 
 # Additional rich fragments to expand the built-in palette (Rings, Functional Groups, Solvents, Ligands)
 EXPANDED_FRAGMENTS: Dict[str, Dict] = {
@@ -218,7 +218,7 @@ EXPANDED_FRAGMENTS: Dict[str, Dict] = {
         "connect_idx": 0,
         "default_bond": 1.47,
     },
-    "Naphthyl (-C10H7)": {
+    "1-Naphthyl (-C10H7)": {
         "category": "Rings & Aromatics",
         "symbols": [
             "C", "C", "C", "C", "C", "C", "C", "C", "C", "C",

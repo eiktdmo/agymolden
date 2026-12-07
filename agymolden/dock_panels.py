@@ -13,8 +13,9 @@ Features:
 - Layout persistence via QSettings (save/restore dock states)
 """
 
-from typing import Optional, Dict, Any, List
 import os
+from typing import Any, Dict, List, Optional
+
 import numpy as np
 from PyQt6 import QtCore, QtGui, QtWidgets
 
@@ -266,8 +267,8 @@ class QCDoctorDock(WorkspaceDockWidget):
         self.setWidget(self.doctor_dialog)
 
     def diagnose_log(self, log_text: str):
-        from .qc_doctor import diagnose_qm_log
         from .dialog_qc_doctor import QCDoctorDialog
+        from .qc_doctor import diagnose_qm_log
 
         new_dlg = QCDoctorDialog(self, log_text=log_text)
         new_dlg.setWindowFlags(QtCore.Qt.WindowType.Widget)

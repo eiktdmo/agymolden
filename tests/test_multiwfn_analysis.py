@@ -9,22 +9,22 @@ Tests:
 """
 
 import os
-import pytest
+
 import numpy as np
+import pytest
 from PyQt6 import QtWidgets
 
-from agymolden.multiwfn_analysis import (
-    detect_multiwfn_executable,
-    compute_mayer_and_wiberg_orders,
-    compute_condensed_fukui,
-    compute_qtaim_topology,
-    compute_hirshfeld_and_cm5_charges,
-    compute_grid_cube,
-    compute_nci_analysis,
-    _compute_bond_orders_pyscf,
-)
 from agymolden.dialog_multiwfn import MultiwfnAnalysisDialog
-
+from agymolden.multiwfn_analysis import (
+    _compute_bond_orders_pyscf,
+    compute_condensed_fukui,
+    compute_grid_cube,
+    compute_hirshfeld_and_cm5_charges,
+    compute_mayer_and_wiberg_orders,
+    compute_nci_analysis,
+    compute_qtaim_topology,
+    detect_multiwfn_executable,
+)
 
 H2O_MOLDEN = os.path.join(os.path.dirname(__file__), "..", "examples", "h2o_orca.molden")
 
@@ -181,7 +181,7 @@ def test_multiwfn_custom_path_and_missing_error(monkeypatch, tmp_path):
 
 
 def test_friendly_error_text_for_missing_pyscf():
-    from agymolden.multiwfn_analysis import friendly_error_text, PYSCF_MISSING_MESSAGE
+    from agymolden.multiwfn_analysis import PYSCF_MISSING_MESSAGE, friendly_error_text
 
     assert friendly_error_text(ImportError("No module named 'pyscf'")) == PYSCF_MISSING_MESSAGE
     assert friendly_error_text(ValueError("boom")) == "boom"

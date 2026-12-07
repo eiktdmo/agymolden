@@ -6,11 +6,12 @@ see stick spectrum lines, and click on any peak to jump to and animate
 that vibrational mode in the 3D viewport.
 """
 
-from typing import List, Optional, Callable, Tuple
+from typing import Callable, List, Optional, Tuple
+
+import matplotlib
 import numpy as np
 from PyQt6 import QtCore, QtWidgets
 
-import matplotlib
 matplotlib.use("QtAgg")
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.figure import Figure
@@ -321,7 +322,7 @@ class IRSpectrumWidget(QtWidgets.QWidget):
         self._replot()
 
     def _on_nist_scale_clicked(self):
-        from .vibrations import get_nist_scale_factor, NIST_VIBRATIONAL_SCALE_FACTORS
+        from .vibrations import NIST_VIBRATIONAL_SCALE_FACTORS, get_nist_scale_factor
         dlg = QtWidgets.QDialog(self)
         dlg.setWindowTitle("NIST CCCBDB Vibrational Frequency Scaling")
         dlg.resize(460, 240)

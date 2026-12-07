@@ -1,5 +1,6 @@
-import pytest
 import numpy as np
+import pytest
+
 from agymolden.pbc import UnitCell, create_box_from_molecule, replicate_supercell
 
 

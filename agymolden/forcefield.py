@@ -1,12 +1,11 @@
 """Molecular force field geometry optimization and valence hydrogen completion algorithms."""
-import logging
-
-import math
-from typing import List, Tuple, Dict, Optional, Set, Any
-from collections import defaultdict
-import numpy as np
-
 import importlib.util
+import logging
+import math
+from collections import defaultdict
+from typing import Any, Dict, List, Optional, Set, Tuple
+
+import numpy as np
 
 _CKDTREE_CLS = None
 _HAS_CKDTREE = importlib.util.find_spec("scipy.spatial") is not None
@@ -23,7 +22,7 @@ def _get_ckdtree():
             _HAS_CKDTREE = False
     return _CKDTREE_CLS
 
-from .elements import get_cov_radius, get_vdw_radius, estimate_bond_length
+from .elements import estimate_bond_length, get_cov_radius, get_vdw_radius
 
 # Standard valence for common organic and main group atoms
 # Standard valence for common organic and main group atoms

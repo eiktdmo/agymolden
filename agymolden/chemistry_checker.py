@@ -9,9 +9,11 @@ frustrations (especially for students and new users):
 4. Heavy element basis set suitability (advising ECP/pseudopotentials for Z > 36).
 """
 
-from typing import List, Tuple, Dict, Any, Optional
 import os
+from typing import Any, Dict, List, Optional, Tuple
+
 import numpy as np
+
 from .elements import ELEMENT_DATA, normalize_symbol
 
 

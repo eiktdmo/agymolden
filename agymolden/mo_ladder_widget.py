@@ -8,6 +8,7 @@ exclusion / toggle, and click-to-select interaction synced with the MO table.
 """
 
 from typing import List, Optional, Tuple
+
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 

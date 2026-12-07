@@ -6,12 +6,12 @@ and live 3D monitoring.
 """
 
 import os
-from typing import Optional, List, Tuple, Dict, Any
-from PyQt6 import QtCore, QtGui, QtWidgets
+from typing import Any, Dict, List, Optional, Tuple
+
 import numpy as np
+from PyQt6 import QtCore, QtGui, QtWidgets
 
 from agymolden.zmatrix import ZAtom
-
 
 COURSE_PRESETS = [
     {
@@ -324,8 +324,8 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         state_grid = QtWidgets.QGridLayout(grp_state)
         state_grid.setVerticalSpacing(6)
 
-        from .chemistry_checker import detect_cpu_cores, predict_default_multiplicity
         from .calc_runner.orca_runner import OrcaRunner
+        from .chemistry_checker import detect_cpu_cores, predict_default_multiplicity
 
         init_symbols = [getattr(a, "symbol", "C") for a in self.zatoms]
         n_cpus = detect_cpu_cores()

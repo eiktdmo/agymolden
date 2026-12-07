@@ -7,11 +7,12 @@ Extracts:
 - Total energies along optimization paths
 """
 
+import logging
 import os
 import re
-import logging
 from dataclasses import dataclass
-from typing import List, Optional, Tuple, Dict, Any
+from typing import Any, Dict, List, Optional, Tuple
+
 import numpy as np
 
 log = logging.getLogger(__name__)
@@ -23,7 +24,6 @@ except ImportError:
 
 from .elements import ELEMENT_DATA
 from .vibrations import VibrationalAnalysis
-
 
 # Atomic number to element symbol mapping
 ATOMIC_NUMBER_TO_SYMBOL: Dict[int, str] = {
@@ -182,6 +182,7 @@ def _zopt_trajectory(text: str, zatoms) -> Optional[Tuple[List[str], List[np.nda
     converted with the input's Z-matrix; dummy atoms are dropped. Energies in Hartree.
     """
     import copy
+
     from .zmatrix import zmatrix_to_cartesian
     if not zatoms or "ZOPT" not in text:
         return None
@@ -1386,7 +1387,11 @@ def parse_qm_logfile(path: str) -> QMLogParseResult:
                     irc_pts = None
 
             try:
-                from .irc_sweeper import parse_gaussian_irc_text, parse_orca_irc_text, assemble_irc_pathway
+                from .irc_sweeper import (
+                    assemble_irc_pathway,
+                    parse_gaussian_irc_text,
+                    parse_orca_irc_text,
+                )
                 if "Gaussian" in program_name or "Point Number:" in full_text:
                     irc_pathway = parse_gaussian_irc_text(full_text)
                 elif "ORCA" in program_name or "ORCA INTRINSIC REACTION COORDINATE" in full_text:

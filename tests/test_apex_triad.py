@@ -6,24 +6,25 @@ Unit and Integration Tests for Apex Triad Features:
 """
 
 import os
-import pytest
+
 import numpy as np
+import pytest
 from PyQt6 import QtWidgets
 
-from agymolden.nmr_engine import (
-    NMR_REFERENCE_STANDARDS,
-    compute_chemical_shifts,
-    synthesize_nmr_spectrum,
+from agymolden.ibo_tools import (
+    IBOResult,
+    LocalizedOrbital,
+    compute_ibos,
 )
 from agymolden.microkinetics import (
     ElementaryStep,
     eyring_rate_constant,
     solve_microkinetics,
 )
-from agymolden.ibo_tools import (
-    compute_ibos,
-    LocalizedOrbital,
-    IBOResult,
+from agymolden.nmr_engine import (
+    NMR_REFERENCE_STANDARDS,
+    compute_chemical_shifts,
+    synthesize_nmr_spectrum,
 )
 
 
@@ -145,9 +146,9 @@ def app():
 
 def test_apex_triad_dialog_smoke(app):
     """Verify GUI instantiation and basic lifecycle for all three Apex Triad dialogs."""
-    from agymolden.dialog_nmr import NMRDialog
-    from agymolden.dialog_microkinetics import MicrokineticsDialog
     from agymolden.dialog_ibo import IBODialog
+    from agymolden.dialog_microkinetics import MicrokineticsDialog
+    from agymolden.dialog_nmr import NMRDialog
 
     # 1. NMR Dialog
     mock_shieldings = [

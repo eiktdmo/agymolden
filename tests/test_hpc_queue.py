@@ -5,8 +5,8 @@ Unit tests for Remote HPC Cluster & Slurm Queue Manager.
 import pytest
 from PyQt6 import QtWidgets
 
-from agymolden.calc_runner.hpc_queue import parse_squeue_output, HpcJobRecord, HpcQueueWidget
-from agymolden.dock_panels import WorkspaceDockManager, HpcQueueDock
+from agymolden.calc_runner.hpc_queue import HpcJobRecord, HpcQueueWidget, parse_squeue_output
+from agymolden.dock_panels import HpcQueueDock, WorkspaceDockManager
 
 
 @pytest.fixture(scope="module")

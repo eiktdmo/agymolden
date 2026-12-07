@@ -5,26 +5,26 @@ and Model Context Protocol (ChemMCP) AI assistant stdio server.
 """
 
 import json
+
 import numpy as np
 import pytest
-from PyQt6 import QtWidgets, QtCore
+from PyQt6 import QtCore, QtWidgets
 
-from agymolden.sasa import (
-    generate_fibonacci_sphere,
-    calculate_sasa,
-    SASAResult,
-    POLAR_ELEMENTS,
-)
+from agymolden.dialog_nto import NTODialog
 from agymolden.dialog_sasa import SASADialog
+from agymolden.mcp_server import handle_mcp_request
 from agymolden.nto_engine import (
+    ExcitedStateInfo,
+    NTOResult,
     compute_ntos_from_amplitudes,
     parse_td_dft_and_compute_ntos,
-    NTOResult,
-    ExcitedStateInfo,
 )
-from agymolden.dialog_nto import NTODialog
-from agymolden.mcp_server import handle_mcp_request
-
+from agymolden.sasa import (
+    POLAR_ELEMENTS,
+    SASAResult,
+    calculate_sasa,
+    generate_fibonacci_sphere,
+)
 
 # =========================================================================
 # 1. SASA (Solvent-Accessible Surface Area) Tests

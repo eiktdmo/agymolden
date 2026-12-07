@@ -7,24 +7,25 @@ and Foster-Boys orbital localization, positron orbital overlays, fast Marching C
 and batch orbital snapshot galleries.
 """
 
-import os
 import logging
-from typing import Optional, Any, Tuple
+import os
+from typing import Any, Optional, Tuple
+
 import numpy as np
 from PyQt6 import QtCore, QtWidgets
 
+from ..dialog_service import dialog_service
 from ..volumetric import (
     compute_molden_annihilation_density_grid,
     compute_molden_electron_density_grid,
+    compute_molden_esp_mapped_density,
     compute_molden_spin_density_grid,
+    evaluate_molden_orbital_grid,
     extract_isosurface,
     generate_orbital_surfaces,
-    compute_molden_esp_mapped_density,
     localize_molden_orbitals,
-    evaluate_molden_orbital_grid,
     parse_molden_file,
 )
-from ..dialog_service import dialog_service
 from ..workers import run_in_background
 
 log = logging.getLogger(__name__)

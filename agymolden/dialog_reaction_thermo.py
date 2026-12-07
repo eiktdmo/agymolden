@@ -9,12 +9,11 @@ import os
 from typing import List, Optional
 
 import numpy as np
-
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .thermochemistry import (
-    SpeciesThermo,
     ReactionThermoResult,
+    SpeciesThermo,
     calculate_reaction_thermochemistry,
     extract_species_from_log_file,
 )

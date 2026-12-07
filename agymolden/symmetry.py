@@ -1,7 +1,8 @@
 """Point group symmetry analysis, character tables, irreducible representations, and symmetry enforcement."""
 
 import math
-from typing import List, Tuple, Dict, Optional, Set
+from typing import Dict, List, Optional, Set, Tuple
+
 import numpy as np
 
 from .elements import ELEMENT_DATA, normalize_symbol

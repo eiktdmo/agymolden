@@ -4,6 +4,7 @@ Tests for quick element brush palette, fragment stamping, and LaTeX SI table gen
 
 import numpy as np
 import pytest
+
 from agymolden.reproducibility import generate_si_latex
 
 

@@ -8,8 +8,8 @@ used in the current session (e.g. UFF/MMFF94, PySCF, IDPP, Spglib, Kabsch SVD).
 from __future__ import annotations
 
 from typing import Dict, List, Optional
-from PyQt6 import QtCore, QtGui, QtWidgets
 
+from PyQt6 import QtCore, QtGui, QtWidgets
 
 CITATIONS_DB = {
     "agymolden": {

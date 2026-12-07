@@ -68,7 +68,7 @@
    - Distribution `.zip` bundles for `agymol` (`agymolden`) and `agemacs` must share a consistent naming structure and internal layout/features.
    - Every OS installer must create both a **Desktop one-click launcher** and an **Applications / Start Menu entry** so users can launch directly after installing.
    - On Linux (`make_desktop_entry.sh`, `cli.py:cmd_install_desktop`, `mw_file_io.py`), launchers must respect `XDG_DATA_HOME`, resolve localized Desktop folders via `xdg-user-dir DESKTOP`, quote `Exec="..."` for paths with spaces, and best-effort mark Desktop files trusted via `gio`.
-   - On Windows (`bundle_template/Run_Windows.bat`, `windows-installer.bat`), always guard `cd /d "%~dp0"` against UNC/unextracted-zip paths, use `!errorlevel!` (not `%errorlevel%`) inside `setlocal enabledelayedexpansion` blocks, and `pause` on every error path so the console never flashes and closes silently.
+   - On Windows (`bundle_template/Run_Windows.bat`, `windows-installer.bat`, `install-agymol.bat`), always guard `cd /d "%~dp0"` against UNC/unextracted-zip paths, use `!errorlevel!` (not `%errorlevel%`) inside `setlocal enabledelayedexpansion` blocks, and `pause` on every error path so the console never flashes and closes silently. `install-agymol.bat` is a standalone 1-file installer that downloads `main.zip` from GitHub into `%USERPROFILE%\AgyMolden` and delegates to `windows-installer.bat`.
 9. **Proactive Self-Service Error & Dependency Notices**:
    - Anticipate common environment failures (e.g., missing MPI/`mpirun` for parallel ORCA, missing QM binaries, missing OpenGL/system libraries, spaces in paths, missing companion app).
    - Surface clear, actionable in-app notices with 1-click fixes or exact OS-specific install commands so students can resolve issues themselves without messaging the maintainer.
@@ -96,24 +96,20 @@
       - **High / Deep (or `/boost`)**: only for complex architectural refactors, hard Qt/OpenGL/IPC/QM math bugs, or full 7-pillar audits.
     - Keep token usage low: batch tool calls, use `flash`/`flash_lite` for trivial subagent lookups, suggest `/compact` on long threads, and suggest a fresh chat when switching topics (`AGENTS.md` + `.agents/skills/` preserve project memory).
 
-## 4. Verification Commands
+## 4. Verification Commands (Light Audit vs. Full Audit)
 
-Run after code changes before declaring work complete:
+- **Light Audit (~1–2 min — Flash / Medium model):** Run after everyday fixes, UI tweaks, or doc edits:
+  ```bash
+  bash -n setup.sh make_desktop_entry.sh scripts/build_appimage.sh bundle_template/Run_Mac_or_Linux.sh
+  env -u DISPLAY -u WAYLAND_DISPLAY -u QT_QPA_PLATFORM .venv/bin/python -m agymolden doctor
+  .venv/bin/ruff check agymolden tests
+  QT_QPA_PLATFORM=offscreen .venv/bin/pytest tests/test_surfaces_and_orca_ui.py tests/test_ui_usability_fixes.py tests/test_linux_environments.py -q
+  ```
 
-```bash
-# Fast headless test suite
-QT_QPA_PLATFORM=offscreen .venv/bin/pytest -m "not slow and not network and not benchmark"
-
-# Targeted UI / ORCA / Linux environment checks
-QT_QPA_PLATFORM=offscreen .venv/bin/pytest tests/test_surfaces_and_orca_ui.py tests/test_ui_usability_fixes.py tests/test_linux_environments.py
-
-# Linux shell syntax & headless doctor check
-bash -n setup.sh make_desktop_entry.sh scripts/build_appimage.sh bundle_template/Run_Mac_or_Linux.sh
-env -u DISPLAY -u WAYLAND_DISPLAY -u QT_QPA_PLATFORM .venv/bin/python -m agymolden doctor
-
-# Lint (if ruff is installed in .venv)
-.venv/bin/ruff check agymolden tests
-```
+- **Full Audit (Long, ~1+ hr — Medium / High or `/boost` + `/goal`):** Run before major releases or for 7-pillar reviews (`agy-full-audit`):
+  ```bash
+  QT_QPA_PLATFORM=offscreen .venv/bin/pytest -m "not slow and not network and not benchmark" -q
+  ```
 
 ## 5. Repo Skills (`.agents/skills/`)
 

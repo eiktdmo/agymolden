@@ -2,18 +2,19 @@
 
 import os
 import sys
+
 import numpy as np
 import pytest
 from PyQt6 import QtCore, QtWidgets
 
 from agymolden.calc_runner import (
     BaseCalcRunner,
-    JobStatus,
-    OptimizationStep,
     BrorsenRunner,
-    OrcaRunner,
     GenericQMRunner,
     JobMonitorDialog,
+    JobStatus,
+    OptimizationStep,
+    OrcaRunner,
     detect_conda_environments,
     find_brorsen_wrappers,
 )
@@ -145,7 +146,8 @@ def test_generic_qm_runner_parsing(qapp):
 
 def test_remote_ssh_password_wrapping(monkeypatch):
     import shutil
-    from agymolden.calc_runner.remote_ssh import _wrap_ssh_command, RemoteHostConfig
+
+    from agymolden.calc_runner.remote_ssh import RemoteHostConfig, _wrap_ssh_command
 
     monkeypatch.setattr(shutil, "which", lambda name: "/usr/bin/sshpass" if name == "sshpass" else None)
     cmd = ["ssh", "user@host", "echo READY"]
@@ -208,8 +210,8 @@ H 0.0 0.0 0.74
 
 
 def test_job_monitor_auto_load_results_and_companion_files(qapp, tmp_path, monkeypatch):
-    from agymolden.calc_runner.dialog_job_monitor import JobMonitorDialog
     from agymolden.calc_runner.base import BaseCalcRunner, JobStatus
+    from agymolden.calc_runner.dialog_job_monitor import JobMonitorDialog
 
     # Create dummy calculation results in tmp_path
     inp_file = tmp_path / "water.inp"

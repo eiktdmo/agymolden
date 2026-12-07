@@ -1,25 +1,33 @@
 import unittest
+
 import pytest
 
 pytest.importorskip("PyQt6")
 pytest.importorskip("OpenGL")
 
 import os
+
 import numpy as np
+from PyQt6 import QtCore, QtGui, QtWidgets
+
+from agymolden.elements import get_color, get_cov_radius
+from agymolden.forcefield import (
+    add_hydrogens_to_valence,
+    detect_connectivity,
+    optimize_geometry_force_field,
+)
+from agymolden.topology import form_single_bond
 from agymolden.zmatrix import (
     ZAtom,
-    zmatrix_to_cartesian,
     cartesian_to_zmatrix,
+    format_zmatrix_text,
     parse_zmatrix_text,
-    format_zmatrix_text
+    zmatrix_to_cartesian,
 )
-from agymolden.elements import get_color, get_cov_radius
-from agymolden.forcefield import add_hydrogens_to_valence, detect_connectivity, optimize_geometry_force_field
-from agymolden.topology import form_single_bond
-from PyQt6 import QtCore, QtGui, QtWidgets
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "examples")
 from agymolden import workers
+
 workers.SYNCHRONOUS = True
 
 
@@ -33,7 +41,7 @@ class TestZMatrix(unittest.TestCase):
         ]
         coords = zmatrix_to_cartesian(zatoms)
         self.assertEqual(coords.shape, (3, 3))
-        
+
         # Test distance O-H1
         d01 = np.linalg.norm(coords[1] - coords[0])
         self.assertAlmostEqual(d01, 0.96, places=3)
@@ -78,7 +86,7 @@ class TestZMatrix(unittest.TestCase):
         symbols = [a.symbol for a in atoms]
         re_zatoms = cartesian_to_zmatrix(symbols, coords)
         re_coords = zmatrix_to_cartesian(re_zatoms)
-        
+
         # Test pairwise distance preservation
         d_orig = np.linalg.norm(coords[0] - coords[1])
         d_re = np.linalg.norm(re_coords[0] - re_coords[1])
@@ -115,8 +123,6 @@ class TestZMatrix(unittest.TestCase):
         self.assertEqual(syms_trip.count("H"), 2)
 
     def test_ghost_atom_flexibility_and_bonds(self):
-        from agymolden.topology import form_single_bond
-        from agymolden.forcefield import detect_connectivity
 
         # Methane CH4 plus ghost atom X
         symbols = ["C", "H", "H", "H", "H", "X"]
@@ -173,8 +179,9 @@ class TestZMatrix(unittest.TestCase):
 
     def test_canvas_double_click_paste_behavior(self):
         """Verify that double clicking on canvas with an item in memory pastes it."""
-        from PyQt6 import QtWidgets, QtCore
         import os
+
+        from PyQt6 import QtCore, QtWidgets
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
         from agymolden.main_window import MainWindow
@@ -350,7 +357,7 @@ class TestZMatrix(unittest.TestCase):
         self.assertTrue(isinstance(win.viewer.brush_element, str))
 
         # Test normalize_symbol and get_color with None/empty/valid values
-        from agymolden.elements import normalize_symbol, get_color
+        from agymolden.elements import normalize_symbol
         self.assertEqual(normalize_symbol(None), "C")
         self.assertEqual(normalize_symbol(""), "C")
         self.assertEqual(len(get_color(None)), 3)
@@ -390,7 +397,7 @@ class TestZMatrix(unittest.TestCase):
 
     def test_bond_formation_removes_excess_hydrogens(self):
         """Verify that forming a bond between atoms deletes excess hydrogens to fulfill valence without leaving them orphaned."""
-        from agymolden.topology import form_single_bond, fix_valence_explicit
+        from agymolden.topology import fix_valence_explicit
         # Two methane molecules: C1 with 4 H's, C2 with 4 H's
         symbols = ["C", "H", "H", "H", "H", "C", "H", "H", "H", "H"]
         coords = np.array([
@@ -661,6 +668,7 @@ class TestZMatrix(unittest.TestCase):
         """Verify adding ghost atom X or adding an atom in free canvas space does not form
         unwanted bonds to existing molecules or alter the valence / saturate existing molecules."""
         import os
+
         from PyQt6 import QtCore
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
@@ -713,6 +721,7 @@ class TestZMatrix(unittest.TestCase):
         """Verify test25.zmat is already fully saturated (cyclohexane C6H12 + dummy atom X)
         and Add Hydrogens correctly recognizes that all 6 carbons and 12 hydrogens have full valence."""
         import os
+
         from agymolden.zmatrix import parse_zmatrix_text
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
@@ -743,6 +752,7 @@ class TestZMatrix(unittest.TestCase):
     def test_bond_order_single_click_and_numeric_keys(self):
         """Test single-clicking a bond and using numeric keys 1, 2, 3 to set bond order."""
         import os
+
         from agymolden.zmatrix import parse_zmatrix_text
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
@@ -863,6 +873,7 @@ class TestZMatrix(unittest.TestCase):
         """Verify that loading test27.zmat and replacing B (row 1) with ghost atom X in the Z-Matrix table
         preserves the exact 4-atom Z-matrix, all reference indices, and all symbolic variables (R1, R2, A1, A2, D1)."""
         import os
+
         from agymolden.zmatrix import parse_zmatrix_text
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
@@ -905,6 +916,7 @@ class TestZMatrix(unittest.TestCase):
         to yield phenol (C6H5OH, 13 atoms) with a planar aromatic ring (~1.39 A C-C bonds, ~120 deg angles)
         instead of hydrogenating the benzene ring into 19-atom cyclohexanol."""
         import os
+
         from agymolden.zmatrix import parse_zmatrix_text
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])

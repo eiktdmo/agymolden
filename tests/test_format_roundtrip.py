@@ -11,22 +11,23 @@ Verifies lossless round-trip serialization and geometric invariance across suppo
 
 import os
 import tempfile
-import numpy as np
-import pytest
 from typing import List, Tuple
 
+import numpy as np
+import pytest
+
+from agymolden.forcefield import detect_connectivity
 from agymolden.zmatrix import (
     ZAtom,
     cartesian_to_zmatrix,
-    zmatrix_to_cartesian,
-    write_xyz,
+    parse_mol_sdf,
+    parse_pdb,
     parse_xyz,
     write_mol_sdf,
-    parse_mol_sdf,
     write_pdb,
-    parse_pdb,
+    write_xyz,
+    zmatrix_to_cartesian,
 )
-from agymolden.forcefield import detect_connectivity
 
 
 def _pairwise_distances(coords: np.ndarray) -> np.ndarray:

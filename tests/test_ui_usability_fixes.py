@@ -164,6 +164,7 @@ def test_agemacs_export_visibility_and_attr_lookup(main_win, tmp_path, monkeypat
 def test_orca_runner_prefers_openmpi_over_hydra(tmp_path, monkeypatch):
     """OrcaRunner._resolve_orca_mpi_env must skip MPICH/Hydra mpirun and prepend OpenMPI."""
     import sys
+
     from agymolden.calc_runner.orca_runner import OrcaRunner
 
     if sys.platform != "linux":
@@ -323,6 +324,7 @@ def test_brorsen_env_detection_excludes_conda():
     (v04.10) runs in the conda env MCCC_1105_stock.
     """
     import os
+
     from agymolden.calc_runner.brorsen_runner import detect_conda_environments
 
     envs = detect_conda_environments(force_refresh=True)
@@ -340,6 +342,7 @@ def test_brorsen_env_detection_excludes_conda():
 def test_default_cores_is_one_and_persists_last_calc(main_win, tmp_path, monkeypatch):
     """Default core count must be 1 everywhere, and QuickOrcaDialog / QMCalculationDialog must recall last calc."""
     from PyQt6 import QtCore
+
     from agymolden.dialog_qm_input import QMCalculationDialog
     from agymolden.dialog_quick_orca import QuickOrcaDialog
     from agymolden.qm_input_generator import QMCalculationParameters
@@ -388,6 +391,7 @@ def test_default_cores_is_one_and_persists_last_calc(main_win, tmp_path, monkeyp
 def test_output_viewer_section_scroll_and_nonmodal_workers_and_companion_env(qapp, tmp_path, monkeypatch):
     """Section clicks/selection scroll Output Viewer, run_in_background is NonModal/delayed, and companion env is clean."""
     from PyQt6 import QtCore, QtWidgets
+
     from agymolden import companion, workers
     from agymolden.dialog_output_viewer import QMOutputViewerDialog
 
@@ -444,6 +448,7 @@ def test_wayland_xcb_sets_pyopengl_glx(monkeypatch):
     """Qt xcb on Wayland must pair with PYOPENGL_PLATFORM=glx to avoid EGL/GLX context mismatch."""
     import os
     import sys
+
     from agymolden import _configure_linux_display_platform
 
     monkeypatch.setattr(sys, "platform", "linux")
@@ -639,9 +644,10 @@ def test_huckel_teaching_studio_benzene_and_heteroatom(main_win):
 
 def test_ctrl_double_click_does_not_mutate_atom(qapp):
     """Rapid Ctrl+click (firing mouseDoubleClickEvent) must not emit atom_double_clicked (painting/mutating)."""
-    from PyQt6 import QtCore, QtGui
-    from agymolden.viewer import MoleculeViewer
     import numpy as np
+    from PyQt6 import QtCore, QtGui
+
+    from agymolden.viewer import MoleculeViewer
 
     w = MoleculeViewer()
     w.resize(400, 400)

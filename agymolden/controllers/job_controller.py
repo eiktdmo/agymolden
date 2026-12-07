@@ -6,26 +6,27 @@ execution, background monitoring, and artifact ingestion.
 Decouples calculation runners and live telemetry from main window mixins.
 """
 
+import logging
 import os
 import re
-import logging
-from typing import List, Optional, Any, Dict
+from typing import Any, Dict, List, Optional
+
 import numpy as np
-from PyQt6 import QtWidgets, QtCore
+from PyQt6 import QtCore, QtWidgets
 
 from ..calc_runner import (
-    JobMonitorDialog,
-    BrorsenRunner,
-    OrcaRunner,
-    GenericQMRunner,
     BrorsenLaunchDialog,
+    BrorsenRunner,
+    GenericQMRunner,
+    JobMonitorDialog,
+    OrcaRunner,
 )
-from ..zmatrix import cartesian_to_zmatrix
-from ..topology import norm_bond
 from ..forcefield import (
-    detect_connectivity,
     detect_bond_orders,
+    detect_connectivity,
 )
+from ..topology import norm_bond
+from ..zmatrix import cartesian_to_zmatrix
 
 log = logging.getLogger(__name__)
 
@@ -62,10 +63,10 @@ class JobController:
             )
             return
 
-        from ..calc_runner.preflight import validate_qm_calculation
         from ..calc_runner.dialog_preflight import PreflightValidationDialog
-        from ..qm_input_generator import QMCalculationParameters
+        from ..calc_runner.preflight import validate_qm_calculation
         from ..qm_detect import detect_qm_executable
+        from ..qm_input_generator import QMCalculationParameters
 
         symbols = [a.symbol for a in self.mw.zatoms]
         params = QMCalculationParameters(
@@ -139,8 +140,8 @@ class JobController:
 
     def open_remote_file_manager(self) -> None:
         """Open graphical remote file transfer dialog."""
-        from ..calc_runner.remote_ssh import get_all_remote_hosts, RemoteHostConfig
         from ..calc_runner.dialog_file_transfer import RemoteFileManagerDialog
+        from ..calc_runner.remote_ssh import RemoteHostConfig, get_all_remote_hosts
 
         hosts = get_all_remote_hosts()
         from ..session_state import get_settings

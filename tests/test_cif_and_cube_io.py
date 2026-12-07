@@ -4,11 +4,12 @@ Verifies format preservation, fractional-to-Cartesian conversion, and volumetric
 """
 
 import os
+
 import numpy as np
 import pytest
 
-from agymolden.zmatrix import format_cif_text, write_cif_file, parse_cif
-from agymolden.volumetric import VolumetricData, write_cube_file, parse_cube_file
+from agymolden.volumetric import VolumetricData, parse_cube_file, write_cube_file
+from agymolden.zmatrix import format_cif_text, parse_cif, write_cif_file
 
 
 def test_cif_format_and_roundtrip(tmp_path):

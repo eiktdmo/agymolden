@@ -2,16 +2,17 @@
 Unit tests for Boltzmann Conformer Ensemble & Property Averager.
 """
 
-import pytest
 import math
+
 import numpy as np
+import pytest
 
 from agymolden.crest_explorer import ConformerRecord
 from agymolden.ensemble_averager import (
-    calculate_radius_of_gyration,
+    R_CAL_MOL_K,
     calculate_conformational_entropy,
     calculate_ensemble_statistics,
-    R_CAL_MOL_K,
+    calculate_radius_of_gyration,
 )
 
 

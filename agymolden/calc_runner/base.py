@@ -10,13 +10,13 @@ import re
 
 _ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
-import sys
 import enum
 import logging
+import sys
 from dataclasses import dataclass
-from typing import List, Optional, Tuple, Dict, Any
-import numpy as np
+from typing import Any, Dict, List, Optional, Tuple
 
+import numpy as np
 from PyQt6 import QtCore
 
 log = logging.getLogger(__name__)

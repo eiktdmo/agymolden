@@ -3,8 +3,9 @@ Interactive Pre-Flight Validation Dialog for Quantum Chemistry calculations.
 Displays issues grouped by severity (Error, Warning, Info) with clear remedies.
 """
 
-from PyQt6 import QtWidgets, QtCore, QtGui
 from typing import Optional
+
+from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .preflight import PreflightReport, ValidationIssue
 

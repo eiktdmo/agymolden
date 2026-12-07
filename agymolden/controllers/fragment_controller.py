@@ -9,13 +9,14 @@ Dedicated controller encapsulating molecular fragment operations:
 """
 
 import os
-from typing import List, Tuple, Dict, Optional, Any, Set
-import numpy as np
-from PyQt6 import QtWidgets, QtCore
+from typing import Any, Dict, List, Optional, Set, Tuple
 
+import numpy as np
+from PyQt6 import QtCore, QtWidgets
+
+from ..smartslides import invert_chiral_center
 from ..topology import norm_bond
 from ..zmatrix import cartesian_to_zmatrix
-from ..smartslides import invert_chiral_center
 
 
 class FragmentController:

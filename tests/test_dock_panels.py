@@ -3,16 +3,17 @@ Unit tests for AgyMolden Unified Dockable Workspace System (Phase C).
 """
 
 import os
-import pytest
+
 import numpy as np
+import pytest
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 from agymolden.dock_panels import (
-    WorkspaceDockWidget,
+    DihedralScanDock,
     JobMonitorDock,
     QMOutputDock,
-    DihedralScanDock,
     WorkspaceDockManager,
+    WorkspaceDockWidget,
 )
 
 

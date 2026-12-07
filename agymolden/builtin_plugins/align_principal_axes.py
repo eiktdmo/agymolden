@@ -7,8 +7,9 @@ Cartesian X, Y, and Z axes.
 """
 
 import numpy as np
-from agymolden.plugin_api import PluginBase, PluginMetadata, PluginContext
+
 from agymolden.elements import ELEMENT_DATA
+from agymolden.plugin_api import PluginBase, PluginContext, PluginMetadata
 
 
 class PrincipalAxesAlignerPlugin(PluginBase):

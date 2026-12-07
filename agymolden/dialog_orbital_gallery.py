@@ -7,10 +7,10 @@ Provides 1-click batch snapshot generation for Molecular Orbitals (as in Gabedit
 - Interactive Orbital Slideshow / Gallery preview
 """
 import logging
-
-import os
 import math
+import os
 from typing import List, Optional, Tuple
+
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 
@@ -322,7 +322,12 @@ class OrbitalSnapshotDialog(QtWidgets.QDialog):
 
     def _run_batch_render_sequence(self, selected_indices: List[int], isovalue: float, n_pts: int, bg_mode: str, transparent: bool, margin_bohr: float = 5.5):
         import numpy as np
-        from .volumetric import evaluate_molden_orbital_grid, generate_orbital_surfaces, parse_molden_file
+
+        from .volumetric import (
+            evaluate_molden_orbital_grid,
+            generate_orbital_surfaces,
+            parse_molden_file,
+        )
         viewer = getattr(self._parent_mw, "viewer", None)
         if not viewer:
             QtWidgets.QMessageBox.critical(self, "Error", "3D Molecule Viewer is not available.")

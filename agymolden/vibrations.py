@@ -2,10 +2,11 @@
 
 import logging
 import math
-from typing import List, Tuple, Dict, Optional
+from typing import Dict, List, Optional, Tuple
+
 import numpy as np
 
-from .elements import get_cov_radius, estimate_bond_length, ELEMENT_DATA
+from .elements import ELEMENT_DATA, estimate_bond_length, get_cov_radius
 from .forcefield import detect_connectivity, optimize_geometry_force_field
 
 log = logging.getLogger(__name__)
@@ -219,7 +220,7 @@ def get_nist_scale_factor(method: str, basis: str = "") -> Tuple[float, str]:
     if b_norm in m_table:
         val = m_table[b_norm]
         return val, f"NIST CCCBDB ({method.upper()}/{basis}): λ = {val:.4f}"
-    
+
     # Try default for this method
     default_val = m_table.get("_default", 1.0000)
     return default_val, f"NIST CCCBDB ({method.upper()} average): λ = {default_val:.4f}"
@@ -374,7 +375,7 @@ def compute_force_field_vibrations(
                 r0 = 1.095
             k_b = 370.0
         elif pair == ("H", "O"):
-            r0, k_b = 0.960, 450.0
+            r0, k_b = 0.960, 540.0
         elif pair == ("H", "N"):
             r0, k_b = 1.010, 420.0
         elif pair == ("H", "S"):
@@ -496,7 +497,23 @@ def compute_force_field_vibrations(
 
         for a_idx in range(deg):
             for b_idx in range(a_idx + 1, deg):
-                angle_data.append((nbrs[a_idx], apex, nbrs[b_idx], th0, k_a))
+                n_a, n_b = nbrs[a_idx], nbrs[b_idx]
+                th0_pair = th0
+                if deg >= 5 or sym not in ("C", "N", "O", "S", "P", "B", "Si"):
+                    # Coordination / hypervalent centers (e.g. octahedral 90°/180°, square-planar, trigonal bipyramidal)
+                    v_a = eq_coords[n_a] - eq_coords[apex]
+                    v_b = eq_coords[n_b] - eq_coords[apex]
+                    na_l, nb_l = float(np.linalg.norm(v_a)), float(np.linalg.norm(v_b))
+                    if na_l > 1e-6 and nb_l > 1e-6:
+                        c_eq = max(-1.0, min(1.0, float(np.dot(v_a, v_b)) / (na_l * nb_l)))
+                        ang_eq = math.degrees(math.acos(c_eq))
+                        if ang_eq >= 155.0:
+                            th0_pair = 180.0
+                        elif deg >= 5:
+                            th0_pair = 90.0 if ang_eq < 105.0 else 120.0
+                        else:
+                            th0_pair = ang_eq
+                angle_data.append((n_a, apex, n_b, th0_pair, k_a))
 
     # Torsional parameters
     torsion_data = []
@@ -516,10 +533,24 @@ def compute_force_field_vibrations(
         else:
             n_fold, cos_n_phi0, v_tot = 3, -1.0, 1.0
         v_per_quad = v_tot / n_quads
+        v_bc = eq_coords[c] - eq_coords[b]
+        n_bc = float(np.linalg.norm(v_bc))
+        if n_bc < 1e-6:
+            continue
+        u_bc = v_bc / n_bc
         for a in nbrs_b:
+            v_ba = eq_coords[a] - eq_coords[b]
+            n_ba = float(np.linalg.norm(v_ba))
+            if n_ba < 1e-6 or float(np.linalg.norm(np.cross(v_ba / n_ba, u_bc))) < 0.15:
+                continue  # skip collinear a-b-c (undefined dihedral / finite-diff singularity)
             for d in nbrs_c:
-                if a != d:
-                    torsion_data.append((a, b, c, d, n_fold, cos_n_phi0, v_per_quad))
+                if a == d:
+                    continue
+                v_cd = eq_coords[d] - eq_coords[c]
+                n_cd = float(np.linalg.norm(v_cd))
+                if n_cd < 1e-6 or float(np.linalg.norm(np.cross(u_bc, v_cd / n_cd))) < 0.15:
+                    continue  # skip collinear b-c-d
+                torsion_data.append((a, b, c, d, n_fold, cos_n_phi0, v_per_quad))
 
     # Non-bonded parameters
     bonded_set = set((min(i, j), max(i, j)) for i, j in bonds)
@@ -560,19 +591,25 @@ def compute_force_field_vibrations(
         B = P.shape[0]
         energy = np.zeros(B)
 
-        if len(b_i):  # bond stretching
+        if len(b_i):  # bond stretching (AMBER/CHARMM convention: V = K_r (r - r0)^2)
             d = np.sqrt(_norm_sq(P[:, b_i] - P[:, b_j]) + 1e-12)
-            energy += (0.5 * b_k * (d - b_r0) ** 2).sum(axis=1)
+            energy += (b_k * (d - b_r0) ** 2).sum(axis=1)
 
-        if len(a_i):  # angle bending
+        if len(a_i):  # angle bending (AMBER/CHARMM convention: V = K_theta (theta - theta0)^2)
             v1 = P[:, a_i] - P[:, a_c]
             v2 = P[:, a_k] - P[:, a_c]
             n1 = np.sqrt(_norm_sq(v1) + 1e-12)
             n2 = np.sqrt(_norm_sq(v2) + 1e-12)
             cos_th = np.clip(np.einsum("...i,...i->...", v1, v2) / (n1 * n2), -1.0, 1.0)
-            th = np.degrees(np.arccos(cos_th))
+            is_lin = a_th0 >= 175.0
+            # Smooth C^inf cosine bending for linear/trans angles (avoids arccos cusp at cos_th = -1):
+            # 2 * K * (1 + cos(theta)) = K * (theta - pi)^2 + O((theta - pi)^4)
+            e_lin = 2.0 * a_ka * (1.0 + cos_th)
+            # Non-linear angles: safe arccos away from +/-1
+            th = np.degrees(np.arccos(np.clip(cos_th, -0.999999, 0.999999)))
             d_rad = np.radians(th - a_th0)
-            energy += (0.5 * a_ka * d_rad * d_rad).sum(axis=1)
+            e_bent = a_ka * d_rad * d_rad
+            energy += np.where(is_lin, e_lin, e_bent).sum(axis=1)
 
         if len(o_apex):  # out-of-plane planar penalty
             v_ij = P[:, o_j] - P[:, o_i]
@@ -638,10 +675,32 @@ def compute_force_field_vibrations(
     H = 0.5 * (H + H.T)
 
     # 3. Mass weighting: H_mw = M^(-1/2) * H * M^(-1/2)
-    masses = [ELEMENT_DATA.get(s, {}).get("mass", 12.0) for s in symbols]
+    masses = np.array([ELEMENT_DATA.get(s, {}).get("mass", 12.0) for s in symbols], dtype=np.float64)
     mass_vec = np.repeat(masses, 3)
-    inv_sqrt_m = 1.0 / np.sqrt(np.maximum(1e-4, mass_vec))
+    sqrt_m = np.sqrt(np.maximum(1e-4, mass_vec))
+    inv_sqrt_m = 1.0 / sqrt_m
     H_mw = H * np.outer(inv_sqrt_m, inv_sqrt_m)
+
+    # 3b. Project out rigid-body translations and rotations (Eckart frame)
+    total_mass = float(np.sum(masses))
+    com = np.sum(eq_coords * masses[:, None], axis=0) / max(1e-8, total_mass)
+    rel = eq_coords - com[None, :]
+    tr_basis = []
+    for axis in range(3):
+        v = np.zeros((n, 3), dtype=np.float64)
+        v[:, axis] = np.sqrt(np.maximum(1e-4, masses))
+        tr_basis.append(v.reshape(-1))
+    for rot_axis in (np.array([1.0, 0.0, 0.0]), np.array([0.0, 1.0, 0.0]), np.array([0.0, 0.0, 1.0])):
+        v = np.cross(rel, rot_axis[None, :]) * np.sqrt(np.maximum(1e-4, masses))[:, None]
+        if np.linalg.norm(v) > 1e-8:
+            tr_basis.append(v.reshape(-1))
+    if tr_basis:
+        B = np.column_stack(tr_basis)
+        u_svd, s_svd, _ = np.linalg.svd(B, full_matrices=False)
+        Q = u_svd[:, s_svd > 1e-8]
+        P_vib = np.eye(dim) - Q @ Q.T
+        H_mw = P_vib @ H_mw @ P_vib
+        H_mw = 0.5 * (H_mw + H_mw.T)
 
     # 4. Diagonalize mass-weighted Hessian
     eigvals, eigvecs = np.linalg.eigh(H_mw)

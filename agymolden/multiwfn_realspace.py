@@ -14,11 +14,12 @@ Provides algorithms for:
    - Generates specialized isosurface meshes with custom colormaps and boundary limits
 """
 
-import numpy as np
-from typing import Tuple, Optional, Dict, Any, List
 from dataclasses import dataclass
+from typing import Any, Dict, List, Optional, Tuple
 
-from .volumetric import VolumetricData, IsosurfaceMesh, extract_isosurface
+import numpy as np
+
+from .volumetric import IsosurfaceMesh, VolumetricData, extract_isosurface
 
 
 @dataclass

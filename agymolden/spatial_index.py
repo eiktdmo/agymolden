@@ -4,7 +4,8 @@ Provides high-performance O(N log N) spatial querying using scipy.spatial.cKDTre
 with automatic fallback to spatial hash partitioning.
 """
 
-from typing import List, Tuple, Set, Optional, Dict
+from typing import Dict, List, Optional, Set, Tuple
+
 import numpy as np
 
 try:

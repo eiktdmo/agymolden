@@ -5,8 +5,12 @@ Tests for Pre-flight calculation validation engine.
 import numpy as np
 import pytest
 
+from agymolden.calc_runner.preflight import (
+    PreflightReport,
+    ValidationIssue,
+    validate_qm_calculation,
+)
 from agymolden.qm_input_generator import QMCalculationParameters
-from agymolden.calc_runner.preflight import validate_qm_calculation, ValidationIssue, PreflightReport
 
 
 def test_preflight_valid_water_singlet():

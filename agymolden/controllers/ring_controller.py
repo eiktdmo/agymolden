@@ -7,6 +7,7 @@ Dedicated controller encapsulating molecular ring operations:
 """
 
 from typing import Any, Optional
+
 import numpy as np
 from PyQt6 import QtWidgets
 

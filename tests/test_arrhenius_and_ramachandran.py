@@ -4,8 +4,8 @@ import numpy as np
 import pytest
 from PyQt6 import QtWidgets
 
-from agymolden.dialog_reaction_thermo import ReactionThermoDialog, SpeciesThermo
 from agymolden.dialog_ramachandran_2d import Ramachandran2DScanDialog
+from agymolden.dialog_reaction_thermo import ReactionThermoDialog, SpeciesThermo
 
 
 @pytest.fixture(scope="session")

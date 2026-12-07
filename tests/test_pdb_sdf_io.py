@@ -4,11 +4,11 @@ import numpy as np
 import pytest
 
 from agymolden.zmatrix import (
-    parse_pdb,
-    write_pdb,
-    parse_mol_sdf,
-    write_mol_sdf,
     cartesian_to_zmatrix,
+    parse_mol_sdf,
+    parse_pdb,
+    write_mol_sdf,
+    write_pdb,
     zmatrix_to_cartesian,
 )
 

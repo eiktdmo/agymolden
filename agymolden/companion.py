@@ -6,7 +6,9 @@ import shutil
 import subprocess
 import sys
 from typing import Dict, List, Optional, Tuple
+
 from PyQt6 import QtCore, QtWidgets
+
 try:
     from PyQt6 import QtNetwork
 except ImportError:

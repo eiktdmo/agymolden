@@ -18,7 +18,6 @@ from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .symmetry import CHARACTER_TABLES
 
-
 # Standard Cotton / Atkins / Miessler-Tarr basis functions per point group & irrep:
 #   irrep -> (linear_and_rot, quadratic, ir_active, raman_active)
 BASIS_FUNCTIONS: Dict[str, Dict[str, Tuple[str, str, bool, bool]]] = {

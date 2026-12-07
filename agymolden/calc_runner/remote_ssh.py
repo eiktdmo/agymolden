@@ -10,20 +10,20 @@ Features:
 - Syncs generated artifacts (.out, _final.xyz, .molden, .cube) back to local directory
 """
 
+import logging
 import os
 import re
 import shlex
 import subprocess
-import logging
 from dataclasses import dataclass
-from typing import List, Optional, Tuple, Dict, Any
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
-
 from PyQt6 import QtCore, QtWidgets
 
-from .base import BaseCalcRunner, JobStatus, OptimizationStep
 from agymolden.elements import ELEMENT_DATA
+
+from .base import BaseCalcRunner, JobStatus, OptimizationStep
 
 log = logging.getLogger(__name__)
 
@@ -135,7 +135,7 @@ def parse_history_remote_connections() -> List[RemoteHostConfig]:
                 hostname=h,
                 user=u,
                 identity_file=ident,
-                remote_workdir=f"~/calc_scratch",
+                remote_workdir="~/calc_scratch",
             ))
     except Exception as e:
         log.warning(f"Error reading bash history: {e}")

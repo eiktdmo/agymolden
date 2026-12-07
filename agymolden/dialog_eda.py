@@ -4,14 +4,15 @@ from __future__ import annotations
 
 import os
 from typing import Optional
-from PyQt6 import QtCore, QtGui, QtWidgets
 
 import matplotlib
-matplotlib.use("QtAgg")
-from matplotlib.figure import Figure
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
+from PyQt6 import QtCore, QtGui, QtWidgets
 
-from .eda_tools import parse_eda_text, EDAResult
+matplotlib.use("QtAgg")
+from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
+from matplotlib.figure import Figure
+
+from .eda_tools import EDAResult, parse_eda_text
 
 
 class EDADialog(QtWidgets.QDialog):

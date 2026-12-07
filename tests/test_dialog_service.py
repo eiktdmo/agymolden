@@ -1,6 +1,7 @@
 """Tests for DialogService abstraction."""
 
 import pytest
+
 from agymolden.dialog_service import DialogService
 
 

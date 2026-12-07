@@ -1,11 +1,12 @@
 """Isotopologue Vibrational Frequency Shifts & Kinetic Isotope Effect (KIE) Dialog."""
 
-from typing import Dict, Optional, Callable
+from typing import Callable, Dict, Optional
+
 from PyQt6 import QtWidgets
 
 from .vibrations import (
-    VibrationalAnalysis,
     COMMON_ISOTOPE_MASSES,
+    VibrationalAnalysis,
     compute_isotopologue_vibrational_shifts,
 )
 

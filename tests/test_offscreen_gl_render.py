@@ -9,12 +9,14 @@ Verifies:
 
 import os
 import tempfile
+
 import numpy as np
 import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6 import QtCore, QtGui, QtWidgets
+
 from agymolden.main_window import MainWindow
 from agymolden.zmatrix import ZAtom
 

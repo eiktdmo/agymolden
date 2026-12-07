@@ -7,14 +7,14 @@ Unit tests for recently added features:
 """
 
 import os
-import pytest
-import numpy as np
-from PyQt6 import QtWidgets, QtCore
 
-from agymolden.main_window import MainWindow
+import numpy as np
+import pytest
+from PyQt6 import QtCore, QtWidgets
+
 from agymolden.dialog_esp_2d import ESP2DContourDialog
 from agymolden.dialog_multiwfn import MultiwfnAnalysisDialog
-
+from agymolden.main_window import MainWindow
 
 H2O_MOLDEN = os.path.join(os.path.dirname(__file__), "..", "examples", "h2o_orca.molden")
 ETHANE_ZMAT = os.path.join(os.path.dirname(__file__), "..", "examples", "ethane.zmat")

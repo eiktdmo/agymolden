@@ -10,14 +10,15 @@ Acts as a central, reactive data model providing:
 """
 
 import copy
-import numpy as np
 from dataclasses import dataclass, field
-from typing import List, Tuple, Dict, Set, Optional, Any
+from typing import Any, Dict, List, Optional, Set, Tuple
+
+import numpy as np
 from PyQt6 import QtCore
 
-from .zmatrix import ZAtom, cartesian_to_zmatrix, zmatrix_to_cartesian
+from .forcefield import detect_bond_orders, detect_connectivity
 from .topology import norm_bond
-from .forcefield import detect_connectivity, detect_bond_orders
+from .zmatrix import ZAtom, cartesian_to_zmatrix, zmatrix_to_cartesian
 
 
 @dataclass

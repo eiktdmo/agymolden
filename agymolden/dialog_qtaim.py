@@ -13,8 +13,8 @@ from __future__ import annotations
 import os
 from typing import Optional
 
-from PyQt6 import QtCore, QtGui, QtWidgets
 import numpy as np
+from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .qtaim_topology import (
     BondCriticalPoint,

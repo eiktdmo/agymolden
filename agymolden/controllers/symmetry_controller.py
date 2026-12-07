@@ -6,19 +6,20 @@ supergroup/subgroup stepping, alignment to standard orientations, coordinate pro
 and GaussView-style Impose Symmetry constraints.
 """
 
-from typing import List, Tuple, Dict, Optional, Any
+from typing import Any, Dict, List, Optional, Tuple
+
 import numpy as np
 from PyQt6 import QtCore, QtGui, QtWidgets
 
+from ..dialog_service import dialog_service
 from ..symmetry import (
     PointGroupResult,
-    find_available_symmetries,
-    enforce_point_group_symmetry,
     align_molecule_to_symmetry,
+    enforce_point_group_symmetry,
+    find_available_symmetries,
     get_symmetry_orbits,
 )
 from ..zmatrix import cartesian_to_zmatrix
-from ..dialog_service import dialog_service
 
 
 class SymmetryController:

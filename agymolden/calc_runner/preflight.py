@@ -11,12 +11,13 @@ import logging
 import os
 import shutil
 from dataclasses import dataclass, field
-from typing import List, Dict, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
+
 import numpy as np
 
 from ..elements import ELEMENT_DATA
+from ..qm_detect import QMExecutableInfo, detect_qm_executable
 from ..qm_input_generator import QMCalculationParameters
-from ..qm_detect import detect_qm_executable, QMExecutableInfo
 
 log = logging.getLogger(__name__)
 

@@ -4,11 +4,12 @@ Enables bidirectional browsing and file transfer between local computer and remo
 over SSH/SFTP/SCP without touching the console.
 """
 
+import logging
 import os
 import stat
 import subprocess
-import logging
-from typing import Optional, List, Tuple
+from typing import List, Optional, Tuple
+
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .remote_ssh import RemoteHostConfig, _wrap_ssh_command

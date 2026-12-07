@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import os
-from typing import Optional, List, Dict, Any
+from typing import Any, Dict, List, Optional
+
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 
@@ -317,6 +318,7 @@ class OnboardingTourDialog(QtWidgets.QDialog):
             return
 
         import numpy as np
+
         from agymolden.zmatrix import cartesian_to_zmatrix
         zatoms = cartesian_to_zmatrix(symbols, np.array(coords, dtype=float))
         if hasattr(parent, "set_molecule_from_zatoms"):

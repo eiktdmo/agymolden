@@ -9,12 +9,13 @@ from __future__ import annotations
 
 import glob
 import hashlib
+import importlib.util
 import json
 import logging
 import os
-import importlib.util
 from dataclasses import dataclass, field
-from typing import Dict, Any, Optional, List, Callable, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
+
 import numpy as np
 
 log = logging.getLogger(__name__)
