@@ -7,6 +7,7 @@ import argparse
 import logging
 import logging.handlers
 import os
+from pathlib import Path
 import platform
 import sys
 import traceback
@@ -506,6 +507,9 @@ def main(argv=None):
     fmt.setSwapInterval(1)
     QtGui.QSurfaceFormat.setDefaultFormat(fmt)
     app = QtWidgets.QApplication([sys.argv[0]] + qt_args)
+    _icon_path = Path(__file__).resolve().parent.parent / "assets" / "icon-256.png"
+    if _icon_path.exists():
+        app.setWindowIcon(QtGui.QIcon(str(_icon_path)))
     from agymolden.session_state import install_file_dialog_session_memory
     from agymolden.ui_safeguards import install_low_resolution_safeguards
     install_file_dialog_session_memory()

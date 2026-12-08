@@ -321,12 +321,13 @@ class QMCalculationDialog(QtWidgets.QDialog):
         self.spin_charge = QtWidgets.QSpinBox()
         self.spin_charge.setRange(-10, 10)
         self.spin_charge.setValue(0)
-        self.spin_charge.valueChanged.connect(self._update_preview)
+        self.spin_charge.valueChanged.connect(self._on_charge_changed)
         row_cm.addWidget(QtWidgets.QLabel("Charge:"))
         row_cm.addWidget(self.spin_charge)
 
         self.spin_mult = QtWidgets.QSpinBox()
         self.spin_mult.setRange(1, 10)
+        self.spin_mult.setSingleStep(2)
         self.spin_mult.setValue(1)
         self.spin_mult.valueChanged.connect(self._update_preview)
         row_cm.addWidget(QtWidgets.QLabel("Multiplicity (2S+1):"))
@@ -941,6 +942,21 @@ class QMCalculationDialog(QtWidgets.QDialog):
             frozen_atoms=self.frozen_atoms,
             scan_spec=scan_spec,
         )
+
+    def _on_charge_changed(self):
+        """Update allowed multiplicity parity and default value when charge changes."""
+        from .chemistry_checker import predict_default_multiplicity
+
+        symbols = [getattr(a, "symbol", "C") for a in self.zatoms] if getattr(self, "zatoms", None) else []
+        min_mult = predict_default_multiplicity(symbols, self.spin_charge.value())
+        self.spin_mult.blockSignals(True)
+        self.spin_mult.setMinimum(min_mult)
+        self.spin_mult.setSingleStep(2)
+        cur = self.spin_mult.value()
+        if (cur - min_mult) % 2 != 0:
+            self.spin_mult.setValue(min_mult)
+        self.spin_mult.blockSignals(False)
+        self._update_preview()
 
     def _update_preview(self):
         qm_name = self.combo_qm_code.currentText()
