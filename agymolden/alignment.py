@@ -89,11 +89,14 @@ def rotation_matrix_from_vectors(v_from: np.ndarray, v_to: np.ndarray) -> np.nda
     axis = np.cross(a, b)
     s = float(np.linalg.norm(axis))
     axis /= s
-    K = np.array([
-        [0.0, -axis[2], axis[1]],
-        [axis[2], 0.0, -axis[0]],
-        [-axis[1], axis[0], 0.0],
-    ], dtype=np.float64)
+    K = np.array(
+        [
+            [0.0, -axis[2], axis[1]],
+            [axis[2], 0.0, -axis[0]],
+            [-axis[1], axis[0], 0.0],
+        ],
+        dtype=np.float64,
+    )
     return np.eye(3, dtype=np.float64) + s * K + (1.0 - c) * (K @ K)
 
 
@@ -105,11 +108,14 @@ def rodrigues_rotation(axis: np.ndarray, angle_rad: float) -> np.ndarray:
     u = np.asarray(axis, dtype=np.float64) / norm
     c = math.cos(angle_rad)
     s = math.sin(angle_rad)
-    K = np.array([
-        [0.0, -u[2], u[1]],
-        [u[2], 0.0, -u[0]],
-        [-u[1], u[0], 0.0],
-    ], dtype=np.float64)
+    K = np.array(
+        [
+            [0.0, -u[2], u[1]],
+            [u[2], 0.0, -u[0]],
+            [-u[1], u[0], 0.0],
+        ],
+        dtype=np.float64,
+    )
     return np.eye(3, dtype=np.float64) + s * K + (1.0 - c) * (K @ K)
 
 
@@ -218,9 +224,13 @@ def align_atoms_to_axis(
         i, j = valid[0], valid[1]
         vec = coords[j] - coords[i]
         if np.linalg.norm(vec) < 1e-8:
-            return np.copy(coords), np.eye(3), f"Atoms {symbols[i]}{i+1} and {symbols[j]}{j+1} coincide."
+            return (
+                np.copy(coords),
+                np.eye(3),
+                f"Atoms {symbols[i]}{i + 1} and {symbols[j]}{j + 1} coincide.",
+            )
         rot_coords, R = align_vector_to_axis(coords, vec, target_axis)
-        desc = f"Aligned vector {symbols[i]}{i+1} → {symbols[j]}{j+1} along {axis_label} axis"
+        desc = f"Aligned vector {symbols[i]}{i + 1} → {symbols[j]}{j + 1} along {axis_label} axis"
         return rot_coords, R, desc
 
     if len(valid) == 1:
@@ -228,12 +238,13 @@ def align_atoms_to_axis(
         vec = coords[i]
         if np.linalg.norm(vec) >= 1e-5:
             rot_coords, R = align_vector_to_axis(coords, vec, target_axis)
-            desc = f"Aligned atom {symbols[i]}{i+1} position vector along {axis_label} axis"
+            desc = f"Aligned atom {symbols[i]}{i + 1} position vector along {axis_label} axis"
             return rot_coords, R, desc
 
     # Fallback (0 atoms selected, or selected atom is at the origin):
     # Use highest Cn symmetry axis if present, else principal axis of inertia
     from .symmetry import _calculate_inertia_tensor, find_symmetry_operations
+
     sym_res = find_symmetry_operations(symbols, coords, tolerance=0.20)
     if sym_res.principal_axis is not None and np.linalg.norm(sym_res.principal_axis) > 1e-5:
         vec = sym_res.principal_axis
@@ -290,8 +301,12 @@ def align_plane_to_cartesian(
         normal = np.cross(v1, v2)
         norm_n = float(np.linalg.norm(normal))
         if norm_n < 1e-7:
-            return np.copy(coords), np.eye(3), (
-                f"Selected atoms {symbols[i]}{i+1}, {symbols[j]}{j+1}, {symbols[k]}{k+1} are collinear."
+            return (
+                np.copy(coords),
+                np.eye(3),
+                (
+                    f"Selected atoms {symbols[i]}{i + 1}, {symbols[j]}{j + 1}, {symbols[k]}{k + 1} are collinear."
+                ),
             )
         normal /= norm_n
         # Choose sign of normal closer to t_normal so we don't flip 180° unnecessarily
@@ -330,9 +345,7 @@ def align_plane_to_cartesian(
             R = R1
 
         rot_coords = (R @ pts.T).T
-        desc = (
-            f"Aligned plane ({symbols[i]}{i+1}-{symbols[j]}{j+1}-{symbols[k]}{k+1}) into {plane_key} plane"
-        )
+        desc = f"Aligned plane ({symbols[i]}{i + 1}-{symbols[j]}{j + 1}-{symbols[k]}{k + 1}) into {plane_key} plane"
         return rot_coords, R, desc
 
     if len(valid) == 2 and n >= 3:
@@ -364,7 +377,11 @@ def align_plane_to_cartesian(
                 normal /= np.linalg.norm(normal)
                 R1 = rotation_matrix_from_vectors(normal, t_normal)
                 rot_coords = (R1 @ pts.T).T
-                return rot_coords, R1, f"Aligned plane (Origin-{symbols[i]}{i+1}-{symbols[j]}{j+1}) into {plane_key} plane"
+                return (
+                    rot_coords,
+                    R1,
+                    f"Aligned plane (Origin-{symbols[i]}{i + 1}-{symbols[j]}{j + 1}) into {plane_key} plane",
+                )
 
     # Whole-molecule plane (0 or 1 atom selected):
     # Use least-squares best-fit plane normal (smallest singular value of centered coordinates)
@@ -380,6 +397,7 @@ def align_plane_to_cartesian(
 # Rigid-Frame Preservation for Z-Matrix Reconstruction
 # ==============================================================================
 
+
 @dataclass
 class RigidFrame:
     """
@@ -387,8 +405,9 @@ class RigidFrame:
     so that internal-coordinate updates preserve the global 3D translation and rotation
     of the molecule (essential after XYZ import or manual Center / Axis / Plane alignment).
     """
-    origin: np.ndarray        # 3D position of Atom 0
-    rotation: np.ndarray      # 3x3 orthogonal matrix mapping canonical Z-matrix frame -> world frame
+
+    origin: np.ndarray  # 3D position of Atom 0
+    rotation: np.ndarray  # 3x3 orthogonal matrix mapping canonical Z-matrix frame -> world frame
 
     def copy(self) -> "RigidFrame":
         return RigidFrame(origin=np.copy(self.origin), rotation=np.copy(self.rotation))
@@ -401,6 +420,7 @@ def capture_rigid_frame(zatoms, coords: np.ndarray) -> Optional[RigidFrame]:
     onto `coords`.
     """
     from .zmatrix import zmatrix_to_cartesian
+
     n = len(zatoms)
     if n == 0 or len(coords) != n:
         return None
@@ -489,7 +509,9 @@ def calculate_kabsch_alignment(
     Q = np.asarray(mob_coords, dtype=np.float64)
 
     if len(P) != len(Q) or len(P) == 0:
-        raise ValueError("Reference and mobile coordinate sets must have the same non-zero atom count.")
+        raise ValueError(
+            "Reference and mobile coordinate sets must have the same non-zero atom count."
+        )
 
     if weights is None:
         c_ref = np.mean(P, axis=0)

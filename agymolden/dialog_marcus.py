@@ -94,9 +94,13 @@ class MarcusElectronTransferDialog(QtWidgets.QDialog):
 
         # Header Frame
         header = QtWidgets.QFrame()
-        header.setStyleSheet("background-color: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px;")
+        header.setStyleSheet(
+            "background-color: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px;"
+        )
         h_lay = QtWidgets.QVBoxLayout(header)
-        h_title = QtWidgets.QLabel("<b>Marcus Electron Transfer & Photoredox Reorganization Workbench</b>")
+        h_title = QtWidgets.QLabel(
+            "<b>Marcus Electron Transfer & Photoredox Reorganization Workbench</b>"
+        )
         h_title.setStyleSheet("font-size: 14px; color: #38bdf8;")
         h_desc = QtWidgets.QLabel(
             "Evaluate total reorganization energy (λ = λ_in + λ_out), driving force (ΔG⁰), "
@@ -145,7 +149,9 @@ class MarcusElectronTransferDialog(QtWidgets.QDialog):
         grid.addWidget(QtWidgets.QLabel("Solvent (for λ_out):"), 1, 0)
         self.combo_solvent = QtWidgets.QComboBox()
         for k, s in SOLVENT_DATABASE.items():
-            self.combo_solvent.addItem(f"{s.name} (ε={s.dielectric_constant:.1f}, n={s.refractive_index:.2f})", k)
+            self.combo_solvent.addItem(
+                f"{s.name} (ε={s.dielectric_constant:.1f}, n={s.refractive_index:.2f})", k
+            )
         self.combo_solvent.currentIndexChanged.connect(self._recalculate)
         grid.addWidget(self.combo_solvent, 1, 1, 1, 2)
 
@@ -190,7 +196,9 @@ class MarcusElectronTransferDialog(QtWidgets.QDialog):
         self.tbl_results.setHorizontalHeaderLabels(["Marcus Kinetic Property", "Value"])
         self.tbl_results.horizontalHeader().setStretchLastSection(True)
         self.tbl_results.verticalHeader().setVisible(False)
-        self.tbl_results.setStyleSheet("background-color: #020617; color: #f8fafc; gridline-color: #1e293b;")
+        self.tbl_results.setStyleSheet(
+            "background-color: #020617; color: #f8fafc; gridline-color: #1e293b;"
+        )
         r_lay.addWidget(self.tbl_results)
 
         splitter.addWidget(right_panel)
@@ -241,7 +249,7 @@ class MarcusElectronTransferDialog(QtWidgets.QDialog):
         lam_tot = max(0.01, lam_tot)
 
         # Marcus activation barrier: ΔG‡ = (λ + ΔG0)² / (4λ)
-        act_ev = ((lam_tot + dg0_ev)**2) / (4.0 * lam_tot)
+        act_ev = ((lam_tot + dg0_ev) ** 2) / (4.0 * lam_tot)
         act_kcal = act_ev * 23.0605
 
         # Non-adiabatic rate constant:
@@ -284,7 +292,7 @@ class MarcusElectronTransferDialog(QtWidgets.QDialog):
         # Reactant state R centered at q = 0: E_R(q) = λ * q²
         e_r = lam * (q**2)
         # Product state P centered at q = 1: E_P(q) = λ * (q - 1)² + ΔG0
-        e_p = lam * ((q - 1.0)**2) + dg0
+        e_p = lam * ((q - 1.0) ** 2) + dg0
 
         ax.plot(q, e_r, color="#38bdf8", linewidth=2.8, label="Reactant State (D + A)")
         ax.plot(q, e_p, color="#f43f5e", linewidth=2.8, label="Product State (D⁺ + A⁻)")
@@ -292,14 +300,34 @@ class MarcusElectronTransferDialog(QtWidgets.QDialog):
         # Crossing point q_cross = 0.5 * (1 + ΔG0 / λ)
         q_cross = 0.5 * (1.0 + dg0 / lam)
         e_cross = act
-        ax.plot(q_cross, e_cross, "o", color="#fbbf24", markersize=9, zorder=6, label=f"Crossing TS (ΔG‡ = {act:.2f} eV)")
+        ax.plot(
+            q_cross,
+            e_cross,
+            "o",
+            color="#fbbf24",
+            markersize=9,
+            zorder=6,
+            label=f"Crossing TS (ΔG‡ = {act:.2f} eV)",
+        )
 
         ax.set_xlabel("Nuclear Polarization Coordinate q", color="#e2e8f0", fontweight="bold")
         ax.set_ylabel("Free Energy (eV)", color="#e2e8f0", fontweight="bold")
-        ax.set_title(f"Marcus Diabatic Parabolas — {regime}", color="#f8fafc", fontweight="bold", fontsize=11, pad=10)
+        ax.set_title(
+            f"Marcus Diabatic Parabolas — {regime}",
+            color="#f8fafc",
+            fontweight="bold",
+            fontsize=11,
+            pad=10,
+        )
         ax.tick_params(colors="#94a3b8")
         ax.grid(color="#334155", linestyle=":", alpha=0.6)
-        ax.legend(loc="upper center", facecolor="#1e293b", edgecolor="#475569", labelcolor="#f8fafc", fontsize=9)
+        ax.legend(
+            loc="upper center",
+            facecolor="#1e293b",
+            edgecolor="#475569",
+            labelcolor="#f8fafc",
+            fontsize=9,
+        )
 
         y_min = min(np.min(e_r), np.min(e_p)) - 0.2
         y_max = max(e_cross + 0.5, 1.2)
@@ -313,10 +341,22 @@ class MarcusElectronTransferDialog(QtWidgets.QDialog):
         rows = [
             ("Kinetic Regime", f"<b>{regime}</b>"),
             ("Driving Force (ΔG⁰)", f"{dg0:+.3f} eV ({dg0 * 23.0605:+.2f} kcal/mol)"),
-            ("Internal Reorganization (λ_in)", f"{lam_in:.3f} eV ({lam_in * 23.0605:.2f} kcal/mol)"),
-            ("Solvent Outer-Sphere (λ_out)", f"{lam_out:.3f} eV ({lam_out * 23.0605:.2f} kcal/mol)"),
-            ("Total Reorganization Energy (λ)", f"<b>{lam_tot:.3f} eV ({lam_tot * 23.0605:.2f} kcal/mol)</b>"),
-            ("Marcus Activation Barrier (ΔG‡_ET)", f"<b>{act_ev:.3f} eV ({act_kcal:.2f} kcal/mol)</b>"),
+            (
+                "Internal Reorganization (λ_in)",
+                f"{lam_in:.3f} eV ({lam_in * 23.0605:.2f} kcal/mol)",
+            ),
+            (
+                "Solvent Outer-Sphere (λ_out)",
+                f"{lam_out:.3f} eV ({lam_out * 23.0605:.2f} kcal/mol)",
+            ),
+            (
+                "Total Reorganization Energy (λ)",
+                f"<b>{lam_tot:.3f} eV ({lam_tot * 23.0605:.2f} kcal/mol)</b>",
+            ),
+            (
+                "Marcus Activation Barrier (ΔG‡_ET)",
+                f"<b>{act_ev:.3f} eV ({act_kcal:.2f} kcal/mol)</b>",
+            ),
             ("Non-Adiabatic Rate Constant (k_ET)", f"<b>{k_et:.2e} s⁻¹</b>"),
         ]
 
@@ -337,12 +377,16 @@ class MarcusElectronTransferDialog(QtWidgets.QDialog):
             v = self.tbl_results.item(r, 1).text()
             lines.append(f"{p}: {v}")
         QtWidgets.QApplication.clipboard().setText("\n".join(lines))
-        QtWidgets.QMessageBox.information(self, "Copied", "Marcus kinetics parameters copied to clipboard.")
+        QtWidgets.QMessageBox.information(
+            self, "Copied", "Marcus kinetics parameters copied to clipboard."
+        )
 
     def _on_save_plot(self):
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Save Marcus Parabolas Diagram", "marcus_parabolas.svg",
-            "Scalable Vector Graphics (*.svg);;Portable Network Graphics (*.png);;PDF (*.pdf)"
+            self,
+            "Save Marcus Parabolas Diagram",
+            "marcus_parabolas.svg",
+            "Scalable Vector Graphics (*.svg);;Portable Network Graphics (*.png);;PDF (*.pdf)",
         )
         if path:
             self.fig.savefig(path, dpi=300, bbox_inches="tight")

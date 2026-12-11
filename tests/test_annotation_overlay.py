@@ -50,21 +50,24 @@ def test_annotation_overlay_mouse_drawing_undo_and_clear(qapp):
         p2 = QtCore.QPointF(120.0, 140.0)
         ev_press = QtGui.QMouseEvent(
             QtCore.QEvent.Type.MouseButtonPress,
-            p1, p1,
+            p1,
+            p1,
             QtCore.Qt.MouseButton.LeftButton,
             QtCore.Qt.MouseButton.LeftButton,
             QtCore.Qt.KeyboardModifier.NoModifier,
         )
         ev_move = QtGui.QMouseEvent(
             QtCore.QEvent.Type.MouseMove,
-            p2, p2,
+            p2,
+            p2,
             QtCore.Qt.MouseButton.NoButton,
             QtCore.Qt.MouseButton.LeftButton,
             QtCore.Qt.KeyboardModifier.NoModifier,
         )
         ev_rel = QtGui.QMouseEvent(
             QtCore.QEvent.Type.MouseButtonRelease,
-            p2, p2,
+            p2,
+            p2,
             QtCore.Qt.MouseButton.LeftButton,
             QtCore.Qt.MouseButton.NoButton,
             QtCore.Qt.KeyboardModifier.NoModifier,
@@ -113,34 +116,54 @@ def test_annotation_overlay_wacom_tablet_pressure_and_eraser(qapp):
 
     try:
         pen_dev = QtGui.QPointingDevice(
-            "WacomPen", 1,
+            "WacomPen",
+            1,
             QtGui.QInputDevice.DeviceType.Stylus,
             QtGui.QPointingDevice.PointerType.Pen,
             QtGui.QInputDevice.Capability.Position | QtGui.QInputDevice.Capability.Pressure,
-            1, 0,
+            1,
+            0,
         )
         eraser_dev = QtGui.QPointingDevice(
-            "WacomEraser", 2,
+            "WacomEraser",
+            2,
             QtGui.QInputDevice.DeviceType.Stylus,
             QtGui.QPointingDevice.PointerType.Eraser,
             QtGui.QInputDevice.Capability.Position | QtGui.QInputDevice.Capability.Pressure,
-            1, 0,
+            1,
+            0,
         )
 
         # Pen stroke with pressure 0.85
         t_press = QtGui.QTabletEvent(
-            QtCore.QEvent.Type.TabletPress, pen_dev,
-            QtCore.QPointF(80.0, 90.0), QtCore.QPointF(80.0, 90.0),
-            0.85, 0.0, 0.0, 0.0, 0.0, 0.0,
+            QtCore.QEvent.Type.TabletPress,
+            pen_dev,
+            QtCore.QPointF(80.0, 90.0),
+            QtCore.QPointF(80.0, 90.0),
+            0.85,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
             QtCore.Qt.KeyboardModifier.NoModifier,
-            QtCore.Qt.MouseButton.LeftButton, QtCore.Qt.MouseButton.LeftButton,
+            QtCore.Qt.MouseButton.LeftButton,
+            QtCore.Qt.MouseButton.LeftButton,
         )
         t_rel = QtGui.QTabletEvent(
-            QtCore.QEvent.Type.TabletRelease, pen_dev,
-            QtCore.QPointF(80.0, 90.0), QtCore.QPointF(80.0, 90.0),
-            0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+            QtCore.QEvent.Type.TabletRelease,
+            pen_dev,
+            QtCore.QPointF(80.0, 90.0),
+            QtCore.QPointF(80.0, 90.0),
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
             QtCore.Qt.KeyboardModifier.NoModifier,
-            QtCore.Qt.MouseButton.LeftButton, QtCore.Qt.MouseButton.NoButton,
+            QtCore.Qt.MouseButton.LeftButton,
+            QtCore.Qt.MouseButton.NoButton,
         )
         QtWidgets.QApplication.sendEvent(overlay, t_press)
         QtWidgets.QApplication.sendEvent(overlay, t_rel)
@@ -151,18 +174,34 @@ def test_annotation_overlay_wacom_tablet_pressure_and_eraser(qapp):
 
         # Flipped Wacom stylus (Eraser tip) auto-creates an eraser stroke
         e_press = QtGui.QTabletEvent(
-            QtCore.QEvent.Type.TabletPress, eraser_dev,
-            QtCore.QPointF(80.0, 90.0), QtCore.QPointF(80.0, 90.0),
-            0.70, 0.0, 0.0, 0.0, 0.0, 0.0,
+            QtCore.QEvent.Type.TabletPress,
+            eraser_dev,
+            QtCore.QPointF(80.0, 90.0),
+            QtCore.QPointF(80.0, 90.0),
+            0.70,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
             QtCore.Qt.KeyboardModifier.NoModifier,
-            QtCore.Qt.MouseButton.LeftButton, QtCore.Qt.MouseButton.LeftButton,
+            QtCore.Qt.MouseButton.LeftButton,
+            QtCore.Qt.MouseButton.LeftButton,
         )
         e_rel = QtGui.QTabletEvent(
-            QtCore.QEvent.Type.TabletRelease, eraser_dev,
-            QtCore.QPointF(80.0, 90.0), QtCore.QPointF(80.0, 90.0),
-            0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+            QtCore.QEvent.Type.TabletRelease,
+            eraser_dev,
+            QtCore.QPointF(80.0, 90.0),
+            QtCore.QPointF(80.0, 90.0),
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
             QtCore.Qt.KeyboardModifier.NoModifier,
-            QtCore.Qt.MouseButton.LeftButton, QtCore.Qt.MouseButton.NoButton,
+            QtCore.Qt.MouseButton.LeftButton,
+            QtCore.Qt.MouseButton.NoButton,
         )
         QtWidgets.QApplication.sendEvent(overlay, e_press)
         QtWidgets.QApplication.sendEvent(overlay, e_rel)
@@ -172,18 +211,34 @@ def test_annotation_overlay_wacom_tablet_pressure_and_eraser(qapp):
 
         # XWayland quirk: TabletMove with pressure > 0 arriving on parent viewer without TabletPress
         m_move = QtGui.QTabletEvent(
-            QtCore.QEvent.Type.TabletMove, pen_dev,
-            QtCore.QPointF(150.0, 120.0), QtCore.QPointF(150.0, 120.0),
-            0.55, 0.0, 0.0, 0.0, 0.0, 0.0,
+            QtCore.QEvent.Type.TabletMove,
+            pen_dev,
+            QtCore.QPointF(150.0, 120.0),
+            QtCore.QPointF(150.0, 120.0),
+            0.55,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
             QtCore.Qt.KeyboardModifier.NoModifier,
-            QtCore.Qt.MouseButton.NoButton, QtCore.Qt.MouseButton.LeftButton,
+            QtCore.Qt.MouseButton.NoButton,
+            QtCore.Qt.MouseButton.LeftButton,
         )
         m_move2 = QtGui.QTabletEvent(
-            QtCore.QEvent.Type.TabletMove, pen_dev,
-            QtCore.QPointF(180.0, 140.0), QtCore.QPointF(180.0, 140.0),
-            0.65, 0.0, 0.0, 0.0, 0.0, 0.0,
+            QtCore.QEvent.Type.TabletMove,
+            pen_dev,
+            QtCore.QPointF(180.0, 140.0),
+            QtCore.QPointF(180.0, 140.0),
+            0.65,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
             QtCore.Qt.KeyboardModifier.NoModifier,
-            QtCore.Qt.MouseButton.NoButton, QtCore.Qt.MouseButton.LeftButton,
+            QtCore.Qt.MouseButton.NoButton,
+            QtCore.Qt.MouseButton.LeftButton,
         )
         QtWidgets.QApplication.sendEvent(host, m_move)
         QtWidgets.QApplication.sendEvent(host, m_move2)
@@ -325,7 +380,11 @@ def test_xournalpp_stroke_eraser_shape_snap_select_and_redo(qapp):
 
         # 4. Stroke eraser deletes whole stroke on touch
         overlay.set_tool("eraser")
-        overlay._begin_stroke(QtCore.QPointF(overlay._strokes[0].points[0][0].x(), overlay._strokes[0].points[0][0].y()))
+        overlay._begin_stroke(
+            QtCore.QPointF(
+                overlay._strokes[0].points[0][0].x(), overlay._strokes[0].points[0][0].y()
+            )
+        )
         overlay._end_stroke()
         assert overlay.stroke_count() == 0
     finally:
@@ -338,7 +397,9 @@ def test_lock_to_text_scroll_binding_and_pdf_export(qapp, tmp_path):
     dlg.resize(500, 300)
     lay = QtWidgets.QVBoxLayout(dlg)
     ed = QtWidgets.QPlainTextEdit(dlg)
-    ed.setPlainText("\n".join(f"Line {i}: ORCA SCF Energy = -{76.0 + i * 0.01:.4f} Eh" for i in range(120)))
+    ed.setPlainText(
+        "\n".join(f"Line {i}: ORCA SCF Energy = -{76.0 + i * 0.01:.4f} Eh" for i in range(120))
+    )
     lay.addWidget(ed)
     overlay = AnnotationOverlay(dlg)
     dlg.show()

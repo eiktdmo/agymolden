@@ -16,51 +16,62 @@ def _eval_ao_chunk_size(nao: int, target_bytes: int = 16 * 1024 * 1024) -> int:
     """Return a grid-point chunk size that keeps each AO block within ~target_bytes."""
     return max(256, min(4096, target_bytes // max(1, int(nao) * 8)))
 
-_CART2SPH_L2 = np.array([
-    [0.0, 0.0, -0.31539156525252005, 0.0, 0.5462742152960395],
-    [1.092548430592079, 0.0, 0.0, 0.0, 0.0],
-    [0.0, 0.0, 0.0, 1.092548430592079, 0.0],
-    [0.0, 0.0, -0.31539156525252005, 0.0, -0.5462742152960395],
-    [0.0, 1.092548430592079, 0.0, 0.0, 0.0],
-    [0.0, 0.0, 0.6307831305050401, 0.0, 0.0],
-], dtype=np.float64)
 
-_CART2SPH_L3 = np.array([
-    [0.0, 0.0, 0.0, 0.0, -0.4570457994644658, 0.0, 0.5900435899266435],
-    [1.7701307697799304, 0.0, -0.4570457994644658, 0.0, 0.0, 0.0, 0.0],
-    [0.0, 0.0, 0.0, -1.1195289977703462, 0.0, 1.445305721320277, 0.0],
-    [0.0, 0.0, 0.0, 0.0, -0.4570457994644658, 0.0, -1.7701307697799304],
-    [0.0, 2.890611442640554, 0.0, 0.0, 0.0, 0.0, 0.0],
-    [0.0, 0.0, 0.0, 0.0, 1.8281831978578632, 0.0, 0.0],
-    [-0.5900435899266435, 0.0, -0.4570457994644658, 0.0, 0.0, 0.0, 0.0],
-    [0.0, 0.0, 0.0, -1.1195289977703462, 0.0, -1.445305721320277, 0.0],
-    [0.0, 0.0, 1.8281831978578632, 0.0, 0.0, 0.0, 0.0],
-    [0.0, 0.0, 0.0, 0.7463526651802308, 0.0, 0.0, 0.0],
-], dtype=np.float64)
+_CART2SPH_L2 = np.array(
+    [
+        [0.0, 0.0, -0.31539156525252005, 0.0, 0.5462742152960395],
+        [1.092548430592079, 0.0, 0.0, 0.0, 0.0],
+        [0.0, 0.0, 0.0, 1.092548430592079, 0.0],
+        [0.0, 0.0, -0.31539156525252005, 0.0, -0.5462742152960395],
+        [0.0, 1.092548430592079, 0.0, 0.0, 0.0],
+        [0.0, 0.0, 0.6307831305050401, 0.0, 0.0],
+    ],
+    dtype=np.float64,
+)
 
-_CART2SPH_L4 = np.array([
-    [0.0, 0.0, 0.0, 0.0, 0.317356640745, 0.0, -0.473087347879, 0.0, 0.625835735449],
-    [2.503342941796, 0.0, -0.946174695758, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-    [0.0, 0.0, 0.0, 0.0, 0.0, -2.007139630672, 0.0, 1.77013076978, 0.0],
-    [0.0, 0.0, 0.0, 0.0, 0.63471328149, 0.0, 0.0, 0.0, -3.755014412695],
-    [0.0, 5.31039230934, 0.0, -2.007139630672, 0.0, 0.0, 0.0, 0.0, 0.0],
-    [0.0, 0.0, 0.0, 0.0, -2.53885312596, 0.0, 2.838524087273, 0.0, 0.0],
-    [-2.503342941796, 0.0, -0.946174695758, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-    [0.0, 0.0, 0.0, 0.0, 0.0, -2.007139630672, 0.0, -5.31039230934, 0.0],
-    [0.0, 0.0, 5.677048174545, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-    [0.0, 0.0, 0.0, 0.0, 0.0, 2.676186174229, 0.0, 0.0, 0.0],
-    [0.0, 0.0, 0.0, 0.0, 0.317356640745, 0.0, 0.473087347879, 0.0, 0.625835735449],
-    [0.0, -1.77013076978, 0.0, -2.007139630672, 0.0, 0.0, 0.0, 0.0, 0.0],
-    [0.0, 0.0, 0.0, 0.0, -2.53885312596, 0.0, -2.838524087273, 0.0, 0.0],
-    [0.0, 0.0, 0.0, 2.676186174229, 0.0, 0.0, 0.0, 0.0, 0.0],
-    [0.0, 0.0, 0.0, 0.0, 0.84628437532, 0.0, 0.0, 0.0, 0.0],
-], dtype=np.float64)
+_CART2SPH_L3 = np.array(
+    [
+        [0.0, 0.0, 0.0, 0.0, -0.4570457994644658, 0.0, 0.5900435899266435],
+        [1.7701307697799304, 0.0, -0.4570457994644658, 0.0, 0.0, 0.0, 0.0],
+        [0.0, 0.0, 0.0, -1.1195289977703462, 0.0, 1.445305721320277, 0.0],
+        [0.0, 0.0, 0.0, 0.0, -0.4570457994644658, 0.0, -1.7701307697799304],
+        [0.0, 2.890611442640554, 0.0, 0.0, 0.0, 0.0, 0.0],
+        [0.0, 0.0, 0.0, 0.0, 1.8281831978578632, 0.0, 0.0],
+        [-0.5900435899266435, 0.0, -0.4570457994644658, 0.0, 0.0, 0.0, 0.0],
+        [0.0, 0.0, 0.0, -1.1195289977703462, 0.0, -1.445305721320277, 0.0],
+        [0.0, 0.0, 1.8281831978578632, 0.0, 0.0, 0.0, 0.0],
+        [0.0, 0.0, 0.0, 0.7463526651802308, 0.0, 0.0, 0.0],
+    ],
+    dtype=np.float64,
+)
+
+_CART2SPH_L4 = np.array(
+    [
+        [0.0, 0.0, 0.0, 0.0, 0.317356640745, 0.0, -0.473087347879, 0.0, 0.625835735449],
+        [2.503342941796, 0.0, -0.946174695758, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+        [0.0, 0.0, 0.0, 0.0, 0.0, -2.007139630672, 0.0, 1.77013076978, 0.0],
+        [0.0, 0.0, 0.0, 0.0, 0.63471328149, 0.0, 0.0, 0.0, -3.755014412695],
+        [0.0, 5.31039230934, 0.0, -2.007139630672, 0.0, 0.0, 0.0, 0.0, 0.0],
+        [0.0, 0.0, 0.0, 0.0, -2.53885312596, 0.0, 2.838524087273, 0.0, 0.0],
+        [-2.503342941796, 0.0, -0.946174695758, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+        [0.0, 0.0, 0.0, 0.0, 0.0, -2.007139630672, 0.0, -5.31039230934, 0.0],
+        [0.0, 0.0, 5.677048174545, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+        [0.0, 0.0, 0.0, 0.0, 0.0, 2.676186174229, 0.0, 0.0, 0.0],
+        [0.0, 0.0, 0.0, 0.0, 0.317356640745, 0.0, 0.473087347879, 0.0, 0.625835735449],
+        [0.0, -1.77013076978, 0.0, -2.007139630672, 0.0, 0.0, 0.0, 0.0, 0.0],
+        [0.0, 0.0, 0.0, 0.0, -2.53885312596, 0.0, -2.838524087273, 0.0, 0.0],
+        [0.0, 0.0, 0.0, 2.676186174229, 0.0, 0.0, 0.0, 0.0, 0.0],
+        [0.0, 0.0, 0.0, 0.0, 0.84628437532, 0.0, 0.0, 0.0, 0.0],
+    ],
+    dtype=np.float64,
+)
 
 
 def _gto_gaussian_int_np(n: int, alpha: np.ndarray) -> np.ndarray:
     from scipy.special import gamma
+
     n1 = (n + 1) * 0.5
-    return float(gamma(n1)) / (2.0 * (alpha ** n1))
+    return float(gamma(n1)) / (2.0 * (alpha**n1))
 
 
 def _gto_norm_np(l_ang: int, expnt: np.ndarray) -> np.ndarray:
@@ -101,7 +112,15 @@ def _cart_ang_norm(lx: int, ly: int, lz: int) -> float:
 class _FallbackCube:
     """Pure-NumPy drop-in replacement for pyscf.tools.cubegen.Cube."""
 
-    def __init__(self, mol: Any, nx: int = 48, ny: int = 48, nz: int = 48, margin: float = 5.5, extent: Optional[Tuple[float, float, float]] = None):
+    def __init__(
+        self,
+        mol: Any,
+        nx: int = 48,
+        ny: int = 48,
+        nz: int = 48,
+        margin: float = 5.5,
+        extent: Optional[Tuple[float, float, float]] = None,
+    ):
         self.nx = int(nx)
         self.ny = int(ny)
         self.nz = int(nz)
@@ -111,7 +130,9 @@ class _FallbackCube:
             box_diag = np.asarray(extent, dtype=np.float64)
             self.boxorig = center - 0.5 * box_diag
         else:
-            box_diag = np.max(atom_coords, axis=0) - np.min(atom_coords, axis=0) + 2.0 * float(margin)
+            box_diag = (
+                np.max(atom_coords, axis=0) - np.min(atom_coords, axis=0) + 2.0 * float(margin)
+            )
             self.boxorig = np.min(atom_coords, axis=0) - float(margin)
         self.box = np.diag(box_diag)
 
@@ -136,12 +157,17 @@ class _FallbackMol:
         self._symbols = list(symbols)
         self._coords_bohr = np.asarray(coords_bohr, dtype=np.float64)
         self._shells = shells
-        self._cart_l: Dict[int, bool] = dict(cart_l) if cart_l is not None else {2: bool(cart), 3: bool(cart), 4: bool(cart)}
+        self._cart_l: Dict[int, bool] = (
+            dict(cart_l) if cart_l is not None else {2: bool(cart), 3: bool(cart), 4: bool(cart)}
+        )
         self.cart = bool(cart)
         self.natm = len(self._symbols)
         self._basis = True  # truthy sentinel for callers checking getattr(mol, "_basis", None)
         from .elements import ELEMENT_DATA
-        self._charges = np.array([ELEMENT_DATA.get(s, {}).get("number", 6) for s in self._symbols], dtype=np.int32)
+
+        self._charges = np.array(
+            [ELEMENT_DATA.get(s, {}).get("atomic_number", 6) for s in self._symbols], dtype=np.int32
+        )
         self.nelectron = int(np.sum(self._charges))
 
     def atom_coords(self) -> np.ndarray:
@@ -197,16 +223,18 @@ class _FallbackMol:
                 for p_idx, (lx, ly, lz) in enumerate(powers):
                     val = np.ones(n_pts, dtype=np.float64)
                     if lx:
-                        val = val * (x ** lx if lx > 1 else x)
+                        val = val * (x**lx if lx > 1 else x)
                     if ly:
-                        val = val * (y ** ly if ly > 1 else y)
+                        val = val * (y**ly if ly > 1 else y)
                     if lz:
-                        val = val * (z ** lz if lz > 1 else z)
+                        val = val * (z**lz if lz > 1 else z)
                     cart_ang[:, p_idx] = val
                 cart_block = cart_ang * rad[:, None]
                 is_cart = self._cart_l.get(l_ang, self.cart)
                 if is_cart:
-                    ang_norms = np.array([_cart_ang_norm(lx, ly, lz) for lx, ly, lz in powers], dtype=np.float64)
+                    ang_norms = np.array(
+                        [_cart_ang_norm(lx, ly, lz) for lx, ly, lz in powers], dtype=np.float64
+                    )
                     cols.append(cart_block * ang_norms[None, :])
                 elif l_ang == 2:
                     cols.append(cart_block @ _CART2SPH_L2)
@@ -251,7 +279,7 @@ def _load_fallback_molden(molden_path: str):
             i += 1
             continue
         if raw.startswith("[") and "]" in raw:
-            sec_header = raw[1:raw.index("]")].strip().upper()
+            sec_header = raw[1 : raw.index("]")].strip().upper()
             sec = sec_header.split()[0]
             if "ATOMS" in sec_header:
                 sec = "ATOMS"
@@ -308,8 +336,22 @@ def _load_fallback_molden(molden_path: str):
                         cs_p.append(float(ptoks[2]) * fac)
                 if exps:
                     exps_arr = np.array(exps, dtype=np.float64)
-                    raw_shells.append({"atom_idx": cur_atom_idx, "l": 0, "exps": exps_arr, "cs": np.array(cs_s, dtype=np.float64)})
-                    raw_shells.append({"atom_idx": cur_atom_idx, "l": 1, "exps": exps_arr, "cs": np.array(cs_p, dtype=np.float64)})
+                    raw_shells.append(
+                        {
+                            "atom_idx": cur_atom_idx,
+                            "l": 0,
+                            "exps": exps_arr,
+                            "cs": np.array(cs_s, dtype=np.float64),
+                        }
+                    )
+                    raw_shells.append(
+                        {
+                            "atom_idx": cur_atom_idx,
+                            "l": 1,
+                            "exps": exps_arr,
+                            "cs": np.array(cs_p, dtype=np.float64),
+                        }
+                    )
             elif len(toks) >= 2 and toks[0].lower() in l_map:
                 lsym = toks[0].lower()
                 n_prim = int(toks[1])
@@ -327,12 +369,14 @@ def _load_fallback_molden(molden_path: str):
                         exps.append(float(ptoks[0]))
                         cs.append(float(ptoks[1]) * fac)
                 if exps:
-                    raw_shells.append({
-                        "atom_idx": cur_atom_idx,
-                        "l": l_map[lsym],
-                        "exps": np.array(exps, dtype=np.float64),
-                        "cs": np.array(cs, dtype=np.float64),
-                    })
+                    raw_shells.append(
+                        {
+                            "atom_idx": cur_atom_idx,
+                            "l": l_map[lsym],
+                            "exps": np.array(exps, dtype=np.float64),
+                            "cs": np.array(cs, dtype=np.float64),
+                        }
+                    )
         elif sec == "MO":
             if "=" in raw:
                 k_part, v_part = raw.split("=", 1)
@@ -343,14 +387,16 @@ def _load_fallback_molden(molden_path: str):
             if k_up in ("SYM", "ENE"):
                 sym_val = v_str if k_up == "SYM" else "1a"
                 try:
-                    ene_val = float(v_str.replace("D", "E").replace("d", "e")) if k_up == "ENE" else 0.0
+                    ene_val = (
+                        float(v_str.replace("D", "E").replace("d", "e")) if k_up == "ENE" else 0.0
+                    )
                 except ValueError:
                     ene_val = 0.0
                 spin_val = "Alpha"
                 occ_val = 0.0
                 c_dict: Dict[int, float] = {}
-                seen_sym = (k_up == "SYM")
-                seen_ene = (k_up == "ENE")
+                seen_sym = k_up == "SYM"
+                seen_ene = k_up == "ENE"
                 seen_coeff = False
                 i += 1
                 while i < n_lines:
@@ -418,9 +464,40 @@ def _load_fallback_molden(molden_path: str):
             if l_ang == 2:
                 order_idx.extend([off + 0, off + 3, off + 5, off + 1, off + 2, off + 4])
             elif l_ang == 3:
-                order_idx.extend([off + 0, off + 6, off + 9, off + 3, off + 1, off + 2, off + 5, off + 8, off + 7, off + 4])
+                order_idx.extend(
+                    [
+                        off + 0,
+                        off + 6,
+                        off + 9,
+                        off + 3,
+                        off + 1,
+                        off + 2,
+                        off + 5,
+                        off + 8,
+                        off + 7,
+                        off + 4,
+                    ]
+                )
             elif l_ang == 4:
-                order_idx.extend([off + 0, off + 10, off + 14, off + 1, off + 2, off + 6, off + 11, off + 9, off + 13, off + 3, off + 5, off + 12, off + 4, off + 7, off + 8])
+                order_idx.extend(
+                    [
+                        off + 0,
+                        off + 10,
+                        off + 14,
+                        off + 1,
+                        off + 2,
+                        off + 6,
+                        off + 11,
+                        off + 9,
+                        off + 13,
+                        off + 3,
+                        off + 5,
+                        off + 12,
+                        off + 4,
+                        off + 7,
+                        off + 8,
+                    ]
+                )
             else:
                 order_idx.extend(range(off, off + ((l_ang + 1) * (l_ang + 2)) // 2))
             off += ((l_ang + 1) * (l_ang + 2)) // 2
@@ -430,7 +507,19 @@ def _load_fallback_molden(molden_path: str):
             elif l_ang == 3:
                 order_idx.extend([off + 3, off + 4, off + 2, off + 5, off + 1, off + 6, off + 0])
             elif l_ang == 4:
-                order_idx.extend([off + 4, off + 5, off + 3, off + 6, off + 2, off + 7, off + 1, off + 8, off + 0])
+                order_idx.extend(
+                    [
+                        off + 4,
+                        off + 5,
+                        off + 3,
+                        off + 6,
+                        off + 2,
+                        off + 7,
+                        off + 1,
+                        off + 8,
+                        off + 0,
+                    ]
+                )
             else:
                 order_idx.extend(range(off, off + 2 * l_ang + 1))
             off += 2 * l_ang + 1
@@ -446,36 +535,60 @@ def _load_fallback_molden(molden_path: str):
     aoidx = np.argsort(order_idx)
     mo_coeff = mo_raw[aoidx]
 
-    # Compute contracted radial weights for both unnormalized and pre-normalized (orca_2mkl) conventions
-    # Check which convention gives cleaner shell self-normalization
-    shells_built: List[Dict[str, Any]] = []
+    # Decide pre-normalized (orca_2mkl) vs unnormalized GTO convention globally across the file
+    err_direct_multi, err_unnorm_multi = 0.0, 0.0
+    err_direct_all, err_unnorm_all = 0.0, 0.0
+    has_multi = False
+    shell_precomp = []
     for sh in raw_shells:
         l_ang = int(sh["l"])
         exps = sh["exps"]
         cs = sh["cs"]
-        # In _nomalize_contracted_ao, dividing cs by gto_norm before multiplying by gto_norm cancels out!
-        # Wait: make_bas_env multiplies cs by gto_norm(l, es). If the Molden file (like orca_2mkl) already
-        # multiplied cs by gto_norm(l, es), then dividing cs by gto_norm(l, es) means make_bas_env's
-        # multiplication restores cs! Let's detect whether cs is already pre-normalized by checking
-        # the shell radial self-overlap int_0^inf r^(2l+2) (sum_p c_p exp(-a_p r^2))^2 dr:
         ee = _gto_gaussian_int_np(l_ang * 2 + 2, exps[:, None] + exps[None, :])
         ovlp_direct = float(cs @ ee @ cs)
         cs_times_gn = cs * _gto_norm_np(l_ang, exps)
         ovlp_unnorm = float(cs_times_gn @ ee @ cs_times_gn)
-        if abs(ovlp_direct - 1.0) < abs(ovlp_unnorm - 1.0):
+        d_err = abs(ovlp_direct - 1.0)
+        u_err = abs(ovlp_unnorm - 1.0)
+        err_direct_all += d_err
+        err_unnorm_all += u_err
+        if len(exps) > 1:
+            has_multi = True
+            err_direct_multi += d_err
+            err_unnorm_multi += u_err
+        shell_precomp.append((sh, ovlp_direct, cs_times_gn, ovlp_unnorm))
+
+    use_direct = (
+        (err_direct_multi < err_unnorm_multi) if has_multi else (err_direct_all < err_unnorm_all)
+    )
+
+    shells_built: List[Dict[str, Any]] = []
+    for sh, ovlp_direct, cs_times_gn, ovlp_unnorm in shell_precomp:
+        l_ang = int(sh["l"])
+        exps = sh["exps"]
+        cs = sh["cs"]
+        if use_direct:
             w_raw = cs.copy()
             s1 = 1.0 / np.sqrt(max(1e-30, ovlp_direct))
         else:
             w_raw = cs_times_gn
             s1 = 1.0 / np.sqrt(max(1e-30, ovlp_unnorm))
-        shells_built.append({
-            "atom_idx": sh["atom_idx"],
-            "l": l_ang,
-            "exps": exps,
-            "weights": w_raw * s1,
-        })
+        shells_built.append(
+            {
+                "atom_idx": sh["atom_idx"],
+                "l": l_ang,
+                "exps": exps,
+                "weights": w_raw * s1,
+            }
+        )
 
-    mol = _FallbackMol(symbols, np.array(coords_bohr_list, dtype=np.float64), shells_built, cart=all(cart_l.values()), cart_l=cart_l)
+    mol = _FallbackMol(
+        symbols,
+        np.array(coords_bohr_list, dtype=np.float64),
+        shells_built,
+        cart=all(cart_l.values()),
+        cart_l=cart_l,
+    )
     mo_en_arr = np.array(mo_energies, dtype=np.float64)
     mo_occ_arr = np.array(mo_occs, dtype=np.float64)
     spins_up = [s.upper() for s in mo_spins]
@@ -493,4 +606,3 @@ def _load_fallback_molden(molden_path: str):
             return (mol, mo_en_arr, mo_coeff, mo_occ_arr, irrep_arr, mo_spins)
 
     return (mol, mo_en_arr, mo_coeff, mo_occ_arr, mo_syms, mo_spins)
-

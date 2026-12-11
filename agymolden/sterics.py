@@ -31,7 +31,7 @@ class StericBuriedVolumeResult(NamedTuple):
 
 
 class SterimolResult(NamedTuple):
-    l_value: float   # Length along primary axis (Å)
+    l_value: float  # Length along primary axis (Å)
     b1_value: float  # Minimum perpendicular width (Å)
     b5_value: float  # Maximum perpendicular width (Å)
     axis_vector: np.ndarray
@@ -67,7 +67,9 @@ def compute_buried_volume(
             if norm_z > 1e-4:
                 z_hat = vec_z / norm_z
                 # Find orthogonal x and y
-                cand = np.array([1.0, 0.0, 0.0]) if abs(z_hat[0]) < 0.9 else np.array([0.0, 1.0, 0.0])
+                cand = (
+                    np.array([1.0, 0.0, 0.0]) if abs(z_hat[0]) < 0.9 else np.array([0.0, 1.0, 0.0])
+                )
                 x_hat = np.cross(cand, z_hat)
                 x_hat /= np.linalg.norm(x_hat)
                 y_hat = np.cross(z_hat, x_hat)
@@ -99,7 +101,7 @@ def compute_buried_volume(
         if d_to_center - r_vdw > sphere_radius:
             continue
 
-        dist_sq = (X - c_i[0])**2 + (Y - c_i[1])**2 + (Z - c_i[2])**2
+        dist_sq = (X - c_i[0]) ** 2 + (Y - c_i[1]) ** 2 + (Z - c_i[2]) ** 2
         atom_mask = dist_sq <= (r_vdw**2)
         occupied |= atom_mask
 
@@ -203,7 +205,7 @@ def compute_sterimol(
         r_v = radii[i]
         l_vals.append(c_i[2] + r_v)
 
-        d_xy = math.sqrt(c_i[0]**2 + c_i[1]**2) + r_v
+        d_xy = math.sqrt(c_i[0] ** 2 + c_i[1] ** 2) + r_v
         perp_dists.append(d_xy)
 
     l_max = max(l_vals) if l_vals else len_z + radii[atom_substituent_idx]

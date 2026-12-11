@@ -30,6 +30,7 @@ from agymolden.sasa import (
 # 1. SASA (Solvent-Accessible Surface Area) Tests
 # =========================================================================
 
+
 def test_fibonacci_sphere_points():
     pts = generate_fibonacci_sphere(120)
     assert pts.shape == (120, 3)
@@ -41,11 +42,13 @@ def test_fibonacci_sphere_points():
 def test_sasa_water_molecule():
     # Water geometry (Å)
     symbols = ["O", "H", "H"]
-    coords = np.array([
-        [0.000000, 0.000000, 0.117300],
-        [0.000000, 0.757200, -0.469200],
-        [0.000000, -0.757200, -0.469200],
-    ])
+    coords = np.array(
+        [
+            [0.000000, 0.000000, 0.117300],
+            [0.000000, 0.757200, -0.469200],
+            [0.000000, -0.757200, -0.469200],
+        ]
+    )
     res = calculate_sasa(symbols, coords, probe_radius=1.4, n_points_per_atom=120)
 
     assert isinstance(res, SASAResult)
@@ -59,13 +62,15 @@ def test_sasa_water_molecule():
 
 def test_sasa_methane_hydrophobic():
     symbols = ["C", "H", "H", "H", "H"]
-    coords = np.array([
-        [0.0, 0.0, 0.0],
-        [0.629118, 0.629118, 0.629118],
-        [-0.629118, -0.629118, 0.629118],
-        [-0.629118, 0.629118, -0.629118],
-        [0.629118, -0.629118, -0.629118],
-    ])
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.0],
+            [0.629118, 0.629118, 0.629118],
+            [-0.629118, -0.629118, 0.629118],
+            [-0.629118, 0.629118, -0.629118],
+            [0.629118, -0.629118, -0.629118],
+        ]
+    )
     res = calculate_sasa(symbols, coords, probe_radius=1.4, n_points_per_atom=100)
     # Methane is entirely non-polar (C, H)
     assert res.polar_sasa == 0.0
@@ -74,11 +79,13 @@ def test_sasa_methane_hydrophobic():
 
 def test_sasa_dialog_smoke(qapp):
     symbols = ["O", "H", "H"]
-    coords = np.array([
-        [0.0, 0.0, 0.1],
-        [0.0, 0.7, -0.4],
-        [0.0, -0.7, -0.4],
-    ])
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.1],
+            [0.0, 0.7, -0.4],
+            [0.0, -0.7, -0.4],
+        ]
+    )
     dlg = SASADialog(symbols=symbols, coords=coords)
     dlg.show()
 
@@ -92,6 +99,7 @@ def test_sasa_dialog_smoke(qapp):
 # =========================================================================
 # 2. NTO (Natural Transition Orbitals) Tests
 # =========================================================================
+
 
 def test_nto_svd_single_transition():
     # Pure single configuration 4 -> 0 (HOMO -> LUMO) with amplitude 1.0
@@ -170,6 +178,7 @@ def test_nto_dialog_smoke(qapp):
 # =========================================================================
 # 3. ChemMCP (Model Context Protocol) Tests
 # =========================================================================
+
 
 def test_mcp_initialize():
     req = {

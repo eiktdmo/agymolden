@@ -30,7 +30,9 @@ class GyrationShapeDescriptorPlugin(PluginBase):
             context.show_message("Shape Descriptors", "Please load or build a molecule first.")
             return {}
 
-        masses = np.array([ELEMENT_DATA.get(s, {}).get("mass", 12.011) for s in symbols], dtype=float)
+        masses = np.array(
+            [ELEMENT_DATA.get(s, {}).get("mass", 12.011) for s in symbols], dtype=float
+        )
         tot_mass = float(np.sum(masses))
 
         # Center of mass
@@ -62,7 +64,9 @@ class GyrationShapeDescriptorPlugin(PluginBase):
         # Shape descriptors
         asphericity = float(I3 - 0.5 * (I1 + I2))
         acylindricity = float(I2 - I1)
-        rel_anisotropy = float((asphericity**2 + 0.75 * acylindricity**2) / ((I1 + I2 + I3)**2 + 1e-12))
+        rel_anisotropy = float(
+            (asphericity**2 + 0.75 * acylindricity**2) / ((I1 + I2 + I3) ** 2 + 1e-12)
+        )
 
         # Molecular rotor classification
         if abs(I1 - I3) < 1e-3:

@@ -42,6 +42,7 @@ def test_build_molecule_from_smiles_or_name(qapp):
     assert len(symbols) == 12
 
     from agymolden.zmatrix import cartesian_to_zmatrix
+
     zatoms = cartesian_to_zmatrix(symbols, coords, user_bonds=bonds)
 
     win.set_molecule_from_zatoms(zatoms, exact_coords=coords)

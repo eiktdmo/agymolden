@@ -114,6 +114,7 @@ def test_undo_redo_add_hydrogens(win):
 def test_undo_redo_cycle_welder_edge_fusion(win):
     """Fusing a benzene ring onto a bond must be completely reversible via undo."""
     from agymolden.zmatrix import cartesian_to_zmatrix
+
     # Build standard planar benzene with proper Cartesian coordinates
     r_cc = 1.40
     r_ch = 1.09

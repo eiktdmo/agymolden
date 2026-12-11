@@ -44,7 +44,7 @@ class DihedralScanDialog(QtWidgets.QDialog):
 
         i1, i2, i3, i4 = atom_indices
         self.setWindowTitle(
-            f"1D Dihedral Rotor PES Scan: {symbols[i1]}{i1+1}-{symbols[i2]}{i2+1}-{symbols[i3]}{i3+1}-{symbols[i4]}{i4+1}"
+            f"1D Dihedral Rotor PES Scan: {symbols[i1]}{i1 + 1}-{symbols[i2]}{i2 + 1}-{symbols[i3]}{i3 + 1}-{symbols[i4]}{i4 + 1}"
         )
         self.resize(850, 520)
 
@@ -79,7 +79,9 @@ class DihedralScanDialog(QtWidgets.QDialog):
         top_row.addWidget(self.spin_relax)
 
         self.btn_recompute = QtWidgets.QPushButton("🔄 Recompute Scan")
-        self.btn_recompute.setStyleSheet("background-color: #0d9488; font-weight: bold; padding: 4px 12px;")
+        self.btn_recompute.setStyleSheet(
+            "background-color: #0d9488; font-weight: bold; padding: 4px 12px;"
+        )
         self.btn_recompute.clicked.connect(self._run_scan)
         top_row.addWidget(self.btn_recompute)
 
@@ -94,7 +96,13 @@ class DihedralScanDialog(QtWidgets.QDialog):
         p_layout = QtWidgets.QVBoxLayout(plot_container)
         p_layout.setContentsMargins(0, 0, 0, 0)
 
-        face = "#ffffff" if self.parent() and getattr(self.parent(), "viewer", None) and getattr(self.parent().viewer, "bg_color_mode", "") == "white" else "#1e1e24"
+        face = (
+            "#ffffff"
+            if self.parent()
+            and getattr(self.parent(), "viewer", None)
+            and getattr(self.parent().viewer, "bg_color_mode", "") == "white"
+            else "#1e1e24"
+        )
         self.fig = Figure(figsize=(5, 3.5), dpi=95, facecolor=face)
         self.canvas = FigureCanvas(self.fig)
         self.ax = self.fig.add_subplot(111)
@@ -110,7 +118,11 @@ class DihedralScanDialog(QtWidgets.QDialog):
         r_layout.setSpacing(6)
 
         self.lbl_summary = QtWidgets.QLabel("Computing Potential Energy Surface...")
-        is_white = self.parent() and getattr(self.parent(), "viewer", None) and getattr(self.parent().viewer, "bg_color_mode", "") == "white"
+        is_white = (
+            self.parent()
+            and getattr(self.parent(), "viewer", None)
+            and getattr(self.parent().viewer, "bg_color_mode", "") == "white"
+        )
         sum_col = "#0369a1" if is_white else "#38bdf8"
         step_col = "#6d28d9" if is_white else "#a78bfa"
         self.lbl_summary.setStyleSheet(f"color: {sum_col}; font-weight: bold;")
@@ -131,8 +143,12 @@ class DihedralScanDialog(QtWidgets.QDialog):
 
         self.table_scan = QtWidgets.QTableWidget(0, 3)
         self.table_scan.setHorizontalHeaderLabels(["Step", "Dihedral (°)", "ΔE (kcal/mol)"])
-        self.table_scan.horizontalHeader().setSectionResizeMode(QtWidgets.QHeaderView.ResizeMode.Stretch)
-        self.table_scan.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table_scan.horizontalHeader().setSectionResizeMode(
+            QtWidgets.QHeaderView.ResizeMode.Stretch
+        )
+        self.table_scan.setSelectionBehavior(
+            QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows
+        )
         self.table_scan.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table_scan.itemSelectionChanged.connect(self._on_table_row_selected)
         r_layout.addWidget(self.table_scan, stretch=1)
@@ -156,7 +172,11 @@ class DihedralScanDialog(QtWidgets.QDialog):
         main_layout.addLayout(btn_box)
 
     def _style_axes(self):
-        is_white = self.parent() and getattr(self.parent(), "viewer", None) and getattr(self.parent().viewer, "bg_color_mode", "") == "white"
+        is_white = (
+            self.parent()
+            and getattr(self.parent(), "viewer", None)
+            and getattr(self.parent().viewer, "bg_color_mode", "") == "white"
+        )
         ax_face = "#f8fafc" if is_white else "#141418"
         tick_col = "#475569" if is_white else "#94a3b8"
         lbl_col = "#0f172a" if is_white else "#cbd5e1"
@@ -197,7 +217,9 @@ class DihedralScanDialog(QtWidgets.QDialog):
                 it0 = QtWidgets.QTableWidgetItem(str(pt.step_index + 1))
                 it0.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
                 it1 = QtWidgets.QTableWidgetItem(f"{pt.dihedral_deg:+.1f}°")
-                it1.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
+                it1.setTextAlignment(
+                    QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter
+                )
                 tag = " (Min)" if r == res.min_index else (" (Max)" if r == res.max_index else "")
                 it2 = QtWidgets.QTableWidgetItem(f"{pt.relative_energy_kcal:.2f}{tag}")
                 if r == res.min_index:
@@ -211,7 +233,7 @@ class DihedralScanDialog(QtWidgets.QDialog):
 
             min_pt = res.points[res.min_index]
             self.lbl_summary.setText(
-                f"Global Minimum: Step #{res.min_index+1} ({min_pt.dihedral_deg:+.1f}°) | "
+                f"Global Minimum: Step #{res.min_index + 1} ({min_pt.dihedral_deg:+.1f}°) | "
                 f"Barrier: {res.barrier_kcal:.2f} kcal/mol"
             )
             self._select_conformer(res.min_index)
@@ -278,21 +300,51 @@ class DihedralScanDialog(QtWidgets.QDialog):
         # Highlight Global Min and Barrier Max
         min_pt = points[self.scan_result.min_index]
         max_pt = points[self.scan_result.max_index]
-        self.ax.scatter([min_pt.dihedral_deg], [min_pt.relative_energy_kcal], color="#4ade80", s=80, marker="o", zorder=4, label="Minimum")
-        self.ax.scatter([max_pt.dihedral_deg], [max_pt.relative_energy_kcal], color="#f87171", s=80, marker="^", zorder=4, label="Barrier Max")
+        self.ax.scatter(
+            [min_pt.dihedral_deg],
+            [min_pt.relative_energy_kcal],
+            color="#4ade80",
+            s=80,
+            marker="o",
+            zorder=4,
+            label="Minimum",
+        )
+        self.ax.scatter(
+            [max_pt.dihedral_deg],
+            [max_pt.relative_energy_kcal],
+            color="#f87171",
+            s=80,
+            marker="^",
+            zorder=4,
+            label="Barrier Max",
+        )
 
         # Active conformer vertical marker
         active_pt = points[self.active_index]
-        self.ax.scatter([active_pt.dihedral_deg], [active_pt.relative_energy_kcal], color="#f59e0b", s=130, edgecolor="#ffffff", lw=2.0, zorder=5)
+        self.ax.scatter(
+            [active_pt.dihedral_deg],
+            [active_pt.relative_energy_kcal],
+            color="#f59e0b",
+            s=130,
+            edgecolor="#ffffff",
+            lw=2.0,
+            zorder=5,
+        )
         self.ax.axvline(active_pt.dihedral_deg, color="#f59e0b", linestyle=":", alpha=0.8, lw=1.5)
 
         self.ax.set_xlim(-185, 185)
         self.ax.set_ylim(-0.2, max(0.5, np.max(energies) * 1.15))
-        is_white = self.parent() and getattr(self.parent(), "viewer", None) and getattr(self.parent().viewer, "bg_color_mode", "") == "white"
+        is_white = (
+            self.parent()
+            and getattr(self.parent(), "viewer", None)
+            and getattr(self.parent().viewer, "bg_color_mode", "") == "white"
+        )
         leg_bg = "#ffffff" if is_white else "#141418"
         leg_edge = "#cbd5e1" if is_white else "#2e2e38"
         leg_text = "#0f172a" if is_white else "#cbd5e1"
-        self.ax.legend(loc="upper right", facecolor=leg_bg, edgecolor=leg_edge, fontsize=8, labelcolor=leg_text)
+        self.ax.legend(
+            loc="upper right", facecolor=leg_bg, edgecolor=leg_edge, fontsize=8, labelcolor=leg_text
+        )
         self.fig.tight_layout()
         self.canvas.draw()
 

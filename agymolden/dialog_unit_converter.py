@@ -32,7 +32,7 @@ DEBYE_TO_CM = 3.33564095198e-30
 # Polarizability volume relative to 1 Bohr^3 (a.u.)
 # 1 Bohr^3 = (0.529177210903)^3 Angstrom^3 = 0.148184711 Angstrom^3
 # SI: 1 a.u. of polarizability = e^2 * a0^2 / Eh = 1.648777274e-41 C^2*m^2/J (or C*m^2/V)
-BOHR3_TO_ANG3 = 0.529177210903 ** 3
+BOHR3_TO_ANG3 = 0.529177210903**3
 BOHR3_TO_SI = 1.64877727436e-41
 
 # Electric Field relative to 1 a.u. (Eh / (e * a0))
@@ -99,7 +99,9 @@ class UnitConverterDialog(QtWidgets.QDialog):
         layout.addLayout(btn_box)
 
     def _style_edit(self, edit: QtWidgets.QLineEdit):
-        edit.setStyleSheet("font-family: monospace; font-size: 12px; font-weight: bold; padding: 4px;")
+        edit.setStyleSheet(
+            "font-family: monospace; font-size: 12px; font-weight: bold; padding: 4px;"
+        )
 
     # ==================== 1. ENERGY TAB ====================
     def _init_energy_tab(self):
@@ -115,7 +117,14 @@ class UnitConverterDialog(QtWidgets.QDialog):
         self.edit_cm = QtWidgets.QLineEdit()
         self.edit_k = QtWidgets.QLineEdit()
 
-        for ed in (self.edit_ha, self.edit_ev, self.edit_kcal, self.edit_kj, self.edit_cm, self.edit_k):
+        for ed in (
+            self.edit_ha,
+            self.edit_ev,
+            self.edit_kcal,
+            self.edit_kj,
+            self.edit_cm,
+            self.edit_k,
+        ):
             self._style_edit(ed)
 
         self.edit_ha.textEdited.connect(lambda t: self._on_energy_edited("ha", t))
@@ -139,7 +148,7 @@ class UnitConverterDialog(QtWidgets.QDialog):
             ("1 kcal/mol", 1.0 / HARTREE_TO_KCAL),
             ("1 eV", 1.0 / HARTREE_TO_EV),
             ("Room Temp (298.15 K)", 298.15 / HARTREE_TO_KELVIN),
-            ("1 Hartree", 1.0)
+            ("1 Hartree", 1.0),
         ]:
             btn = QtWidgets.QPushButton(lbl)
             btn.setStyleSheet("padding: 4px 8px; min-height: 26px; font-size: 11px;")
@@ -173,22 +182,35 @@ class UnitConverterDialog(QtWidgets.QDialog):
         except ValueError:
             return
 
-        if unit == "ha": ha = v
-        elif unit == "ev": ha = v / HARTREE_TO_EV
-        elif unit == "kcal": ha = v / HARTREE_TO_KCAL
-        elif unit == "kj": ha = v / HARTREE_TO_KJ
-        elif unit == "cm": ha = v / HARTREE_TO_CM
-        elif unit == "k": ha = v / HARTREE_TO_KELVIN
-        else: ha = v
+        if unit == "ha":
+            ha = v
+        elif unit == "ev":
+            ha = v / HARTREE_TO_EV
+        elif unit == "kcal":
+            ha = v / HARTREE_TO_KCAL
+        elif unit == "kj":
+            ha = v / HARTREE_TO_KJ
+        elif unit == "cm":
+            ha = v / HARTREE_TO_CM
+        elif unit == "k":
+            ha = v / HARTREE_TO_KELVIN
+        else:
+            ha = v
 
         self._updating = True
         try:
-            if unit != "ha": self.edit_ha.setText(f"{ha:.8f}")
-            if unit != "ev": self.edit_ev.setText(f"{ha * HARTREE_TO_EV:.6f}")
-            if unit != "kcal": self.edit_kcal.setText(f"{ha * HARTREE_TO_KCAL:.6f}")
-            if unit != "kj": self.edit_kj.setText(f"{ha * HARTREE_TO_KJ:.6f}")
-            if unit != "cm": self.edit_cm.setText(f"{ha * HARTREE_TO_CM:.3f}")
-            if unit != "k": self.edit_k.setText(f"{ha * HARTREE_TO_KELVIN:.2f}")
+            if unit != "ha":
+                self.edit_ha.setText(f"{ha:.8f}")
+            if unit != "ev":
+                self.edit_ev.setText(f"{ha * HARTREE_TO_EV:.6f}")
+            if unit != "kcal":
+                self.edit_kcal.setText(f"{ha * HARTREE_TO_KCAL:.6f}")
+            if unit != "kj":
+                self.edit_kj.setText(f"{ha * HARTREE_TO_KJ:.6f}")
+            if unit != "cm":
+                self.edit_cm.setText(f"{ha * HARTREE_TO_CM:.3f}")
+            if unit != "k":
+                self.edit_k.setText(f"{ha * HARTREE_TO_KELVIN:.2f}")
         finally:
             self._updating = False
 
@@ -256,18 +278,27 @@ class UnitConverterDialog(QtWidgets.QDialog):
         except ValueError:
             return
 
-        if unit == "bohr": bohr = v
-        elif unit == "ang": bohr = v / BOHR_TO_ANGSTROM
-        elif unit == "pm": bohr = v / BOHR_TO_PM
-        elif unit == "nm": bohr = v / BOHR_TO_NM
-        else: bohr = v
+        if unit == "bohr":
+            bohr = v
+        elif unit == "ang":
+            bohr = v / BOHR_TO_ANGSTROM
+        elif unit == "pm":
+            bohr = v / BOHR_TO_PM
+        elif unit == "nm":
+            bohr = v / BOHR_TO_NM
+        else:
+            bohr = v
 
         self._updating = True
         try:
-            if unit != "bohr": self.edit_bohr.setText(f"{bohr:.8f}")
-            if unit != "ang": self.edit_ang.setText(f"{bohr * BOHR_TO_ANGSTROM:.6f}")
-            if unit != "pm": self.edit_pm.setText(f"{bohr * BOHR_TO_PM:.4f}")
-            if unit != "nm": self.edit_nm.setText(f"{bohr * BOHR_TO_NM:.6f}")
+            if unit != "bohr":
+                self.edit_bohr.setText(f"{bohr:.8f}")
+            if unit != "ang":
+                self.edit_ang.setText(f"{bohr * BOHR_TO_ANGSTROM:.6f}")
+            if unit != "pm":
+                self.edit_pm.setText(f"{bohr * BOHR_TO_PM:.4f}")
+            if unit != "nm":
+                self.edit_nm.setText(f"{bohr * BOHR_TO_NM:.6f}")
         finally:
             self._updating = False
 
@@ -332,16 +363,23 @@ class UnitConverterDialog(QtWidgets.QDialog):
         except ValueError:
             return
 
-        if unit == "debye": debye = v
-        elif unit == "au": debye = v / DEBYE_TO_AU
-        elif unit == "cm": debye = v / DEBYE_TO_CM
-        else: debye = v
+        if unit == "debye":
+            debye = v
+        elif unit == "au":
+            debye = v / DEBYE_TO_AU
+        elif unit == "cm":
+            debye = v / DEBYE_TO_CM
+        else:
+            debye = v
 
         self._updating = True
         try:
-            if unit != "debye": self.edit_debye.setText(f"{debye:.6f}")
-            if unit != "au": self.edit_dipole_au.setText(f"{debye * DEBYE_TO_AU:.6f}")
-            if unit != "cm": self.edit_dipole_cm.setText(f"{debye * DEBYE_TO_CM:.6e}")
+            if unit != "debye":
+                self.edit_debye.setText(f"{debye:.6f}")
+            if unit != "au":
+                self.edit_dipole_au.setText(f"{debye * DEBYE_TO_AU:.6f}")
+            if unit != "cm":
+                self.edit_dipole_cm.setText(f"{debye * DEBYE_TO_CM:.6e}")
         finally:
             self._updating = False
 
@@ -405,16 +443,23 @@ class UnitConverterDialog(QtWidgets.QDialog):
         except ValueError:
             return
 
-        if unit == "bohr3": b3 = v
-        elif unit == "ang3": b3 = v / BOHR3_TO_ANG3
-        elif unit == "si": b3 = v / BOHR3_TO_SI
-        else: b3 = v
+        if unit == "bohr3":
+            b3 = v
+        elif unit == "ang3":
+            b3 = v / BOHR3_TO_ANG3
+        elif unit == "si":
+            b3 = v / BOHR3_TO_SI
+        else:
+            b3 = v
 
         self._updating = True
         try:
-            if unit != "bohr3": self.edit_pol_bohr3.setText(f"{b3:.6f}")
-            if unit != "ang3": self.edit_pol_ang3.setText(f"{b3 * BOHR3_TO_ANG3:.6f}")
-            if unit != "si": self.edit_pol_si.setText(f"{b3 * BOHR3_TO_SI:.6e}")
+            if unit != "bohr3":
+                self.edit_pol_bohr3.setText(f"{b3:.6f}")
+            if unit != "ang3":
+                self.edit_pol_ang3.setText(f"{b3 * BOHR3_TO_ANG3:.6f}")
+            if unit != "si":
+                self.edit_pol_si.setText(f"{b3 * BOHR3_TO_SI:.6e}")
         finally:
             self._updating = False
 
@@ -492,18 +537,27 @@ class UnitConverterDialog(QtWidgets.QDialog):
         except ValueError:
             return
 
-        if unit == "au": f_au = v
-        elif unit == "vang": f_au = v / AU_FIELD_TO_V_ANG
-        elif unit == "mvcm": f_au = v / AU_FIELD_TO_MV_CM
-        elif unit == "vm": f_au = v / AU_FIELD_TO_V_M
-        else: f_au = v
+        if unit == "au":
+            f_au = v
+        elif unit == "vang":
+            f_au = v / AU_FIELD_TO_V_ANG
+        elif unit == "mvcm":
+            f_au = v / AU_FIELD_TO_MV_CM
+        elif unit == "vm":
+            f_au = v / AU_FIELD_TO_V_M
+        else:
+            f_au = v
 
         self._updating = True
         try:
-            if unit != "au": self.edit_f_au.setText(f"{f_au:.6f}")
-            if unit != "vang": self.edit_f_vang.setText(f"{f_au * AU_FIELD_TO_V_ANG:.4f}")
-            if unit != "mvcm": self.edit_f_mvcm.setText(f"{f_au * AU_FIELD_TO_MV_CM:.4f}")
-            if unit != "vm": self.edit_f_vm.setText(f"{f_au * AU_FIELD_TO_V_M:.4e}")
+            if unit != "au":
+                self.edit_f_au.setText(f"{f_au:.6f}")
+            if unit != "vang":
+                self.edit_f_vang.setText(f"{f_au * AU_FIELD_TO_V_ANG:.4f}")
+            if unit != "mvcm":
+                self.edit_f_mvcm.setText(f"{f_au * AU_FIELD_TO_MV_CM:.4f}")
+            if unit != "vm":
+                self.edit_f_vm.setText(f"{f_au * AU_FIELD_TO_V_M:.4e}")
         finally:
             self._updating = False
 
@@ -527,17 +581,26 @@ class UnitConverterDialog(QtWidgets.QDialog):
         except ValueError:
             return
 
-        if unit == "atm": atm = v
-        elif unit == "bar": atm = v / ATM_TO_BAR
-        elif unit == "gpa": atm = (v * 1e9) / ATM_TO_PA
-        elif unit == "torr": atm = v / ATM_TO_TORR
-        else: atm = v
+        if unit == "atm":
+            atm = v
+        elif unit == "bar":
+            atm = v / ATM_TO_BAR
+        elif unit == "gpa":
+            atm = (v * 1e9) / ATM_TO_PA
+        elif unit == "torr":
+            atm = v / ATM_TO_TORR
+        else:
+            atm = v
 
         self._updating = True
         try:
-            if unit != "atm": self.edit_p_atm.setText(f"{atm:.6f}")
-            if unit != "bar": self.edit_p_bar.setText(f"{atm * ATM_TO_BAR:.6f}")
-            if unit != "gpa": self.edit_p_gpa.setText(f"{(atm * ATM_TO_PA) / 1e9:.6e}")
-            if unit != "torr": self.edit_p_torr.setText(f"{atm * ATM_TO_TORR:.2f}")
+            if unit != "atm":
+                self.edit_p_atm.setText(f"{atm:.6f}")
+            if unit != "bar":
+                self.edit_p_bar.setText(f"{atm * ATM_TO_BAR:.6f}")
+            if unit != "gpa":
+                self.edit_p_gpa.setText(f"{(atm * ATM_TO_PA) / 1e9:.6e}")
+            if unit != "torr":
+                self.edit_p_torr.setText(f"{atm * ATM_TO_TORR:.2f}")
         finally:
             self._updating = False

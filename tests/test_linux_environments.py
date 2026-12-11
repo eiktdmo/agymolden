@@ -137,7 +137,9 @@ def test_configure_linux_display_explicit_offscreen_and_non_linux(monkeypatch):
 
 
 def test_find_system_libstdcpp_returns_existing_or_none(monkeypatch, tmp_path):
-    monkeypatch.setattr(os.path, "isfile", lambda p: p == "/usr/lib/aarch64-linux-gnu/libstdc++.so.6")
+    monkeypatch.setattr(
+        os.path, "isfile", lambda p: p == "/usr/lib/aarch64-linux-gnu/libstdc++.so.6"
+    )
     assert _find_system_libstdcpp() == "/usr/lib/aarch64-linux-gnu/libstdc++.so.6"
 
 
@@ -174,7 +176,15 @@ def test_sanitize_qm_subprocess_env_strips_appimage_and_qt_vars():
 
     _sanitize_qm_subprocess_env(q_env)
 
-    for stripped in ("APPIMAGE", "APPDIR", "PYTHONHOME", "_MEIPASS", "QT_QPA_PLATFORM", "PYOPENGL_PLATFORM", "QT_SCALE_FACTOR"):
+    for stripped in (
+        "APPIMAGE",
+        "APPDIR",
+        "PYTHONHOME",
+        "_MEIPASS",
+        "QT_QPA_PLATFORM",
+        "PYOPENGL_PLATFORM",
+        "QT_SCALE_FACTOR",
+    ):
         assert not q_env.contains(stripped)
     assert q_env.value("LD_PRELOAD") == "/usr/local/lib/custom.so"
     assert q_env.value("LD_LIBRARY_PATH") == "/opt/orca/lib"

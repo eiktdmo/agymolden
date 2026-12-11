@@ -23,14 +23,15 @@ from agymolden.plugin_api import PluginBase, PluginContext, register_plugin
     category="Analysis",
 )
 class AromaticHomaPlugin(PluginBase):
-
     def run(self, context: PluginContext) -> Dict[str, Any]:
         symbols = context.symbols
         coords = context.coords
         n = len(symbols)
 
         if n < 3 or len(coords) != n:
-            context.show_message("Aromatic Analysis", "At least 3 atoms required for ring analysis.")
+            context.show_message(
+                "Aromatic Analysis", "At least 3 atoms required for ring analysis."
+            )
             return {"rings": [], "homa": []}
 
         bonds = context.get_bonds()
@@ -41,16 +42,20 @@ class AromaticHomaPlugin(PluginBase):
         results = []
         for r_indices in rings:
             res = compute_ring_homa_and_planarity(symbols, coords, r_indices)
-            results.append({
-                "atoms": r_indices,
-                "size": len(r_indices),
-                "homa": res.get("homa", 0.0),
-                "planarity_rmsd": res.get("planarity_rmsd", 0.0),
-            })
+            results.append(
+                {
+                    "atoms": r_indices,
+                    "size": len(r_indices),
+                    "homa": res.get("homa", 0.0),
+                    "planarity_rmsd": res.get("planarity_rmsd", 0.0),
+                }
+            )
 
         summary = f"Detected {len(rings)} aromatic ring(s)."
         if results:
-            summary += f" Top HOMA: {results[0]['homa']:.3f} (RMSD: {results[0]['planarity_rmsd']:.3f} Å)"
+            summary += (
+                f" Top HOMA: {results[0]['homa']:.3f} (RMSD: {results[0]['planarity_rmsd']:.3f} Å)"
+            )
         context.status_message(summary, 5000)
 
         return {"rings": rings, "results": results}

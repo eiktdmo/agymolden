@@ -66,8 +66,12 @@ def test_evaluate_molden_falls_back_when_pyscf_fails(monkeypatch):
     import agymolden.volumetric as vol_mod
 
     vol_mod._MO_CTX_CACHE.clear()
-    monkeypatch.setattr(vol_mod, "_load_pyscf_molden", lambda _p: (_ for _ in ()).throw(RuntimeError("boom")))
-    vol = vol_mod.evaluate_molden_orbital_grid("examples/h2o_orca.molden", orbital_index=4, nx=20, ny=20, nz=20)
+    monkeypatch.setattr(
+        vol_mod, "_load_pyscf_molden", lambda _p: (_ for _ in ()).throw(RuntimeError("boom"))
+    )
+    vol = vol_mod.evaluate_molden_orbital_grid(
+        "examples/h2o_orca.molden", orbital_index=4, nx=20, ny=20, nz=20
+    )
     assert vol is not None
     assert float(abs(vol.grid_data).max()) > 0.05
 
@@ -136,17 +140,14 @@ def test_molden_without_mo_section_returns_none_cleanly(tmp_path):
 
     m_path = tmp_path / "no_mo.molden"
     m_path.write_text(
-        "[Molden Format]\n"
-        "[Atoms] AU\n"
-        "H 1 1 0.0 0.0 0.0\n"
-        "[GTO]\n"
-        "  1 0\n"
-        "s 1 1.0\n"
-        "  1.0 1.0\n\n",
+        "[Molden Format]\n[Atoms] AU\nH 1 1 0.0 0.0 0.0\n[GTO]\n  1 0\ns 1 1.0\n  1.0 1.0\n\n",
         encoding="utf-8",
     )
     vol_mod._MO_CTX_CACHE.clear()
-    assert vol_mod.evaluate_molden_orbital_grid(str(m_path), orbital_index=0, nx=12, ny=12, nz=12) is None
+    assert (
+        vol_mod.evaluate_molden_orbital_grid(str(m_path), orbital_index=0, nx=12, ny=12, nz=12)
+        is None
+    )
 
 
 def test_quick_orca_multiplicity_prediction_and_core_detection(main_win):
@@ -156,7 +157,12 @@ def test_quick_orca_multiplicity_prediction_and_core_detection(main_win):
 
     _app, win = main_win
     # Odd-electron CH3 radical (9 electrons -> doublet mult=2)
-    ch3 = [ZAtom("C"), ZAtom("H", 0, 1.09), ZAtom("H", 0, 1.09, 1, 120.0), ZAtom("H", 0, 1.09, 1, 120.0, 2, 180.0)]
+    ch3 = [
+        ZAtom("C"),
+        ZAtom("H", 0, 1.09),
+        ZAtom("H", 0, 1.09, 1, 120.0),
+        ZAtom("H", 0, 1.09, 1, 120.0, 2, 180.0),
+    ]
     dlg = QuickOrcaDialog(parent=win, zatoms=ch3)
     assert dlg.spn_mult.value() == 2
 
@@ -171,4 +177,3 @@ def test_quick_orca_multiplicity_prediction_and_core_detection(main_win):
     assert dlg.spn_cores.value() == n_cpus
     assert f"%pal nprocs {n_cpus} end" in dlg.txt_deck_preview.toPlainText()
     dlg.close()
-

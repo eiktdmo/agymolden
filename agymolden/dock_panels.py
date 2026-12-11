@@ -23,7 +23,9 @@ from PyQt6 import QtCore, QtGui, QtWidgets
 class WorkspaceDockWidget(QtWidgets.QDockWidget):
     """Base dock widget with standard scientific workstation features and explicit Detach/Re-dock + Close controls."""
 
-    def __init__(self, title: str, parent: Optional[QtWidgets.QWidget] = None, object_name: str = ""):
+    def __init__(
+        self, title: str, parent: Optional[QtWidgets.QWidget] = None, object_name: str = ""
+    ):
         super().__init__(title, parent)
         if object_name:
             self.setObjectName(object_name)
@@ -56,7 +58,9 @@ class WorkspaceDockWidget(QtWidgets.QDockWidget):
 
         self.btn_detach_dock = QtWidgets.QToolButton(bar)
         self.btn_detach_dock.setText("↗")
-        self.btn_detach_dock.setToolTip("Detach panel into a floating window (click again to re-dock)")
+        self.btn_detach_dock.setToolTip(
+            "Detach panel into a floating window (click again to re-dock)"
+        )
         self.btn_detach_dock.setAutoRaise(True)
         self.btn_detach_dock.setFixedSize(22, 20)
         self.btn_detach_dock.clicked.connect(self.toggle_floating)
@@ -101,7 +105,9 @@ class WorkspaceDockWidget(QtWidgets.QDockWidget):
             self.btn_detach_dock.setToolTip("Re-dock panel back into the main window")
         else:
             self.btn_detach_dock.setText("↗")
-            self.btn_detach_dock.setToolTip("Detach panel into a floating window (click again to re-dock)")
+            self.btn_detach_dock.setToolTip(
+                "Detach panel into a floating window (click again to re-dock)"
+            )
 
     def toggle_floating(self):
         """Toggle between docked in main window and floating separate window."""
@@ -111,6 +117,7 @@ class WorkspaceDockWidget(QtWidgets.QDockWidget):
         self._sync_detach_button(self.isFloating())
         if self.isFloating():
             from .ui_safeguards import align_popup_right
+
             align_popup_right(self, force=True)
 
     def toggle_fullscreen(self):
@@ -207,7 +214,11 @@ class DihedralScanDock(WorkspaceDockWidget):
 class PythonConsoleDock(WorkspaceDockWidget):
     """Dockable panel hosting the interactive Python chemistry console."""
 
-    def __init__(self, parent: Optional[QtWidgets.QWidget] = None, main_window: Optional[QtWidgets.QMainWindow] = None):
+    def __init__(
+        self,
+        parent: Optional[QtWidgets.QWidget] = None,
+        main_window: Optional[QtWidgets.QMainWindow] = None,
+    ):
         super().__init__("🐍 Python Console", parent, object_name="dock_python_console")
         from .dock_console import PythonConsoleWidget
 
@@ -224,7 +235,9 @@ class ReactionPathDock(WorkspaceDockWidget):
         initial_symbols: Optional[List[str]] = None,
         initial_coords: Optional[np.ndarray] = None,
     ):
-        super().__init__("🔄 Reaction Path & TS Interpolator", parent, object_name="dock_reaction_path")
+        super().__init__(
+            "🔄 Reaction Path & TS Interpolator", parent, object_name="dock_reaction_path"
+        )
         from .dialog_reaction_path import ReactionPathDialog
 
         self.path_dlg = ReactionPathDialog(
@@ -291,10 +304,16 @@ class WorkspaceDockManager:
             | QtWidgets.QMainWindow.DockOption.AllowTabbedDocks
             | QtWidgets.QMainWindow.DockOption.AllowNestedDocks
         )
-        self.mw.setCorner(QtCore.Qt.Corner.BottomLeftCorner, QtCore.Qt.DockWidgetArea.LeftDockWidgetArea)
-        self.mw.setCorner(QtCore.Qt.Corner.BottomRightCorner, QtCore.Qt.DockWidgetArea.RightDockWidgetArea)
+        self.mw.setCorner(
+            QtCore.Qt.Corner.BottomLeftCorner, QtCore.Qt.DockWidgetArea.LeftDockWidgetArea
+        )
+        self.mw.setCorner(
+            QtCore.Qt.Corner.BottomRightCorner, QtCore.Qt.DockWidgetArea.RightDockWidgetArea
+        )
 
-    def _tabify_in_area(self, area: QtCore.Qt.DockWidgetArea, new_dock: WorkspaceDockWidget) -> None:
+    def _tabify_in_area(
+        self, area: QtCore.Qt.DockWidgetArea, new_dock: WorkspaceDockWidget
+    ) -> None:
         """Tabify *new_dock* onto an existing non-floating dock in *area* so docks never crush the viewport."""
         for existing in self.docks.values():
             if existing is new_dock or existing.isFloating():
@@ -316,7 +335,7 @@ class WorkspaceDockManager:
             self.docks["job_monitor"] = dock
             bot_h = max(200, min(280, int(self.mw.height() * 0.32)))
             self.mw.resizeDocks([dock], [bot_h], QtCore.Qt.Orientation.Vertical)
-        return self.docks["job_monitor"] # type: ignore
+        return self.docks["job_monitor"]  # type: ignore
 
     def get_or_create_output_viewer(self, file_path: str = "") -> QMOutputDock:
         created = False
@@ -344,7 +363,7 @@ class WorkspaceDockManager:
             self.mw.addDockWidget(QtCore.Qt.DockWidgetArea.BottomDockWidgetArea, dock)
             self._tabify_in_area(QtCore.Qt.DockWidgetArea.BottomDockWidgetArea, dock)
             self.docks["python_console"] = dock
-        return self.docks["python_console"] # type: ignore
+        return self.docks["python_console"]  # type: ignore
 
     def get_or_create_hpc_queue(self) -> HpcQueueDock:
         if "hpc_queue" not in self.docks:
@@ -352,7 +371,7 @@ class WorkspaceDockManager:
             self.mw.addDockWidget(QtCore.Qt.DockWidgetArea.BottomDockWidgetArea, dock)
             self._tabify_in_area(QtCore.Qt.DockWidgetArea.BottomDockWidgetArea, dock)
             self.docks["hpc_queue"] = dock
-        return self.docks["hpc_queue"] # type: ignore
+        return self.docks["hpc_queue"]  # type: ignore
 
     def open_dihedral_scan(
         self,
@@ -450,12 +469,14 @@ class WorkspaceDockManager:
     def save_layout(self):
         """Save dock states and positions into user preferences."""
         from agymolden.session_state import get_settings
+
         settings = get_settings("AgyMol")
         settings.setValue("workspace/dock_state", self.mw.saveState())
 
     def restore_layout(self):
         """Restore dock states and positions from user preferences."""
         from agymolden.session_state import get_settings
+
         settings = get_settings("AgyMol")
         state = settings.value("workspace/dock_state", None)
         if state is not None and isinstance(state, (QtCore.QByteArray, bytes)):

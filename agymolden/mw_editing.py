@@ -42,7 +42,6 @@ from .zmatrix import (
 log = logging.getLogger(__name__)
 
 
-
 from .mw_editing_clipboard import EditingClipboardToolsMixin
 from .mw_editing_context import EditingContextMenuMixin
 
@@ -57,14 +56,18 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
         4. If 3rd atom: prompt user to click 2 atoms (bond, angle).
         5. If 4th+ atom: prompt user to click 3 atoms (bond, angle, dihedral).
         """
-        dlg = PeriodicTableDialog(self, initial_coordination=getattr(self, "last_coordination_template", "auto"))
+        dlg = PeriodicTableDialog(
+            self, initial_coordination=getattr(self, "last_coordination_template", "auto")
+        )
         if dlg.exec() != QtWidgets.QDialog.DialogCode.Accepted:
             return
 
         elem = dlg.chosen_element
         if not elem:
             return
-        self._on_select_brush_element(elem, coord_tpl=getattr(dlg, "chosen_coordination", "auto") or "auto")
+        self._on_select_brush_element(
+            elem, coord_tpl=getattr(dlg, "chosen_coordination", "auto") or "auto"
+        )
 
     def _on_select_brush_element(self, elem: str, coord_tpl: str = "auto"):
         """Set active element brush for 3D dragging, canvas double-clicking, and atom mutations."""
@@ -81,9 +84,15 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
         n = len(self.zatoms)
         if n == 0:
             self._push_undo_state()
-            auto_h = bool(getattr(self, 'chk_auto_h', None) and self.chk_auto_h.isChecked() and elem != "H" and elem != "X")
+            auto_h = bool(
+                getattr(self, "chk_auto_h", None)
+                and self.chk_auto_h.isChecked()
+                and elem != "H"
+                and elem != "X"
+            )
             if coord_tpl != "auto":
                 from .coordination import get_coordination_vectors
+
                 dirs = get_coordination_vectors(elem, coord_tpl)
                 syms = [elem]
                 pts = [np.array([0.0, 0.0, 0.0])]
@@ -94,16 +103,20 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
                         syms.append("H")
                         pts.append(dv * d_len)
                         bds.append((0, k_i + 1))
-                self._commit_explicit_structure(syms, np.array(pts), bds, {}, relax_iters=0, add_h=False, fix_valence=False)
+                self._commit_explicit_structure(
+                    syms, np.array(pts), bds, {}, relax_iters=0, add_h=False, fix_valence=False
+                )
             else:
-                self._commit_explicit_structure([elem], np.array([[0.0, 0.0, 0.0]]), [], {}, relax_iters=50, add_h=auto_h)
+                self._commit_explicit_structure(
+                    [elem], np.array([[0.0, 0.0, 0.0]]), [], {}, relax_iters=50, add_h=auto_h
+                )
             self.table_widget.highlight_row(0)
             h_str = " with valence hydrogens" if auto_h else ""
             self.statusBar().showMessage(f"Added initial atom {elem}1{h_str} at origin", 4000)
             self.pending_add_atom_mode = False
             return
 
-        auto_h = bool(getattr(self, 'chk_auto_h', None) and self.chk_auto_h.isChecked())
+        auto_h = bool(getattr(self, "chk_auto_h", None) and self.chk_auto_h.isChecked())
         auto_h_str = " (with adjusted hydrogens)" if auto_h else ""
 
         # Activate Molden interactive reference picking (ref1 for bond, ref2 for angle, ref3 for dihedral)
@@ -114,7 +127,9 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
         self.viewer.picked_references = []
 
         if self.pending_picks_needed == 1:
-            banner = f"Adding {elem}: Click atom in 3D viewport to define Bond (or click/drag canvas)."
+            banner = (
+                f"Adding {elem}: Click atom in 3D viewport to define Bond (or click/drag canvas)."
+            )
         elif self.pending_picks_needed == 2:
             banner = f"Adding {elem}: Click 1st atom for Bond, then 2nd for Angle (or click/drag canvas)."
         else:
@@ -127,6 +142,7 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
     def _on_quick_stamp_fragment(self, frag_name: str):
         """1-Click stamp functional group or ring onto selected atom or spawn in space."""
         from .fragments import FRAGMENTS
+
         if frag_name not in FRAGMENTS:
             return
 
@@ -170,7 +186,9 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
 
         if atom_idx in self.picked_references:
             sym_label = self.viewer.symbols[atom_idx] if atom_idx < len(self.viewer.symbols) else ""
-            self.statusBar().showMessage(f"Atom {sym_label}{atom_idx+1} already selected! Pick a different atom.", 3000)
+            self.statusBar().showMessage(
+                f"Atom {sym_label}{atom_idx + 1} already selected! Pick a different atom.", 3000
+            )
             return
 
         self.picked_references.append(atom_idx)
@@ -183,12 +201,14 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
         if n_picked < self.pending_picks_needed:
             # Update banner for remaining picks
             if self.pending_picks_needed == 2:
-                self.viewer.picking_banner = f"Selected #{self.picked_references[0]+1} for Bond. Now click atom for Angle."
+                self.viewer.picking_banner = (
+                    f"Selected #{self.picked_references[0] + 1} for Bond. Now click atom for Angle."
+                )
             elif self.pending_picks_needed == 3:
                 if n_picked == 1:
-                    self.viewer.picking_banner = f"Selected #{self.picked_references[0]+1} for Bond. Click 2nd atom for Angle."
+                    self.viewer.picking_banner = f"Selected #{self.picked_references[0] + 1} for Bond. Click 2nd atom for Angle."
                 elif n_picked == 2:
-                    self.viewer.picking_banner = f"Selected #{self.picked_references[0]+1}, #{self.picked_references[1]+1}. Click 3rd atom for Dihedral."
+                    self.viewer.picking_banner = f"Selected #{self.picked_references[0] + 1}, #{self.picked_references[1] + 1}. Click 3rd atom for Dihedral."
             self.statusBar().showMessage(self.viewer.picking_banner, 8000)
             return
 
@@ -221,8 +241,15 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
             if n == 2:
                 new_atom = ZAtom(symbol=elem, ref1=ref1, dist=def_dist, ref2=refs[1], angle=109.5)
             else:
-                new_atom = ZAtom(symbol=elem, ref1=ref1, dist=def_dist, ref2=refs[1], angle=109.5,
-                                 ref3=refs[2], dihedral=120.0)
+                new_atom = ZAtom(
+                    symbol=elem,
+                    ref1=ref1,
+                    dist=def_dist,
+                    ref2=refs[1],
+                    angle=109.5,
+                    ref3=refs[2],
+                    dihedral=120.0,
+                )
 
         # Reset picking mode
         self.viewer.picking_active = False
@@ -234,7 +261,9 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
         self.zatoms.append(new_atom)
         self.set_molecule_from_zatoms(self.zatoms)
         self.table_widget.highlight_row(len(self.zatoms) - 1)
-        self.statusBar().showMessage(f"Added atom {new_atom.symbol}{len(self.zatoms)} connected to atom #{ref1+1}", 4000)
+        self.statusBar().showMessage(
+            f"Added atom {new_atom.symbol}{len(self.zatoms)} connected to atom #{ref1 + 1}", 4000
+        )
 
     def _update_viewer_drag_label(self):
         if not hasattr(self, "viewer"):
@@ -244,7 +273,11 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
             name = frag.get("name", "Fragment") if frag else "Fragment"
             self.viewer.active_drag_label = f"+ {name}"
         else:
-            elem = getattr(self.viewer, "brush_element", None) or getattr(self, "last_added_element", None) or "C"
+            elem = (
+                getattr(self.viewer, "brush_element", None)
+                or getattr(self, "last_added_element", None)
+                or "C"
+            )
             auto_h = bool(getattr(self, "chk_auto_h", None) and self.chk_auto_h.isChecked())
             self.viewer.active_drag_label = f"+ {elem}" + (" (with H's)" if auto_h else "")
         self.viewer.update()
@@ -270,20 +303,27 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
 
             self._update_viewer_drag_label()
             self.statusBar().showMessage(
-                f"Selected fragment: {frag_name}. Drag from an atom or double-click to attach.", 4500
+                f"Selected fragment: {frag_name}. Drag from an atom or double-click to attach.",
+                4500,
             )
 
     def _on_frag_connect_atom_changed(self, idx: int):
-        conn_idx = self.combo_frag_connect.currentData() if hasattr(self, "combo_frag_connect") else 0
+        conn_idx = (
+            self.combo_frag_connect.currentData() if hasattr(self, "combo_frag_connect") else 0
+        )
         if conn_idx is None:
             conn_idx = max(0, idx)
         if self.last_added_fragment is not None:
             self.last_added_fragment["connect_idx"] = conn_idx
             f_syms = self.last_added_fragment.get("symbols", [])
             conn_sym = f_syms[conn_idx] if 0 <= conn_idx < len(f_syms) else ""
-            self.statusBar().showMessage(f"Fragment attachment atom set to #{conn_idx + 1} ({conn_sym}).", 3000)
+            self.statusBar().showMessage(
+                f"Fragment attachment atom set to #{conn_idx + 1} ({conn_sym}).", 3000
+            )
 
-    def _on_canvas_dragged_or_clicked(self, start_pos: QtCore.QPoint, end_pos: QtCore.QPoint, drag_d: int):
+    def _on_canvas_dragged_or_clicked(
+        self, start_pos: QtCore.QPoint, end_pos: QtCore.QPoint, drag_d: int
+    ):
         """
         Handle click or drag on empty canvas when Add Atom mode is active.
         Places the atom at the 3D position in the camera view plane,
@@ -299,7 +339,11 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
             return
         self.pending_add_atom_mode = False
 
-        elem = getattr(self.viewer, "brush_element", None) or getattr(self, "last_added_element", None) or "C"
+        elem = (
+            getattr(self.viewer, "brush_element", None)
+            or getattr(self, "last_added_element", None)
+            or "C"
+        )
         self._push_undo_state()
 
         # Place atom at canvas end_pos in 3D camera projection plane
@@ -317,7 +361,9 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
         curr_bo = self._current_bond_orders()
         n_old = len(curr_syms)
 
-        auto_h = bool(getattr(self, "chk_auto_h", None) and self.chk_auto_h.isChecked() and elem != "X")
+        auto_h = bool(
+            getattr(self, "chk_auto_h", None) and self.chk_auto_h.isChecked() and elem != "X"
+        )
         new_syms = [elem]
         new_coords = [placed_pos]
         new_bonds = []
@@ -327,6 +373,7 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
         if auto_h:
             if coord_tpl != "auto":
                 from .coordination import get_coordination_vectors
+
                 dirs = get_coordination_vectors(elem, coord_tpl)
                 d = estimate_bond_length(elem, "H")
                 for k, dvec in enumerate(dirs):
@@ -343,13 +390,23 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
                     new_bonds.append((0, k + 1))
 
         combined_syms = curr_syms + new_syms
-        combined_coords = np.vstack([curr_coords, np.array(new_coords)]) if n_old > 0 else np.array(new_coords)
+        combined_coords = (
+            np.vstack([curr_coords, np.array(new_coords)]) if n_old > 0 else np.array(new_coords)
+        )
         combined_bonds = curr_bonds + [(n_old + u, n_old + v) for u, v in new_bonds]
         combined_bo = dict(curr_bo)
         for (u, v), o in new_bo.items():
             combined_bo[norm_bond(n_old + u, n_old + v)] = o
 
-        self._commit_explicit_structure(combined_syms, combined_coords, combined_bonds, combined_bo, relax_iters=0, add_h=False, fix_valence=False)
+        self._commit_explicit_structure(
+            combined_syms,
+            combined_coords,
+            combined_bonds,
+            combined_bo,
+            relax_iters=0,
+            add_h=False,
+            fix_valence=False,
+        )
         h_str = " with valence hydrogens" if auto_h else ""
         self.statusBar().showMessage(f"Added {elem}{h_str} in free canvas space", 4500)
 
@@ -382,7 +439,11 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
         nd = np.linalg.norm(dir_world)
         dir_u = dir_world / nd if nd > 1e-4 else np.array([1.0, 0.0, 0.0])
 
-        active_frag = (self.stored_fragment or self.last_added_fragment) if getattr(self, "last_item_type", "element") == "fragment" else None
+        active_frag = (
+            (self.stored_fragment or self.last_added_fragment)
+            if getattr(self, "last_item_type", "element") == "fragment"
+            else None
+        )
         auto_h = bool(getattr(self, "chk_auto_h", None) and self.chk_auto_h.isChecked())
 
         if active_frag is not None:
@@ -397,15 +458,29 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
             frag_name = active_frag.get("name", "fragment")
             sym_note = f" across {n_sites} symmetry-equivalent sites" if n_sites > 1 else ""
             self.statusBar().showMessage(
-                f"Added {frag_name} ({len(f_syms)} atoms) bound to {anchor_sym}{anchor_idx+1}{sym_note}", 4500
+                f"Added {frag_name} ({len(f_syms)} atoms) bound to {anchor_sym}{anchor_idx + 1}{sym_note}",
+                4500,
             )
         else:
             # === Dragging to add Atom from memory ===
-            elem = getattr(self.viewer, "brush_element", None) or getattr(self, "last_added_element", None) or "C"
+            elem = (
+                getattr(self.viewer, "brush_element", None)
+                or getattr(self, "last_added_element", None)
+                or "C"
+            )
             sym_res = self._get_active_imposed_symmetry()
-            if sym_res is not None and anchor_sym in ("H", "F", "Cl", "Br", "I") and len(adj[anchor_idx]) == 1:
+            if (
+                sym_res is not None
+                and anchor_sym in ("H", "F", "Cl", "Br", "I")
+                and len(adj[anchor_idx]) == 1
+            ):
                 # Symmetric substitution of H / halogen orbit by elem
-                atom_frag = {"name": elem, "symbols": [elem], "coords": [(0.0, 0.0, 0.0)], "connect_idx": 0}
+                atom_frag = {
+                    "name": elem,
+                    "symbols": [elem],
+                    "coords": [(0.0, 0.0, 0.0)],
+                    "connect_idx": 0,
+                }
                 n_sites = self._attach_fragment_to_atom_or_orbit(
                     anchor_idx, atom_frag, conn_idx=0, custom_dir_u=None, relax_iters=90
                 )
@@ -430,7 +505,9 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
                 h_nbs = [j for j in adj[anchor_idx] if symbols[j] == "H"]
                 val = DEFAULT_VALENCES.get(anchor_sym, 4)
                 if auto_h and h_nbs:
-                    h_nbs.sort(key=lambda h: float(np.dot(coords[h] - anchor_pos, dir_u)), reverse=True)
+                    h_nbs.sort(
+                        key=lambda h: float(np.dot(coords[h] - anchor_pos, dir_u)), reverse=True
+                    )
                     remove.add(h_nbs[0])
 
             new_idx = n
@@ -442,19 +519,27 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
                 all_bo.pop(norm_bond(p, new_idx), None)  # Strictly single bond
 
             if remove:
-                all_syms, all_coords, all_bonds, all_bo, o2n_rem = remove_atoms(all_syms, all_coords, all_bonds, remove, all_bo)
+                all_syms, all_coords, all_bonds, all_bo, o2n_rem = remove_atoms(
+                    all_syms, all_coords, all_bonds, remove, all_bo
+                )
                 target_set = {o2n_rem[k] for k in attach_to + [new_idx] if k in o2n_rem}
             else:
                 target_set = set(attach_to) | {new_idx}
 
             self._commit_explicit_structure(
-                all_syms, all_coords, all_bonds, all_bo,
-                relax_iters=90, add_h=auto_h, fix_valence=auto_h, target_indices=target_set
+                all_syms,
+                all_coords,
+                all_bonds,
+                all_bo,
+                relax_iters=90,
+                add_h=auto_h,
+                fix_valence=auto_h,
+                target_indices=target_set,
             )
             self.pending_add_atom_mode = False
             h_str = " (with adjusted hydrogens)" if auto_h else ""
             self.statusBar().showMessage(
-                f"Added {elem} bound to {anchor_sym}{anchor_idx+1}{h_str}", 4000
+                f"Added {elem} bound to {anchor_sym}{anchor_idx + 1}{h_str}", 4000
             )
 
     def _on_cross_bond_drawn(self, atom1_idx: int, atom2_idx: int):
@@ -462,7 +547,13 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
         Handle Avogadro-style drag-and-drop between two existing atoms to form a bond.
         """
         n = len(self.zatoms)
-        if atom1_idx < 0 or atom1_idx >= n or atom2_idx < 0 or atom2_idx >= n or atom1_idx == atom2_idx:
+        if (
+            atom1_idx < 0
+            or atom1_idx >= n
+            or atom2_idx < 0
+            or atom2_idx >= n
+            or atom1_idx == atom2_idx
+        ):
             return
 
         b_key = (min(atom1_idx, atom2_idx), max(atom1_idx, atom2_idx))
@@ -489,6 +580,7 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
             return
 
         from .smartslides import _get_rotatable_side_subgraph, rodrigues_rotation
+
         curr_bonds = self._current_explicit_bonds()
 
         moving = _get_rotatable_side_subgraph(n, curr_bonds, v, u, None)
@@ -523,7 +615,10 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
         self._sync_raw_text()
         self._update_adjust_panel()
         self._update_chemical_summary()
-        self.statusBar().showMessage(f"Torsion: rotated branch on atom #{v+1} around bond {self.zatoms[u].symbol}{u+1}-{self.zatoms[v].symbol}{v+1}", 1500)
+        self.statusBar().showMessage(
+            f"Torsion: rotated branch on atom #{v + 1} around bond {self.zatoms[u].symbol}{u + 1}-{self.zatoms[v].symbol}{v + 1}",
+            1500,
+        )
 
     # ------------------------------------------------------------------
     # Explicit-topology helpers (no distance-based bond guessing)
@@ -537,10 +632,13 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
             bonds = [tuple(b) for b in vb]
         if bonds is None:
             symbols = [a.symbol for a in self.zatoms]
-            ub = [(a.ref1, i) for i, a in enumerate(self.zatoms) if a.ref1 is not None and a.ref1 < i]
+            ub = [
+                (a.ref1, i) for i, a in enumerate(self.zatoms) if a.ref1 is not None and a.ref1 < i
+            ]
             ub += list(self.cross_bonds)
-            bonds = detect_connectivity(symbols, self.coords, user_bonds=ub,
-                                        strict=getattr(self, "strict_topology", False))
+            bonds = detect_connectivity(
+                symbols, self.coords, user_bonds=ub, strict=getattr(self, "strict_topology", False)
+            )
         return sorted({norm_bond(u, v) for u, v in bonds if 0 <= u < n and 0 <= v < n and u != v})
 
     def _current_bond_orders(self) -> Dict[Tuple[int, int], int]:
@@ -594,7 +692,9 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
         conn_sym = frag_symbols[conn_idx]
         f_bonds = frag.get("bonds")
         if f_bonds is None:
-            f_bonds = detect_connectivity(frag_symbols, frag_coords) if len(frag_symbols) > 1 else []
+            f_bonds = (
+                detect_connectivity(frag_symbols, frag_coords) if len(frag_symbols) > 1 else []
+            )
 
         bonds = self._current_explicit_bonds()
         bo = self._current_bond_orders()
@@ -624,7 +724,11 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
             parent_seed = anchor_idx
             heavy_nbs = [j for j in adj[anchor_idx] if symbols[j] != "H"]
             h_nbs = [j for j in adj[anchor_idx] if symbols[j] == "H"]
-            mono_nbs = [j for j in adj[anchor_idx] if symbols[j] in ("F", "Cl", "Br", "I") and len(adj[j]) == 1]
+            mono_nbs = [
+                j
+                for j in adj[anchor_idx]
+                if symbols[j] in ("F", "Cl", "Br", "I") and len(adj[j]) == 1
+            ]
             val = DEFAULT_VALENCES.get(anchor_sym, 4)
 
             # Detect if anchor_idx is an aromatic or sp2 center whose valence is already satisfied at 3 sigma bonds
@@ -635,7 +739,10 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
                     if bo.get(norm_bond(anchor_idx, nb), 1) >= 2:
                         is_aromatic_or_sp2_satisfied = True
                         break
-                    if symbols[nb] in ("C", "N", "O", "S") and float(np.linalg.norm(coords[anchor_idx] - coords[nb])) < 1.44:
+                    if (
+                        symbols[nb] in ("C", "N", "O", "S")
+                        and float(np.linalg.norm(coords[anchor_idx] - coords[nb])) < 1.44
+                    ):
                         is_aromatic_or_sp2_satisfied = True
                         break
 
@@ -646,10 +753,14 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
             if custom_dir_u is not None:
                 dir_u = custom_dir_u
                 if (tot_b >= val or auto_h) and h_nbs:
-                    h_nbs.sort(key=lambda h: float(np.dot(coords[h] - anchor_pos, dir_u)), reverse=True)
+                    h_nbs.sort(
+                        key=lambda h: float(np.dot(coords[h] - anchor_pos, dir_u)), reverse=True
+                    )
                     remove_seed = h_nbs[0]
                 elif (tot_b >= val or auto_h) and mono_nbs:
-                    mono_nbs.sort(key=lambda m: float(np.dot(coords[m] - anchor_pos, dir_u)), reverse=True)
+                    mono_nbs.sort(
+                        key=lambda m: float(np.dot(coords[m] - anchor_pos, dir_u)), reverse=True
+                    )
                     remove_seed = mono_nbs[0]
             elif h_nbs:
                 h_idx = h_nbs[0]
@@ -687,11 +798,20 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
         if sym_res is not None:
             orbit_ref = remove_seed if remove_seed is not None else anchor_idx
             com, orbit_ops = get_atom_orbit_and_operations(
-                symbols, coords, orbit_ref, result=sym_res, tolerance=max(0.25, sym_res.tolerance * 1.5)
+                symbols,
+                coords,
+                orbit_ref,
+                result=sym_res,
+                tolerance=max(0.25, sym_res.tolerance * 1.5),
             )
         else:
             com = np.mean(coords, axis=0)
-            orbit_ops = [(remove_seed if remove_seed is not None else anchor_idx, np.eye(3, dtype=np.float64))]
+            orbit_ops = [
+                (
+                    remove_seed if remove_seed is not None else anchor_idx,
+                    np.eye(3, dtype=np.float64),
+                )
+            ]
 
         all_syms = list(symbols)
         all_coords_list = [coords]
@@ -750,10 +870,17 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
         )
         return len(orbit_ops)
 
-    def _commit_explicit_structure(self, symbols, coords, bonds, bond_orders=None,
-                                   relax_iters: int = 120, add_h: Optional[bool] = None,
-                                   fix_valence: bool = True,
-                                   target_indices: Optional[set] = None):
+    def _commit_explicit_structure(
+        self,
+        symbols,
+        coords,
+        bonds,
+        bond_orders=None,
+        relax_iters: int = 120,
+        add_h: Optional[bool] = None,
+        fix_valence: bool = True,
+        target_indices: Optional[set] = None,
+    ):
         """Fix valence on the explicit graph, relax with exactly these bonds, rebuild the Z-matrix
         and push everything to the viewer while keeping every bond (tree + cross bonds).
         With fix_valence=False the given topology is used as-is (no H added/removed)."""
@@ -770,9 +897,14 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
             try:
                 # Pass full explicit bond orders (including 1) so optimizer enforces single-bond equilibrium distance
                 full_bo = {norm_bond(*k): v for k, v in (bond_orders or {}).items()}
-                coords, _ = optimize_geometry_force_field(symbols, coords, user_bonds=bonds,
-                                                          max_iter=relax_iters, strict_bonds=True,
-                                                          user_bond_orders=full_bo)
+                coords, _ = optimize_geometry_force_field(
+                    symbols,
+                    coords,
+                    user_bonds=bonds,
+                    max_iter=relax_iters,
+                    strict_bonds=True,
+                    user_bond_orders=full_bo,
+                )
             except Exception:
                 log.warning("Pre-relaxation failed; continuing without it", exc_info=True)
         symbols, coords, bonds, bo, o2n = bfs_reorder(symbols, coords, bonds, bo)
@@ -804,8 +936,9 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
         sel = [x for i, x in enumerate(sel) if x not in sel[:i] and 0 <= x < len(self.zatoms)]
         if len(sel) != 2:
             QtWidgets.QMessageBox.information(
-                self, "Select 2 Atoms",
-                "Please select exactly 2 atoms to form a bond.\n(Tip: Shift+Click two atoms, or Shift+Drag a box.)"
+                self,
+                "Select 2 Atoms",
+                "Please select exactly 2 atoms to form a bond.\n(Tip: Shift+Click two atoms, or Shift+Drag a box.)",
             )
             return
 
@@ -816,7 +949,8 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
 
         try:
             symbols, coords, bonds, bo, a, b, _removed = form_single_bond(
-                symbols, coords, bonds, bo, sel[0], sel[1])
+                symbols, coords, bonds, bo, sel[0], sel[1]
+            )
         except BondFormationError as exc:
             QtWidgets.QMessageBox.warning(self, "Cannot Form Bond", str(exc))
             self.statusBar().showMessage(str(exc), 6000)
@@ -847,15 +981,21 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
                     if symbols[h] == "H":
                         coords[h] += delta_b
             try:
-                coords, _ = optimize_geometry_force_field(symbols, coords, user_bonds=bonds,
-                                                          max_iter=60, strict_bonds=True,
-                                                          user_bond_orders=bo)
+                coords, _ = optimize_geometry_force_field(
+                    symbols,
+                    coords,
+                    user_bonds=bonds,
+                    max_iter=60,
+                    strict_bonds=True,
+                    user_bond_orders=bo,
+                )
             except Exception:
                 log.warning("Pre-relaxation failed; continuing without it", exc_info=True)
 
         # Topology is final: no hydrogens added, no other bonds formed/changed
-        self._commit_explicit_structure(symbols, coords, bonds, bo, relax_iters=300,
-                                        add_h=False, fix_valence=False)
+        self._commit_explicit_structure(
+            symbols, coords, bonds, bo, relax_iters=300, add_h=False, fix_valence=False
+        )
         msg = f"Formed single bond {s1}-{s2}"
         if _removed:
             msg += f" (removed {len(_removed)} hydrogen(s) to fulfill valence)"
@@ -864,11 +1004,19 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
     def _on_atom_moved_by_drag(self, atom_idx: int, new_x: float, new_y: float, new_z: float):
         """Real-time coordinate update while translating an existing atom with Ctrl + Left-Click Drag.
         If Live Molecular Tweezers relaxation is enabled, relaxes connected atoms concurrently."""
-        if hasattr(self, "viewer") and hasattr(self.viewer, "coords") and len(self.viewer.coords) == len(self.coords):
+        if (
+            hasattr(self, "viewer")
+            and hasattr(self.viewer, "coords")
+            and len(self.viewer.coords) == len(self.coords)
+        ):
             self.coords = np.array(self.viewer.coords, copy=True)
         if 0 <= atom_idx < len(self.coords):
             self.coords[atom_idx] = np.array([new_x, new_y, new_z], dtype=np.float64)
-            if hasattr(self, "viewer") and hasattr(self.viewer, "coords") and 0 <= atom_idx < len(self.viewer.coords):
+            if (
+                hasattr(self, "viewer")
+                and hasattr(self.viewer, "coords")
+                and 0 <= atom_idx < len(self.viewer.coords)
+            ):
                 self.viewer.coords[atom_idx] = self.coords[atom_idx]
 
         sym = self.zatoms[atom_idx].symbol if 0 <= atom_idx < len(self.zatoms) else ""
@@ -876,10 +1024,11 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
         # Molecular Tweezers (Live UFF relaxation during drag)
         if getattr(self, "live_tweezers_enabled", False) and len(self.zatoms) > 2:
             from .controllers import TweezersController
+
             TweezersController(self).handle_atom_drag(atom_idx, new_x, new_y, new_z)
         else:
             self.statusBar().showMessage(
-                f"Moving {sym}{atom_idx+1} to ({new_x:.3f}, {new_y:.3f}, {new_z:.3f}) Å", 1000
+                f"Moving {sym}{atom_idx + 1} to ({new_x:.3f}, {new_y:.3f}, {new_z:.3f}) Å", 1000
             )
 
         # Real-time live geometry updates:
@@ -898,8 +1047,13 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
                             item.setText(f"{d:.4f}")
 
         # 3. Live Cartesian XYZ text streaming (when on Cartesian XYZ tab)
-        if hasattr(self, "text_raw_xyz") and hasattr(self, "tabs") and self.tabs.tabText(self.tabs.currentIndex()) == "Cartesian XYZ":
+        if (
+            hasattr(self, "text_raw_xyz")
+            and hasattr(self, "tabs")
+            and self.tabs.tabText(self.tabs.currentIndex()) == "Cartesian XYZ"
+        ):
             from .chem_identifiers import format_xyz_string
+
             symbols = [a.symbol for a in self.zatoms]
             xyz_txt = format_xyz_string(symbols, self.coords, comment="AgyMol structure")
             self.text_raw_xyz.blockSignals(True)
@@ -909,18 +1063,25 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
     def _on_toggle_tweezers(self, checked: bool):
         """Toggle interactive live force field relaxation during atom drag."""
         from .controllers import TweezersController
+
         TweezersController(self).toggle_tweezers(checked)
 
     def _on_atom_drag_finished(self, atom_idx: int):
         """Called when mouse release completes atom dragging. Reconstructs canonical Z-matrix."""
         from .controllers import TweezersController
+
         TweezersController(self).finish_atom_drag(atom_idx)
 
     def _on_region_rotation_finished(self):
         """Called when mouse release completes rotating a selected region of atoms."""
         from .alignment import capture_rigid_frame
+
         self._push_undo_state()
-        if hasattr(self, "viewer") and hasattr(self.viewer, "coords") and len(self.viewer.coords) == len(self.coords):
+        if (
+            hasattr(self, "viewer")
+            and hasattr(self.viewer, "coords")
+            and len(self.viewer.coords) == len(self.coords)
+        ):
             self.coords = np.array(self.viewer.coords, copy=True)
         symbols = [a.symbol for a in self.zatoms]
         if self.strict_topology:
@@ -970,7 +1131,11 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
         if anchor_idx < 0 or anchor_idx >= len(self.zatoms):
             return
 
-        active_frag = (self.stored_fragment or self.last_added_fragment) if getattr(self, "last_item_type", "element") == "fragment" else None
+        active_frag = (
+            (self.stored_fragment or self.last_added_fragment)
+            if getattr(self, "last_item_type", "element") == "fragment"
+            else None
+        )
         symbols = [a.symbol for a in self.zatoms]
         coords = np.copy(self.coords)
         n = len(symbols)
@@ -979,7 +1144,7 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
         adj = build_adj(n, bonds)
         anchor_sym = symbols[anchor_idx]
         anchor_pos = np.copy(coords[anchor_idx])
-        auto_h = bool(getattr(self, 'chk_auto_h', None) and self.chk_auto_h.isChecked())
+        auto_h = bool(getattr(self, "chk_auto_h", None) and self.chk_auto_h.isChecked())
 
         self._push_undo_state()
 
@@ -995,12 +1160,15 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
             frag_name = active_frag.get("name", "fragment")
             sym_note = f" across {n_sites} symmetry-equivalent sites" if n_sites > 1 else ""
             self.statusBar().showMessage(
-                f"Attached {frag_name} ({len(f_syms)} atoms) at {anchor_sym}{anchor_idx+1}{sym_note}", 4500
+                f"Attached {frag_name} ({len(f_syms)} atoms) at {anchor_sym}{anchor_idx + 1}{sym_note}",
+                4500,
             )
             return
 
         # Case 2: No fragment in memory - replace or add atom using active element brush
-        elem = getattr(self.viewer, "brush_element", None) or getattr(self, "last_added_element", None)
+        elem = getattr(self.viewer, "brush_element", None) or getattr(
+            self, "last_added_element", None
+        )
         if not elem:
             heavy_atoms = [a.symbol for a in self.zatoms if a.symbol != "H"]
             elem = heavy_atoms[-1] if heavy_atoms else "C"
@@ -1008,18 +1176,28 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
         sym_res = self._get_active_imposed_symmetry()
         if sym_res is not None:
             if anchor_sym in ("H", "F", "Cl", "Br", "I"):
-                atom_frag = {"name": elem, "symbols": [elem], "coords": [(0.0, 0.0, 0.0)], "connect_idx": 0}
+                atom_frag = {
+                    "name": elem,
+                    "symbols": [elem],
+                    "coords": [(0.0, 0.0, 0.0)],
+                    "connect_idx": 0,
+                }
                 n_sites = self._attach_fragment_to_atom_or_orbit(
                     anchor_idx, atom_frag, conn_idx=0, custom_dir_u=None, relax_iters=80
                 )
                 self.statusBar().showMessage(
-                    f"Double-click replaced {n_sites} symmetry-equivalent {anchor_sym} atoms with {elem}", 4000
+                    f"Double-click replaced {n_sites} symmetry-equivalent {anchor_sym} atoms with {elem}",
+                    4000,
                 )
                 return
             else:
                 # Heavy atom mutation under imposed symmetry
                 _, orbit_ops = get_atom_orbit_and_operations(
-                    symbols, coords, anchor_idx, result=sym_res, tolerance=max(0.25, sym_res.tolerance * 1.5)
+                    symbols,
+                    coords,
+                    anchor_idx,
+                    result=sym_res,
+                    tolerance=max(0.25, sym_res.tolerance * 1.5),
                 )
                 mutate_indices = sorted({eq_i for eq_i, _ in orbit_ops})
                 for idx in mutate_indices:
@@ -1027,7 +1205,8 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
                 self.table_widget.load_zatoms(self.zatoms)
                 self.update_geometry_live()
                 self.statusBar().showMessage(
-                    f"Double-click replaced {len(mutate_indices)} symmetry-equivalent {anchor_sym} atoms with {elem}", 4000
+                    f"Double-click replaced {len(mutate_indices)} symmetry-equivalent {anchor_sym} atoms with {elem}",
+                    4000,
                 )
                 return
 
@@ -1041,7 +1220,9 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
                 v_dir = coords[anchor_idx] - coords[parent]
                 nv = np.linalg.norm(v_dir)
                 v_dir = v_dir / nv if nv > 1e-6 else np.array([1.0, 0.0, 0.0])
-                new_coords[anchor_idx] = coords[parent] + v_dir * estimate_bond_length(elem, symbols[parent])
+                new_coords[anchor_idx] = coords[parent] + v_dir * estimate_bond_length(
+                    elem, symbols[parent]
+                )
             new_syms[anchor_idx] = elem
             target_set = {anchor_idx} | set(adj[anchor_idx])
             msg = f"Double-click replaced {anchor_sym} with {elem}"
@@ -1053,23 +1234,40 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
                 nv = np.linalg.norm(v_dir)
                 v_dir = v_dir / nv if nv > 1e-6 else np.array([1.0, 0.0, 0.0])
                 new_syms[h_idx] = elem
-                new_coords[h_idx] = coords[anchor_idx] + v_dir * estimate_bond_length(elem, anchor_sym)
+                new_coords[h_idx] = coords[anchor_idx] + v_dir * estimate_bond_length(
+                    elem, anchor_sym
+                )
                 target_set = {anchor_idx, h_idx}
             else:
                 nb_vecs = [coords[j] - coords[anchor_idx] for j in adj[anchor_idx]]
                 nb_vecs = [v / np.linalg.norm(v) for v in nb_vecs if np.linalg.norm(v) > 1e-4]
-                v_dir = _calculate_hydrogen_directions(nb_vecs, 1)[0] if nb_vecs else self.viewer._get_camera_axes()[0]
+                v_dir = (
+                    _calculate_hydrogen_directions(nb_vecs, 1)[0]
+                    if nb_vecs
+                    else self.viewer._get_camera_axes()[0]
+                )
                 new_syms.append(elem)
-                new_coords = np.vstack([new_coords, coords[anchor_idx] + v_dir * estimate_bond_length(elem, anchor_sym)])
+                new_coords = np.vstack(
+                    [
+                        new_coords,
+                        coords[anchor_idx] + v_dir * estimate_bond_length(elem, anchor_sym),
+                    ]
+                )
                 nb_pair = norm_bond(anchor_idx, len(new_syms) - 1)
                 new_bonds.append(nb_pair)
                 bo.pop(nb_pair, None)  # Strictly single bond
                 target_set = {anchor_idx, len(new_syms) - 1}
-            msg = f"Double-click added {elem} bound to {anchor_sym}{anchor_idx+1}"
+            msg = f"Double-click added {elem} bound to {anchor_sym}{anchor_idx + 1}"
 
         self._commit_explicit_structure(
-            new_syms, new_coords, new_bonds, bo,
-            relax_iters=80, add_h=auto_h, fix_valence=auto_h, target_indices=target_set
+            new_syms,
+            new_coords,
+            new_bonds,
+            bo,
+            relax_iters=80,
+            add_h=auto_h,
+            fix_valence=auto_h,
+            target_indices=target_set,
         )
         self.statusBar().showMessage(msg + (" (valence adjusted)" if auto_h else ""), 4000)
 
@@ -1155,12 +1353,14 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
                 order_names = {1: "Single", 2: "Double", 3: "Triple"}
                 bo_name = order_names.get(current_bo, f"{current_bo}-fold")
                 self.statusBar().showMessage(
-                    f"Bond {s1}{atom1_idx+1} - {s2}{atom2_idx+1} is already a {bo_name} bond.", 2500
+                    f"Bond {s1}{atom1_idx + 1} - {s2}{atom2_idx + 1} is already a {bo_name} bond.",
+                    2500,
                 )
                 return
             if target_bo > allowed_max_bo:
                 self.statusBar().showMessage(
-                    f"Cannot set bond order to {target_bo}: valence limit ({allowed_max_bo}) reached for {s1} or {s2}.", 3500
+                    f"Cannot set bond order to {target_bo}: valence limit ({allowed_max_bo}) reached for {s1} or {s2}.",
+                    3500,
                 )
                 return
             new_bo = max(1, min(3, target_bo))
@@ -1226,17 +1426,24 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
         if curr_u != -1 and curr_v != -1:
             commit_bo[norm_bond(curr_u, curr_v)] = new_bo
 
-        o2n = self._commit_explicit_structure(
-            symbols, coords, bonds, commit_bo,
-            relax_iters=120, add_h=False, fix_valence=False
-        ) or {}
+        o2n = (
+            self._commit_explicit_structure(
+                symbols, coords, bonds, commit_bo, relax_iters=120, add_h=False, fix_valence=False
+            )
+            or {}
+        )
 
         # Keep the bond selected in the viewer through removal and BFS reordering
         pre_u = rem_map.get(atom1_idx, atom1_idx) if remove else atom1_idx
         pre_v = rem_map.get(atom2_idx, atom2_idx) if remove else atom2_idx
         new_u = o2n.get(pre_u, pre_u)
         new_v = o2n.get(pre_v, pre_v)
-        if new_u != -1 and new_v != -1 and 0 <= new_u < len(self.zatoms) and 0 <= new_v < len(self.zatoms):
+        if (
+            new_u != -1
+            and new_v != -1
+            and 0 <= new_u < len(self.zatoms)
+            and 0 <= new_v < len(self.zatoms)
+        ):
             self.viewer.selected_bond = (min(new_u, new_v), max(new_u, new_v))
             self.viewer.selected_atom_idx = new_u
             self.viewer.multi_selected = [new_u, new_v]
@@ -1247,7 +1454,8 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
         disp_u = new_u if remove and new_u != -1 else atom1_idx
         disp_v = new_v if remove and new_v != -1 else atom2_idx
         self.statusBar().showMessage(
-            f"Set bond {symbols[disp_u]}{disp_u+1} - {symbols[disp_v]}{disp_v+1} to {bo_name} bond (order {new_bo}) & maintained molecular topology", 4500
+            f"Set bond {symbols[disp_u]}{disp_u + 1} - {symbols[disp_v]}{disp_v + 1} to {bo_name} bond (order {new_bo}) & maintained molecular topology",
+            4500,
         )
 
     def _on_canvas_double_clicked(self, pos: QtCore.QPoint):
@@ -1288,7 +1496,9 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
         # 4. Nothing in memory: prompt user to pick element from Periodic Table or add fragment/molecule
         menu = QtWidgets.QMenu(self)
         act_add_atom = menu.addAction("⚛️ Periodic Table (Add Atom)...")
-        frag_name = self.combo_fragment.currentText() if hasattr(self, "combo_fragment") else "Water (H2O)"
+        frag_name = (
+            self.combo_fragment.currentText() if hasattr(self, "combo_fragment") else "Water (H2O)"
+        )
         act_add_mol = menu.addAction(f"🧪 Chemical Fragment / Molecule ({frag_name})...")
         chosen = menu.exec(self.viewer.mapToGlobal(pos))
         if chosen == act_add_atom:
@@ -1313,7 +1523,9 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
         curr_bo = self._current_bond_orders()
         n_old = len(curr_syms)
 
-        auto_h = bool(getattr(self, "chk_auto_h", None) and self.chk_auto_h.isChecked() and elem != "X")
+        auto_h = bool(
+            getattr(self, "chk_auto_h", None) and self.chk_auto_h.isChecked() and elem != "X"
+        )
         new_syms = [elem]
         new_coords = [placed_pos]
         new_bonds = []
@@ -1323,6 +1535,7 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
         if auto_h:
             if coord_tpl != "auto":
                 from .coordination import get_coordination_vectors
+
                 dirs = get_coordination_vectors(elem, coord_tpl)
                 d = estimate_bond_length(elem, "H")
                 for k, dvec in enumerate(dirs):
@@ -1339,13 +1552,23 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
                     new_bonds.append((0, k + 1))
 
         combined_syms = curr_syms + new_syms
-        combined_coords = np.vstack([curr_coords, np.array(new_coords)]) if n_old > 0 else np.array(new_coords)
+        combined_coords = (
+            np.vstack([curr_coords, np.array(new_coords)]) if n_old > 0 else np.array(new_coords)
+        )
         combined_bonds = curr_bonds + [(n_old + u, n_old + v) for u, v in new_bonds]
         combined_bo = dict(curr_bo)
         for (u, v), o in new_bo.items():
             combined_bo[norm_bond(n_old + u, n_old + v)] = o
 
-        self._commit_explicit_structure(combined_syms, combined_coords, combined_bonds, combined_bo, relax_iters=0, add_h=False, fix_valence=False)
+        self._commit_explicit_structure(
+            combined_syms,
+            combined_coords,
+            combined_bonds,
+            combined_bo,
+            relax_iters=0,
+            add_h=False,
+            fix_valence=False,
+        )
 
         new_idx = max(0, len(self.zatoms) - 1) if len(self.zatoms) > 0 else None
         self.viewer.selected_atom_idx = new_idx
@@ -1387,10 +1610,21 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
         for (u, v), o in (frag.get("bond_orders") or {}).items():
             combined_bo[norm_bond(n_old + u, n_old + v)] = o
 
-        self._commit_explicit_structure(combined_symbols, combined_coords, combined_bonds, combined_bo, relax_iters=0, add_h=False)
+        self._commit_explicit_structure(
+            combined_symbols,
+            combined_coords,
+            combined_bonds,
+            combined_bo,
+            relax_iters=0,
+            add_h=False,
+        )
 
         n_new = len(self.zatoms)
-        new_indices = [i for i in range(n_old, n_new)] if n_new > n_old else ([n_new - 1] if n_new > 0 else [])
+        new_indices = (
+            [i for i in range(n_old, n_new)]
+            if n_new > n_old
+            else ([n_new - 1] if n_new > 0 else [])
+        )
         self.viewer.selected_atom_idx = new_indices[0] if new_indices else None
         self.viewer.multi_selected = new_indices
         self.viewer._update_measurement_info()
@@ -1454,7 +1688,14 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
         combined_bo = dict(existing_bo)
 
         # Commit explicit structure without auto adding H (molecule is already chemically complete)
-        self._commit_explicit_structure(combined_symbols, combined_coords, combined_bonds, combined_bo, relax_iters=0, add_h=False)
+        self._commit_explicit_structure(
+            combined_symbols,
+            combined_coords,
+            combined_bonds,
+            combined_bo,
+            relax_iters=0,
+            add_h=False,
+        )
 
         # Store as last added fragment for double-click and drag replacement
         self.last_added_fragment = dict(frag)
@@ -1470,7 +1711,8 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
         self.viewer.update()
 
         self.statusBar().showMessage(
-            f"Added {frag_name} ({len(f_syms)} atoms) in free canvas space! Tip: Hold Ctrl and drag to position it.", 5000
+            f"Added {frag_name} ({len(f_syms)} atoms) in free canvas space! Tip: Hold Ctrl and drag to position it.",
+            5000,
         )
 
     def _delete_atom_or_orbit(self, atom_idx: int, source_label: str = "Deleted"):
@@ -1479,15 +1721,19 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
             return
         self._push_undo_state()
         del_sym = self.zatoms[atom_idx].symbol
-        del_label = f"{del_sym}{atom_idx+1}"
-        is_h = (del_sym == "H")
+        del_label = f"{del_sym}{atom_idx + 1}"
+        is_h = del_sym == "H"
 
         symbols = [a.symbol for a in self.zatoms]
         coords = np.copy(self.coords)
         sym_res = self._get_active_imposed_symmetry()
         if sym_res is not None and len(coords) == len(symbols):
             _, orbit_ops = get_atom_orbit_and_operations(
-                symbols, coords, atom_idx, result=sym_res, tolerance=max(0.25, sym_res.tolerance * 1.5)
+                symbols,
+                coords,
+                atom_idx,
+                result=sym_res,
+                tolerance=max(0.25, sym_res.tolerance * 1.5),
             )
             rem_indices = sorted({eq_i for eq_i, _ in orbit_ops})
         else:
@@ -1501,7 +1747,9 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
                 self._update_frozen_buttons_ui()
         if not keep_mask:
             self.set_molecule_from_zatoms([])
-            self.statusBar().showMessage(f"{source_label} atom {del_label}. Molecule is now empty.", 3000)
+            self.statusBar().showMessage(
+                f"{source_label} atom {del_label}. Molecule is now empty.", 3000
+            )
             return
 
         new_symbols = [symbols[i] for i in keep_mask]
@@ -1516,8 +1764,10 @@ class EditingMixin(EditingContextMenuMixin, EditingClipboardToolsMixin):
         self.set_molecule_from_zatoms(new_zatoms, exact_coords=new_coords)
         if len(rem_indices) > 1:
             self.statusBar().showMessage(
-                f"{source_label} {len(rem_indices)} symmetry-equivalent {del_sym} atoms and updated Z-matrix", 4000
+                f"{source_label} {len(rem_indices)} symmetry-equivalent {del_sym} atoms and updated Z-matrix",
+                4000,
             )
         else:
-            self.statusBar().showMessage(f"{source_label} atom {del_label} and updated Z-matrix", 3500)
-
+            self.statusBar().showMessage(
+                f"{source_label} atom {del_label} and updated Z-matrix", 3500
+            )

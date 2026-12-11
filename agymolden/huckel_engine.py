@@ -29,26 +29,26 @@ import numpy as np
 HETEROATOM_HMO_PARAMS: Dict[str, Tuple[float, float, int]] = {
     # symbol: (h_X, k_CX, core_pi_electrons)
     "C": (0.0, 1.0, 1),
-    "N_pyridine": (0.5, 1.0, 1),    # Pyridine-type =N- (contributes 1 e-)
-    "N_pyrrole": (1.5, 0.8, 2),     # Pyrrole-type -NH- (contributes 2 e- lone pair)
-    "O_furan": (2.0, 0.8, 2),       # Furan-type -O- (contributes 2 e- lone pair)
-    "O_carbonyl": (1.0, 1.0, 1),    # Carbonyl =O (contributes 1 e-)
-    "B": (-1.0, 0.7, 0),            # Trivalent Boron (empty pz orbital, 0 e-)
+    "N_pyridine": (0.5, 1.0, 1),  # Pyridine-type =N- (contributes 1 e-)
+    "N_pyrrole": (1.5, 0.8, 2),  # Pyrrole-type -NH- (contributes 2 e- lone pair)
+    "O_furan": (2.0, 0.8, 2),  # Furan-type -O- (contributes 2 e- lone pair)
+    "O_carbonyl": (1.0, 1.0, 1),  # Carbonyl =O (contributes 1 e-)
+    "B": (-1.0, 0.7, 0),  # Trivalent Boron (empty pz orbital, 0 e-)
     "F": (3.0, 0.7, 2),
     "Cl": (2.0, 0.4, 2),
 }
 
 
 class HuckelMO(NamedTuple):
-    index: int                  # 1-based orbital index
-    m_beta: float               # Energy coefficient: E = alpha + m_beta * beta
-    energy_relative_beta: str   # e.g., "alpha + 2.000 beta"
-    coefficients: np.ndarray    # LCAO coefficients c_jr across the pi-centers
-    occupancy: int              # 0, 1, or 2 electrons
+    index: int  # 1-based orbital index
+    m_beta: float  # Energy coefficient: E = alpha + m_beta * beta
+    energy_relative_beta: str  # e.g., "alpha + 2.000 beta"
+    coefficients: np.ndarray  # LCAO coefficients c_jr across the pi-centers
+    occupancy: int  # 0, 1, or 2 electrons
     is_homo: bool
     is_lumo: bool
     is_somo: bool
-    nodal_planes: int           # Approximate count of sign-change nodes along connectivity
+    nodal_planes: int  # Approximate count of sign-change nodes along connectivity
 
 
 class HuckelResult(NamedTuple):
@@ -59,8 +59,8 @@ class HuckelResult(NamedTuple):
     orbitals: List[HuckelMO]
     total_pi_energy_beta: float  # Total E_pi in terms of beta above core sum
     delocalization_energy_beta: float  # DE = E_pi - n_isolated_double_bonds * 2.0
-    aromaticity_status: str       # "Aromatic (4n+2)", "Antiaromatic (4n)", "Non-aromatic / Open-Shell"
-    pi_charges: np.ndarray       # Net pi charge per atom (zeta_r)
+    aromaticity_status: str  # "Aromatic (4n+2)", "Antiaromatic (4n)", "Non-aromatic / Open-Shell"
+    pi_charges: np.ndarray  # Net pi charge per atom (zeta_r)
     pi_electron_densities: np.ndarray  # q_r
     coulson_bond_orders: Dict[Tuple[int, int], float]
     free_valence_indices: np.ndarray
@@ -87,6 +87,7 @@ def detect_pi_system(
         bonds = list(user_bonds)
     else:
         from .forcefield import detect_connectivity
+
         bonds = detect_connectivity(symbols, coords)
 
     adj: Dict[int, List[int]] = {i: [] for i in range(n)}
@@ -138,7 +139,7 @@ def solve_huckel_system(
     beta_ev: float = -2.70,  # Standard calibrated HMO beta parameter in eV
 ) -> HuckelResult:
     """Constructs and diagonalizes the Hückel Hamiltonian matrix H = alpha*I + beta*A.
-    
+
     Energy Convention:
       H_rr = alpha_C + h_r * beta
       H_rs = k_rs * beta (for bonded r, s)
@@ -252,9 +253,9 @@ def solve_huckel_system(
         sign_str = f"+ {abs(m_val):.3f}" if m_val >= 0 else f"- {abs(m_val):.3f}"
         e_str = f"α {sign_str} β"
 
-        is_h = (i == homo_idx)
-        is_l = (i == lumo_idx)
-        is_s = (i == somo_idx)
+        is_h = i == homo_idx
+        is_l = i == lumo_idx
+        is_s = i == somo_idx
 
         orbitals.append(
             HuckelMO(
@@ -287,7 +288,9 @@ def solve_huckel_system(
         if u in idx_to_local and v in idx_to_local:
             lu = idx_to_local[u]
             lv = idx_to_local[v]
-            p_val = float(sum(occupancies[j] * vecs_sorted[lu, j] * vecs_sorted[lv, j] for j in range(n_pi)))
+            p_val = float(
+                sum(occupancies[j] * vecs_sorted[lu, j] * vecs_sorted[lv, j] for j in range(n_pi))
+            )
             bond_orders[(u, v)] = round(p_val, 4)
 
     # 4. Pi Electron Densities & Net Charges
@@ -295,7 +298,9 @@ def solve_huckel_system(
     # Net pi charge zeta_r = core_r - q_r
     pi_densities = np.zeros(n_pi, dtype=np.float64)
     for loc in range(n_pi):
-        pi_densities[loc] = float(sum(occupancies[j] * (vecs_sorted[loc, j] ** 2) for j in range(n_pi)))
+        pi_densities[loc] = float(
+            sum(occupancies[j] * (vecs_sorted[loc, j] ** 2) for j in range(n_pi))
+        )
 
     pi_charges = np.zeros(n_pi, dtype=np.float64)
     for loc, sym in enumerate(local_symbols):
@@ -332,7 +337,9 @@ def solve_huckel_system(
         parent[_find(lu)] = _find(lv)
     n_components = len({_find(i) for i in range(n_pi)})
     cycle_rank = len(pi_bonds) - n_pi + n_components
-    is_cyclic_ring = (n_pi >= 3 and cycle_rank == 1 and n_components == 1 and all(d == 2 for d in degrees))
+    is_cyclic_ring = (
+        n_pi >= 3 and cycle_rank == 1 and n_components == 1 and all(d == 2 for d in degrees)
+    )
     is_polycyclic = cycle_rank >= 2
 
     if is_cyclic_ring:

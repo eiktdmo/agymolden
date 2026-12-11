@@ -15,16 +15,17 @@ import numpy as np
 
 # Physical Constants (CODATA standard)
 HARTREE_TO_KCAL = 627.5094740631  # 1 Ha = 627.5095 kcal/mol
-HARTREE_TO_KJ = 2625.4996395      # 1 Ha = 2625.5 kJ/mol
+HARTREE_TO_KJ = 2625.4996395  # 1 Ha = 2625.5 kJ/mol
 R_GAS_KCAL = 0.00198720425864083  # Gas constant R in kcal/(mol*K)
-R_GAS_J = 8.31446261815324        # Gas constant R in J/(mol*K)
-BOLTZMANN_K = 1.380649e-23        # J/K
-PLANCK_H = 6.62607015e-34         # J*s
+R_GAS_J = 8.31446261815324  # Gas constant R in J/(mol*K)
+BOLTZMANN_K = 1.380649e-23  # J/K
+PLANCK_H = 6.62607015e-34  # J*s
 
 
 @dataclass
 class SpeciesThermo:
     """Represents a chemical species in a reaction with thermochemical data."""
+
     name: str
     role: str  # "reactant", "ts", "product"
     coefficient: float = 1.0
@@ -53,6 +54,7 @@ class SpeciesThermo:
 @dataclass
 class ReactionThermoResult:
     """Calculated reaction thermochemical and kinetic profile."""
+
     temperature_k: float = 298.15
     # Reactants total
     g_reactants_ha: float = 0.0
@@ -183,7 +185,7 @@ def calculate_reaction_thermochemistry(
             # 1. Wigner tunneling: κ_W = 1 + (1/24) * (h*c*|ν‡| / kB*T)^2
             # Conversion factor: (h*c / kB) in K/cm^-1 ≈ 1.438776877
             h_nu_over_kt = (1.438776877 * nu_imag) / temperature_k
-            kappa_w = 1.0 + (1.0 / 24.0) * (h_nu_over_kt ** 2)
+            kappa_w = 1.0 + (1.0 / 24.0) * (h_nu_over_kt**2)
             res.tunneling_kappa_wigner = kappa_w
 
             # 2. Skodje-Truhlar / Eckart approximation for transmission
@@ -192,7 +194,9 @@ def calculate_reaction_thermochemistry(
             if alpha > 1.0 and res.delta_g_act_kcal:
                 # Semiclassical Eckart transmission
                 u = h_nu_over_kt
-                kappa_eckart = max(kappa_w, (u / 2.0) / math.sinh(min(50.0, u / 2.0))) if u < 40.0 else kappa_w
+                kappa_eckart = (
+                    max(kappa_w, (u / 2.0) / math.sinh(min(50.0, u / 2.0))) if u < 40.0 else kappa_w
+                )
             else:
                 kappa_eckart = kappa_w
             res.tunneling_kappa_eckart = kappa_eckart
@@ -203,7 +207,9 @@ def calculate_reaction_thermochemistry(
     return res
 
 
-def extract_species_from_log_file(file_path: str, role: str = "reactant", name: Optional[str] = None) -> SpeciesThermo:
+def extract_species_from_log_file(
+    file_path: str, role: str = "reactant", name: Optional[str] = None
+) -> SpeciesThermo:
     """Parses a calculation log file (ORCA, Gaussian, PySCF) to extract Gibbs, Enthalpy, ZPE, and E_el."""
     from .qm_log_parser import parse_qm_log
 

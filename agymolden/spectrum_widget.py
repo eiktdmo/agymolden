@@ -28,7 +28,7 @@ def calculate_broadened_spectrum(
 ) -> Tuple[np.ndarray, np.ndarray]:
     """
     Compute synthetic continuous spectrum via Lorentzian or Gaussian convolution.
-    
+
     Returns (wavenumbers, absorbance).
     """
     w = np.linspace(w_min, w_max, n_points)
@@ -45,14 +45,20 @@ def calculate_broadened_spectrum(
         if freq < 20.0:  # Skip translations/rotations and negative frequencies
             continue
         if lineshape == "Gaussian":
-            abs_curve += intensity * np.exp(-0.5 * ((w - freq) / sigma) ** 2) / (sigma * np.sqrt(2.0 * np.pi))
+            abs_curve += (
+                intensity
+                * np.exp(-0.5 * ((w - freq) / sigma) ** 2)
+                / (sigma * np.sqrt(2.0 * np.pi))
+            )
         else:  # Lorentzian
-            abs_curve += intensity * (gamma / np.pi) / ((w - freq) ** 2 + gamma ** 2)
+            abs_curve += intensity * (gamma / np.pi) / ((w - freq) ** 2 + gamma**2)
 
     return w, abs_curve
 
 
-def export_spectrum_figure_dialog(parent: QtWidgets.QWidget, fig: Figure, default_stem: str = "spectrum") -> Optional[str]:
+def export_spectrum_figure_dialog(
+    parent: QtWidgets.QWidget, fig: Figure, default_stem: str = "spectrum"
+) -> Optional[str]:
     """Export Matplotlib spectrum figure to publication-quality vector (PDF, SVG, EPS) or high-DPI raster (PNG)."""
     filter_str = (
         "Portable Document Format (*.pdf);;"
@@ -91,7 +97,8 @@ def export_spectrum_figure_dialog(parent: QtWidgets.QWidget, fig: Figure, defaul
     layout.addLayout(form)
 
     btn_box = QtWidgets.QDialogButtonBox(
-        QtWidgets.QDialogButtonBox.StandardButton.Ok | QtWidgets.QDialogButtonBox.StandardButton.Cancel
+        QtWidgets.QDialogButtonBox.StandardButton.Ok
+        | QtWidgets.QDialogButtonBox.StandardButton.Cancel
     )
     btn_box.accepted.connect(dlg.accept)
     btn_box.rejected.connect(dlg.reject)
@@ -108,7 +115,7 @@ def export_spectrum_figure_dialog(parent: QtWidgets.QWidget, fig: Figure, defaul
     orig_fig_fc = fig.get_facecolor()
     orig_ax_fc = [ax.get_facecolor() for ax in fig.axes]
 
-    is_trans = (bg_choice == "transparent")
+    is_trans = bg_choice == "transparent"
     save_fc = "white" if bg_choice == "white" else (orig_fig_fc if bg_choice == "dark" else "none")
 
     if bg_choice == "white":
@@ -145,6 +152,7 @@ def export_spectrum_figure_dialog(parent: QtWidgets.QWidget, fig: Figure, defaul
 
 class IRSpectrumWidget(QtWidgets.QWidget):
     """Interactive Matplotlib canvas widget for IR spectra."""
+
     mode_clicked = QtCore.pyqtSignal(int)  # mode index 0-based
     scale_factor_changed = QtCore.pyqtSignal(float)  # emitted when scale factor is modified
 
@@ -170,7 +178,9 @@ class IRSpectrumWidget(QtWidgets.QWidget):
 
         self.combo_spec_type = QtWidgets.QComboBox()
         self.combo_spec_type.addItems(["IR Spectrum", "Raman Spectrum"])
-        self.combo_spec_type.setToolTip("Switch between Infrared (IR) absorbance and Raman scattering activity")
+        self.combo_spec_type.setToolTip(
+            "Switch between Infrared (IR) absorbance and Raman scattering activity"
+        )
         self.combo_spec_type.currentIndexChanged.connect(self._on_spec_type_changed)
         ctrl_row1.addWidget(self.combo_spec_type)
 
@@ -208,7 +218,9 @@ class IRSpectrumWidget(QtWidgets.QWidget):
         self.spin_scale.setDecimals(4)
         self.spin_scale.setSingleStep(0.005)
         self.spin_scale.setValue(1.0000)
-        self.spin_scale.setToolTip("Multiplicative scale factor applied to harmonic vibrational frequencies (e.g. from NIST CCCBDB)")
+        self.spin_scale.setToolTip(
+            "Multiplicative scale factor applied to harmonic vibrational frequencies (e.g. from NIST CCCBDB)"
+        )
         self.spin_scale.valueChanged.connect(self._on_scale_changed)
         ctrl_row2.addWidget(self.spin_scale)
         ctrl_row2.addStretch()
@@ -218,20 +230,30 @@ class IRSpectrumWidget(QtWidgets.QWidget):
         ctrl_row3.setSpacing(6)
 
         self.btn_nist_scale = QtWidgets.QPushButton("NIST Scale...")
-        self.btn_nist_scale.setToolTip("Look up and apply official vibrational scale factor from NIST CCCBDB based on method and basis set")
-        self.btn_nist_scale.setStyleSheet("background-color: #2563eb; color: white; padding: 2px 6px; font-weight: bold;")
+        self.btn_nist_scale.setToolTip(
+            "Look up and apply official vibrational scale factor from NIST CCCBDB based on method and basis set"
+        )
+        self.btn_nist_scale.setStyleSheet(
+            "background-color: #2563eb; color: white; padding: 2px 6px; font-weight: bold;"
+        )
         self.btn_nist_scale.clicked.connect(self._on_nist_scale_clicked)
         ctrl_row3.addWidget(self.btn_nist_scale)
 
         self.btn_export_csv = QtWidgets.QPushButton("💾 CSV")
         self.btn_export_csv.setToolTip("Export broadened IR/Raman spectrum curve to CSV")
-        self.btn_export_csv.setStyleSheet("background-color: #0d9488; color: white; padding: 2px 6px; font-weight: bold;")
+        self.btn_export_csv.setStyleSheet(
+            "background-color: #0d9488; color: white; padding: 2px 6px; font-weight: bold;"
+        )
         self.btn_export_csv.clicked.connect(self._on_export_csv_clicked)
         ctrl_row3.addWidget(self.btn_export_csv)
 
         self.btn_export_plot = QtWidgets.QPushButton("📷 Plot...")
-        self.btn_export_plot.setToolTip("Export publication-quality vector (PDF, SVG, EPS) or raster (PNG) spectrum figure")
-        self.btn_export_plot.setStyleSheet("background-color: #4f46e5; color: white; padding: 2px 6px; font-weight: bold;")
+        self.btn_export_plot.setToolTip(
+            "Export publication-quality vector (PDF, SVG, EPS) or raster (PNG) spectrum figure"
+        )
+        self.btn_export_plot.setStyleSheet(
+            "background-color: #4f46e5; color: white; padding: 2px 6px; font-weight: bold;"
+        )
         self.btn_export_plot.clicked.connect(self._on_export_plot_clicked)
         ctrl_row3.addWidget(self.btn_export_plot)
 
@@ -323,6 +345,7 @@ class IRSpectrumWidget(QtWidgets.QWidget):
 
     def _on_nist_scale_clicked(self):
         from .vibrations import NIST_VIBRATIONAL_SCALE_FACTORS, get_nist_scale_factor
+
         dlg = QtWidgets.QDialog(self)
         dlg.setWindowTitle("NIST CCCBDB Vibrational Frequency Scaling")
         dlg.resize(460, 240)
@@ -342,14 +365,39 @@ class IRSpectrumWidget(QtWidgets.QWidget):
         form = QtWidgets.QFormLayout()
         cb_meth = QtWidgets.QComboBox()
         cb_meth.setEditable(True)
-        cb_meth.addItems(["B3LYP", "PBE0", "wB97X-D", "M06-2X", "HF", "MP2", "CAM-B3LYP", "B97-D3", "AM1", "PM6", "xTB"])
+        cb_meth.addItems(
+            [
+                "B3LYP",
+                "PBE0",
+                "wB97X-D",
+                "M06-2X",
+                "HF",
+                "MP2",
+                "CAM-B3LYP",
+                "B97-D3",
+                "AM1",
+                "PM6",
+                "xTB",
+            ]
+        )
         if self.calc_method:
             cb_meth.setCurrentText(self.calc_method)
         form.addRow("Method / Functional:", cb_meth)
 
         cb_bas = QtWidgets.QComboBox()
         cb_bas.setEditable(True)
-        cb_bas.addItems(["6-31G*", "6-31+G(d,p)", "def2-SVP", "def2-TZVP", "cc-pVDZ", "cc-pVTZ", "6-31G", "sto-3g"])
+        cb_bas.addItems(
+            [
+                "6-31G*",
+                "6-31+G(d,p)",
+                "def2-SVP",
+                "def2-TZVP",
+                "cc-pVDZ",
+                "cc-pVTZ",
+                "6-31G",
+                "sto-3g",
+            ]
+        )
         if self.calc_basis:
             cb_bas.setCurrentText(self.calc_basis)
         form.addRow("Basis Set:", cb_bas)
@@ -369,7 +417,8 @@ class IRSpectrumWidget(QtWidgets.QWidget):
         update_val()
 
         btn_box = QtWidgets.QDialogButtonBox(
-            QtWidgets.QDialogButtonBox.StandardButton.Ok | QtWidgets.QDialogButtonBox.StandardButton.Cancel
+            QtWidgets.QDialogButtonBox.StandardButton.Ok
+            | QtWidgets.QDialogButtonBox.StandardButton.Cancel
         )
         btn_box.accepted.connect(dlg.accept)
         btn_box.rejected.connect(dlg.reject)
@@ -390,8 +439,14 @@ class IRSpectrumWidget(QtWidgets.QWidget):
 
         if not self.frequencies:
             self.ax.text(
-                0.5, 0.5, "No vibrational frequencies calculated yet.\nClick 'Calculate Frequencies' or load a QM log file.",
-                ha="center", va="center", color="#64748b", transform=self.ax.transAxes, fontsize=9
+                0.5,
+                0.5,
+                "No vibrational frequencies calculated yet.\nClick 'Calculate Frequencies' or load a QM log file.",
+                ha="center",
+                va="center",
+                color="#64748b",
+                transform=self.ax.transAxes,
+                fontsize=9,
             )
             self.canvas.draw()
             return
@@ -421,7 +476,11 @@ class IRSpectrumWidget(QtWidgets.QWidget):
         max_curve = np.max(curve) if len(curve) > 0 and np.max(curve) > 0 else 1.0
         # Normalize curve to 1.0
         norm_curve = curve / max_curve
-        lbl_curve = f"Lorentzian Envelope (λ={self.scale_factor:.4f})" if abs(self.scale_factor - 1.0) > 1e-4 else "Lorentzian Envelope"
+        lbl_curve = (
+            f"Lorentzian Envelope (λ={self.scale_factor:.4f})"
+            if abs(self.scale_factor - 1.0) > 1e-4
+            else "Lorentzian Envelope"
+        )
         self.ax.plot(w, norm_curve, color=line_col, lw=1.6, label=lbl_curve)
         self.ax.fill_between(w, norm_curve, color=fill_col, alpha=0.25)
 
@@ -433,7 +492,7 @@ class IRSpectrumWidget(QtWidgets.QWidget):
                 if f < 20.0:
                     continue
                 h = inten / max_int
-                is_active = (idx == self.active_mode_idx)
+                is_active = idx == self.active_mode_idx
                 col = "#f59e0b" if is_active else "#94a3b8"
                 lw = 2.2 if is_active else 1.0
                 self.ax.vlines(f, 0, h, color=col, lw=lw, alpha=0.85)
@@ -485,7 +544,10 @@ class IRSpectrumWidget(QtWidgets.QWidget):
         if not self.frequencies:
             return
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, f"Export {self.plot_mode} Spectrum to CSV", f"{self.plot_mode.lower()}_spectrum.csv", "CSV Files (*.csv);;All Files (*)"
+            self,
+            f"Export {self.plot_mode} Spectrum to CSV",
+            f"{self.plot_mode.lower()}_spectrum.csv",
+            "CSV Files (*.csv);;All Files (*)",
         )
         if path:
             with open(path, "w", encoding="utf-8") as f:
@@ -544,7 +606,7 @@ def calculate_uv_vis_spectrum(
         for xt, f in zip(x_trans, oscs):
             if f <= 0.0:
                 continue
-            abs_curve += f * (gamma / (np.pi * ((x - xt) ** 2 + gamma ** 2)))
+            abs_curve += f * (gamma / (np.pi * ((x - xt) ** 2 + gamma**2)))
     else:
         sigma = max(1e-4, fwhm / (2.0 * np.sqrt(2.0 * np.log(2.0))))
         for xt, f in zip(x_trans, oscs):
@@ -557,12 +619,14 @@ def calculate_uv_vis_spectrum(
 
 class UVVisSpectrumWidget(QtWidgets.QWidget):
     """Interactive Matplotlib canvas widget for UV-Vis Electronic Absorption Spectra (GaussView / Multiwfn style)."""
+
     transition_clicked = QtCore.pyqtSignal(int)
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.wavelengths: List[float] = []
         self.oscs: Optional[List[float]] = None
+        self.transitions: List[str] = []
         self.active_idx: Optional[int] = None
         self.current_unit: str = "nm"
         self.current_profile: str = "gaussian"
@@ -607,6 +671,12 @@ class UVVisSpectrumWidget(QtWidgets.QWidget):
         self.chk_sticks.setChecked(True)
         self.chk_sticks.toggled.connect(self._replot)
         ctrl_row2.addWidget(self.chk_sticks)
+
+        self.chk_forbidden = QtWidgets.QCheckBox("Forbidden (f=0)")
+        self.chk_forbidden.setToolTip("Show dashed markers for Laporte-forbidden (f_osc ≈ 0) transitions")
+        self.chk_forbidden.setChecked(True)
+        self.chk_forbidden.toggled.connect(self._replot)
+        ctrl_row2.addWidget(self.chk_forbidden)
         ctrl_row2.addStretch()
         layout.addLayout(ctrl_row2)
 
@@ -615,19 +685,27 @@ class UVVisSpectrumWidget(QtWidgets.QWidget):
 
         self.btn_sample = QtWidgets.QPushButton("✨ Sample")
         self.btn_sample.setToolTip("Load sample TD-DFT excited-state electronic spectrum")
-        self.btn_sample.setStyleSheet("background-color: #6366f1; color: white; padding: 2px 6px; font-weight: bold;")
+        self.btn_sample.setStyleSheet(
+            "background-color: #6366f1; color: white; padding: 2px 6px; font-weight: bold;"
+        )
         self.btn_sample.clicked.connect(self.load_sample_uv_vis)
         ctrl_row3.addWidget(self.btn_sample)
 
         self.btn_export_csv = QtWidgets.QPushButton("💾 CSV")
         self.btn_export_csv.setToolTip("Export broadened UV-Vis absorption spectrum curve to CSV")
-        self.btn_export_csv.setStyleSheet("background-color: #0d9488; color: white; padding: 2px 6px; font-weight: bold;")
+        self.btn_export_csv.setStyleSheet(
+            "background-color: #0d9488; color: white; padding: 2px 6px; font-weight: bold;"
+        )
         self.btn_export_csv.clicked.connect(self._on_export_csv_clicked)
         ctrl_row3.addWidget(self.btn_export_csv)
 
         self.btn_export_plot = QtWidgets.QPushButton("📷 Plot...")
-        self.btn_export_plot.setToolTip("Export publication-quality UV-Vis spectrum figure (PDF, SVG, PNG, EPS)")
-        self.btn_export_plot.setStyleSheet("background-color: #4f46e5; color: white; padding: 2px 6px; font-weight: bold;")
+        self.btn_export_plot.setToolTip(
+            "Export publication-quality UV-Vis spectrum figure (PDF, SVG, PNG, EPS)"
+        )
+        self.btn_export_plot.setStyleSheet(
+            "background-color: #4f46e5; color: white; padding: 2px 6px; font-weight: bold;"
+        )
         self.btn_export_plot.clicked.connect(self._on_export_plot_clicked)
         ctrl_row3.addWidget(self.btn_export_plot)
 
@@ -643,10 +721,24 @@ class UVVisSpectrumWidget(QtWidgets.QWidget):
         layout.addWidget(self.canvas, stretch=1)
 
         # Bottom Readout Label
-        self.lbl_info = QtWidgets.QLabel("Click any transition stick or peak to inspect energy and oscillator strength.")
+        self.lbl_info = QtWidgets.QLabel(
+            "Click any transition stick or peak to inspect energy and oscillator strength."
+        )
         self.lbl_info.setWordWrap(True)
-        self.lbl_info.setStyleSheet("color: #38bdf8; font-family: monospace; font-size: 11px; padding: 2px;")
+        self.lbl_info.setStyleSheet(
+            "color: #38bdf8; font-family: monospace; font-size: 11px; padding: 2px;"
+        )
         layout.addWidget(self.lbl_info)
+
+        # Excited States Table (State, cm-1, nm, f_osc, Main Transition)
+        self.table_states = QtWidgets.QTableWidget(0, 5)
+        self.table_states.setHorizontalHeaderLabels(["State", "cm⁻¹", "nm", "f_osc", "Main Transition"])
+        self.table_states.horizontalHeader().setStretchLastSection(True)
+        self.table_states.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.table_states.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table_states.setMaximumHeight(160)
+        self.table_states.cellClicked.connect(self._on_table_row_clicked)
+        layout.addWidget(self.table_states)
 
     def _style_axes(self):
         is_white = False
@@ -680,12 +772,43 @@ class UVVisSpectrumWidget(QtWidgets.QWidget):
             spine.set_color(spine_col)
         self.ax.grid(True, color=spine_col, linestyle="--", alpha=0.6)
 
-    def set_uv_vis_data(self, wavelengths_nm: List[float], oscillator_strengths: Optional[List[float]] = None):
+    def set_uv_vis_data(
+        self,
+        wavelengths_nm: List[float],
+        oscillator_strengths: Optional[List[float]] = None,
+        transitions: Optional[List[str]] = None,
+    ):
         self.wavelengths = list(wavelengths_nm)
         self.oscs = list(oscillator_strengths) if oscillator_strengths is not None else None
+        self.transitions = list(transitions) if transitions is not None else []
         self.active_idx = None
-        self.lbl_info.setText(f"Loaded {len(self.wavelengths)} electronic transition(s). Click stick to inspect.")
+        self.lbl_info.setText(
+            f"Loaded {len(self.wavelengths)} electronic transition(s). Click stick or row to inspect."
+        )
+        self.table_states.setRowCount(len(self.wavelengths))
+        oscs_list = self.oscs if self.oscs is not None else [1.0] * len(self.wavelengths)
+        for i, (wl, f) in enumerate(zip(self.wavelengths, oscs_list)):
+            w_cm = 1e7 / max(1.0, float(wl))
+            tr = self.transitions[i] if i < len(self.transitions) else ""
+            self.table_states.setItem(i, 0, QtWidgets.QTableWidgetItem(str(i + 1)))
+            self.table_states.setItem(i, 1, QtWidgets.QTableWidgetItem(f"{w_cm:.1f}"))
+            self.table_states.setItem(i, 2, QtWidgets.QTableWidgetItem(f"{wl:.1f}"))
+            self.table_states.setItem(i, 3, QtWidgets.QTableWidgetItem(f"{f:.6f}"))
+            self.table_states.setItem(i, 4, QtWidgets.QTableWidgetItem(tr))
         self._replot()
+
+    def _on_table_row_clicked(self, row: int, _col: int):
+        if 0 <= row < len(self.wavelengths):
+            self.active_idx = row
+            wl = self.wavelengths[row]
+            w_cm = 1e7 / max(1.0, float(wl))
+            f = self.oscs[row] if self.oscs and row < len(self.oscs) else 0.0
+            tr = self.transitions[row] if row < len(self.transitions) else ""
+            self.lbl_info.setText(
+                f"State {row+1}: {w_cm:.1f} cm⁻¹ | {wl:.1f} nm | f_osc={f:.6f}"
+                + (f" | {tr}" if tr else "")
+            )
+            self._replot()
 
     def load_sample_uv_vis(self):
         """Load realistic sample TD-DFT electronic transitions (Anthracene / Ru-complex inspired)."""
@@ -735,8 +858,14 @@ class UVVisSpectrumWidget(QtWidgets.QWidget):
 
         if not self.wavelengths:
             self.ax.text(
-                0.5, 0.5, "No UV-Vis excited state transitions loaded.\nOpen a TD-DFT / CIS output file or click ✨ Sample.",
-                ha="center", va="center", color="#64748b", transform=self.ax.transAxes, fontsize=9
+                0.5,
+                0.5,
+                "No UV-Vis excited state transitions loaded.\nOpen a TD-DFT / CIS output file or click ✨ Sample.",
+                ha="center",
+                va="center",
+                color="#64748b",
+                transform=self.ax.transAxes,
+                fontsize=9,
             )
             self.canvas.draw()
             return
@@ -767,8 +896,14 @@ class UVVisSpectrumWidget(QtWidgets.QWidget):
                 x_trans = list(self.wavelengths)
 
             for idx, (xt, f) in enumerate(zip(x_trans, oscs)):
+                is_active = idx == self.active_idx
+                if f <= 1e-6:
+                    if self.chk_forbidden.isChecked():
+                        col = "#38bdf8" if is_active else "#fbbf24"
+                        lw = 2.0 if is_active else 1.0
+                        self.ax.vlines(xt, 0, 0.15, color=col, lw=lw, linestyle="--", alpha=0.65)
+                    continue
                 h = f / max_osc
-                is_active = (idx == self.active_idx)
                 col = "#38bdf8" if is_active else "#f43f5e"
                 lw = 2.4 if is_active else 1.2
                 self.ax.vlines(xt, 0, h, color=col, lw=lw, alpha=0.9)
@@ -809,7 +944,7 @@ class UVVisSpectrumWidget(QtWidgets.QWidget):
             cm = 1e7 / max(1.0, wl)
             f = self.oscs[best_idx] if self.oscs and best_idx < len(self.oscs) else 0.0
             self.lbl_info.setText(
-                f"State #{best_idx+1}: λ = {wl:.1f} nm  |  E = {ev:.2f} eV  |  ṽ = {cm:,.0f} cm⁻¹  |  f_osc = {f:.4f}"
+                f"State #{best_idx + 1}: λ = {wl:.1f} nm  |  E = {ev:.2f} eV  |  ṽ = {cm:,.0f} cm⁻¹  |  f_osc = {f:.4f}"
             )
             self.transition_clicked.emit(best_idx)
             self._replot()
@@ -836,7 +971,10 @@ class UVVisSpectrumWidget(QtWidgets.QWidget):
         if not self.wavelengths:
             return
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Export UV-Vis Spectrum to CSV", "uvvis_spectrum.csv", "CSV Files (*.csv);;All Files (*)"
+            self,
+            "Export UV-Vis Spectrum to CSV",
+            "uvvis_spectrum.csv",
+            "CSV Files (*.csv);;All Files (*)",
         )
         if path:
             with open(path, "w", encoding="utf-8") as f:
@@ -891,7 +1029,9 @@ class NMRSpectrumWidget(QtWidgets.QWidget):
         self.spin_ref.setDecimals(2)
         self.spin_ref.setValue(31.88)
         self.spin_ref.setSuffix(" ppm")
-        self.spin_ref.setToolTip("Isotropic shielding of reference standard (e.g. TMS: ~31.88 ppm for 1H, ~186.4 ppm for 13C): δ = σ_ref − σ_iso")
+        self.spin_ref.setToolTip(
+            "Isotropic shielding of reference standard (e.g. TMS: ~31.88 ppm for 1H, ~186.4 ppm for 13C): δ = σ_ref − σ_iso"
+        )
         self.spin_ref.valueChanged.connect(lambda _v: self._replot())
         ctrl_row1.addWidget(self.spin_ref)
         ctrl_row1.addStretch()
@@ -912,13 +1052,19 @@ class NMRSpectrumWidget(QtWidgets.QWidget):
 
         self.btn_export_csv = QtWidgets.QPushButton("💾 CSV")
         self.btn_export_csv.setToolTip("Export NMR chemical shifts and shielding table to CSV")
-        self.btn_export_csv.setStyleSheet("background-color: #0d9488; color: white; padding: 2px 6px; font-weight: bold;")
+        self.btn_export_csv.setStyleSheet(
+            "background-color: #0d9488; color: white; padding: 2px 6px; font-weight: bold;"
+        )
         self.btn_export_csv.clicked.connect(self._on_export_csv_clicked)
         ctrl_row2.addWidget(self.btn_export_csv)
 
         self.btn_export_plot = QtWidgets.QPushButton("📷 Plot...")
-        self.btn_export_plot.setToolTip("Export publication-quality NMR spectrum figure (PDF, SVG, PNG, EPS)")
-        self.btn_export_plot.setStyleSheet("background-color: #4f46e5; color: white; padding: 2px 6px; font-weight: bold;")
+        self.btn_export_plot.setToolTip(
+            "Export publication-quality NMR spectrum figure (PDF, SVG, PNG, EPS)"
+        )
+        self.btn_export_plot.setStyleSheet(
+            "background-color: #4f46e5; color: white; padding: 2px 6px; font-weight: bold;"
+        )
         self.btn_export_plot.clicked.connect(self._on_export_plot_clicked)
         ctrl_row2.addWidget(self.btn_export_plot)
 
@@ -966,7 +1112,13 @@ class NMRSpectrumWidget(QtWidgets.QWidget):
                 e for e in elems if e not in ("H", "C", "F", "P", "N", "O", "Si")
             ]
             for e in ordered:
-                lbl = {"H": "H (1H)", "C": "C (13C)", "F": "F (19F)", "P": "P (31P)", "N": "N (15N)"}.get(e, e)
+                lbl = {
+                    "H": "H (1H)",
+                    "C": "C (13C)",
+                    "F": "F (19F)",
+                    "P": "P (31P)",
+                    "N": "N (15N)",
+                }.get(e, e)
                 self.combo_nucleus.addItem(lbl)
             self.combo_nucleus.blockSignals(False)
             self._on_nucleus_changed(self.combo_nucleus.currentText())
@@ -1048,7 +1200,7 @@ class NMRSpectrumWidget(QtWidgets.QWidget):
         self.ax.fill_between(x_grid, norm_y, color="#059669", alpha=0.22)
 
         for at_idx, sym, _sig, d_val in peaks:
-            is_act = (at_idx == self.active_atom_idx)
+            is_act = at_idx == self.active_atom_idx
             col = "#f59e0b" if is_act else "#38bdf8"
             lw = 2.4 if is_act else 1.3
             self.ax.vlines(d_val, 0.0, 0.85, color=col, lw=lw, alpha=0.9)
@@ -1159,13 +1311,19 @@ class DOSSpectrumWidget(QtWidgets.QWidget):
 
         self.btn_export_csv = QtWidgets.QPushButton("💾 CSV")
         self.btn_export_csv.setToolTip("Export Electronic Density of States (TDOS) curve to CSV")
-        self.btn_export_csv.setStyleSheet("background-color: #0d9488; color: white; padding: 2px 6px; font-weight: bold;")
+        self.btn_export_csv.setStyleSheet(
+            "background-color: #0d9488; color: white; padding: 2px 6px; font-weight: bold;"
+        )
         self.btn_export_csv.clicked.connect(self._on_export_csv_clicked)
         ctrl_row1.addWidget(self.btn_export_csv)
 
         self.btn_export_plot = QtWidgets.QPushButton("📷 Plot...")
-        self.btn_export_plot.setToolTip("Export publication-quality DOS spectrum figure (PDF, SVG, PNG, EPS)")
-        self.btn_export_plot.setStyleSheet("background-color: #4f46e5; color: white; padding: 2px 6px; font-weight: bold;")
+        self.btn_export_plot.setToolTip(
+            "Export publication-quality DOS spectrum figure (PDF, SVG, PNG, EPS)"
+        )
+        self.btn_export_plot.setStyleSheet(
+            "background-color: #4f46e5; color: white; padding: 2px 6px; font-weight: bold;"
+        )
         self.btn_export_plot.clicked.connect(self._on_export_plot_clicked)
         ctrl_row1.addWidget(self.btn_export_plot)
 
@@ -1186,7 +1344,9 @@ class DOSSpectrumWidget(QtWidgets.QWidget):
 
     def set_orbitals(self, orbitals: List, homo_idx: Optional[int] = None):
         """Populate TDOS from a list of MoldenMO objects (where mo.energy is in Hartree)."""
-        self.energies_ev = [float(getattr(mo, "energy", 0.0)) * 27.211386245988 for mo in (orbitals or [])]
+        self.energies_ev = [
+            float(getattr(mo, "energy", 0.0)) * 27.211386245988 for mo in (orbitals or [])
+        ]
         self.occupancies = [float(getattr(mo, "occupancy", 0.0)) for mo in (orbitals or [])]
         self.homo_idx = homo_idx
         self._replot()
@@ -1281,10 +1441,14 @@ class DOSSpectrumWidget(QtWidgets.QWidget):
 
         if self.homo_idx is not None and 0 <= self.homo_idx < len(self.energies_ev):
             e_h = self.energies_ev[self.homo_idx]
-            self.ax.axvline(e_h, color="#38bdf8", linestyle="--", lw=1.2, label=f"HOMO ({e_h:+.2f} eV)")
+            self.ax.axvline(
+                e_h, color="#38bdf8", linestyle="--", lw=1.2, label=f"HOMO ({e_h:+.2f} eV)"
+            )
             if self.homo_idx + 1 < len(self.energies_ev):
                 e_l = self.energies_ev[self.homo_idx + 1]
-                self.ax.axvline(e_l, color="#f43f5e", linestyle="--", lw=1.2, label=f"LUMO ({e_l:+.2f} eV)")
+                self.ax.axvline(
+                    e_l, color="#f43f5e", linestyle="--", lw=1.2, label=f"LUMO ({e_l:+.2f} eV)"
+                )
 
         self.ax.set_xlim(float(grid[0]), float(grid[-1]))
         self.ax.set_ylim(0.0, max_d * 1.12)
@@ -1311,7 +1475,10 @@ class DOSSpectrumWidget(QtWidgets.QWidget):
         if not self.energies_ev:
             return
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Export Electronic DOS to CSV", "electronic_dos.csv", "CSV Files (*.csv);;All Files (*)"
+            self,
+            "Export Electronic DOS to CSV",
+            "electronic_dos.csv",
+            "CSV Files (*.csv);;All Files (*)",
         )
         if path:
             with open(path, "w", encoding="utf-8") as f:

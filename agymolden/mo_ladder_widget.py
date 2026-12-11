@@ -34,7 +34,9 @@ class MOEnergyLadderWidget(QtWidgets.QWidget):
         self._orbitals: List[Tuple[int, float, float, str, bool]] = []
         self._homo_idx: Optional[int] = None
         self._selected_idx: Optional[int] = None
-        self._show_all: bool = False  # False = Valence/Frontier focus; True = Show all (including deep core)
+        self._show_all: bool = (
+            False  # False = Valence/Frontier focus; True = Show all (including deep core)
+        )
 
         # Clickable areas: list of (mo_idx, QRectF)
         self._rung_rects: List[Tuple[int, QtCore.QRectF]] = []
@@ -69,25 +71,36 @@ class MOEnergyLadderWidget(QtWidgets.QWidget):
     def set_orbitals(self, orbitals: List, homo_idx: Optional[int] = None):
         """Populate diagram from MoldenMO objects."""
         import math
+
         raw_list = []
+        self._spin_labels: dict[int, str] = {}
+        alpha_i = 0
+        beta_i = 0
         for idx, mo in enumerate(orbitals):
             raw_e = getattr(mo, "energy", 0.0)
             ev_val = (float(raw_e) if raw_e is not None else 0.0) * 27.211386
             if not math.isfinite(ev_val):
                 ev_val = 0.0
             occ = float(getattr(mo, "occupancy", 0.0) or 0.0)
-            sym = str(getattr(mo, "sym", f"MO {idx+1}"))
+            sym = str(getattr(mo, "sym", f"MO {idx + 1}"))
+            spin = str(getattr(mo, "spin", "") or "").strip().lower()
+            if spin in ("alpha", "a"):
+                self._spin_labels[idx] = f"{alpha_i}a"
+                alpha_i += 1
+            elif spin in ("beta", "b"):
+                self._spin_labels[idx] = f"{beta_i}b"
+                beta_i += 1
+            else:
+                self._spin_labels[idx] = f"{idx + 1}"
             raw_list.append((idx, ev_val, occ, sym))
 
-        # Determine HOMO reference energy
+        # Determine HOMO reference energy (always use highest-energy occupied orbital)
         homo_energy = None
-        if homo_idx is not None and 0 <= homo_idx < len(raw_list):
+        occ_energies = [e for _, e, occ, _ in raw_list if occ > 0.05]
+        if occ_energies:
+            homo_energy = max(occ_energies)
+        elif homo_idx is not None and 0 <= homo_idx < len(raw_list):
             homo_energy = raw_list[homo_idx][1]
-        elif raw_list:
-            # Fallback: highest occupied
-            for i, e, occ, _ in raw_list:
-                if occ > 0.05:
-                    homo_energy = e
 
         # Classify core orbitals:
         # Quantum chemical core threshold: E < -50 eV AND at least 30 eV deeper than HOMO
@@ -110,7 +123,11 @@ class MOEnergyLadderWidget(QtWidgets.QWidget):
         if self._selected_idx != mo_idx:
             self._selected_idx = mo_idx
             # If the selected orbital is a core orbital and we are in valence mode, auto-expand to show it
-            if 0 <= mo_idx < len(self._orbitals) and self._orbitals[mo_idx][4] and not self._show_all:
+            if (
+                0 <= mo_idx < len(self._orbitals)
+                and self._orbitals[mo_idx][4]
+                and not self._show_all
+            ):
                 self._show_all = True
             self.update()
 
@@ -157,8 +174,12 @@ class MOEnergyLadderWidget(QtWidgets.QWidget):
         subset = valence_mos[lo_v:hi_v]
 
         # Ensure selected index is included if it's not a core orbital
-        if self._selected_idx is not None and not any(item[0] == self._selected_idx for item in subset):
-            sel_item = next((item for item in self._orbitals if item[0] == self._selected_idx), None)
+        if self._selected_idx is not None and not any(
+            item[0] == self._selected_idx for item in subset
+        ):
+            sel_item = next(
+                (item for item in self._orbitals if item[0] == self._selected_idx), None
+            )
             if sel_item and not sel_item[4]:
                 subset.append(sel_item)
                 subset.sort(key=lambda x: x[0])
@@ -246,7 +267,11 @@ class MOEnergyLadderWidget(QtWidgets.QWidget):
             return
 
         top_pad = hdr_h + 10.0
-        bot_pad = max(26.0, pt_lbl * 2.6) if (core_count > 0 and not self._show_all) else max(16.0, pt_lbl * 1.6)
+        bot_pad = (
+            max(26.0, pt_lbl * 2.6)
+            if (core_count > 0 and not self._show_all)
+            else max(16.0, pt_lbl * 1.6)
+        )
         avail_h = max(60.0, rect.height() - top_pad - bot_pad)
 
         # Group orbitals by energy degeneracy: orbitals within 0.06 eV of each other share the same level cluster
@@ -310,7 +335,9 @@ class MOEnergyLadderWidget(QtWidgets.QWidget):
                 y_top = min(y_h, y_l)
                 h_gap = max(4.0, abs(y_h - y_l))
                 gap_rect = QtCore.QRectF(10, y_top, rect.width() - 20, h_gap)
-                gap_bg = QtGui.QColor(2, 132, 199, 32) if is_white else QtGui.QColor(56, 189, 248, 26)
+                gap_bg = (
+                    QtGui.QColor(2, 132, 199, 32) if is_white else QtGui.QColor(56, 189, 248, 26)
+                )
                 painter.fillRect(gap_rect, gap_bg)
 
                 gap_ev = lumo_item[1] - homo_item[1]
@@ -354,8 +381,8 @@ class MOEnergyLadderWidget(QtWidgets.QWidget):
                 x2 = x1 + sub_w
                 mid_x = 0.5 * (x1 + x2)
 
-                is_sel = (idx == self._selected_idx)
-                is_occ = (occ > 0.05)
+                is_sel = idx == self._selected_idx
+                is_occ = occ > 0.05
 
                 if is_sel:
                     col = QtGui.QColor("#f59e0b")
@@ -383,7 +410,9 @@ class MOEnergyLadderWidget(QtWidgets.QWidget):
                 arrow_col = QtGui.QColor("#0f172a") if is_white else QtGui.QColor("#f8fafc")
                 painter.setPen(arrow_col)
                 painter.setFont(f_arrow)
-                arrow_rect = QtCore.QRectF(mid_x - arrow_w * 0.5, y - arrow_h + 2.0, arrow_w, arrow_h)
+                arrow_rect = QtCore.QRectF(
+                    mid_x - arrow_w * 0.5, y - arrow_h + 2.0, arrow_w, arrow_h
+                )
                 if occ >= 1.5:
                     painter.drawText(arrow_rect, QtCore.Qt.AlignmentFlag.AlignCenter, "↑↓")
                 elif occ >= 0.5:
@@ -406,7 +435,7 @@ class MOEnergyLadderWidget(QtWidgets.QWidget):
                 elif self._homo_idx is not None and idx == self._homo_idx + 1:
                     tags.append("L")
                 else:
-                    tags.append(f"{idx+1}")
+                    tags.append(self._spin_labels.get(idx, f"{idx + 1}"))
             tag_str = ",".join(tags)
             painter.drawText(
                 QtCore.QRectF(2, y - lbl_h * 0.5, total_rung_x1 - 6, lbl_h),
@@ -416,7 +445,9 @@ class MOEnergyLadderWidget(QtWidgets.QWidget):
 
             # Right Label: Average energy of the group
             painter.drawText(
-                QtCore.QRectF(total_rung_x2 + 4, y - lbl_h * 0.5, rect.width() - total_rung_x2 - 6, lbl_h),
+                QtCore.QRectF(
+                    total_rung_x2 + 4, y - lbl_h * 0.5, rect.width() - total_rung_x2 - 6, lbl_h
+                ),
                 QtCore.Qt.AlignmentFlag.AlignLeft | QtCore.Qt.AlignmentFlag.AlignVCenter,
                 f"{avg_e:+.1f}",
             )
@@ -427,7 +458,9 @@ class MOEnergyLadderWidget(QtWidgets.QWidget):
             badge_y = rect.height() - badge_h - 4.0
             self._core_badge_rect = QtCore.QRectF(8, badge_y, rect.width() - 16, badge_h)
 
-            badge_bg = QtGui.QColor(226, 232, 240, 200) if is_white else QtGui.QColor(30, 41, 59, 200)
+            badge_bg = (
+                QtGui.QColor(226, 232, 240, 200) if is_white else QtGui.QColor(30, 41, 59, 200)
+            )
             badge_pen = QtGui.QColor("#94a3b8") if is_white else QtGui.QColor("#475569")
             painter.setPen(QtGui.QPen(badge_pen, 1, QtCore.Qt.PenStyle.DashLine))
             painter.setBrush(QtGui.QBrush(badge_bg))

@@ -16,11 +16,13 @@ def test_cif_format_and_roundtrip(tmp_path):
     cif_file = str(tmp_path / "water_cell.cif")
 
     symbols = ["O", "H", "H"]
-    coords = np.array([
-        [0.0, 0.0, 0.0],
-        [0.757, 0.586, 0.0],
-        [-0.757, 0.586, 0.0],
-    ])
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.0],
+            [0.757, 0.586, 0.0],
+            [-0.757, 0.586, 0.0],
+        ]
+    )
     cell = {
         "a": 12.0,
         "b": 12.0,
@@ -50,10 +52,12 @@ def test_cube_export_and_roundtrip(tmp_path):
     cube_file = str(tmp_path / "synthetic_density.cube")
 
     symbols = ["C", "H"]
-    coords = np.array([
-        [0.0, 0.0, 0.0],
-        [1.08, 0.0, 0.0],
-    ])
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.0],
+            [1.08, 0.0, 0.0],
+        ]
+    )
     origin = np.array([-2.0, -2.0, -2.0])
     step_x = np.array([0.5, 0.0, 0.0])
     step_y = np.array([0.0, 0.5, 0.0])

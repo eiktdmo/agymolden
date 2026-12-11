@@ -15,11 +15,13 @@ from agymolden.qm_input_generator import QMCalculationParameters
 
 def test_preflight_valid_water_singlet():
     symbols = ["O", "H", "H"]
-    coords = np.array([
-        [0.0, 0.0, 0.1173],
-        [0.0, 0.7572, -0.4692],
-        [0.0, -0.7572, -0.4692],
-    ])
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.1173],
+            [0.0, 0.7572, -0.4692],
+            [0.0, -0.7572, -0.4692],
+        ]
+    )
     params = QMCalculationParameters(
         job_type="Opt + Freq",
         method="B3LYP",
@@ -40,11 +42,13 @@ def test_preflight_valid_water_singlet():
 def test_preflight_detects_spin_multiplicity_parity_mismatch():
     # Water has 10 electrons. Multiplicity 2 (Doublet) is impossible for neutral closed shell!
     symbols = ["O", "H", "H"]
-    coords = np.array([
-        [0.0, 0.0, 0.1173],
-        [0.0, 0.7572, -0.4692],
-        [0.0, -0.7572, -0.4692],
-    ])
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.1173],
+            [0.0, 0.7572, -0.4692],
+            [0.0, -0.7572, -0.4692],
+        ]
+    )
     params = QMCalculationParameters(
         job_type="SP",
         method="B3LYP",
@@ -61,11 +65,15 @@ def test_preflight_detects_spin_multiplicity_parity_mismatch():
 def test_preflight_detects_nuclear_clash():
     # Two hydrogens placed at 0.1 Angstrom (nuclear clash)
     symbols = ["H", "H"]
-    coords = np.array([
-        [0.0, 0.0, 0.0],
-        [0.0, 0.0, 0.1],  # Severe clash!
-    ])
-    params = QMCalculationParameters(job_type="SP", method="HF", basis="STO-3G", charge=0, multiplicity=1)
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.0],
+            [0.0, 0.0, 0.1],  # Severe clash!
+        ]
+    )
+    params = QMCalculationParameters(
+        job_type="SP", method="HF", basis="STO-3G", charge=0, multiplicity=1
+    )
     report = validate_qm_calculation("gaussian", symbols, coords, params)
     assert report.is_valid is False
     assert any("Severe Nuclear Clash" in iss.title for iss in report.issues)
@@ -75,7 +83,11 @@ def test_preflight_detects_excessive_memory_allocation():
     symbols = ["H", "H"]
     coords = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 0.74]])
     params = QMCalculationParameters(
-        job_type="SP", method="HF", basis="STO-3G", charge=0, multiplicity=1,
+        job_type="SP",
+        method="HF",
+        basis="STO-3G",
+        charge=0,
+        multiplicity=1,
         memory_gb=999999,  # 1 Million GB RAM!
     )
     report = validate_qm_calculation("gaussian", symbols, coords, params)
@@ -106,9 +118,7 @@ def test_preflight_warns_when_parallel_orca_missing_mpi(monkeypatch):
     """Multi-core ORCA without an MPI launcher must produce an actionable warning."""
     from agymolden.calc_runner import preflight
 
-    monkeypatch.setattr(
-        preflight, "_check_orca_mpi", lambda: (False, "OpenMPI mpirun not found")
-    )
+    monkeypatch.setattr(preflight, "_check_orca_mpi", lambda: (False, "OpenMPI mpirun not found"))
     symbols = ["O", "H", "H"]
     coords = np.array([[0.0, 0.0, 0.1173], [0.0, 0.7572, -0.4692], [0.0, -0.7572, -0.4692]])
     params = QMCalculationParameters(
@@ -128,9 +138,7 @@ def test_preflight_skips_mpi_warning_for_serial_orca(monkeypatch):
     """A single-core ORCA job must not be nagged about MPI."""
     from agymolden.calc_runner import preflight
 
-    monkeypatch.setattr(
-        preflight, "_check_orca_mpi", lambda: (False, "OpenMPI mpirun not found")
-    )
+    monkeypatch.setattr(preflight, "_check_orca_mpi", lambda: (False, "OpenMPI mpirun not found"))
     symbols = ["O", "H", "H"]
     coords = np.array([[0.0, 0.0, 0.1173], [0.0, 0.7572, -0.4692], [0.0, -0.7572, -0.4692]])
     params = QMCalculationParameters(
@@ -154,6 +162,7 @@ def test_preflight_dialog_gui_smoke(qapp):
     )
     report = validate_qm_calculation("gaussian", symbols, coords, params)
     from agymolden.calc_runner.dialog_preflight import PreflightValidationDialog
+
     dlg = PreflightValidationDialog(None, report, qm_name="Gaussian")
     assert dlg.windowTitle().startswith("Pre-Flight Inspection")
     assert hasattr(dlg, "btn_action")  # Error mode displays "Fix Calculation Setup" button

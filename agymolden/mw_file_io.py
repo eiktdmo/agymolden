@@ -32,10 +32,12 @@ from .mw_file_io_qm import FileIOQMAndTrajectoryMixin
 class FileIOMixin(FileIOQMAndTrajectoryMixin, FileIOFormatsMixin):
     def _settings(self):
         from .session_state import get_settings
+
         return get_settings("AgyMol")
 
     def _last_dir(self) -> str:
         from .session_state import get_last_dir
+
         sess_dir = get_last_dir("")
         if sess_dir and os.path.isdir(sess_dir):
             return sess_dir
@@ -48,6 +50,7 @@ class FileIOMixin(FileIOQMAndTrajectoryMixin, FileIOFormatsMixin):
         abs_path = os.path.abspath(path)
         self.current_file_path = abs_path
         from .session_state import set_last_dir
+
         set_last_dir(abs_path)
         s = self._settings()
         s.setValue("last_dir", os.path.dirname(abs_path))
@@ -120,7 +123,11 @@ class FileIOMixin(FileIOQMAndTrajectoryMixin, FileIOFormatsMixin):
             self._active_molden_path = None
             self._active_molden_data = None
             self._companion_positron_molden_path = None
-            if hasattr(self, "_traj_timer") and self._traj_timer is not None and self._traj_timer.isActive():
+            if (
+                hasattr(self, "_traj_timer")
+                and self._traj_timer is not None
+                and self._traj_timer.isActive()
+            ):
                 self._traj_timer.stop()
             if hasattr(self, "btn_traj_play") and self.btn_traj_play:
                 self.btn_traj_play.setText("▶ Play")
@@ -199,7 +206,10 @@ class FileIOMixin(FileIOQMAndTrajectoryMixin, FileIOFormatsMixin):
 
     def _on_open_zmat(self):
         path, _ = QtWidgets.QFileDialog.getOpenFileName(
-            self, "Open Z-Matrix File", self._last_dir(), "Z-Matrix Files (*.zmat *.dat *.inp *.txt);;All Files (*)"
+            self,
+            "Open Z-Matrix File",
+            self._last_dir(),
+            "Z-Matrix Files (*.zmat *.dat *.inp *.txt);;All Files (*)",
         )
         if path:
             self._load_zmat_path(path)
@@ -278,6 +288,7 @@ class FileIOMixin(FileIOQMAndTrajectoryMixin, FileIOFormatsMixin):
     def load_from_smiles_or_inchi(self, text: str, name: str = "Structure"):
         """Generate 3D Cartesian + Z-matrix coordinates from a SMILES or InChI string."""
         from .chem_identifiers import parse_smiles_or_inchi_to_3d
+
         symbols, coords, bonds, bo = parse_smiles_or_inchi_to_3d(text)
         self._push_undo_state()
         self._clear_stale_surfaces_and_qm_state()
@@ -289,7 +300,9 @@ class FileIOMixin(FileIOQMAndTrajectoryMixin, FileIOFormatsMixin):
         self.set_molecule_from_zatoms(zatoms, exact_coords=coords)
         self.viewer.bond_orders = bo
         self.viewer.update()
-        self.statusBar().showMessage(f"Generated 3D structure for {name} ({len(symbols)} atoms).", 5000)
+        self.statusBar().showMessage(
+            f"Generated 3D structure for {name} ({len(symbols)} atoms).", 5000
+        )
 
     def _on_prompt_smiles_or_inchi(self):
         """Prompt user for a chemical name, SMILES, or InChI and generate 3D structure."""
@@ -343,7 +356,9 @@ class FileIOMixin(FileIOQMAndTrajectoryMixin, FileIOFormatsMixin):
             self.viewer.bond_orders = bo
         self.viewer.auto_center()
         self.viewer.update()
-        self.statusBar().showMessage(f"Converted 2D sketch to 3D structure ({len(syms)} atoms).", 4000)
+        self.statusBar().showMessage(
+            f"Converted 2D sketch to 3D structure ({len(syms)} atoms).", 4000
+        )
 
     def _sync_3d_to_2d_pane(self):
         """Project the current 3D molecule into the embedded 2D sketcher pane."""
@@ -362,7 +377,11 @@ class FileIOMixin(FileIOQMAndTrajectoryMixin, FileIOFormatsMixin):
         """Sync the left-pane Adjust H toggle with the 2D sketcher and viewer status."""
         self._update_viewer_drag_label()
         pane = getattr(self, "sketcher_2d_pane", None)
-        if pane is not None and hasattr(pane, "chk_add_hs") and pane.chk_add_hs.isChecked() != bool(checked):
+        if (
+            pane is not None
+            and hasattr(pane, "chk_add_hs")
+            and pane.chk_add_hs.isChecked() != bool(checked)
+        ):
             pane.chk_add_hs.setChecked(bool(checked))
 
     def _on_2d_add_hs_toggled(self, checked: bool):
@@ -384,7 +403,9 @@ class FileIOMixin(FileIOQMAndTrajectoryMixin, FileIOFormatsMixin):
             self.sketcher_2d_pane.chk_add_hs.toggled.connect(self._on_2d_add_hs_toggled)
             self.sketcher_2d_pane.structure_generated.connect(self._apply_2d_sketch_to_3d)
             self.sketcher_2d_pane.sync_from_3d_requested.connect(self._sync_3d_to_2d_pane)
-            self.sketcher_2d_pane.switch_to_inspector_requested.connect(lambda: self._on_toggle_2d_3d_split(False))
+            self.sketcher_2d_pane.switch_to_inspector_requested.connect(
+                lambda: self._on_toggle_2d_3d_split(False)
+            )
             if hasattr(self, "right_stack") and self.right_stack is not None:
                 self.right_stack.addWidget(self.sketcher_2d_pane)
 
@@ -441,7 +462,10 @@ class FileIOMixin(FileIOQMAndTrajectoryMixin, FileIOFormatsMixin):
         show = target.isHidden() if checked is None else bool(checked)
         if show and hasattr(self, "dock_manager"):
             for dock in getattr(self.dock_manager, "docks", {}).values():
-                if not dock.isFloating() and self.dockWidgetArea(dock) == QtCore.Qt.DockWidgetArea.RightDockWidgetArea:
+                if (
+                    not dock.isFloating()
+                    and self.dockWidgetArea(dock) == QtCore.Qt.DockWidgetArea.RightDockWidgetArea
+                ):
                     dock.hide()
         target.setVisible(show)
         if show and hasattr(self, "splitter") and self.splitter is not None:
@@ -450,7 +474,10 @@ class FileIOMixin(FileIOQMAndTrajectoryMixin, FileIOFormatsMixin):
                 total = max(600, sum(sizes))
                 right_w = max(360, int(total * 0.36))
                 self.splitter.setSizes([max(240, total - right_w), right_w])
-        if hasattr(self, "btn_toggle_right_pane") and self.btn_toggle_right_pane.isChecked() != show:
+        if (
+            hasattr(self, "btn_toggle_right_pane")
+            and self.btn_toggle_right_pane.isChecked() != show
+        ):
             self.btn_toggle_right_pane.blockSignals(True)
             self.btn_toggle_right_pane.setChecked(show)
             self.btn_toggle_right_pane.blockSignals(False)
@@ -461,7 +488,10 @@ class FileIOMixin(FileIOQMAndTrajectoryMixin, FileIOFormatsMixin):
                 detached.raise_()
             else:
                 detached.hide()
-        if not os.environ.get("PYTEST_CURRENT_TEST") or os.environ.get("AGYMOLDEN_TEST_PERSIST_UI") == "1":
+        if (
+            not os.environ.get("PYTEST_CURRENT_TEST")
+            or os.environ.get("AGYMOLDEN_TEST_PERSIST_UI") == "1"
+        ):
             try:
                 from .session_state import get_settings
 
@@ -490,7 +520,9 @@ class FileIOMixin(FileIOQMAndTrajectoryMixin, FileIOFormatsMixin):
             detached.deleteLater()
             if hasattr(self, "btn_detach_inspector"):
                 self.btn_detach_inspector.setText("↗")
-                self.btn_detach_inspector.setToolTip("Detach Inspector panel into a floating window (click again to re-dock)")
+                self.btn_detach_inspector.setToolTip(
+                    "Detach Inspector panel into a floating window (click again to re-dock)"
+                )
             return
 
         # Detach into a resizable non-modal floating window with full minimize/maximize/fullscreen support
@@ -516,13 +548,18 @@ class FileIOMixin(FileIOQMAndTrajectoryMixin, FileIOFormatsMixin):
         self._detached_right_window = win
         if hasattr(self, "btn_detach_inspector"):
             self.btn_detach_inspector.setText("↙")
-            self.btn_detach_inspector.setToolTip("Re-dock Inspector panel back into the main window")
+            self.btn_detach_inspector.setToolTip(
+                "Re-dock Inspector panel back into the main window"
+            )
         win.show()
 
     def _open_inspector_tab(self, tab_name: str) -> bool:
         """Ensure the Inspector pane is visible and switch directly to the tab matching *tab_name*."""
         self._on_toggle_right_pane(True)
-        if getattr(self, "right_stack", None) is not None and getattr(self, "right_container", None) is not None:
+        if (
+            getattr(self, "right_stack", None) is not None
+            and getattr(self, "right_container", None) is not None
+        ):
             self.right_stack.setCurrentWidget(self.right_container)
         tabs = getattr(self, "tabs", None)
         if tabs is None:
@@ -554,7 +591,9 @@ class FileIOMixin(FileIOQMAndTrajectoryMixin, FileIOFormatsMixin):
         try:
             state = json.loads(txt)
         except Exception:
-            self.statusBar().showMessage("Clipboard does not contain a valid AgyMol camera view.", 3500)
+            self.statusBar().showMessage(
+                "Clipboard does not contain a valid AgyMol camera view.", 3500
+            )
             return
         if self.viewer.set_camera_state(state):
             if hasattr(self, "btn_camera_proj"):
@@ -573,7 +612,9 @@ class FileIOMixin(FileIOQMAndTrajectoryMixin, FileIOFormatsMixin):
                 doc_path = cand
                 break
         if not doc_path:
-            QtWidgets.QMessageBox.information(self, "User Manual", "USER_MANUAL.md was not found in the application directory.")
+            QtWidgets.QMessageBox.information(
+                self, "User Manual", "USER_MANUAL.md was not found in the application directory."
+            )
             return
         with open(doc_path, "r", encoding="utf-8", errors="replace") as f:
             md_text = f.read()
@@ -620,7 +661,8 @@ class FileIOMixin(FileIOQMAndTrajectoryMixin, FileIOFormatsMixin):
         except Exception:
             pass
         self.statusBar().showMessage(
-            "Simple Mode enabled (advanced QM panels hidden)." if simple else "Full Mode enabled.", 3000
+            "Simple Mode enabled (advanced QM panels hidden)." if simple else "Full Mode enabled.",
+            3000,
         )
 
     def _update_welcome_banner(self):
@@ -635,17 +677,23 @@ class FileIOMixin(FileIOQMAndTrajectoryMixin, FileIOFormatsMixin):
         cam = self.viewer.get_camera_state() if hasattr(self.viewer, "get_camera_state") else None
         return {
             "zatoms": zatoms_copy,
-            "coords": np.array(self.coords, copy=True) if getattr(self, "coords", None) is not None else np.empty((0, 3)),
+            "coords": np.array(self.coords, copy=True)
+            if getattr(self, "coords", None) is not None
+            else np.empty((0, 3)),
             "variables": dict(getattr(self, "variables", {})),
             "cross_bonds": set(getattr(self, "cross_bonds", set())),
             "strict_topology": bool(getattr(self, "strict_topology", False)),
             "bond_orders": dict(getattr(self.viewer, "bond_orders", {})),
             "file_path": getattr(self, "current_file_path", None),
             "last_qm_log_path": getattr(self, "_last_loaded_qm_log_path", None),
-            "trajectory_coords": [np.array(c, copy=True) for c in (getattr(self, "trajectory_coords", None) or [])],
+            "trajectory_coords": [
+                np.array(c, copy=True) for c in (getattr(self, "trajectory_coords", None) or [])
+            ],
             "trajectory_energies": list(getattr(self, "trajectory_energies", None) or []),
             "trajectory_symbols": list(getattr(self, "trajectory_symbols", None) or []),
-            "trajectory_step": self.slider_trajectory.value() if hasattr(self, "slider_trajectory") else 0,
+            "trajectory_step": self.slider_trajectory.value()
+            if hasattr(self, "slider_trajectory")
+            else 0,
             "camera": cam,
         }
 
@@ -661,7 +709,10 @@ class FileIOMixin(FileIOQMAndTrajectoryMixin, FileIOFormatsMixin):
         self._last_loaded_qm_log_path = snap.get("last_qm_log_path")
 
         if zatoms:
-            self.set_molecule_from_zatoms(zatoms, exact_coords=coords if coords is not None and len(coords) == len(zatoms) else None)
+            self.set_molecule_from_zatoms(
+                zatoms,
+                exact_coords=coords if coords is not None and len(coords) == len(zatoms) else None,
+            )
             if hasattr(self.viewer, "bond_orders"):
                 self.viewer.bond_orders = dict(snap.get("bond_orders", {}))
         else:
@@ -676,7 +727,11 @@ class FileIOMixin(FileIOQMAndTrajectoryMixin, FileIOFormatsMixin):
         traj_coords = snap.get("trajectory_coords") or []
         traj_energies = snap.get("trajectory_energies") or []
         traj_symbols = snap.get("trajectory_symbols") or []
-        if len(traj_coords) > 1 and hasattr(self, "grp_trajectory") and hasattr(self, "slider_trajectory"):
+        if (
+            len(traj_coords) > 1
+            and hasattr(self, "grp_trajectory")
+            and hasattr(self, "slider_trajectory")
+        ):
             self.trajectory_coords = [np.array(c, copy=True) for c in traj_coords]
             self.trajectory_energies = list(traj_energies)
             self.trajectory_symbols = list(traj_symbols)
@@ -783,9 +838,8 @@ class FileIOMixin(FileIOQMAndTrajectoryMixin, FileIOFormatsMixin):
                 molden_path = last_res["molden_file"]
                 self._active_molden_path = molden_path
         if not molden_path and hasattr(self, "_volumetric_dlg") and self._volumetric_dlg:
-            molden_path = (
-                getattr(self._volumetric_dlg, "current_molden_path", None)
-                or getattr(self._volumetric_dlg, "_active_molden_path", None)
+            molden_path = getattr(self._volumetric_dlg, "current_molden_path", None) or getattr(
+                self._volumetric_dlg, "_active_molden_path", None
             )
         if (
             not molden_path
@@ -814,11 +868,14 @@ class FileIOMixin(FileIOQMAndTrajectoryMixin, FileIOFormatsMixin):
             dlg.raise_()
         except Exception as e:
             log.exception("Error launching 2D ESP Contour Dialog")
-            QtWidgets.QMessageBox.critical(self, "2D ESP Error", f"Failed to compute 2D ESP slice:\n{e}")
+            QtWidgets.QMessageBox.critical(
+                self, "2D ESP Error", f"Failed to compute 2D ESP slice:\n{e}"
+            )
 
     def _on_open_multiwfn_dialog(self):
         """Open the Multiwfn Electronic Structure & Wavefunction Analysis Dialog."""
         from .dialog_multiwfn import MultiwfnAnalysisDialog
+
         molden_path = getattr(self, "_active_molden_path", None)
         if not molden_path:
             last_res = getattr(self, "_last_calculation_results", {})
@@ -847,10 +904,14 @@ class FileIOMixin(FileIOQMAndTrajectoryMixin, FileIOFormatsMixin):
         """Open Volumetric Grid & Isosurface Controller Dialog."""
         if target_tab == "esp":
             from .controllers import OrbitalController
-            if getattr(self, "_active_molden_path", None) and os.path.isfile(str(self._active_molden_path)):
+
+            if getattr(self, "_active_molden_path", None) and os.path.isfile(
+                str(self._active_molden_path)
+            ):
                 OrbitalController(self).quick_view_esp_map()
                 return
         from .dialog_volumetric import VolumetricSurfaceDialog
+
         dlg = getattr(self, "_volumetric_dlg", None)
         if dlg is None:
             dlg = VolumetricSurfaceDialog(self, viewer=self.viewer)
@@ -887,6 +948,7 @@ class FileIOMixin(FileIOQMAndTrajectoryMixin, FileIOFormatsMixin):
     def _on_open_preferences(self):
         """Open user Preferences configuration dialog."""
         from .dialog_preferences import PreferencesDialog
+
         dlg = PreferencesDialog(self)
         dlg.exec()
 
@@ -913,17 +975,32 @@ class FileIOMixin(FileIOQMAndTrajectoryMixin, FileIOFormatsMixin):
                     log.debug("Ignored exception loading orbitals into MO tab", exc_info=True)
                 try:
                     from .volumetric import parse_molden_file
+
                     m_data = parse_molden_file(actual_path)
                     if m_data:
-                        if getattr(m_data, "vibrations", None) is not None and m_data.vibrations.n_modes > 0:
+                        if (
+                            getattr(m_data, "vibrations", None) is not None
+                            and m_data.vibrations.n_modes > 0
+                        ):
                             self._apply_vibrations((m_data.coords, m_data.vibrations))
-                        orbitals_list = getattr(m_data, "orbitals", None) or getattr(m_data, "mos", None)
+                        orbitals_list = getattr(m_data, "orbitals", None) or getattr(
+                            m_data, "mos", None
+                        )
                         if hasattr(self, "_update_qm_summary_banner") and orbitals_list:
-                            occ_mos = [mo for mo in orbitals_list if getattr(mo, "occupancy", getattr(mo, "occup", 0.0)) > 0.1]
-                            virt_mos = [mo for mo in orbitals_list if getattr(mo, "occupancy", getattr(mo, "occup", 0.0)) <= 0.1]
+                            occ_mos = [
+                                mo
+                                for mo in orbitals_list
+                                if getattr(mo, "occupancy", getattr(mo, "occup", 0.0)) > 0.1
+                            ]
+                            virt_mos = [
+                                mo
+                                for mo in orbitals_list
+                                if getattr(mo, "occupancy", getattr(mo, "occup", 0.0)) <= 0.1
+                            ]
                             homo_ev = occ_mos[-1].energy * 27.211386245988 if occ_mos else None
                             lumo_ev = virt_mos[0].energy * 27.211386245988 if virt_mos else None
                             from .qm_log_parser import QMLogParseResult
+
                             m_res = QMLogParseResult(
                                 program_name="Molden",
                                 symbols=m_data.symbols,
@@ -994,4 +1071,3 @@ class FileIOMixin(FileIOQMAndTrajectoryMixin, FileIOFormatsMixin):
             event.acceptProposedAction()
         else:
             event.ignore()
-

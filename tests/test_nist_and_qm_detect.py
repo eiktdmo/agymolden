@@ -107,7 +107,9 @@ def test_orca_directory_spaces_permissions_and_search(tmp_path, monkeypatch):
     nested_bin.write_text("#!/bin/sh\necho 'ORCA'\n")
     nested_bin.chmod(0o755)
 
-    matches = search_qm_executable_anywhere("orca", search_roots=[str(tmp_path / "custom_root")], timeout_sec=2.0)
+    matches = search_qm_executable_anywhere(
+        "orca", search_roots=[str(tmp_path / "custom_root")], timeout_sec=2.0
+    )
     assert str(nested_bin) in matches
 
     # 5. ORCA_HOME env var probing
@@ -143,7 +145,9 @@ def test_all_qm_packages_directory_search_and_routes(tmp_path, monkeypatch):
         assert str(exe) in _probe_paths(code_key)
 
         # System search finds it under custom root
-        matches = search_qm_executable_anywhere(code_key, search_roots=[str(pkg_dir)], timeout_sec=2.0)
+        matches = search_qm_executable_anywhere(
+            code_key, search_roots=[str(pkg_dir)], timeout_sec=2.0
+        )
         assert str(exe) in matches
 
         # Route persistence normalizes all code keys (including psi4)

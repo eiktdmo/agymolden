@@ -50,9 +50,17 @@ class RingAromaticityDialog(QtWidgets.QDialog):
         layout.addWidget(lbl_head)
 
         self.tbl = QtWidgets.QTableWidget(len(self.rings_info), 7)
-        self.tbl.setHorizontalHeaderLabels([
-            "Ring #", "Size", "Ring Atoms", "HOMA Index", "Mean R (Å)", "Planarity RMSD (Å)", "Classification"
-        ])
+        self.tbl.setHorizontalHeaderLabels(
+            [
+                "Ring #",
+                "Size",
+                "Ring Atoms",
+                "HOMA Index",
+                "Mean R (Å)",
+                "Planarity RMSD (Å)",
+                "Classification",
+            ]
+        )
         self.tbl.horizontalHeader().setStretchLastSection(True)
         self.tbl.verticalHeader().setVisible(False)
         self.tbl.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
@@ -68,7 +76,9 @@ class RingAromaticityDialog(QtWidgets.QDialog):
                 it_h.setForeground(QtGui.QBrush(QtGui.QColor("#4ade80")))
             self.tbl.setItem(r_i, 3, it_h)
             self.tbl.setItem(r_i, 4, QtWidgets.QTableWidgetItem(f"{info['mean_bond_ang']:.4f}"))
-            self.tbl.setItem(r_i, 5, QtWidgets.QTableWidgetItem(f"{info['planarity_rmsd_ang']:.4f}"))
+            self.tbl.setItem(
+                r_i, 5, QtWidgets.QTableWidgetItem(f"{info['planarity_rmsd_ang']:.4f}")
+            )
             self.tbl.setItem(r_i, 6, QtWidgets.QTableWidgetItem(str(info["status"])))
 
         self.tbl.itemSelectionChanged.connect(self._on_row_clicked)
@@ -93,7 +103,9 @@ class RingAromaticityDialog(QtWidgets.QDialog):
                 self.on_ring_highlight(ring_atoms)
 
     def _copy_table(self):
-        lines = ["Ring #\tSize\tRing Atoms\tHOMA Index\tMean R (Å)\tPlanarity RMSD (Å)\tClassification"]
+        lines = [
+            "Ring #\tSize\tRing Atoms\tHOMA Index\tMean R (Å)\tPlanarity RMSD (Å)\tClassification"
+        ]
         for info in self.rings_info:
             h_str = f"{info['homa']:.4f}" if info["homa"] is not None else "N/A"
             lines.append(

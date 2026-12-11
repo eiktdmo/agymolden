@@ -43,7 +43,9 @@ class BoltzmannBarWidget(QtWidgets.QWidget):
         self.conformers: List[ConformerRecord] = []
         self.selected_index: int = 1
         self.setMinimumHeight(140)
-        self.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Preferred)
+        self.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Preferred
+        )
         self.setMouseTracking(True)
         self._bar_rects: List[Tuple[QtCore.QRectF, int]] = []
 
@@ -61,7 +63,9 @@ class BoltzmannBarWidget(QtWidgets.QWidget):
         is_white = False
         p = self.parent()
         while p is not None:
-            if hasattr(p, "styleSheet") and ("#ffffff" in (p.styleSheet() or "") or "#f8fafc" in (p.styleSheet() or "")):
+            if hasattr(p, "styleSheet") and (
+                "#ffffff" in (p.styleSheet() or "") or "#f8fafc" in (p.styleSheet() or "")
+            ):
                 is_white = True
                 break
             p = p.parent()
@@ -111,7 +115,7 @@ class BoltzmannBarWidget(QtWidgets.QWidget):
             self._bar_rects.append((bar_r, conf.index))
 
             # Color bar according to stability
-            is_sel = (conf.index == self.selected_index)
+            is_sel = conf.index == self.selected_index
             if is_sel:
                 grad = QtGui.QLinearGradient(x, y, x, plot_bottom)
                 grad.setColorAt(0.0, QtGui.QColor("#38bdf8"))
@@ -141,17 +145,25 @@ class BoltzmannBarWidget(QtWidgets.QWidget):
 
             # Label top conformers
             if n <= 15 or is_sel:
-                painter.setFont(QtGui.QFont("DejaVu Sans", 7, QtGui.QFont.Weight.Bold if is_sel else QtGui.QFont.Weight.Normal))
+                painter.setFont(
+                    QtGui.QFont(
+                        "DejaVu Sans",
+                        7,
+                        QtGui.QFont.Weight.Bold if is_sel else QtGui.QFont.Weight.Normal,
+                    )
+                )
                 painter.setPen(QtGui.QPen(text_col if is_sel else subtext_col))
                 painter.drawText(
                     QtCore.QRectF(x - 4, plot_bottom + 4, bar_w + 8, 18),
                     QtCore.Qt.AlignmentFlag.AlignCenter,
-                    f"#{conf.index}"
+                    f"#{conf.index}",
                 )
 
         # Baseline axis line
         painter.setPen(QtGui.QPen(border_col, 1))
-        painter.drawLine(QtCore.QPointF(plot_left, plot_bottom), QtCore.QPointF(plot_right, plot_bottom))
+        painter.drawLine(
+            QtCore.QPointF(plot_left, plot_bottom), QtCore.QPointF(plot_right, plot_bottom)
+        )
 
     def mousePressEvent(self, event: QtGui.QMouseEvent):
         if event.button() == QtCore.Qt.MouseButton.LeftButton:
@@ -220,12 +232,16 @@ class ConformerEnsembleDialog(QtWidgets.QDialog):
         tb_layout.setSpacing(12)
 
         self.btn_open_file = QtWidgets.QPushButton("📂 Open File (CREST / XYZ)...")
-        self.btn_open_file.setToolTip("Open crest_conformers.xyz, crest_rotamers.xyz, or any multi-frame XYZ ensemble")
+        self.btn_open_file.setToolTip(
+            "Open crest_conformers.xyz, crest_rotamers.xyz, or any multi-frame XYZ ensemble"
+        )
         self.btn_open_file.clicked.connect(self._on_browse_file)
         tb_layout.addWidget(self.btn_open_file)
 
         self.btn_load_active = QtWidgets.QPushButton("📥 Load Active Trajectory")
-        self.btn_load_active.setToolTip("Import conformational search or optimization steps from the active AgyMol session")
+        self.btn_load_active.setToolTip(
+            "Import conformational search or optimization steps from the active AgyMol session"
+        )
         self.btn_load_active.clicked.connect(self._on_load_active_trajectory)
         tb_layout.addWidget(self.btn_load_active)
 
@@ -240,7 +256,9 @@ class ConformerEnsembleDialog(QtWidgets.QDialog):
         self.spin_temp.setSingleStep(5.0)
         self.spin_temp.setValue(298.15)
         self.spin_temp.setSuffix(" K")
-        self.spin_temp.setToolTip("Thermodynamic temperature for Boltzmann population calculation: p_i ∝ exp(-ΔE_i / RT)")
+        self.spin_temp.setToolTip(
+            "Thermodynamic temperature for Boltzmann population calculation: p_i ∝ exp(-ΔE_i / RT)"
+        )
         self.spin_temp.valueChanged.connect(self._on_temp_changed)
         tb_layout.addWidget(self.spin_temp)
 
@@ -267,7 +285,9 @@ class ConformerEnsembleDialog(QtWidgets.QDialog):
         # Prune duplicates
         self.chk_prune = QtWidgets.QCheckBox("Prune Duplicates (RMSD <")
         self.chk_prune.setChecked(False)
-        self.chk_prune.setToolTip("Greedy clustering: hide higher-energy conformers that are geometrically identical to a lower-energy centroid")
+        self.chk_prune.setToolTip(
+            "Greedy clustering: hide higher-energy conformers that are geometrically identical to a lower-energy centroid"
+        )
         self.chk_prune.toggled.connect(self._on_prune_changed)
         tb_layout.addWidget(self.chk_prune)
 
@@ -294,22 +314,32 @@ class ConformerEnsembleDialog(QtWidgets.QDialog):
         tc_layout.setContentsMargins(0, 0, 0, 0)
 
         self.table_conformers = QtWidgets.QTableWidget(0, 8)
-        self.table_conformers.setHorizontalHeaderLabels([
-            "Rank #",
-            "Energy (Eh)",
-            "ΔE (kcal/mol)",
-            "ΔE (kJ/mol)",
-            "Pop (%)",
-            "Cumul (%)",
-            "RMSD_heavy (Å)",
-            "Status",
-        ])
-        self.table_conformers.horizontalHeader().setSectionResizeMode(QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
+        self.table_conformers.setHorizontalHeaderLabels(
+            [
+                "Rank #",
+                "Energy (Eh)",
+                "ΔE (kcal/mol)",
+                "ΔE (kJ/mol)",
+                "Pop (%)",
+                "Cumul (%)",
+                "RMSD_heavy (Å)",
+                "Status",
+            ]
+        )
+        self.table_conformers.horizontalHeader().setSectionResizeMode(
+            QtWidgets.QHeaderView.ResizeMode.ResizeToContents
+        )
         self.table_conformers.horizontalHeader().setStretchLastSection(True)
         self.table_conformers.verticalHeader().setDefaultSectionSize(22)
-        self.table_conformers.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
-        self.table_conformers.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.SingleSelection)
-        self.table_conformers.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.table_conformers.setSelectionBehavior(
+            QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows
+        )
+        self.table_conformers.setSelectionMode(
+            QtWidgets.QAbstractItemView.SelectionMode.SingleSelection
+        )
+        self.table_conformers.setEditTriggers(
+            QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers
+        )
         self.table_conformers.itemSelectionChanged.connect(self._on_table_selection_changed)
         tc_layout.addWidget(self.table_conformers)
 
@@ -338,7 +368,9 @@ class ConformerEnsembleDialog(QtWidgets.QDialog):
 
         m_layout.addWidget(QtWidgets.QLabel("Lowest Energy:"), 0, 2)
         self.lbl_stat_emin = QtWidgets.QLabel("—")
-        self.lbl_stat_emin.setStyleSheet("color: #38bdf8; font-family: monospace; font-weight: bold;")
+        self.lbl_stat_emin.setStyleSheet(
+            "color: #38bdf8; font-family: monospace; font-weight: bold;"
+        )
         m_layout.addWidget(self.lbl_stat_emin, 0, 3)
 
         m_layout.addWidget(QtWidgets.QLabel("Active / Shown:"), 1, 0)
@@ -363,12 +395,16 @@ class ConformerEnsembleDialog(QtWidgets.QDialog):
 
         m_layout.addWidget(QtWidgets.QLabel("S_conf (Entropy):"), 3, 0)
         self.lbl_stat_sconf = QtWidgets.QLabel("—")
-        self.lbl_stat_sconf.setStyleSheet("color: #f59e0b; font-family: monospace; font-weight: bold;")
+        self.lbl_stat_sconf.setStyleSheet(
+            "color: #f59e0b; font-family: monospace; font-weight: bold;"
+        )
         m_layout.addWidget(self.lbl_stat_sconf, 3, 1)
 
         m_layout.addWidget(QtWidgets.QLabel("-T·ΔS_conf:"), 3, 2)
         self.lbl_stat_tsconf = QtWidgets.QLabel("—")
-        self.lbl_stat_tsconf.setStyleSheet("color: #ec4899; font-family: monospace; font-weight: bold;")
+        self.lbl_stat_tsconf.setStyleSheet(
+            "color: #ec4899; font-family: monospace; font-weight: bold;"
+        )
         m_layout.addWidget(self.lbl_stat_tsconf, 3, 3)
 
         m_layout.addWidget(QtWidgets.QLabel("States (N_eff):"), 4, 0)
@@ -382,8 +418,12 @@ class ConformerEnsembleDialog(QtWidgets.QDialog):
         m_layout.addWidget(self.lbl_stat_rg, 4, 3)
 
         self.btn_copy_ensemble_si = QtWidgets.QPushButton("📋 Copy SI Summary")
-        self.btn_copy_ensemble_si.setStyleSheet("background-color: #0284c7; color: white; font-weight: bold; font-size: 11px; padding: 2px 6px;")
-        self.btn_copy_ensemble_si.setToolTip("Copy publication-ready Boltzmann ensemble statistics for Supporting Information")
+        self.btn_copy_ensemble_si.setStyleSheet(
+            "background-color: #0284c7; color: white; font-weight: bold; font-size: 11px; padding: 2px 6px;"
+        )
+        self.btn_copy_ensemble_si.setToolTip(
+            "Copy publication-ready Boltzmann ensemble statistics for Supporting Information"
+        )
         self.btn_copy_ensemble_si.clicked.connect(self._on_copy_ensemble_si)
         m_layout.addWidget(self.btn_copy_ensemble_si, 5, 0, 1, 4)
 
@@ -400,14 +440,22 @@ class ConformerEnsembleDialog(QtWidgets.QDialog):
 
         btn_row1 = QtWidgets.QHBoxLayout()
         self.btn_adopt = QtWidgets.QPushButton("🎯 Adopt Conformer into 3D Editor")
-        self.btn_adopt.setStyleSheet("background-color: #059669; color: #ffffff; font-weight: bold; padding: 6px;")
-        self.btn_adopt.setToolTip("Load the selected conformer directly into AgyMol's editable Z-Matrix table (with Undo support)")
+        self.btn_adopt.setStyleSheet(
+            "background-color: #059669; color: #ffffff; font-weight: bold; padding: 6px;"
+        )
+        self.btn_adopt.setToolTip(
+            "Load the selected conformer directly into AgyMol's editable Z-Matrix table (with Undo support)"
+        )
         self.btn_adopt.clicked.connect(self._on_adopt_conformer)
         btn_row1.addWidget(self.btn_adopt)
 
         self.btn_superimpose = QtWidgets.QPushButton("🌐 Superimpose Ensemble")
-        self.btn_superimpose.setStyleSheet("background-color: #0284c7; color: #ffffff; font-weight: bold; padding: 6px;")
-        self.btn_superimpose.setToolTip("Align and overlay the conformer ensemble in the active viewport")
+        self.btn_superimpose.setStyleSheet(
+            "background-color: #0284c7; color: #ffffff; font-weight: bold; padding: 6px;"
+        )
+        self.btn_superimpose.setToolTip(
+            "Align and overlay the conformer ensemble in the active viewport"
+        )
         self.btn_superimpose.clicked.connect(self._on_superimpose_ensemble)
         btn_row1.addWidget(self.btn_superimpose)
         a_layout.addLayout(btn_row1)
@@ -428,8 +476,12 @@ class ConformerEnsembleDialog(QtWidgets.QDialog):
         e_layout.addWidget(self.btn_export_csv)
 
         self.btn_batch_qm = QtWidgets.QPushButton("⚡ Batch QM Inputs (ORCA)...")
-        self.btn_batch_qm.setStyleSheet("background-color: #7c3aed; color: #ffffff; font-weight: bold; padding: 5px;")
-        self.btn_batch_qm.setToolTip("Generate ready-to-run ORCA / Gaussian input files for all active conformers")
+        self.btn_batch_qm.setStyleSheet(
+            "background-color: #7c3aed; color: #ffffff; font-weight: bold; padding: 5px;"
+        )
+        self.btn_batch_qm.setToolTip(
+            "Generate ready-to-run ORCA / Gaussian input files for all active conformers"
+        )
         self.btn_batch_qm.clicked.connect(self._on_generate_batch_qm)
         e_layout.addWidget(self.btn_batch_qm)
 
@@ -446,13 +498,19 @@ class ConformerEnsembleDialog(QtWidgets.QDialog):
             QtWidgets.QMessageBox.warning(self, "File Not Found", f"Cannot open file: {filepath}")
             return
 
-        confs = load_conformer_ensemble(filepath, is_path=True, temperature_k=self.spin_temp.value())
+        confs = load_conformer_ensemble(
+            filepath, is_path=True, temperature_k=self.spin_temp.value()
+        )
         if not confs:
-            QtWidgets.QMessageBox.warning(self, "Invalid File", "No molecular conformer frames found in file.")
+            QtWidgets.QMessageBox.warning(
+                self, "Invalid File", "No molecular conformer frames found in file."
+            )
             return
 
         self.all_conformers = confs
-        self.setWindowTitle(f"🧬 CREST & Conformer Ensemble Explorer — {os.path.basename(filepath)} ({len(confs)} Conformers)")
+        self.setWindowTitle(
+            f"🧬 CREST & Conformer Ensemble Explorer — {os.path.basename(filepath)} ({len(confs)} Conformers)"
+        )
         self._apply_filters_and_update()
 
     def load_from_trajectory(
@@ -491,14 +549,16 @@ class ConformerEnsembleDialog(QtWidgets.QDialog):
             recs.append(rec)
 
         if any(r.energy is not None for r in recs):
-            recs.sort(key=lambda r: (r.energy if r.energy is not None else 1e9))
+            recs.sort(key=lambda r: r.energy if r.energy is not None else 1e9)
             for new_idx, r in enumerate(recs, start=1):
                 r.index = new_idx
 
         recalculate_boltzmann(recs, temperature_k=self.spin_temp.value())
         recalculate_rmsds(recs, ref_idx=0)
         self.all_conformers = recs
-        self.setWindowTitle(f"🧬 CREST & Conformer Ensemble Explorer — Active Trajectory ({len(recs)} Conformers)")
+        self.setWindowTitle(
+            f"🧬 CREST & Conformer Ensemble Explorer — Active Trajectory ({len(recs)} Conformers)"
+        )
         self._apply_filters_and_update()
 
     def _apply_filters_and_update(self):
@@ -534,7 +594,10 @@ class ConformerEnsembleDialog(QtWidgets.QDialog):
         self.displayed_conformers = filtered
         self._populate_table()
         self._update_metrics()
-        self.chart_widget.set_data(self.displayed_conformers, selected_index=self.displayed_conformers[0].index if self.displayed_conformers else 1)
+        self.chart_widget.set_data(
+            self.displayed_conformers,
+            selected_index=self.displayed_conformers[0].index if self.displayed_conformers else 1,
+        )
 
     def _populate_table(self):
         self.table_conformers.blockSignals(True)
@@ -549,12 +612,16 @@ class ConformerEnsembleDialog(QtWidgets.QDialog):
             # Energy
             e_str = f"{conf.energy:.6f}" if conf.energy is not None else "—"
             item_e = QtWidgets.QTableWidgetItem(e_str)
-            item_e.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
+            item_e.setTextAlignment(
+                QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter
+            )
             item_e.setFont(QtGui.QFont("DejaVu Sans Mono", 9))
 
             # Delta E kcal/mol
             item_de_kcal = QtWidgets.QTableWidgetItem(f"{conf.delta_e_kcal:.2f}")
-            item_de_kcal.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
+            item_de_kcal.setTextAlignment(
+                QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter
+            )
             item_de_kcal.setFont(QtGui.QFont("DejaVu Sans Mono", 9, QtGui.QFont.Weight.Bold))
             if conf.delta_e_kcal < 0.01:
                 item_de_kcal.setForeground(QtGui.QBrush(QtGui.QColor("#34d399")))  # Lowest
@@ -567,12 +634,16 @@ class ConformerEnsembleDialog(QtWidgets.QDialog):
 
             # Delta E kJ/mol
             item_de_kj = QtWidgets.QTableWidgetItem(f"{conf.delta_e_kj:.2f}")
-            item_de_kj.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
+            item_de_kj.setTextAlignment(
+                QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter
+            )
             item_de_kj.setFont(QtGui.QFont("DejaVu Sans Mono", 9))
 
             # Boltzmann Pop (%)
             item_pop = QtWidgets.QTableWidgetItem(f"{conf.boltzmann_pop:5.2f}%")
-            item_pop.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
+            item_pop.setTextAlignment(
+                QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter
+            )
             item_pop.setFont(QtGui.QFont("DejaVu Sans Mono", 9, QtGui.QFont.Weight.Bold))
             if conf.boltzmann_pop > 20.0:
                 item_pop.setForeground(QtGui.QBrush(QtGui.QColor("#34d399")))
@@ -581,12 +652,16 @@ class ConformerEnsembleDialog(QtWidgets.QDialog):
 
             # Cumulative (%)
             item_cum = QtWidgets.QTableWidgetItem(f"{conf.cumulative_pop:5.2f}%")
-            item_cum.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
+            item_cum.setTextAlignment(
+                QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter
+            )
             item_cum.setFont(QtGui.QFont("DejaVu Sans Mono", 9))
 
             # RMSD Heavy
             item_rmsd_h = QtWidgets.QTableWidgetItem(f"{conf.rmsd_heavy:.3f}")
-            item_rmsd_h.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
+            item_rmsd_h.setTextAlignment(
+                QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter
+            )
             item_rmsd_h.setFont(QtGui.QFont("DejaVu Sans Mono", 9))
 
             # Status
@@ -628,17 +703,28 @@ class ConformerEnsembleDialog(QtWidgets.QDialog):
             self.lbl_stat_span.setText(f"{span:.2f} kcal/mol")
 
             # 90% and 99% populations
-            k90 = next((i + 1 for i, c in enumerate(self.all_conformers) if c.cumulative_pop >= 90.0), n_total)
-            k99 = next((i + 1 for i, c in enumerate(self.all_conformers) if c.cumulative_pop >= 99.0), n_total)
+            k90 = next(
+                (i + 1 for i, c in enumerate(self.all_conformers) if c.cumulative_pop >= 90.0),
+                n_total,
+            )
+            k99 = next(
+                (i + 1 for i, c in enumerate(self.all_conformers) if c.cumulative_pop >= 99.0),
+                n_total,
+            )
             self.lbl_stat_pop90.setText(f"{k90} conformer(s)")
             self.lbl_stat_pop99.setText(f"{k99} conformer(s)")
 
             from .ensemble_averager import calculate_ensemble_statistics
+
             temp_k = float(self.spin_temp.value())
             self._last_ensemble_stats = calculate_ensemble_statistics(self.all_conformers, temp_k)
 
-            self.lbl_stat_sconf.setText(f"{self._last_ensemble_stats['s_conf_cal']:.2f} cal/(mol·K)")
-            self.lbl_stat_tsconf.setText(f"{self._last_ensemble_stats['minus_t_s_kcal']:.3f} kcal/mol")
+            self.lbl_stat_sconf.setText(
+                f"{self._last_ensemble_stats['s_conf_cal']:.2f} cal/(mol·K)"
+            )
+            self.lbl_stat_tsconf.setText(
+                f"{self._last_ensemble_stats['minus_t_s_kcal']:.3f} kcal/mol"
+            )
             self.lbl_stat_neff.setText(f"{self._last_ensemble_stats['n_eff']:.2f}")
             self.lbl_stat_rg.setText(f"{self._last_ensemble_stats['avg_rg']:.3f} Å")
         else:
@@ -657,7 +743,9 @@ class ConformerEnsembleDialog(QtWidgets.QDialog):
         if getattr(self, "_last_ensemble_stats", None):
             txt = self._last_ensemble_stats["summary_text"]
             QtWidgets.QApplication.clipboard().setText(txt)
-            QtWidgets.QToolTip.showText(QtGui.QCursor.pos(), "Copied Boltzmann Ensemble SI Summary to clipboard!", self)
+            QtWidgets.QToolTip.showText(
+                QtGui.QCursor.pos(), "Copied Boltzmann Ensemble SI Summary to clipboard!", self
+            )
 
     def _on_table_selection_changed(self):
         row = self.table_conformers.currentRow()
@@ -704,7 +792,9 @@ class ConformerEnsembleDialog(QtWidgets.QDialog):
             )
         else:
             QtWidgets.QMessageBox.information(
-                self, "No Trajectory", "No active trajectory or conformer ensemble found in the current session."
+                self,
+                "No Trajectory",
+                "No active trajectory or conformer ensemble found in the current session.",
             )
 
     def _on_adopt_conformer(self):
@@ -714,12 +804,26 @@ class ConformerEnsembleDialog(QtWidgets.QDialog):
         conf = self.displayed_conformers[row]
 
         parent = self.parent()
-        if parent and hasattr(parent, "_push_undo_state") and hasattr(parent, "set_molecule_from_zatoms"):
+        if (
+            parent
+            and hasattr(parent, "_push_undo_state")
+            and hasattr(parent, "set_molecule_from_zatoms")
+        ):
             parent._push_undo_state()
             # If Z-matrix exists, reconstruct with exact Cartesian coordinates
             from .zmatrix import cartesian_to_zmatrix
-            user_bonds = parent._current_explicit_bonds() if hasattr(parent, "_current_explicit_bonds") else None
-            new_zatoms = cartesian_to_zmatrix(conf.symbols, conf.coords, existing_zatoms=getattr(parent, "zatoms", None), user_bonds=user_bonds)
+
+            user_bonds = (
+                parent._current_explicit_bonds()
+                if hasattr(parent, "_current_explicit_bonds")
+                else None
+            )
+            new_zatoms = cartesian_to_zmatrix(
+                conf.symbols,
+                conf.coords,
+                existing_zatoms=getattr(parent, "zatoms", None),
+                user_bonds=user_bonds,
+            )
             parent.set_molecule_from_zatoms(new_zatoms, exact_coords=conf.coords)
             if hasattr(parent, "statusBar") and parent.statusBar():
                 parent.statusBar().showMessage(
@@ -765,7 +869,9 @@ class ConformerEnsembleDialog(QtWidgets.QDialog):
             parent.slider_trajectory.blockSignals(False)
             parent.lbl_trajectory_step.setText(f"Conf 1/{n_c}")
             parent.lbl_trajectory_energy.setText("ΔE = 0.00 kcal/mol")
-            parent.statusBar().showMessage(f"Streamed {n_c} Kabsch-aligned conformers to Trajectory Player.", 4000)
+            parent.statusBar().showMessage(
+                f"Streamed {n_c} Kabsch-aligned conformers to Trajectory Player.", 4000
+            )
 
         self.ensemble_overlay_requested.emit(ref_symbols, aligned_coords_list)
 
@@ -773,7 +879,10 @@ class ConformerEnsembleDialog(QtWidgets.QDialog):
         if not self.displayed_conformers:
             return
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Export Filtered Conformer Ensemble", "conformer_ensemble.xyz", "XYZ Molecule (*.xyz);;All Files (*)"
+            self,
+            "Export Filtered Conformer Ensemble",
+            "conformer_ensemble.xyz",
+            "XYZ Molecule (*.xyz);;All Files (*)",
         )
         if path:
             n_exp = export_ensemble_xyz(self.displayed_conformers, path)
@@ -785,7 +894,10 @@ class ConformerEnsembleDialog(QtWidgets.QDialog):
         if not self.displayed_conformers:
             return
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Export Conformer Table", "conformer_metrics.csv", "CSV Spreadsheet (*.csv);;All Files (*)"
+            self,
+            "Export Conformer Table",
+            "conformer_metrics.csv",
+            "CSV Spreadsheet (*.csv);;All Files (*)",
         )
         if path:
             export_ensemble_csv(self.displayed_conformers, path)
@@ -816,7 +928,18 @@ class ConformerEnsembleDialog(QtWidgets.QDialog):
         form.addRow("Basis Set:", line_basis)
 
         combo_solv = QtWidgets.QComboBox()
-        combo_solv.addItems(["Gas Phase", "Water", "Acetonitrile", "Dichloromethane", "Chloroform", "DMSO", "THF", "Toluene"])
+        combo_solv.addItems(
+            [
+                "Gas Phase",
+                "Water",
+                "Acetonitrile",
+                "Dichloromethane",
+                "Chloroform",
+                "DMSO",
+                "THF",
+                "Toluene",
+            ]
+        )
         form.addRow("Solvent (CPCM / SMD):", combo_solv)
 
         spin_charge = QtWidgets.QSpinBox()
@@ -832,14 +955,17 @@ class ConformerEnsembleDialog(QtWidgets.QDialog):
         d_layout.addLayout(form)
 
         btn_box = QtWidgets.QDialogButtonBox(
-            QtWidgets.QDialogButtonBox.StandardButton.Ok | QtWidgets.QDialogButtonBox.StandardButton.Cancel
+            QtWidgets.QDialogButtonBox.StandardButton.Ok
+            | QtWidgets.QDialogButtonBox.StandardButton.Cancel
         )
         btn_box.accepted.connect(dialog.accept)
         btn_box.rejected.connect(dialog.reject)
         d_layout.addWidget(btn_box)
 
         if dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted:
-            out_dir = QtWidgets.QFileDialog.getExistingDirectory(self, "Select Output Directory for Batch Inputs")
+            out_dir = QtWidgets.QFileDialog.getExistingDirectory(
+                self, "Select Output Directory for Batch Inputs"
+            )
             if out_dir:
                 eng = combo_engine.currentText()
                 solv = "" if combo_solv.currentText() == "Gas Phase" else combo_solv.currentText()

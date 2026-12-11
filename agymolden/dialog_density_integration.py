@@ -69,7 +69,9 @@ class DensityIntegrationDialog(BaseToolDialog):
         )
         self.primary_vol: Optional[VolumetricData] = vol_data
         self.secondary_vol: Optional[VolumetricData] = None
-        self.molden_path: Optional[str] = molden_path if (molden_path and os.path.exists(molden_path)) else None
+        self.molden_path: Optional[str] = (
+            molden_path if (molden_path and os.path.exists(molden_path)) else None
+        )
         self.last_partition: Optional[BasinPartitionResult] = None
         self.last_becke_result: Optional[Dict[str, Any]] = None
         self.last_cd_result: Optional[ChargeDisplacementResult] = None
@@ -89,17 +91,33 @@ class DensityIntegrationDialog(BaseToolDialog):
 
         btn_row = QtWidgets.QHBoxLayout()
         btn_open_cube = QtWidgets.QPushButton("Open Primary .cube...")
+        btn_open_cube.setToolTip(
+            "Load a 3D Gaussian .cube file (e.g. electron density ρ) as the primary grid"
+        )
         apply_style_variant(btn_open_cube, "primary")
         btn_open_cube.clicked.connect(self._on_open_primary_cube)
         btn_row.addWidget(btn_open_cube)
 
         btn_open_molden = QtWidgets.QPushButton("Open .molden / .gbw...")
+        btn_open_molden.setToolTip(
+            "Load a .molden or ORCA .gbw wavefunction and evaluate its 3D electron density grid"
+        )
         apply_style_variant(btn_open_molden, "success")
         btn_open_molden.clicked.connect(self._on_open_molden)
         btn_row.addWidget(btn_open_molden)
 
+        self.btn_eval_molden_grid = QtWidgets.QPushButton("Evaluate ρ Grid")
+        self.btn_eval_molden_grid.setToolTip(
+            "Generate a 3D electron density grid from the currently loaded .molden file (needed for Plane / QTAIM grid tools)"
+        )
+        self.btn_eval_molden_grid.clicked.connect(lambda: self._evaluate_molden_grid())
+        self.btn_eval_molden_grid.setEnabled(False)
+        btn_row.addWidget(self.btn_eval_molden_grid)
+
         btn_open_sec = QtWidgets.QPushButton("Secondary Integrand (.cube)...")
-        btn_open_sec.setToolTip("Optional: define boundaries on Primary grid (e.g. QTAIM of rho), integrate Secondary grid (e.g. delta-rho or spin)")
+        btn_open_sec.setToolTip(
+            "Optional: define boundaries on Primary grid (e.g. QTAIM of rho), integrate Secondary grid (e.g. delta-rho or spin)"
+        )
         btn_open_sec.clicked.connect(self._on_open_secondary_cube)
         btn_row.addWidget(btn_open_sec)
 
@@ -108,6 +126,13 @@ class DensityIntegrationDialog(BaseToolDialog):
         self.btn_clear_sec.setEnabled(False)
         btn_row.addWidget(self.btn_clear_sec)
         btn_row.addStretch()
+
+        self.btn_guide_examples = QtWidgets.QPushButton("❓ Guide & Examples")
+        self.btn_guide_examples.setToolTip(
+            "Open a quick 3-step guide with worked examples (bond cuts, QTAIM basins, difference density)"
+        )
+        self.btn_guide_examples.clicked.connect(self._on_show_guide_dialog)
+        btn_row.addWidget(self.btn_guide_examples)
         src_layout.addLayout(btn_row)
 
         self.lbl_source = QtWidgets.QLabel("No volumetric grid or Molden wavefunction loaded.")
@@ -150,14 +175,16 @@ class DensityIntegrationDialog(BaseToolDialog):
 
         form.addWidget(QtWidgets.QLabel("Mode:"), 0, 0)
         self.combo_plane_mode = QtWidgets.QComboBox()
-        self.combo_plane_mode.addItems([
-            "XY Plane (normal Z)",
-            "XZ Plane (normal Y)",
-            "YZ Plane (normal X)",
-            "Bond Midpoint (2 Atoms)",
-            "3 Atoms Plane",
-            "Custom Point + Normal",
-        ])
+        self.combo_plane_mode.addItems(
+            [
+                "XY Plane (normal Z)",
+                "XZ Plane (normal Y)",
+                "YZ Plane (normal X)",
+                "Bond Midpoint (2 Atoms)",
+                "3 Atoms Plane",
+                "Custom Point + Normal",
+            ]
+        )
         self.combo_plane_mode.currentIndexChanged.connect(self._on_plane_mode_changed)
         form.addWidget(self.combo_plane_mode, 0, 1, 1, 3)
 
@@ -215,9 +242,15 @@ class DensityIntegrationDialog(BaseToolDialog):
         opt_row = QtWidgets.QHBoxLayout()
         self.chk_subvoxel = QtWidgets.QCheckBox("Sub-voxel plane clipping")
         self.chk_subvoxel.setChecked(True)
+        self.chk_subvoxel.setToolTip(
+            "Use linear sub-voxel interpolation along the cutting plane for higher accuracy"
+        )
         opt_row.addWidget(self.chk_subvoxel)
 
         self.chk_slab = QtWidgets.QCheckBox("Slab thickness (Å):")
+        self.chk_slab.setToolTip(
+            "Integrate only inside a slab of this thickness centered on the plane instead of half-spaces"
+        )
         opt_row.addWidget(self.chk_slab)
         self.spin_slab_width = QtWidgets.QDoubleSpinBox()
         self.spin_slab_width.setRange(0.05, 50.0)
@@ -226,6 +259,9 @@ class DensityIntegrationDialog(BaseToolDialog):
         opt_row.addWidget(self.spin_slab_width)
 
         self.chk_plane_rho_cut = QtWidgets.QCheckBox("ρ ≥")
+        self.chk_plane_rho_cut.setToolTip(
+            "Optional: restrict integration to voxels where Primary density ≥ cutoff"
+        )
         opt_row.addWidget(self.chk_plane_rho_cut)
         self.spin_plane_rho_cut = QtWidgets.QDoubleSpinBox()
         self.spin_plane_rho_cut.setDecimals(6)
@@ -241,19 +277,29 @@ class DensityIntegrationDialog(BaseToolDialog):
         # Action buttons
         act_row = QtWidgets.QHBoxLayout()
         self.btn_integrate_plane = QtWidgets.QPushButton("Integrate Plane / Slab")
+        self.btn_integrate_plane.setToolTip(
+            "Integrate the density on both sides (+n / -n) of the plane, or inside the slab"
+        )
         apply_style_variant(self.btn_integrate_plane, "primary")
         self.btn_integrate_plane.clicked.connect(self._on_integrate_plane)
         act_row.addWidget(self.btn_integrate_plane)
 
         self.btn_preview_plane = QtWidgets.QPushButton("Preview Plane in 3D")
+        self.btn_preview_plane.setToolTip("Display the cutting plane in the 3D molecule viewer")
         self.btn_preview_plane.clicked.connect(self._on_preview_plane_3d)
         act_row.addWidget(self.btn_preview_plane)
 
         self.btn_plot_cd = QtWidgets.QPushButton("1D Charge Displacement Q(s)")
+        self.btn_plot_cd.setToolTip(
+            "Plot cumulative charge Q(s) and planar density dQ/ds along the plane normal"
+        )
         self.btn_plot_cd.clicked.connect(self._on_plot_charge_displacement)
         act_row.addWidget(self.btn_plot_cd)
 
         self.btn_becke_plane = QtWidgets.QPushButton("Exact Becke Plane (Molden)")
+        self.btn_becke_plane.setToolTip(
+            "Integrate the .molden wavefunction directly on an analytical Becke grid (requires PySCF)"
+        )
         apply_style_variant(self.btn_becke_plane, "success")
         self.btn_becke_plane.clicked.connect(self._on_becke_plane_check)
         act_row.addWidget(self.btn_becke_plane)
@@ -263,7 +309,11 @@ class DensityIntegrationDialog(BaseToolDialog):
         self.txt_plane_results = QtWidgets.QPlainTextEdit()
         self.txt_plane_results.setReadOnly(True)
         self.txt_plane_results.setMinimumHeight(140)
-        self.txt_plane_results.setPlaceholderText("Plane integration results will appear here...")
+        self.txt_plane_results.setPlaceholderText(
+            "1. Choose a plane mode above (e.g. Bond Midpoint for 2 atoms)\n"
+            "2. Click 'Preview Plane in 3D' to inspect the cut\n"
+            "3. Click 'Integrate Plane / Slab' or '1D Charge Displacement Q(s)'..."
+        )
         layout.addWidget(self.txt_plane_results, stretch=1)
 
         self._on_plane_mode_changed()
@@ -279,42 +329,64 @@ class DensityIntegrationDialog(BaseToolDialog):
         ctrl_grid.addWidget(QtWidgets.QLabel("Partition Method:"), 0, 0)
         self.combo_basin_method = QtWidgets.QComboBox()
         self.combo_basin_method.addItem("Yu–Trinkle QTAIM / ELF Basins (3D Grid)", "yu_trinkle")
-        self.combo_basin_method.addItem("Hybrid Yu–Trinkle + Nuclear Trust-Sphere (Molden)", "hybrid_yu_trinkle")
+        self.combo_basin_method.addItem(
+            "Hybrid Yu–Trinkle + Nuclear Trust-Sphere (Molden)", "hybrid_yu_trinkle"
+        )
         self.combo_basin_method.addItem("Becke Fuzzy Atomic Space (PySCF Analytical)", "becke")
         self.combo_basin_method.addItem("Voronoi Atomic Cells (PySCF Analytical)", "voronoi")
         self.combo_basin_method.addItem("Multiwfn Option 17 (External)", "multiwfn")
         ctrl_grid.addWidget(self.combo_basin_method, 0, 1, 1, 3)
 
-        ctrl_grid.addWidget(QtWidgets.QLabel("ρ Cutoff:"), 1, 0)
+        ctrl_grid.addWidget(QtWidgets.QLabel("ρ Cutoff:"), 2, 0)
         self.spin_basin_cutoff = QtWidgets.QDoubleSpinBox()
         self.spin_basin_cutoff.setDecimals(7)
         self.spin_basin_cutoff.setRange(0.0, 1.0)
         self.spin_basin_cutoff.setValue(1e-6)
         self.spin_basin_cutoff.setSingleStep(1e-5)
-        ctrl_grid.addWidget(self.spin_basin_cutoff, 1, 1)
+        self.spin_basin_cutoff.setToolTip("Ignore voxels with Primary density below this threshold")
+        ctrl_grid.addWidget(self.spin_basin_cutoff, 2, 1)
 
-        ctrl_grid.addWidget(QtWidgets.QLabel("Merge Dist (Å):"), 1, 2)
+        ctrl_grid.addWidget(QtWidgets.QLabel("Merge Dist (Å):"), 2, 2)
         self.spin_merge_dist = QtWidgets.QDoubleSpinBox()
         self.spin_merge_dist.setRange(0.0, 2.0)
         self.spin_merge_dist.setValue(0.25)
         self.spin_merge_dist.setSingleStep(0.05)
-        ctrl_grid.addWidget(self.spin_merge_dist, 1, 3)
+        self.spin_merge_dist.setToolTip(
+            "Merge nearby grid maxima within this distance into a single basin"
+        )
+        ctrl_grid.addWidget(self.spin_merge_dist, 2, 3)
 
         self.btn_compute_basins = QtWidgets.QPushButton("Compute Basins & Integrate")
         apply_style_variant(self.btn_compute_basins, "primary")
         self.btn_compute_basins.clicked.connect(self._on_compute_basins)
-        ctrl_grid.addWidget(self.btn_compute_basins, 0, 4, 2, 1)
+        ctrl_grid.addWidget(self.btn_compute_basins, 0, 4, 3, 1)
+
+        self.lbl_basin_method_hint = QtWidgets.QLabel("")
+        self.lbl_basin_method_hint.setWordWrap(True)
+        apply_style_variant(self.lbl_basin_method_hint, "muted")
+        ctrl_grid.addWidget(self.lbl_basin_method_hint, 1, 0, 1, 4)
+        self.combo_basin_method.currentIndexChanged.connect(self._on_basin_method_changed)
+        self._on_basin_method_changed()
 
         layout.addLayout(ctrl_grid)
 
         # Results Table
         self.tbl_basins = QtWidgets.QTableWidget(0, 7)
-        self.tbl_basins.setHorizontalHeaderLabels([
-            "Basin", "Atom / NNA", "Population N(Ω)", "Charge q(Ω)",
-            "Secondary ∫f dV", "Volume (Å³)", "Max Value"
-        ])
+        self.tbl_basins.setHorizontalHeaderLabels(
+            [
+                "Basin",
+                "Atom / NNA",
+                "Population N(Ω)",
+                "Charge q(Ω)",
+                "Secondary ∫f dV",
+                "Volume (Å³)",
+                "Max Value",
+            ]
+        )
         self.tbl_basins.horizontalHeader().setStretchLastSection(True)
-        self.tbl_basins.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
+        self.tbl_basins.setSelectionBehavior(
+            QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows
+        )
         self.tbl_basins.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
         layout.addWidget(self.tbl_basins, stretch=1)
 
@@ -351,13 +423,110 @@ class DensityIntegrationDialog(BaseToolDialog):
             nx, ny, nz = self.primary_vol.grid_data.shape
             parts.append(f"Primary Grid: {self.primary_vol.title} ({nx}×{ny}×{nz}, ∫ρ={tot:.4f})")
         if self.molden_path:
-            parts.append(f"Wavefunction: {os.path.basename(self.molden_path)}")
+            note = (
+                ""
+                if self.primary_vol is not None
+                else " (click 'Evaluate ρ Grid' or any Integrate button to build 3D density)"
+            )
+            parts.append(f"Wavefunction: {os.path.basename(self.molden_path)}{note}")
         if self.secondary_vol is not None:
             parts.append(f"Secondary Integrand: {self.secondary_vol.title}")
 
-        self.lbl_source.setText("  |  ".join(parts) if parts else "No volumetric grid or Molden wavefunction loaded.")
+        self.lbl_source.setText(
+            "  |  ".join(parts) if parts else "No volumetric grid or Molden wavefunction loaded."
+        )
         self.btn_clear_sec.setEnabled(self.secondary_vol is not None)
         self.btn_becke_plane.setEnabled(self.molden_path is not None)
+        self.btn_eval_molden_grid.setEnabled(self.molden_path is not None)
+
+    def _on_basin_method_changed(self) -> None:
+        hints = {
+            "yu_trinkle": "Yu–Trinkle (2011): Exact QTAIM/ELF zero-flux basins on the 3D Primary grid (works with .cube or .molden).",
+            "hybrid_yu_trinkle": "Hybrid Yu–Trinkle: Combines 3D grid basins with an analytical nuclear trust-sphere from .molden.",
+            "becke": "Becke Fuzzy: Fast analytical atomic populations directly from .molden (requires PySCF).",
+            "voronoi": "Voronoi Cells: Analytical nearest-atom polyhedral populations directly from .molden (requires PySCF).",
+            "multiwfn": "Multiwfn Option 17: Delegates QTAIM basin integration to an external Multiwfn installation.",
+        }
+        method = self.combo_basin_method.currentData()
+        self.lbl_basin_method_hint.setText(hints.get(method, ""))
+
+    def _build_guide_dialog(self) -> QtWidgets.QDialog:
+        dlg = QtWidgets.QDialog(self)
+        dlg.setWindowTitle("Density Integration — Guide & Worked Examples")
+        dlg.resize(640, 520)
+        vlay = QtWidgets.QVBoxLayout(dlg)
+
+        browser = QtWidgets.QTextBrowser()
+        browser.setOpenExternalLinks(True)
+        browser.setHtml(
+            """
+            <h3>Quick 3-Step Workflow</h3>
+            <ol>
+              <li><b>Load a Data Source:</b> Open a <code>.molden</code> / <code>.gbw</code> wavefunction or a <code>.cube</code> grid.
+                  If you opened a <code>.molden</code> file, AgyMol automatically builds the 3D electron density grid when you click any integration button (or <i>Evaluate ρ Grid</i>).</li>
+              <li><b>Choose a Partitioning Tool:</b> Use <i>Planes &amp; Geometric Cuts</i> to split space across a bond or plane, or <i>QTAIM &amp; Basin Integration</i> to compute atomic populations and charges.</li>
+              <li><b>Inspect &amp; Integrate:</b> Preview the plane or basin boundary in the 3D viewer, then read the integrated electrons (<i>e</i>) and atomic charges.</li>
+            </ol>
+
+            <h3>Primary vs. Secondary Grid</h3>
+            <p><b>Primary Grid</b> defines the scalar field (usually total electron density ρ) used to locate zero-flux QTAIM boundaries or cut planes.<br>
+            <b>Secondary Integrand (.cube)</b> is optional: load a second <code>.cube</code> on the same grid (e.g. difference density Δρ or spin density ρ<sub>α</sub> − ρ<sub>β</sub>) to integrate it inside the Primary boundaries.</p>
+
+            <h3>Worked Examples</h3>
+            <ul>
+              <li><b>Example 1 — Metal–Ligand Bond Cut (e.g. V–CO in [V(CO)<sub>6</sub>]<sup>−</sup>):</b><br>
+                  Go to <i>Planes &amp; Geometric Cuts</i> → set Mode to <i>Bond Midpoint (2 Atoms)</i> → Atom 1 = metal (1), Atom 2 = carbonyl C (2) → click <i>Preview Plane in 3D</i> → click <i>Integrate Plane / Slab</i> or <i>1D Charge Displacement Q(s)</i>.</li>
+              <li><b>Example 2 — Atomic Populations &amp; QTAIM Charges:</b><br>
+                  Go to <i>QTAIM &amp; Basin Integration</i> → choose <i>Yu–Trinkle QTAIM / ELF Basins</i> (works on any <code>.cube</code> or <code>.molden</code>) or <i>Becke Fuzzy</i> → click <i>Compute Basins &amp; Integrate</i> → select a row and click <i>Show Basin Boundary in 3D</i>.</li>
+              <li><b>Example 3 — Difference / Spin Density inside QTAIM Basins:</b><br>
+                  Load total ρ <code>.cube</code> as Primary → load Δρ or spin <code>.cube</code> as <i>Secondary Integrand</i> → run <i>Yu–Trinkle QTAIM</i> → read the <i>Secondary ∫f dV</i> column.</li>
+            </ul>
+            """
+        )
+        vlay.addWidget(browser, stretch=1)
+
+        btn_row = QtWidgets.QHBoxLayout()
+        btn_row.addStretch()
+        btn_close = QtWidgets.QPushButton("Close")
+        btn_close.clicked.connect(dlg.accept)
+        btn_row.addWidget(btn_close)
+        vlay.addLayout(btn_row)
+        return dlg
+
+    def _on_show_guide_dialog(self) -> None:
+        self._build_guide_dialog().exec()
+
+    def _evaluate_molden_grid(self, on_ready=None) -> None:
+        if not self.molden_path:
+            QtWidgets.QMessageBox.information(
+                self, "No Molden", "Open a .molden / .gbw file first."
+            )
+            return
+        path = self.molden_path
+        self.lbl_status.setText("Evaluating 3D electron density grid from Molden...")
+
+        def _task():
+            return compute_molden_electron_density_grid(path, nx=50, ny=50, nz=50, margin_bohr=5.5)
+
+        def _done(vol):
+            if vol is not None:
+                self.primary_vol = vol
+                self.last_partition = None
+                self._refresh_source_banner()
+                self.lbl_status.setText(f"Loaded Molden & density grid: {os.path.basename(path)}")
+                if on_ready is not None:
+                    on_ready()
+            else:
+                self._refresh_source_banner()
+                self.lbl_status.setText("Could not evaluate 3D density grid from Molden.")
+
+        def _err(exc):
+            self._refresh_source_banner()
+            self.lbl_status.setText(f"Molden grid warning: {exc}")
+
+        run_in_background(
+            self, "Molden Density Grid", "Evaluating electron density grid...", _task, _done, _err
+        )
 
     def _on_open_primary_cube(self) -> None:
         path, _ = QtWidgets.QFileDialog.getOpenFileName(
@@ -375,13 +544,19 @@ class DensityIntegrationDialog(BaseToolDialog):
 
     def _on_open_secondary_cube(self) -> None:
         path, _ = QtWidgets.QFileDialog.getOpenFileName(
-            self, "Open Secondary Integrand .cube", "", "Gaussian Cube (*.cube *.cub);;All Files (*)"
+            self,
+            "Open Secondary Integrand .cube",
+            "",
+            "Gaussian Cube (*.cube *.cub);;All Files (*)",
         )
         if not path:
             return
         try:
             sec = parse_cube_file(path)
-            if self.primary_vol is not None and sec.grid_data.shape != self.primary_vol.grid_data.shape:
+            if (
+                self.primary_vol is not None
+                and sec.grid_data.shape != self.primary_vol.grid_data.shape
+            ):
                 raise ValueError(
                     f"Grid shape mismatch: primary {self.primary_vol.grid_data.shape} vs secondary {sec.grid_data.shape}"
                 )
@@ -441,7 +616,9 @@ class DensityIntegrationDialog(BaseToolDialog):
             self._refresh_source_banner()
             self.lbl_status.setText(f"Molden grid warning: {exc}")
 
-        run_in_background(self, "Molden Density Grid", "Evaluating electron density grid...", _task, _done, _err)
+        run_in_background(
+            self, "Molden Density Grid", "Evaluating electron density grid...", _task, _done, _err
+        )
 
     # ------------------------------------------------------------------
     # Plane Tab Logic
@@ -471,7 +648,11 @@ class DensityIntegrationDialog(BaseToolDialog):
 
     def _build_current_plane(self) -> CuttingPlane:
         idx = self.combo_plane_mode.currentIndex()
-        coords = self.primary_vol.atom_coords if (self.primary_vol is not None and len(self.primary_vol.atom_coords) > 0) else None
+        coords = (
+            self.primary_vol.atom_coords
+            if (self.primary_vol is not None and len(self.primary_vol.atom_coords) > 0)
+            else None
+        )
 
         center = np.mean(coords, axis=0) if coords is not None else np.zeros(3, dtype=np.float64)
 
@@ -487,11 +668,17 @@ class DensityIntegrationDialog(BaseToolDialog):
             i1, i2 = self.spin_a1.value() - 1, self.spin_a2.value() - 1
             if i1 >= len(coords) or i2 >= len(coords) or i1 == i2:
                 raise ValueError("Select two distinct valid atom indices.")
-            base = CuttingPlane.from_bond_midpoint(coords, i1, i2, fraction=self.spin_bond_frac.value())
+            base = CuttingPlane.from_bond_midpoint(
+                coords, i1, i2, fraction=self.spin_bond_frac.value()
+            )
         elif idx == 4:
             if coords is None or len(coords) < 3:
                 raise ValueError("3-Atom plane mode requires a loaded grid with at least 3 atoms.")
-            i1, i2, i3 = self.spin_a1.value() - 1, self.spin_a2.value() - 1, self.spin_a3.value() - 1
+            i1, i2, i3 = (
+                self.spin_a1.value() - 1,
+                self.spin_a2.value() - 1,
+                self.spin_a3.value() - 1,
+            )
             if max(i1, i2, i3) >= len(coords) or len({i1, i2, i3}) < 3:
                 raise ValueError("Select three distinct valid atom indices.")
             base = CuttingPlane.from_three_atoms(coords, i1, i2, i3)
@@ -506,11 +693,18 @@ class DensityIntegrationDialog(BaseToolDialog):
 
     def _on_integrate_plane(self) -> None:
         if self.primary_vol is None:
-            QtWidgets.QMessageBox.information(self, "No Grid", "Open a .cube or .molden file first.")
+            if self.molden_path is not None:
+                self._evaluate_molden_grid(on_ready=self._on_integrate_plane)
+                return
+            QtWidgets.QMessageBox.information(
+                self, "No Grid", "Open a .cube or .molden file first."
+            )
             return
         try:
             plane = self._build_current_plane()
-            rho_cut = self.spin_plane_rho_cut.value() if self.chk_plane_rho_cut.isChecked() else None
+            rho_cut = (
+                self.spin_plane_rho_cut.value() if self.chk_plane_rho_cut.isChecked() else None
+            )
             subvoxel = self.chk_subvoxel.isChecked()
 
             if self.chk_slab.isChecked():
@@ -525,7 +719,7 @@ class DensityIntegrationDialog(BaseToolDialog):
                 )
                 reg = integrate_region(self.primary_vol, weights, integrand=self.secondary_vol)
                 self.txt_plane_results.setPlainText(
-                    f"=== Slab Integration ({plane.label}, thickness = {2*half_w:.3f} Å) ===\n"
+                    f"=== Slab Integration ({plane.label}, thickness = {2 * half_w:.3f} Å) ===\n"
                     f"Origin (Å): ({plane.origin_ang[0]:.4f}, {plane.origin_ang[1]:.4f}, {plane.origin_ang[2]:.4f})\n"
                     f"Normal:     ({plane.normal[0]:.4f}, {plane.normal[1]:.4f}, {plane.normal[2]:.4f})\n"
                     f"Inside Slab Integral:   {reg['integral']: .6f} e\n"
@@ -556,7 +750,12 @@ class DensityIntegrationDialog(BaseToolDialog):
 
     def _on_preview_plane_3d(self) -> None:
         if self.primary_vol is None:
-            QtWidgets.QMessageBox.information(self, "No Grid", "Open a .cube or .molden file first.")
+            if self.molden_path is not None:
+                self._evaluate_molden_grid(on_ready=self._on_preview_plane_3d)
+                return
+            QtWidgets.QMessageBox.information(
+                self, "No Grid", "Open a .cube or .molden file first."
+            )
             return
         try:
             plane = self._build_current_plane()
@@ -568,7 +767,12 @@ class DensityIntegrationDialog(BaseToolDialog):
 
     def _on_plot_charge_displacement(self) -> None:
         if self.primary_vol is None:
-            QtWidgets.QMessageBox.information(self, "No Grid", "Open a .cube or .molden file first.")
+            if self.molden_path is not None:
+                self._evaluate_molden_grid(on_ready=self._on_plot_charge_displacement)
+                return
+            QtWidgets.QMessageBox.information(
+                self, "No Grid", "Open a .cube or .molden file first."
+            )
             return
         try:
             plane = self._build_current_plane()
@@ -592,14 +796,27 @@ class DensityIntegrationDialog(BaseToolDialog):
         fig = Figure(figsize=(6.5, 4.2), dpi=100)
         canvas = FigureCanvasQTAgg(fig)
         ax1 = fig.add_subplot(111)
-        ax1.plot(cd.s_angstrom, cd.cumulative_integral, color="#2563eb", linewidth=2.0, label="Cumulative Q(s) [e]")
+        ax1.plot(
+            cd.s_angstrom,
+            cd.cumulative_integral,
+            color="#2563eb",
+            linewidth=2.0,
+            label="Cumulative Q(s) [e]",
+        )
         ax1.axvline(0.0, color="#94a3b8", linestyle="--", linewidth=1.0)
         ax1.set_xlabel("Distance along normal s (Å)")
         ax1.set_ylabel("Cumulative Integral Q(s) (e)", color="#2563eb")
         ax1.grid(True, alpha=0.25)
 
         ax2 = ax1.twinx()
-        ax2.plot(cd.s_angstrom, cd.linear_density_per_ang, color="#059669", alpha=0.75, linestyle="-", label="Planar density dQ/ds [e/Å]")
+        ax2.plot(
+            cd.s_angstrom,
+            cd.linear_density_per_ang,
+            color="#059669",
+            alpha=0.75,
+            linestyle="-",
+            label="Planar density dQ/ds [e/Å]",
+        )
         ax2.set_ylabel("Planar Density dQ/ds (e/Å)", color="#059669")
         fig.tight_layout()
         vlay.addWidget(canvas, stretch=1)
@@ -608,13 +825,17 @@ class DensityIntegrationDialog(BaseToolDialog):
         btn_csv = QtWidgets.QPushButton("Export Curve CSV...")
 
         def _save_csv():
-            p, _ = QtWidgets.QFileDialog.getSaveFileName(dlg, "Save Charge Displacement CSV", "charge_displacement.csv", "CSV (*.csv)")
+            p, _ = QtWidgets.QFileDialog.getSaveFileName(
+                dlg, "Save Charge Displacement CSV", "charge_displacement.csv", "CSV (*.csv)"
+            )
             if not p:
                 return
             with open(p, "w", newline="") as fh:
                 w = csv.writer(fh)
                 w.writerow(["s_angstrom", "linear_density_e_per_ang", "cumulative_integral_e"])
-                for s_val, ld_val, q_val in zip(cd.s_angstrom, cd.linear_density_per_ang, cd.cumulative_integral):
+                for s_val, ld_val, q_val in zip(
+                    cd.s_angstrom, cd.linear_density_per_ang, cd.cumulative_integral
+                ):
                     w.writerow([f"{s_val:.6f}", f"{ld_val:.8f}", f"{q_val:.8f}"])
 
         btn_csv.clicked.connect(_save_csv)
@@ -628,7 +849,9 @@ class DensityIntegrationDialog(BaseToolDialog):
 
     def _on_becke_plane_check(self) -> None:
         if not self.molden_path:
-            QtWidgets.QMessageBox.information(self, "No Molden", "Load a .molden file for analytical Becke quadrature.")
+            QtWidgets.QMessageBox.information(
+                self, "No Molden", "Load a .molden file for analytical Becke quadrature."
+            )
             return
         try:
             plane = self._build_current_plane()
@@ -639,7 +862,9 @@ class DensityIntegrationDialog(BaseToolDialog):
         self.lbl_status.setText("Running analytical Becke plane quadrature...")
 
         def _task():
-            return integrate_molden_becke_quadrature(self.molden_path, partition_mode="plane", plane=plane, grid_level=2)
+            return integrate_molden_becke_quadrature(
+                self.molden_path, partition_mode="plane", plane=plane, grid_level=2
+            )
 
         def _done(res):
             self.txt_plane_results.appendPlainText(
@@ -654,7 +879,14 @@ class DensityIntegrationDialog(BaseToolDialog):
             QtWidgets.QMessageBox.warning(self, "Becke Quadrature Error", str(exc))
             self.lbl_status.setText("Becke quadrature failed.")
 
-        run_in_background(self, "Becke Plane Quadrature", "Integrating Molden density on Becke grid...", _task, _done, _err)
+        run_in_background(
+            self,
+            "Becke Plane Quadrature",
+            "Integrating Molden density on Becke grid...",
+            _task,
+            _done,
+            _err,
+        )
 
     # ------------------------------------------------------------------
     # Basin Tab Logic
@@ -663,10 +895,17 @@ class DensityIntegrationDialog(BaseToolDialog):
     def _on_compute_basins(self) -> None:
         method = self.combo_basin_method.currentData()
         if method in ("yu_trinkle", "hybrid_yu_trinkle") and self.primary_vol is None:
-            QtWidgets.QMessageBox.information(self, "No Grid", "Open a .cube or .molden file first.")
+            if self.molden_path is not None:
+                self._evaluate_molden_grid(on_ready=self._on_compute_basins)
+                return
+            QtWidgets.QMessageBox.information(
+                self, "No Grid", "Open a .cube or .molden file first."
+            )
             return
         if method in ("becke", "voronoi", "multiwfn", "hybrid_yu_trinkle") and not self.molden_path:
-            QtWidgets.QMessageBox.information(self, "No Molden", "This method requires a loaded .molden wavefunction.")
+            QtWidgets.QMessageBox.information(
+                self, "No Molden", "This method requires a loaded .molden wavefunction."
+            )
             return
 
         rho_cut = self.spin_basin_cutoff.value()
@@ -699,9 +938,12 @@ class DensityIntegrationDialog(BaseToolDialog):
             if method in ("becke", "voronoi"):
                 return (
                     "becke",
-                    integrate_molden_becke_quadrature(self.molden_path, partition_mode=method, grid_level=2),
+                    integrate_molden_becke_quadrature(
+                        self.molden_path, partition_mode=method, grid_level=2
+                    ),
                 )
             from .multiwfn_analysis import compute_qtaim_basins_multiwfn
+
             return ("multiwfn", compute_qtaim_basins_multiwfn(self.molden_path, grid_quality=2))
 
         def _done(payload):
@@ -712,22 +954,32 @@ class DensityIntegrationDialog(BaseToolDialog):
                 self._populate_basin_table_from_partition(res)
             elif kind == "becke":
                 self.last_becke_result = res
-                self._populate_basin_table_from_atoms(res["atoms"], res["total_integral"], f"PySCF {res['mode'].title()}")
+                self._populate_basin_table_from_atoms(
+                    res["atoms"], res["total_integral"], f"PySCF {res['mode'].title()}"
+                )
             else:
                 self.last_becke_result = res
-                self._populate_basin_table_from_atoms(res["atoms"], res["total_integral"], "Multiwfn Option 17")
+                self._populate_basin_table_from_atoms(
+                    res["atoms"], res["total_integral"], "Multiwfn Option 17"
+                )
             self.lbl_status.setText("Basin partitioning & integration finished.")
 
         def _err(exc):
             QtWidgets.QMessageBox.warning(self, "Basin Integration Error", str(exc))
             self.lbl_status.setText("Basin integration failed.")
 
-        run_in_background(self, "Basin Integration", "Partitioning space and integrating...", _task, _done, _err)
+        run_in_background(
+            self, "Basin Integration", "Partitioning space and integrating...", _task, _done, _err
+        )
 
     def _populate_basin_table_from_partition(self, part: BasinPartitionResult) -> None:
         self.tbl_basins.setRowCount(len(part.basins))
         for r, b in enumerate(part.basins):
-            atom_lbl = f"{b.atom_symbol}{b.atom_index + 1}" if (b.atom_symbol and b.atom_index is not None) else "NNA"
+            atom_lbl = (
+                f"{b.atom_symbol}{b.atom_index + 1}"
+                if (b.atom_symbol and b.atom_index is not None)
+                else "NNA"
+            )
             q_str = f"{b.net_charge:+.4f}" if b.net_charge is not None else "—"
             sec_str = f"{b.secondary_integral:+.6f}" if b.secondary_integral is not None else "—"
 
@@ -748,7 +1000,9 @@ class DensityIntegrationDialog(BaseToolDialog):
             f"{len(part.basins)} basins ({part.method}) | ∑N(Ω) = {part.total_integral:.5f} e | Vacuum = {part.vacuum_integral:.5e} e{sec_note}"
         )
 
-    def _populate_basin_table_from_atoms(self, atoms: List[Dict[str, Any]], total_int: float, label: str) -> None:
+    def _populate_basin_table_from_atoms(
+        self, atoms: List[Dict[str, Any]], total_int: float, label: str
+    ) -> None:
         self.tbl_basins.setRowCount(len(atoms))
         for r, a in enumerate(atoms):
             atom_lbl = f"{a['symbol']}{a['atom_index'] + 1}"
@@ -765,11 +1019,15 @@ class DensityIntegrationDialog(BaseToolDialog):
             self.tbl_basins.setItem(r, 5, QtWidgets.QTableWidgetItem(vol_str))
             self.tbl_basins.setItem(r, 6, QtWidgets.QTableWidgetItem("—"))
 
-        self.lbl_basin_summary.setText(f"{len(atoms)} atomic regions ({label}) | ∑N = {total_int:.5f} e")
+        self.lbl_basin_summary.setText(
+            f"{len(atoms)} atomic regions ({label}) | ∑N = {total_int:.5f} e"
+        )
 
     def _on_show_basin_3d(self) -> None:
         if self.last_partition is None or self.primary_vol is None:
-            QtWidgets.QMessageBox.information(self, "No Grid Basins", "Compute a Yu–Trinkle 3D grid basin partition first.")
+            QtWidgets.QMessageBox.information(
+                self, "No Grid Basins", "Compute a Yu–Trinkle 3D grid basin partition first."
+            )
             return
         row = self.tbl_basins.currentRow()
         if row < 0 or row >= len(self.last_partition.basins):
@@ -777,16 +1035,22 @@ class DensityIntegrationDialog(BaseToolDialog):
         b_id = self.last_partition.basins[row].basin_id
         mesh = build_basin_boundary_mesh(self.primary_vol, self.last_partition, b_id)
         if mesh is None:
-            QtWidgets.QMessageBox.information(self, "Empty Mesh", f"Could not extract boundary mesh for basin {b_id}.")
+            QtWidgets.QMessageBox.information(
+                self, "Empty Mesh", f"Could not extract boundary mesh for basin {b_id}."
+            )
             return
         self.surface_updated.emit([mesh], 0.55)
         self.lbl_status.setText(f"Showing 3D zero-flux boundary for basin {b_id}.")
 
     def _on_export_basin_cube(self) -> None:
         if self.last_partition is None or self.primary_vol is None:
-            QtWidgets.QMessageBox.information(self, "No Grid Basins", "Compute a Yu–Trinkle 3D grid basin partition first.")
+            QtWidgets.QMessageBox.information(
+                self, "No Grid Basins", "Compute a Yu–Trinkle 3D grid basin partition first."
+            )
             return
-        path, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Export Basin ID Map (.cube)", "basins.cube", "Gaussian Cube (*.cube)")
+        path, _ = QtWidgets.QFileDialog.getSaveFileName(
+            self, "Export Basin ID Map (.cube)", "basins.cube", "Gaussian Cube (*.cube)"
+        )
         if not path:
             return
         try:
@@ -799,15 +1063,25 @@ class DensityIntegrationDialog(BaseToolDialog):
         if self.tbl_basins.rowCount() == 0:
             QtWidgets.QMessageBox.information(self, "No Data", "Compute basins first.")
             return
-        path, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Export Basin Table (CSV)", "basin_integration.csv", "CSV (*.csv)")
+        path, _ = QtWidgets.QFileDialog.getSaveFileName(
+            self, "Export Basin Table (CSV)", "basin_integration.csv", "CSV (*.csv)"
+        )
         if not path:
             return
-        headers = [self.tbl_basins.horizontalHeaderItem(c).text() for c in range(self.tbl_basins.columnCount())]
+        headers = [
+            self.tbl_basins.horizontalHeaderItem(c).text()
+            for c in range(self.tbl_basins.columnCount())
+        ]
         with open(path, "w", newline="") as fh:
             w = csv.writer(fh)
             w.writerow(headers)
             for r in range(self.tbl_basins.rowCount()):
-                w.writerow([self.tbl_basins.item(r, c).text() if self.tbl_basins.item(r, c) else "" for c in range(self.tbl_basins.columnCount())])
+                w.writerow(
+                    [
+                        self.tbl_basins.item(r, c).text() if self.tbl_basins.item(r, c) else ""
+                        for c in range(self.tbl_basins.columnCount())
+                    ]
+                )
         self.lbl_status.setText(f"Exported CSV to {os.path.basename(path)}")
 
     def _on_clear_3d(self) -> None:

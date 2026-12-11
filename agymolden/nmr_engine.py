@@ -142,7 +142,7 @@ def synthesize_nmr_spectrum(
     intensity = np.zeros_like(ppm_grid)
 
     gamma = max(0.005, fwhm_ppm / 2.0)
-    gamma_sq = gamma ** 2
+    gamma_sq = gamma**2
 
     # Lorentzian peak summation: L(x) = (1/pi) * (gamma / ((x - x0)^2 + gamma^2))
     for p in peaks:

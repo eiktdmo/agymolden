@@ -17,11 +17,13 @@ from agymolden.html_export import generate_interactive_html, get_element_hex_col
 def test_html_export_generation():
     """Verify standalone WebGL HTML generation produces valid self-contained HTML."""
     symbols = ["O", "H", "H"]
-    coords = np.array([
-        [0.0, 0.0, 0.117],
-        [0.0, 0.757, -0.468],
-        [0.0, -0.757, -0.468],
-    ])
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.117],
+            [0.0, 0.757, -0.468],
+            [0.0, -0.757, -0.468],
+        ]
+    )
     traj = [coords, coords + 0.1]
     qm_summary = {
         "program": "ORCA 6.0",
@@ -41,7 +43,7 @@ def test_html_export_generation():
     )
 
     assert "<!DOCTYPE html>" in html
-    assert "<canvas id=\"glcanvas\">" in html
+    assert '<canvas id="glcanvas">' in html
     assert "ORCA 6.0" in html
     assert "-76.432100 Ha" in html
     assert "1.854 Debye" in html
@@ -74,6 +76,7 @@ def test_measurement_overlay_logic():
 def test_viewer_measurement_toggle(qapp):
     """Verify show_measurements attribute on MoleculeViewer."""
     from agymolden.viewer import MoleculeViewer
+
     viewer = MoleculeViewer()
     assert hasattr(viewer, "show_measurements")
     assert viewer.show_measurements is True

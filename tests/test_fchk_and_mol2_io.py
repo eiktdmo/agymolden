@@ -58,12 +58,15 @@ Total Energy                               R     -7.49653592414168D+01
 
 def test_mol2_roundtrip_io():
     symbols = ["C", "H", "H", "O"]
-    coords = np.array([
-        [0.0, 0.0, 0.0],
-        [1.08, 0.0, 0.0],
-        [-0.54, 0.93, 0.0],
-        [-0.54, -0.93, 0.0],
-    ], dtype=np.float64)
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.0],
+            [1.08, 0.0, 0.0],
+            [-0.54, 0.93, 0.0],
+            [-0.54, -0.93, 0.0],
+        ],
+        dtype=np.float64,
+    )
     bonds = [(0, 1), (0, 2), (0, 3)]
     bond_orders = {(0, 1): 1, (0, 2): 1, (0, 3): 2}
 
@@ -72,7 +75,14 @@ def test_mol2_roundtrip_io():
 
     try:
         # Write Mol2
-        write_mol2(tmp_path, symbols, coords, bonds=bonds, bond_orders=bond_orders, molecule_name="Formaldehyde")
+        write_mol2(
+            tmp_path,
+            symbols,
+            coords,
+            bonds=bonds,
+            bond_orders=bond_orders,
+            molecule_name="Formaldehyde",
+        )
         assert os.path.isfile(tmp_path)
 
         # Read Mol2 back

@@ -57,7 +57,7 @@ def export_molecule_to_svg(
 ) -> str:
     """
     Export 3D molecular structure to an SVG XML string.
-    
+
     Args:
         symbols: Atomic element symbols.
         coords: (N, 3) Cartesian coordinates in Angstroms.
@@ -119,31 +119,35 @@ def export_molecule_to_svg(
         if u < 0 or u >= n or v < 0 or v >= n:
             continue
         z_mid = (zs[u] + zs[v]) / 2.0 - 0.05  # Bonds sit slightly behind sphere centers
-        elements_to_render.append({
-            "type": "bond",
-            "z": z_mid,
-            "u": u,
-            "v": v,
-            "x1": screen_x[u],
-            "y1": screen_y[u],
-            "x2": screen_x[v],
-            "y2": screen_y[v],
-            "color_u": colors[u],
-            "color_v": colors[v],
-        })
+        elements_to_render.append(
+            {
+                "type": "bond",
+                "z": z_mid,
+                "u": u,
+                "v": v,
+                "x1": screen_x[u],
+                "y1": screen_y[u],
+                "x2": screen_x[v],
+                "y2": screen_y[v],
+                "color_u": colors[u],
+                "color_v": colors[v],
+            }
+        )
 
     # Atoms
     for i in range(n):
-        elements_to_render.append({
-            "type": "atom",
-            "z": zs[i],
-            "idx": i,
-            "symbol": symbols[i],
-            "x": screen_x[i],
-            "y": screen_y[i],
-            "r": radii[i],
-            "color": colors[i],
-        })
+        elements_to_render.append(
+            {
+                "type": "atom",
+                "z": zs[i],
+                "idx": i,
+                "symbol": symbols[i],
+                "x": screen_x[i],
+                "y": screen_y[i],
+                "r": radii[i],
+                "color": colors[i],
+            }
+        )
 
     # 5. Sort by z ascending (Painter's algorithm: draw farthest back first)
     elements_to_render.sort(key=lambda item: item["z"])
@@ -151,7 +155,7 @@ def export_molecule_to_svg(
     # 6. Build SVG XML
     svg_lines = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}">',
-        '  <defs>',
+        "  <defs>",
     ]
 
     # Generate radial gradients for each unique element color for 3D sphere shading
@@ -165,10 +169,10 @@ def export_molecule_to_svg(
             f'<stop offset="0%" stop-color="{hi}" />'
             f'<stop offset="55%" stop-color="{col}" />'
             f'<stop offset="100%" stop-color="{lo}" />'
-            f'</radialGradient>'
+            f"</radialGradient>"
         )
 
-    svg_lines.append('  </defs>')
+    svg_lines.append("  </defs>")
 
     # Background
     if background and background.lower() != "transparent":
@@ -208,11 +212,11 @@ def export_molecule_to_svg(
             if show_labels:
                 font_sz = max(9.0, r * 0.85)
                 svg_lines.append(
-                    f'  <text x="{x:.2f}" y="{y + font_sz*0.35:.2f}" text-anchor="middle" '
+                    f'  <text x="{x:.2f}" y="{y + font_sz * 0.35:.2f}" text-anchor="middle" '
                     f'font-family="system-ui, -apple-system, sans-serif" font-weight="bold" '
                     f'font-size="{font_sz:.1f}px" fill="#ffffff" stroke="#0f172a" stroke-width="0.5">'
-                    f'{el["symbol"]}</text>'
+                    f"{el['symbol']}</text>"
                 )
 
-    svg_lines.append('</svg>')
+    svg_lines.append("</svg>")
     return "\n".join(svg_lines)

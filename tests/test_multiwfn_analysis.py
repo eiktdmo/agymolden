@@ -99,7 +99,7 @@ def test_compute_qtaim_topology():
     except ModuleNotFoundError as exc:
         pytest.skip(f"Neither runnable Multiwfn nor pyscf available: {exc}")
     assert res.num_nuclear == 3  # 3 atoms
-    assert res.num_bcp >= 2      # At least 2 bond critical points (O-H)
+    assert res.num_bcp >= 2  # At least 2 bond critical points (O-H)
     assert len(res.critical_points) == res.num_nuclear + res.num_bcp + res.num_rcp + res.num_ccp
 
 
@@ -205,12 +205,14 @@ def test_pyscf_qtaim_analytical_water_and_benzene():
         assert len(bcp.bond_path) >= 5
 
     # 2. Benzene QTAIM (checks ring critical point RCP)
-    c6h6_molden = os.path.join(os.path.dirname(__file__), "..", "examples", "C6H6_OPT_HF_cc-pvdz_hf_electrons.molden")
+    c6h6_molden = os.path.join(
+        os.path.dirname(__file__), "..", "examples", "C6H6_OPT_HF_cc-pvdz_hf_electrons.molden"
+    )
     if os.path.isfile(c6h6_molden):
         res_c6h6 = mwa.compute_qtaim_topology(c6h6_molden, engine="pyscf")
         assert res_c6h6.num_nuclear == 12
-        assert res_c6h6.num_bcp >= 12   # 6 C-C + 6 C-H
-        assert res_c6h6.num_rcp >= 1    # Ring centroid
+        assert res_c6h6.num_bcp >= 12  # 6 C-C + 6 C-H
+        assert res_c6h6.num_rcp >= 1  # Ring centroid
         rcps = [cp for cp in res_c6h6.critical_points if cp.cp_type == "(3,+1)"]
         assert len(rcps) >= 1
         assert rcps[0].rho > 0.01

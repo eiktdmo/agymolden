@@ -28,10 +28,14 @@ class PrincipalAxesAlignerPlugin(PluginBase):
         n = len(symbols)
 
         if n < 2 or len(coords) != n:
-            context.show_message("Principal Axes Alignment", "Please load a molecule with at least 2 atoms.")
+            context.show_message(
+                "Principal Axes Alignment", "Please load a molecule with at least 2 atoms."
+            )
             return coords
 
-        masses = np.array([ELEMENT_DATA.get(s, {}).get("mass", 12.011) for s in symbols], dtype=float)
+        masses = np.array(
+            [ELEMENT_DATA.get(s, {}).get("mass", 12.011) for s in symbols], dtype=float
+        )
         tot_mass = float(np.sum(masses))
 
         # 1. Translate COM to origin
@@ -67,5 +71,8 @@ class PrincipalAxesAlignerPlugin(PluginBase):
 
         # Apply coordinates via context (pushes undo state automatically)
         context.set_coords(new_coords)
-        context.status_message("Aligned molecule to principal inertial axes (COM at origin, I1 || X, I2 || Y, I3 || Z)", 4500)
+        context.status_message(
+            "Aligned molecule to principal inertial axes (COM at origin, I1 || X, I2 || Y, I3 || Z)",
+            4500,
+        )
         return new_coords

@@ -67,7 +67,9 @@ class LabExerciseDialog(QtWidgets.QDialog):
         btn_row.addWidget(btn_load_geom)
 
         btn_run_orca = QtWidgets.QPushButton("🚀 Run ORCA")
-        btn_run_orca.setStyleSheet("background-color: #2563eb; color: white; font-weight: bold; padding: 4px 10px;")
+        btn_run_orca.setStyleSheet(
+            "background-color: #2563eb; color: white; font-weight: bold; padding: 4px 10px;"
+        )
         btn_run_orca.clicked.connect(self._on_run_orca)
         btn_row.addWidget(btn_run_orca)
 
@@ -77,7 +79,9 @@ class LabExerciseDialog(QtWidgets.QDialog):
         layout.addLayout(btn_row)
 
     def _on_open_lab(self):
-        path, _ = QtWidgets.QFileDialog.getOpenFileName(self, "Open Lab Exercise", "", "AgyLab (*.agylab *.json);;All Files (*)")
+        path, _ = QtWidgets.QFileDialog.getOpenFileName(
+            self, "Open Lab Exercise", "", "AgyLab (*.agylab *.json);;All Files (*)"
+        )
         if not path:
             return
         try:
@@ -99,7 +103,10 @@ class LabExerciseDialog(QtWidgets.QDialog):
         parent = self.parent()
         if xyz and parent and hasattr(parent, "_load_xyz_path"):
             import tempfile
-            with tempfile.NamedTemporaryFile("w", suffix=".xyz", delete=False, encoding="utf-8") as tmp:
+
+            with tempfile.NamedTemporaryFile(
+                "w", suffix=".xyz", delete=False, encoding="utf-8"
+            ) as tmp:
                 tmp.write(xyz)
                 tmp_path = tmp.name
             try:

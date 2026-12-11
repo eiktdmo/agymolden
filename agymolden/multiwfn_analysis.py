@@ -63,6 +63,7 @@ def get_multiwfn_custom_path() -> str:
     """Return the user-configured Multiwfn path (empty string if unset)."""
     try:
         from .qm_detect import get_qm_route
+
         return get_qm_route(_MULTIWFN_ROUTE_KEY)
     except Exception:
         log.debug("Could not read saved Multiwfn path", exc_info=True)
@@ -72,6 +73,7 @@ def get_multiwfn_custom_path() -> str:
 def save_multiwfn_custom_path(path: str) -> None:
     """Persist the user-selected Multiwfn executable path."""
     from .qm_detect import save_qm_route
+
     save_qm_route(_MULTIWFN_ROUTE_KEY, path)
 
 
@@ -109,14 +111,16 @@ def detect_multiwfn_executable() -> Optional[str]:
 @dataclass
 class BondOrderResult:
     bonds: List[Tuple[int, int, str, str, float]]  # (atom_i, atom_j, sym_i, sym_j, order)
-    valences: Dict[int, float]                     # atom_index (1-based) -> total valence
-    method: str = "Mayer"                          # "Mayer" or "Wiberg (Lowdin)"
+    valences: Dict[int, float]  # atom_index (1-based) -> total valence
+    method: str = "Mayer"  # "Mayer" or "Wiberg (Lowdin)"
     raw_output: str = ""
 
 
 @dataclass
 class FukuiResult:
-    atoms: List[Dict[str, Any]]                    # list of dicts: {'index': i, 'symbol': sym, 'f_minus': ..., 'f_plus': ..., 'f_zero': ..., 'dual': ..., 'pred': ...}
+    atoms: List[
+        Dict[str, Any]
+    ]  # list of dicts: {'index': i, 'symbol': sym, 'f_minus': ..., 'f_plus': ..., 'f_zero': ..., 'dual': ..., 'pred': ...}
     method: str = "Lowdin Frontier Orbital"
     raw_output: str = ""
 
@@ -124,21 +128,29 @@ class FukuiResult:
 @dataclass
 class CriticalPoint:
     index: int
-    cp_type: str                                   # "(3,-3)" Nuclear, "(3,-1)" Bond, "(3,+1)" Ring, "(3,+3)" Cage
-    type_name: str                                 # "Nuclear (Attractor)", "Bond Critical Point (BCP)", etc.
+    cp_type: str  # "(3,-3)" Nuclear, "(3,-1)" Bond, "(3,+1)" Ring, "(3,+3)" Cage
+    type_name: str  # "Nuclear (Attractor)", "Bond Critical Point (BCP)", etc.
     coords_bohr: Tuple[float, float, float]
     coords_angstrom: Tuple[float, float, float]
     connected_atoms: Optional[Tuple[int, int]] = None
-    rho: float = 0.0                               # Electron density rho(r_cp) in a.u.
-    grad_norm: float = 0.0                         # ||grad rho|| in a.u.
-    laplacian: float = 0.0                         # nabla^2 rho = lambda1 + lambda2 + lambda3 in a.u.
-    hessian_eigenvalues: Tuple[float, float, float] = (0.0, 0.0, 0.0) # (lambda1 <= lambda2 <= lambda3)
-    ellipticity: float = 0.0                       # epsilon = (lambda1 / lambda2) - 1.0 (for BCP)
-    v_density: float = 0.0                         # Potential energy density V(r) in a.u.
-    g_density: float = 0.0                         # Lagrangian kinetic energy density G(r) in a.u.
-    h_density: float = 0.0                         # Total energy density H(r) = G(r) + V(r) in a.u.
-    bond_character: str = ""                       # "Shared / Covalent", "Polar Covalent", "Closed-Shell (Ionic/vdW/H-Bond)"
-    bond_path: Optional[List[Tuple[float, float, float]]] = None # 3D coordinates in Angstrom along gradient path
+    rho: float = 0.0  # Electron density rho(r_cp) in a.u.
+    grad_norm: float = 0.0  # ||grad rho|| in a.u.
+    laplacian: float = 0.0  # nabla^2 rho = lambda1 + lambda2 + lambda3 in a.u.
+    hessian_eigenvalues: Tuple[float, float, float] = (
+        0.0,
+        0.0,
+        0.0,
+    )  # (lambda1 <= lambda2 <= lambda3)
+    ellipticity: float = 0.0  # epsilon = (lambda1 / lambda2) - 1.0 (for BCP)
+    v_density: float = 0.0  # Potential energy density V(r) in a.u.
+    g_density: float = 0.0  # Lagrangian kinetic energy density G(r) in a.u.
+    h_density: float = 0.0  # Total energy density H(r) = G(r) + V(r) in a.u.
+    bond_character: str = (
+        ""  # "Shared / Covalent", "Polar Covalent", "Closed-Shell (Ionic/vdW/H-Bond)"
+    )
+    bond_path: Optional[List[Tuple[float, float, float]]] = (
+        None  # 3D coordinates in Angstrom along gradient path
+    )
 
 
 @dataclass
@@ -155,7 +167,9 @@ class QTAIMResult:
 
 @dataclass
 class PartialChargesResult:
-    atoms: List[Dict[str, Any]]                    # list of dicts: {'index': i, 'symbol': sym, 'hirshfeld': ..., 'cm5': ...}
+    atoms: List[
+        Dict[str, Any]
+    ]  # list of dicts: {'index': i, 'symbol': sym, 'hirshfeld': ..., 'cm5': ...}
     dipole_hirshfeld: Optional[Tuple[float, float, float]] = None
     dipole_cm5: Optional[Tuple[float, float, float]] = None
     sum_hirshfeld: float = 0.0
@@ -167,7 +181,10 @@ class PartialChargesResult:
 # Feature 1: Mayer & Wiberg Lowdin Bond Orders
 # =========================================================================
 
-def compute_mayer_and_wiberg_orders(molden_path: str, min_threshold: float = 0.05) -> Tuple[BondOrderResult, BondOrderResult]:
+
+def compute_mayer_and_wiberg_orders(
+    molden_path: str, min_threshold: float = 0.05
+) -> Tuple[BondOrderResult, BondOrderResult]:
     """
     Computes both Mayer bond orders and Wiberg (Lowdin basis) bond orders.
     Uses Multiwfn if available; falls back to PySCF density matrix formulation.
@@ -182,7 +199,9 @@ def compute_mayer_and_wiberg_orders(molden_path: str, min_threshold: float = 0.0
     return _compute_bond_orders_pyscf(molden_path, min_threshold)
 
 
-def _compute_bond_orders_multiwfn(multiwfn_bin: str, molden_path: str, min_threshold: float = 0.05) -> Tuple[BondOrderResult, BondOrderResult]:
+def _compute_bond_orders_multiwfn(
+    multiwfn_bin: str, molden_path: str, min_threshold: float = 0.05
+) -> Tuple[BondOrderResult, BondOrderResult]:
     # Multiwfn commands:
     # 9 (Bond order) -> 1 (Mayer) -> n -> 3 (Wiberg Lowdin) -> n -> 0 (Return) -> q (Quit)
     inp = f"{molden_path}\n9\n1\nn\n3\nn\n0\nq\n"
@@ -202,7 +221,10 @@ def _compute_bond_orders_multiwfn(multiwfn_bin: str, molden_path: str, min_thres
         for line in chunk_text.splitlines():
             line_str = line.strip()
             if line_str.startswith("#") and ":" in line_str:
-                m = re.search(r'(\d+)\s*\(\s*([A-Za-z]+)\s*\)\s+(\d+)\s*\(\s*([A-Za-z]+)\s*\)\s+([+-]?\d+\.?\d*)', line_str)
+                m = re.search(
+                    r"(\d+)\s*\(\s*([A-Za-z]+)\s*\)\s+(\d+)\s*\(\s*([A-Za-z]+)\s*\)\s+([+-]?\d+\.?\d*)",
+                    line_str,
+                )
                 if m:
                     idx1, sym1, idx2, sym2, bo_val = m.groups()
                     order = float(bo_val)
@@ -225,15 +247,28 @@ def _compute_bond_orders_multiwfn(multiwfn_bin: str, molden_path: str, min_thres
     mayer_bonds, mayer_valences = _parse_chunk(mayer_chunk)
     wiberg_bonds, wiberg_valences = _parse_chunk(wiberg_chunk)
 
-    res_mayer = BondOrderResult(bonds=mayer_bonds, valences=mayer_valences, method="Mayer (Multiwfn)", raw_output=mayer_chunk)
-    res_wiberg = BondOrderResult(bonds=wiberg_bonds, valences=wiberg_valences, method="Wiberg Lowdin (Multiwfn)", raw_output=wiberg_chunk)
+    res_mayer = BondOrderResult(
+        bonds=mayer_bonds,
+        valences=mayer_valences,
+        method="Mayer (Multiwfn)",
+        raw_output=mayer_chunk,
+    )
+    res_wiberg = BondOrderResult(
+        bonds=wiberg_bonds,
+        valences=wiberg_valences,
+        method="Wiberg Lowdin (Multiwfn)",
+        raw_output=wiberg_chunk,
+    )
     return res_mayer, res_wiberg
 
 
-def _compute_bond_orders_pyscf(molden_path: str, min_threshold: float = 0.05) -> Tuple[BondOrderResult, BondOrderResult]:
+def _compute_bond_orders_pyscf(
+    molden_path: str, min_threshold: float = 0.05
+) -> Tuple[BondOrderResult, BondOrderResult]:
     from pyscf.tools import molden
+
     mol, mo_energy, mo_coeff, mo_occ, _, _ = molden.load(molden_path)
-    s = mol.intor_symmetric('int1e_ovlp')
+    s = mol.intor_symmetric("int1e_ovlp")
 
     # Density matrix P
     occ = np.array(mo_occ)
@@ -277,13 +312,16 @@ def _compute_bond_orders_pyscf(molden_path: str, min_threshold: float = 0.05) ->
             wiberg_val[B + 1] += bo
 
     res_mayer = BondOrderResult(bonds=mayer_bonds, valences=mayer_val, method="Mayer (PySCF)")
-    res_wiberg = BondOrderResult(bonds=wiberg_bonds, valences=wiberg_val, method="Wiberg Lowdin (PySCF)")
+    res_wiberg = BondOrderResult(
+        bonds=wiberg_bonds, valences=wiberg_val, method="Wiberg Lowdin (PySCF)"
+    )
     return res_mayer, res_wiberg
 
 
 # =========================================================================
 # Feature 2: Conceptual DFT & Condensed Fukui Functions
 # =========================================================================
+
 
 def compute_condensed_fukui(molden_path: str, population_scheme: str = "Lowdin") -> FukuiResult:
     """
@@ -293,6 +331,7 @@ def compute_condensed_fukui(molden_path: str, population_scheme: str = "Lowdin")
     Dual descriptor Δf > 0 indicates electrophilic site, Δf < 0 indicates nucleophilic site.
     """
     from pyscf.tools import molden
+
     mol, mo_energy, mo_coeff, mo_occ, _, _ = molden.load(molden_path)
     occ = np.array(mo_occ)
     occ_idx = np.where(occ > 0)[0]
@@ -302,7 +341,7 @@ def compute_condensed_fukui(molden_path: str, population_scheme: str = "Lowdin")
     homo_idx = int(occ_idx[-1])
     lumo_idx = homo_idx + 1 if homo_idx + 1 < len(occ) else homo_idx
 
-    s = mol.intor_symmetric('int1e_ovlp')
+    s = mol.intor_symmetric("int1e_ovlp")
     c_homo = mo_coeff[:, homo_idx]
     c_lumo = mo_coeff[:, lumo_idx]
 
@@ -318,16 +357,22 @@ def compute_condensed_fukui(molden_path: str, population_scheme: str = "Lowdin")
             f_plus = float(np.sum(p_lumo[p0:p1, :]))
             f_zero = 0.5 * (f_plus + f_minus)
             dual = f_plus - f_minus
-            pred = "Nucleophilic Site (Δf < 0)" if dual < -0.05 else ("Electrophilic Site (Δf > 0)" if dual > 0.05 else "Neutral")
-            atoms_data.append({
-                "index": ia + 1,
-                "symbol": mol.atom_symbol(ia),
-                "f_minus": f_minus,
-                "f_plus": f_plus,
-                "f_zero": f_zero,
-                "dual": dual,
-                "site_pred": pred,
-            })
+            pred = (
+                "Nucleophilic Site (Δf < 0)"
+                if dual < -0.05
+                else ("Electrophilic Site (Δf > 0)" if dual > 0.05 else "Neutral")
+            )
+            atoms_data.append(
+                {
+                    "index": ia + 1,
+                    "symbol": mol.atom_symbol(ia),
+                    "f_minus": f_minus,
+                    "f_plus": f_plus,
+                    "f_zero": f_zero,
+                    "dual": dual,
+                    "site_pred": pred,
+                }
+            )
     else:  # Default to Lowdin (more basis-set stable and non-negative)
         s_eigval, s_eigvec = np.linalg.eigh(s)
         s_half = s_eigvec @ np.diag(np.sqrt(np.maximum(s_eigval, 1e-14))) @ s_eigvec.T
@@ -336,20 +381,26 @@ def compute_condensed_fukui(molden_path: str, population_scheme: str = "Lowdin")
 
         for ia in range(mol.natm):
             p0, p1 = ao_slices[ia, 2], ao_slices[ia, 3]
-            f_minus = float(np.sum(c_homo_low[p0:p1]**2))
-            f_plus = float(np.sum(c_lumo_low[p0:p1]**2))
+            f_minus = float(np.sum(c_homo_low[p0:p1] ** 2))
+            f_plus = float(np.sum(c_lumo_low[p0:p1] ** 2))
             f_zero = 0.5 * (f_plus + f_minus)
             dual = f_plus - f_minus
-            pred = "Nucleophilic Attack (Δf < 0)" if dual < -0.05 else ("Electrophilic Attack (Δf > 0)" if dual > 0.05 else "Neutral / Balanced")
-            atoms_data.append({
-                "index": ia + 1,
-                "symbol": mol.atom_symbol(ia),
-                "f_minus": f_minus,
-                "f_plus": f_plus,
-                "f_zero": f_zero,
-                "dual": dual,
-                "site_pred": pred,
-            })
+            pred = (
+                "Nucleophilic Attack (Δf < 0)"
+                if dual < -0.05
+                else ("Electrophilic Attack (Δf > 0)" if dual > 0.05 else "Neutral / Balanced")
+            )
+            atoms_data.append(
+                {
+                    "index": ia + 1,
+                    "symbol": mol.atom_symbol(ia),
+                    "f_minus": f_minus,
+                    "f_plus": f_plus,
+                    "f_zero": f_zero,
+                    "dual": dual,
+                    "site_pred": pred,
+                }
+            )
 
     return FukuiResult(atoms=atoms_data, method=f"Frontier Orbital {population_scheme}")
 
@@ -357,6 +408,7 @@ def compute_condensed_fukui(molden_path: str, population_scheme: str = "Lowdin")
 # =========================================================================
 # Feature 3: QTAIM / AIM Topology Analysis
 # =========================================================================
+
 
 def compute_qtaim_topology(molden_path: str, engine: str = "auto") -> QTAIMResult:
     """
@@ -384,7 +436,10 @@ def compute_qtaim_topology(molden_path: str, engine: str = "auto") -> QTAIMResul
         try:
             return _compute_qtaim_multiwfn(multiwfn_bin, molden_path)
         except Exception as e:
-            log.warning("Multiwfn QTAIM execution failed (%s), falling back to native PySCF topology solver...", e)
+            log.warning(
+                "Multiwfn QTAIM execution failed (%s), falling back to native PySCF topology solver...",
+                e,
+            )
 
     return _compute_qtaim_pyscf(molden_path)
 
@@ -417,7 +472,11 @@ def _compute_qtaim_multiwfn(multiwfn_bin: str, molden_path: str) -> QTAIMResult:
             in_summary = True
             continue
         if in_summary:
-            if "Modify or export found CPs" in line_str or line_str.startswith("----") or "Return" in line_str:
+            if (
+                "Modify or export found CPs" in line_str
+                or line_str.startswith("----")
+                or "Return" in line_str
+            ):
                 if cps:
                     break
             parts = line_str.split()
@@ -448,13 +507,15 @@ def _compute_qtaim_multiwfn(multiwfn_bin: str, molden_path: str) -> QTAIMResult:
                         type_name = "Cage Critical Point (CCP)"
                         num_ccp += 1
 
-                    cps.append(CriticalPoint(
-                        index=idx,
-                        cp_type=cp_type,
-                        type_name=type_name,
-                        coords_bohr=(x_b, y_b, z_b),
-                        coords_angstrom=(x_ang, y_ang, z_ang),
-                    ))
+                    cps.append(
+                        CriticalPoint(
+                            index=idx,
+                            cp_type=cp_type,
+                            type_name=type_name,
+                            coords_bohr=(x_b, y_b, z_b),
+                            coords_angstrom=(x_ang, y_ang, z_ang),
+                        )
+                    )
                 except (ValueError, IndexError):
                     continue
 
@@ -497,12 +558,30 @@ def _compute_qtaim_pyscf(molden_path: str) -> QTAIMResult:
         gz = float(2.0 * np.einsum("pi,ij,pj->p", dz, dm, chi)[0])
         grad = np.array([gx, gy, gz], dtype=float)
 
-        Hxx = float(2.0 * (np.einsum("pi,ij,pj->p", xx, dm, chi)[0] + np.einsum("pi,ij,pj->p", dx, dm, dx)[0]))
-        Hyy = float(2.0 * (np.einsum("pi,ij,pj->p", yy, dm, chi)[0] + np.einsum("pi,ij,pj->p", dy, dm, dy)[0]))
-        Hzz = float(2.0 * (np.einsum("pi,ij,pj->p", zz, dm, chi)[0] + np.einsum("pi,ij,pj->p", dz, dm, dz)[0]))
-        Hxy = float(2.0 * (np.einsum("pi,ij,pj->p", xy, dm, chi)[0] + np.einsum("pi,ij,pj->p", dx, dm, dy)[0]))
-        Hxz = float(2.0 * (np.einsum("pi,ij,pj->p", xz, dm, chi)[0] + np.einsum("pi,ij,pj->p", dx, dm, dz)[0]))
-        Hyz = float(2.0 * (np.einsum("pi,ij,pj->p", yz, dm, chi)[0] + np.einsum("pi,ij,pj->p", dy, dm, dz)[0]))
+        Hxx = float(
+            2.0
+            * (np.einsum("pi,ij,pj->p", xx, dm, chi)[0] + np.einsum("pi,ij,pj->p", dx, dm, dx)[0])
+        )
+        Hyy = float(
+            2.0
+            * (np.einsum("pi,ij,pj->p", yy, dm, chi)[0] + np.einsum("pi,ij,pj->p", dy, dm, dy)[0])
+        )
+        Hzz = float(
+            2.0
+            * (np.einsum("pi,ij,pj->p", zz, dm, chi)[0] + np.einsum("pi,ij,pj->p", dz, dm, dz)[0])
+        )
+        Hxy = float(
+            2.0
+            * (np.einsum("pi,ij,pj->p", xy, dm, chi)[0] + np.einsum("pi,ij,pj->p", dx, dm, dy)[0])
+        )
+        Hxz = float(
+            2.0
+            * (np.einsum("pi,ij,pj->p", xz, dm, chi)[0] + np.einsum("pi,ij,pj->p", dx, dm, dz)[0])
+        )
+        Hyz = float(
+            2.0
+            * (np.einsum("pi,ij,pj->p", yz, dm, chi)[0] + np.einsum("pi,ij,pj->p", dy, dm, dz)[0])
+        )
         H = np.array([[Hxx, Hxy, Hxz], [Hxy, Hyy, Hyz], [Hxz, Hyz, Hzz]], dtype=float)
         return rho, grad, H
 
@@ -520,19 +599,25 @@ def _compute_qtaim_pyscf(molden_path: str) -> QTAIMResult:
         rho_n, grad_n, H_n = _eval_fields(r_A)
         evals_n = np.sort(np.linalg.eigvalsh(H_n))
         lap_n = float(np.sum(evals_n))
-        cps.append(CriticalPoint(
-            index=cp_idx,
-            cp_type="(3,-3)",
-            type_name=f"Nuclear Attractor ({symbols[A]}{A+1})",
-            coords_bohr=(float(r_A[0]), float(r_A[1]), float(r_A[2])),
-            coords_angstrom=(float(r_A[0] * bohr2ang), float(r_A[1] * bohr2ang), float(r_A[2] * bohr2ang)),
-            connected_atoms=(A, A),
-            rho=rho_n,
-            grad_norm=float(np.linalg.norm(grad_n)),
-            laplacian=lap_n,
-            hessian_eigenvalues=(float(evals_n[0]), float(evals_n[1]), float(evals_n[2])),
-            bond_character="Nuclear Core",
-        ))
+        cps.append(
+            CriticalPoint(
+                index=cp_idx,
+                cp_type="(3,-3)",
+                type_name=f"Nuclear Attractor ({symbols[A]}{A + 1})",
+                coords_bohr=(float(r_A[0]), float(r_A[1]), float(r_A[2])),
+                coords_angstrom=(
+                    float(r_A[0] * bohr2ang),
+                    float(r_A[1] * bohr2ang),
+                    float(r_A[2] * bohr2ang),
+                ),
+                connected_atoms=(A, A),
+                rho=rho_n,
+                grad_norm=float(np.linalg.norm(grad_n)),
+                laplacian=lap_n,
+                hessian_eigenvalues=(float(evals_n[0]), float(evals_n[1]), float(evals_n[2])),
+                bond_character="Nuclear Core",
+            )
+        )
         cp_idx += 1
         num_nuc += 1
 
@@ -567,7 +652,7 @@ def _compute_qtaim_pyscf(molden_path: str) -> QTAIMResult:
                 s_vec = np.linalg.solve(H, grad)
                 s_len = float(np.linalg.norm(s_vec))
                 if s_len > 0.25:
-                    s_vec *= (0.25 / s_len)
+                    s_vec *= 0.25 / s_len
                 r -= s_vec
             except np.linalg.LinAlgError:
                 break
@@ -598,7 +683,10 @@ def _compute_qtaim_pyscf(molden_path: str) -> QTAIMResult:
                 ellip = float((l1 / (l2 + 1e-12)) - 1.0) if abs(l2) > 1e-10 else 0.0
 
                 # Virial energy densities (in a.u.)
-                g_dens = float(0.3 * (3.0 * np.pi**2)**(2.0/3.0) * (rho**(5.0/3.0)) + (1.0/72.0) * (np.linalg.norm(grad)**2 / (rho + 1e-12)))
+                g_dens = float(
+                    0.3 * (3.0 * np.pi**2) ** (2.0 / 3.0) * (rho ** (5.0 / 3.0))
+                    + (1.0 / 72.0) * (np.linalg.norm(grad) ** 2 / (rho + 1e-12))
+                )
                 v_dens = float(0.25 * lap - 2.0 * g_dens)
                 h_dens = float(g_dens + v_dens)
 
@@ -619,7 +707,9 @@ def _compute_qtaim_pyscf(molden_path: str) -> QTAIMResult:
                     curr_b = r + sign * 0.05 * v_bond
                     for _ in range(35):
                         branch_pts.append(curr_b * bohr2ang)
-                        d_nuclei = [float(np.linalg.norm(curr_b - mol.atom_coord(k))) for k in (A, B)]
+                        d_nuclei = [
+                            float(np.linalg.norm(curr_b - mol.atom_coord(k))) for k in (A, B)
+                        ]
                         if min(d_nuclei) < 0.28:
                             break
                         _, g_step, _ = _eval_fields(curr_b)
@@ -635,30 +725,33 @@ def _compute_qtaim_pyscf(molden_path: str) -> QTAIMResult:
 
                 all_bond_paths.append(bpath_pts)
 
-                cps.append(CriticalPoint(
-                    index=cp_idx,
-                    cp_type="(3,-1)",
-                    type_name=f"Bond CP ({symbols[A]}{A+1}···{symbols[B]}{B+1})",
-                    coords_bohr=(float(r[0]), float(r[1]), float(r[2])),
-                    coords_angstrom=(float(r_ang[0]), float(r_ang[1]), float(r_ang[2])),
-                    connected_atoms=(A, B),
-                    rho=rho,
-                    grad_norm=float(np.linalg.norm(grad)),
-                    laplacian=lap,
-                    hessian_eigenvalues=(l1, l2, l3),
-                    ellipticity=ellip,
-                    v_density=v_dens,
-                    g_density=g_dens,
-                    h_density=h_dens,
-                    bond_character=char_str,
-                    bond_path=bpath_pts,
-                ))
+                cps.append(
+                    CriticalPoint(
+                        index=cp_idx,
+                        cp_type="(3,-1)",
+                        type_name=f"Bond CP ({symbols[A]}{A + 1}···{symbols[B]}{B + 1})",
+                        coords_bohr=(float(r[0]), float(r[1]), float(r[2])),
+                        coords_angstrom=(float(r_ang[0]), float(r_ang[1]), float(r_ang[2])),
+                        connected_atoms=(A, B),
+                        rho=rho,
+                        grad_norm=float(np.linalg.norm(grad)),
+                        laplacian=lap,
+                        hessian_eigenvalues=(l1, l2, l3),
+                        ellipticity=ellip,
+                        v_density=v_dens,
+                        g_density=g_dens,
+                        h_density=h_dens,
+                        bond_character=char_str,
+                        bond_path=bpath_pts,
+                    )
+                )
                 cp_idx += 1
                 num_bcp += 1
 
     # 3. (3,+1) Ring Critical Points (RCP)
     # Check ring centroids if rings are detected
     from .topology import build_adj
+
     adj = build_adj(natm, bonds)
     # Simple cycle detection for 3-6 membered rings
     visited_cycles = set()
@@ -670,19 +763,19 @@ def _compute_qtaim_pyscf(molden_path: str) -> QTAIMResult:
                 for n3 in adj[n2]:
                     if n3 == n1:
                         continue
-                    if n3 in adj[start]: # 4-membered ring
+                    if n3 in adj[start]:  # 4-membered ring
                         cycle = tuple(sorted([start, n1, n2, n3]))
                         visited_cycles.add(cycle)
                     for n4 in adj[n3]:
                         if n4 in (n1, n2):
                             continue
-                        if n4 in adj[start]: # 5-membered ring
+                        if n4 in adj[start]:  # 5-membered ring
                             cycle = tuple(sorted([start, n1, n2, n3, n4]))
                             visited_cycles.add(cycle)
                         for n5 in adj[n4]:
                             if n5 in (n1, n2, n3):
                                 continue
-                            if n5 in adj[start]: # 6-membered ring
+                            if n5 in adj[start]:  # 6-membered ring
                                 cycle = tuple(sorted([start, n1, n2, n3, n4, n5]))
                                 visited_cycles.add(cycle)
 
@@ -698,7 +791,7 @@ def _compute_qtaim_pyscf(molden_path: str) -> QTAIMResult:
                 s_vec = np.linalg.solve(H, grad)
                 s_len = float(np.linalg.norm(s_vec))
                 if s_len > 0.25:
-                    s_vec *= (0.25 / s_len)
+                    s_vec *= 0.25 / s_len
                 r_rcp -= s_vec
             except np.linalg.LinAlgError:
                 break
@@ -714,25 +807,27 @@ def _compute_qtaim_pyscf(molden_path: str) -> QTAIMResult:
                 continue
             found_bcp_coords.append(r_ang)
             lap = float(np.sum(evals))
-            g_dens = float(0.3 * (3.0 * np.pi**2)**(2.0/3.0) * (rho**(5.0/3.0)))
+            g_dens = float(0.3 * (3.0 * np.pi**2) ** (2.0 / 3.0) * (rho ** (5.0 / 3.0)))
             v_dens = float(0.25 * lap - 2.0 * g_dens)
             h_dens = float(g_dens + v_dens)
 
-            cps.append(CriticalPoint(
-                index=cp_idx,
-                cp_type="(3,+1)",
-                type_name=f"Ring CP ({len(cycle)}-ring centroid)",
-                coords_bohr=(float(r_rcp[0]), float(r_rcp[1]), float(r_rcp[2])),
-                coords_angstrom=(float(r_ang[0]), float(r_ang[1]), float(r_ang[2])),
-                rho=rho,
-                grad_norm=float(np.linalg.norm(grad)),
-                laplacian=lap,
-                hessian_eigenvalues=(float(evals[0]), float(evals[1]), float(evals[2])),
-                v_density=v_dens,
-                g_density=g_dens,
-                h_density=h_dens,
-                bond_character="Ring Delocalization Center",
-            ))
+            cps.append(
+                CriticalPoint(
+                    index=cp_idx,
+                    cp_type="(3,+1)",
+                    type_name=f"Ring CP ({len(cycle)}-ring centroid)",
+                    coords_bohr=(float(r_rcp[0]), float(r_rcp[1]), float(r_rcp[2])),
+                    coords_angstrom=(float(r_ang[0]), float(r_ang[1]), float(r_ang[2])),
+                    rho=rho,
+                    grad_norm=float(np.linalg.norm(grad)),
+                    laplacian=lap,
+                    hessian_eigenvalues=(float(evals[0]), float(evals[1]), float(evals[2])),
+                    v_density=v_dens,
+                    g_density=g_dens,
+                    h_density=h_dens,
+                    bond_character="Ring Delocalization Center",
+                )
+            )
             cp_idx += 1
             num_rcp += 1
 
@@ -751,6 +846,7 @@ def _compute_qtaim_pyscf(molden_path: str) -> QTAIMResult:
 # =========================================================================
 # Feature 4: Hirshfeld & CM5 Atomic Charges
 # =========================================================================
+
 
 def compute_hirshfeld_and_cm5_charges(molden_path: str) -> PartialChargesResult:
     """
@@ -804,7 +900,9 @@ def compute_hirshfeld_and_cm5_charges(molden_path: str) -> PartialChargesResult:
                     dipole_cm5 = (float(parts[0]), float(parts[1]), float(parts[2]))
                 except Exception:
                     log.debug("Ignored non-fatal exception", exc_info=True)
-            elif line_str.startswith("Final atomic charges:") or line_str.startswith("Calculation took up"):
+            elif line_str.startswith("Final atomic charges:") or line_str.startswith(
+                "Calculation took up"
+            ):
                 in_cm5_block = False
             elif line_str.startswith("Atom:"):
                 # Format: Atom:    1O   CM5 charge:   -0.644900  Hirshfeld charge:   -0.316358
@@ -821,16 +919,18 @@ def compute_hirshfeld_and_cm5_charges(molden_path: str) -> PartialChargesResult:
                     cm5_val = float(parts[cm5_idx])
 
                     hirsh_val = 0.0
-                    if "charge:" in parts[cm5_idx + 1:]:
+                    if "charge:" in parts[cm5_idx + 1 :]:
                         hirsh_idx = parts.index("charge:", cm5_idx + 1) + 1
                         hirsh_val = float(parts[hirsh_idx])
 
-                    atoms_list.append({
-                        "index": idx,
-                        "symbol": sym,
-                        "cm5": cm5_val,
-                        "hirshfeld": hirsh_val,
-                    })
+                    atoms_list.append(
+                        {
+                            "index": idx,
+                            "symbol": sym,
+                            "cm5": cm5_val,
+                            "hirshfeld": hirsh_val,
+                        }
+                    )
                     sum_hirshfeld += hirsh_val
                 except Exception as e:
                     log.debug(f"Could not parse CM5 line: {line_str} ({e})")
@@ -848,6 +948,7 @@ def compute_hirshfeld_and_cm5_charges(molden_path: str) -> PartialChargesResult:
 # =========================================================================
 # Feature 5: Real-Space Grid Data (ELF, LOL, Laplacian, Density, NCI/RDG)
 # =========================================================================
+
 
 @dataclass
 class GridResult:
@@ -909,10 +1010,16 @@ def compute_grid_cube(
                 )
                 stdout = proc.stdout
                 # Find any generated .cube file in tmpdir
-                cube_files = [os.path.join(tmpdir, f) for f in os.listdir(tmpdir) if f.lower().endswith(".cube")]
+                cube_files = [
+                    os.path.join(tmpdir, f)
+                    for f in os.listdir(tmpdir)
+                    if f.lower().endswith(".cube")
+                ]
                 if cube_files:
                     src_cube = cube_files[0]
-                    target_path = output_cube or os.path.splitext(input_abs)[0] + f"_{grid_type.lower()}.cube"
+                    target_path = (
+                        output_cube or os.path.splitext(input_abs)[0] + f"_{grid_type.lower()}.cube"
+                    )
                     shutil.copyfile(src_cube, target_path)
                     vol = parse_cube_file(target_path)
                     return GridResult(
@@ -926,7 +1033,9 @@ def compute_grid_cube(
                 log.debug("Multiwfn grid generation attempt failed: %s. Using native engine.", e)
 
     # Native promolecular fallback
-    return _compute_native_promolecular_grid(input_abs, grid_type=grid_type, quality=quality, output_cube=output_cube)
+    return _compute_native_promolecular_grid(
+        input_abs, grid_type=grid_type, quality=quality, output_cube=output_cube
+    )
 
 
 def _compute_native_promolecular_grid(
@@ -945,6 +1054,7 @@ def _compute_native_promolecular_grid(
 
     if input_path.lower().endswith(".molden"):
         from .volumetric import parse_molden_file
+
         m_data = parse_molden_file(input_path)
         if m_data:
             symbols = m_data.symbols
@@ -952,6 +1062,7 @@ def _compute_native_promolecular_grid(
     elif input_path.lower().endswith((".xyz", ".out", ".log")):
         try:
             from .qm_log_parser import parse_qm_logfile
+
             parsed = parse_qm_logfile(input_path)
             symbols = parsed.symbols
             coords = parsed.trajectory_coords[-1]
@@ -987,16 +1098,32 @@ def _compute_native_promolecular_grid(
 
     # Slater exponent parameters (zeta ~ Z_eff / a0)
     slater_zeta = {
-        "H": 1.24, "He": 1.69, "Li": 0.65, "Be": 0.97, "B": 1.30,
-        "C": 1.625, "N": 1.95, "O": 2.275, "F": 2.60, "Ne": 2.925,
-        "Na": 0.73, "Mg": 0.95, "Al": 1.17, "Si": 1.38, "P": 1.60,
-        "S": 1.82, "Cl": 2.03, "Ar": 2.25, "Br": 2.30, "I": 2.00,
+        "H": 1.24,
+        "He": 1.69,
+        "Li": 0.65,
+        "Be": 0.97,
+        "B": 1.30,
+        "C": 1.625,
+        "N": 1.95,
+        "O": 2.275,
+        "F": 2.60,
+        "Ne": 2.925,
+        "Na": 0.73,
+        "Mg": 0.95,
+        "Al": 1.17,
+        "Si": 1.38,
+        "P": 1.60,
+        "S": 1.82,
+        "Cl": 2.03,
+        "Ar": 2.25,
+        "Br": 2.30,
+        "I": 2.00,
     }
 
     rho = np.zeros_like(X, dtype=np.float64)
     for sym, pos in zip(symbols, c_arr):
         zeta = slater_zeta.get(sym.capitalize(), 1.5)
-        r = np.sqrt((X - pos[0])**2 + (Y - pos[1])**2 + (Z - pos[2])**2)
+        r = np.sqrt((X - pos[0]) ** 2 + (Y - pos[1]) ** 2 + (Z - pos[2]) ** 2)
         # Spherically averaged neutral atomic Slater density
         rho += (zeta**3 / np.pi) * np.exp(-2.0 * zeta * r)
 
@@ -1018,8 +1145,8 @@ def _compute_native_promolecular_grid(
         grid_data = d2x + d2y + d2z
     elif gt in ("ELF", "LOL"):
         # Becke-Edgecombe ELF / LOL functional ratio
-        cf = 0.3 * (3.0 * np.pi**2)**(2.0 / 3.0)
-        tau_0 = cf * (np.maximum(rho, 1e-12)**(5.0 / 3.0))
+        cf = 0.3 * (3.0 * np.pi**2) ** (2.0 / 3.0)
+        tau_0 = cf * (np.maximum(rho, 1e-12) ** (5.0 / 3.0))
         tau_w = (grad_norm**2) / (8.0 * np.maximum(rho, 1e-12))
         tau = np.maximum(tau_w, 0.5 * tau_0)
         d_val = np.maximum(0.0, tau - tau_w)
@@ -1031,8 +1158,8 @@ def _compute_native_promolecular_grid(
             grid_data = 1.0 / (1.0 + chi)
     elif gt in ("NCI", "RDG"):
         # Reduced density gradient s(r) = |∇ρ| / (2 * (3*pi^2)^(1/3) * ρ^(4/3))
-        factor = 2.0 * (3.0 * np.pi**2)**(1.0 / 3.0)
-        grid_data = grad_norm / (factor * (np.maximum(rho, 1e-8)**(4.0 / 3.0)) + 1e-12)
+        factor = 2.0 * (3.0 * np.pi**2) ** (1.0 / 3.0)
+        grid_data = grad_norm / (factor * (np.maximum(rho, 1e-8) ** (4.0 / 3.0)) + 1e-12)
     else:
         grid_data = rho
 
@@ -1076,7 +1203,9 @@ def compute_nci_analysis(
     dens_path = os.path.join(out_dir, os.path.basename(base) + "_nci_dens.cube")
 
     res_rdg = compute_grid_cube(input_path, grid_type="RDG", quality=quality, output_cube=rdg_path)
-    res_dens = compute_grid_cube(input_path, grid_type="Density", quality=quality, output_cube=dens_path)
+    res_dens = compute_grid_cube(
+        input_path, grid_type="Density", quality=quality, output_cube=dens_path
+    )
     return res_rdg, res_dens
 
 
@@ -1120,7 +1249,7 @@ def compute_qtaim_basins_multiwfn(molden_path: str, grid_quality: int = 2) -> Di
             sym = m.group(2).capitalize()
             pop = float(m.group(3))
             vol_bohr3 = float(m.group(4))
-            vol_ang3 = vol_bohr3 * (0.529177210903 ** 3)
+            vol_ang3 = vol_bohr3 * (0.529177210903**3)
             atoms_out.append(
                 {
                     "atom_index": idx,

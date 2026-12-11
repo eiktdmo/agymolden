@@ -38,42 +38,51 @@ def _pairwise_distances(coords: np.ndarray) -> np.ndarray:
 
 # Test Molecule 1: Water (H2O)
 WATER_SYMBOLS = ["O", "H", "H"]
-WATER_COORDS = np.array([
-    [0.0000, 0.0000, 0.1173],
-    [0.0000, 0.7572, -0.4692],
-    [0.0000, -0.7572, -0.4692],
-], dtype=np.float64)
+WATER_COORDS = np.array(
+    [
+        [0.0000, 0.0000, 0.1173],
+        [0.0000, 0.7572, -0.4692],
+        [0.0000, -0.7572, -0.4692],
+    ],
+    dtype=np.float64,
+)
 
 # Test Molecule 2: Benzene (C6H6)
 BENZENE_SYMBOLS = ["C"] * 6 + ["H"] * 6
-BENZENE_COORDS = np.array([
-    [ 1.3970,  0.0000, 0.0000],
-    [ 0.6985,  1.2100, 0.0000],
-    [-0.6985,  1.2100, 0.0000],
-    [-1.3970,  0.0000, 0.0000],
-    [-0.6985, -1.2100, 0.0000],
-    [ 0.6985, -1.2100, 0.0000],
-    [ 2.4810,  0.0000, 0.0000],
-    [ 1.2405,  2.1486, 0.0000],
-    [-1.2405,  2.1486, 0.0000],
-    [-2.4810,  0.0000, 0.0000],
-    [-1.2405, -2.1486, 0.0000],
-    [ 1.2405, -2.1486, 0.0000],
-], dtype=np.float64)
+BENZENE_COORDS = np.array(
+    [
+        [1.3970, 0.0000, 0.0000],
+        [0.6985, 1.2100, 0.0000],
+        [-0.6985, 1.2100, 0.0000],
+        [-1.3970, 0.0000, 0.0000],
+        [-0.6985, -1.2100, 0.0000],
+        [0.6985, -1.2100, 0.0000],
+        [2.4810, 0.0000, 0.0000],
+        [1.2405, 2.1486, 0.0000],
+        [-1.2405, 2.1486, 0.0000],
+        [-2.4810, 0.0000, 0.0000],
+        [-1.2405, -2.1486, 0.0000],
+        [1.2405, -2.1486, 0.0000],
+    ],
+    dtype=np.float64,
+)
 
 # Test Molecule 3: Ethanol (C2H6O)
 ETHANOL_SYMBOLS = ["C", "C", "O", "H", "H", "H", "H", "H", "H"]
-ETHANOL_COORDS = np.array([
-    [-1.233,  0.379,  0.000],
-    [ 0.000, -0.485,  0.000],
-    [ 1.189,  0.312,  0.000],
-    [-2.128, -0.245,  0.000],
-    [-1.258,  1.021,  0.887],
-    [-1.258,  1.021, -0.887],
-    [ 0.039, -1.130,  0.885],
-    [ 0.039, -1.130, -0.885],
-    [ 1.956, -0.266,  0.000],
-], dtype=np.float64)
+ETHANOL_COORDS = np.array(
+    [
+        [-1.233, 0.379, 0.000],
+        [0.000, -0.485, 0.000],
+        [1.189, 0.312, 0.000],
+        [-2.128, -0.245, 0.000],
+        [-1.258, 1.021, 0.887],
+        [-1.258, 1.021, -0.887],
+        [0.039, -1.130, 0.885],
+        [0.039, -1.130, -0.885],
+        [1.956, -0.266, 0.000],
+    ],
+    dtype=np.float64,
+)
 
 
 MOLECULES = [
@@ -99,7 +108,9 @@ def test_cartesian_to_zmatrix_roundtrip(name, symbols, coords):
     # 3. Check pairwise distance invariance
     rebuilt_dist = _pairwise_distances(rebuilt_coords)
     max_dist_error = np.max(np.abs(orig_dist - rebuilt_dist))
-    assert max_dist_error < 1e-3, f"[{name}] Z-matrix roundtrip altered distances by {max_dist_error:.5f} Å"
+    assert max_dist_error < 1e-3, (
+        f"[{name}] Z-matrix roundtrip altered distances by {max_dist_error:.5f} Å"
+    )
 
 
 @pytest.mark.parametrize("name,symbols,coords", MOLECULES)

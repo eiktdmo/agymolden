@@ -107,22 +107,28 @@ class BenchmarkComparisonDialog(QtWidgets.QDialog):
 
         self.table_energetics = QtWidgets.QTableWidget()
         self.table_energetics.setAlternatingRowColors(True)
-        self.table_energetics.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table_energetics.setSelectionBehavior(
+            QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows
+        )
         self.table_energetics.setColumnCount(11)
-        self.table_energetics.setHorizontalHeaderLabels([
-            "Calculation / Log",
-            "Program",
-            "Final Energy (Ha)",
-            "ΔE (kcal/mol)",
-            "ΔE (eV)",
-            "Status",
-            "Opt Steps",
-            "HOMO (eV)",
-            "LUMO (eV)",
-            "ΔE_gap (eV)",
-            "Dipole (D)",
-        ])
-        self.table_energetics.horizontalHeader().setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeMode.Stretch)
+        self.table_energetics.setHorizontalHeaderLabels(
+            [
+                "Calculation / Log",
+                "Program",
+                "Final Energy (Ha)",
+                "ΔE (kcal/mol)",
+                "ΔE (eV)",
+                "Status",
+                "Opt Steps",
+                "HOMO (eV)",
+                "LUMO (eV)",
+                "ΔE_gap (eV)",
+                "Dipole (D)",
+            ]
+        )
+        self.table_energetics.horizontalHeader().setSectionResizeMode(
+            0, QtWidgets.QHeaderView.ResizeMode.Stretch
+        )
         self.table_energetics.itemSelectionChanged.connect(self._on_table_selection_changed)
         t1_layout.addWidget(self.table_energetics)
 
@@ -170,8 +176,19 @@ class BenchmarkComparisonDialog(QtWidgets.QDialog):
             if res and res.symbols and len(res.trajectory_coords) > 0:
                 coords = res.trajectory_coords[-1]
                 final_e = res.trajectory_energies[-1] if res.trajectory_energies else None
-                gap = (res.lumo_ev - res.homo_ev) if (res.homo_ev is not None and res.lumo_ev is not None) else None
-                freqs = list(res.vibrational_analysis.frequencies) if (res.vibrational_analysis and getattr(res.vibrational_analysis, "frequencies", None) is not None) else []
+                gap = (
+                    (res.lumo_ev - res.homo_ev)
+                    if (res.homo_ev is not None and res.lumo_ev is not None)
+                    else None
+                )
+                freqs = (
+                    list(res.vibrational_analysis.frequencies)
+                    if (
+                        res.vibrational_analysis
+                        and getattr(res.vibrational_analysis, "frequencies", None) is not None
+                    )
+                    else []
+                )
                 entry = BenchmarkEntry(
                     filepath=os.path.abspath(p),
                     label=os.path.basename(p),
@@ -224,25 +241,41 @@ class BenchmarkComparisonDialog(QtWidgets.QDialog):
 
             e_str = f"{e.final_energy_ha:.8f}" if e.final_energy_ha is not None else "N/A"
             item_e = QtWidgets.QTableWidgetItem(e_str)
-            item_e.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
+            item_e.setTextAlignment(
+                QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter
+            )
             self.table_energetics.setItem(r, 2, item_e)
 
-            de_kcal_str = f"+{e.delta_e_kcal:.2f}" if e.delta_e_kcal > 1e-6 else ("0.00" if abs(e.delta_e_kcal) <= 1e-6 else f"{e.delta_e_kcal:.2f}")
+            de_kcal_str = (
+                f"+{e.delta_e_kcal:.2f}"
+                if e.delta_e_kcal > 1e-6
+                else ("0.00" if abs(e.delta_e_kcal) <= 1e-6 else f"{e.delta_e_kcal:.2f}")
+            )
             item_de_kcal = QtWidgets.QTableWidgetItem(de_kcal_str)
-            item_de_kcal.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
+            item_de_kcal.setTextAlignment(
+                QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter
+            )
             if abs(e.delta_e_kcal) <= 1e-6 and e.final_energy_ha is not None:
                 item_de_kcal.setForeground(QtGui.QColor("#22c55e"))
                 item_de_kcal.setText(f"{de_kcal_str} (min)")
             self.table_energetics.setItem(r, 3, item_de_kcal)
 
-            de_ev_str = f"+{e.delta_e_ev:.3f}" if e.delta_e_ev > 1e-6 else ("0.000" if abs(e.delta_e_ev) <= 1e-6 else f"{e.delta_e_ev:.3f}")
+            de_ev_str = (
+                f"+{e.delta_e_ev:.3f}"
+                if e.delta_e_ev > 1e-6
+                else ("0.000" if abs(e.delta_e_ev) <= 1e-6 else f"{e.delta_e_ev:.3f}")
+            )
             item_de_ev = QtWidgets.QTableWidgetItem(de_ev_str)
-            item_de_ev.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
+            item_de_ev.setTextAlignment(
+                QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter
+            )
             self.table_energetics.setItem(r, 4, item_de_ev)
 
             status_str = "✔ Converged" if e.converged else "⚠ Incomplete"
             item_status = QtWidgets.QTableWidgetItem(status_str)
-            item_status.setForeground(QtGui.QColor("#22c55e") if e.converged else QtGui.QColor("#ef4444"))
+            item_status.setForeground(
+                QtGui.QColor("#22c55e") if e.converged else QtGui.QColor("#ef4444")
+            )
             self.table_energetics.setItem(r, 5, item_status)
 
             self.table_energetics.setItem(r, 6, QtWidgets.QTableWidgetItem(str(e.n_opt_steps)))
@@ -255,7 +288,9 @@ class BenchmarkComparisonDialog(QtWidgets.QDialog):
 
             gap_str = f"{e.gap_ev:.2f}" if e.gap_ev is not None else "N/A"
             item_gap = QtWidgets.QTableWidgetItem(gap_str)
-            item_gap.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
+            item_gap.setTextAlignment(
+                QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter
+            )
             self.table_energetics.setItem(r, 9, item_gap)
 
             dipole_str = f"{e.dipole_debye:.3f}" if e.dipole_debye is not None else "N/A"
@@ -286,14 +321,20 @@ class BenchmarkComparisonDialog(QtWidgets.QDialog):
                                 # Heavy-atom RMSD (lower triangle)
                                 heavy_mask = np.array([s != "H" for s in ei.symbols], dtype=bool)
                                 if np.any(heavy_mask):
-                                    _, rmsd, _, _ = calculate_kabsch_alignment(ei.coords[heavy_mask], ej.coords[heavy_mask])
+                                    _, rmsd, _, _ = calculate_kabsch_alignment(
+                                        ei.coords[heavy_mask], ej.coords[heavy_mask]
+                                    )
                                 else:
                                     _, rmsd, _, _ = calculate_kabsch_alignment(ei.coords, ej.coords)
                             item = QtWidgets.QTableWidgetItem(f"{rmsd:.4f}")
                             if rmsd < 0.05:
-                                item.setBackground(QtGui.QColor(34, 197, 94, 45))  # Green: identical
+                                item.setBackground(
+                                    QtGui.QColor(34, 197, 94, 45)
+                                )  # Green: identical
                             elif rmsd > 0.50:
-                                item.setBackground(QtGui.QColor(239, 68, 68, 45))  # Red: distinct conformer
+                                item.setBackground(
+                                    QtGui.QColor(239, 68, 68, 45)
+                                )  # Red: distinct conformer
                         except Exception:
                             item = QtWidgets.QTableWidgetItem("Err")
                     else:
@@ -313,7 +354,9 @@ class BenchmarkComparisonDialog(QtWidgets.QDialog):
             self.load_files(paths)
 
     def _on_remove_selected_clicked(self):
-        selected_rows = sorted(set(idx.row() for idx in self.table_energetics.selectedIndexes()), reverse=True)
+        selected_rows = sorted(
+            set(idx.row() for idx in self.table_energetics.selectedIndexes()), reverse=True
+        )
         for r in selected_rows:
             if 0 <= r < len(self.entries):
                 del self.entries[r]
@@ -362,8 +405,16 @@ class BenchmarkComparisonDialog(QtWidgets.QDialog):
         ]
         for e in self.entries:
             e_ha = f"{e.final_energy_ha:.6f}" if e.final_energy_ha is not None else "N/A"
-            de_kcal = f"+{e.delta_e_kcal:.2f}" if e.delta_e_kcal > 1e-4 else ("0.00 (min)" if abs(e.delta_e_kcal) <= 1e-4 else f"{e.delta_e_kcal:.2f}")
-            de_ev = f"+{e.delta_e_ev:.3f}" if e.delta_e_ev > 1e-4 else ("0.000" if abs(e.delta_e_ev) <= 1e-4 else f"{e.delta_e_ev:.3f}")
+            de_kcal = (
+                f"+{e.delta_e_kcal:.2f}"
+                if e.delta_e_kcal > 1e-4
+                else ("0.00 (min)" if abs(e.delta_e_kcal) <= 1e-4 else f"{e.delta_e_kcal:.2f}")
+            )
+            de_ev = (
+                f"+{e.delta_e_ev:.3f}"
+                if e.delta_e_ev > 1e-4
+                else ("0.000" if abs(e.delta_e_ev) <= 1e-4 else f"{e.delta_e_ev:.3f}")
+            )
             status = "Converged" if e.converged else "Incomplete"
             homo = f"{e.homo_ev:+.2f}" if e.homo_ev is not None else "N/A"
             lumo = f"{e.lumo_ev:+.2f}" if e.lumo_ev is not None else "N/A"
@@ -379,12 +430,17 @@ class BenchmarkComparisonDialog(QtWidgets.QDialog):
             QtWidgets.QMessageBox.warning(self, "No Data", "No calculation entries to export.")
             return
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Export Benchmark to CSV", "benchmark_comparison.csv", "CSV Files (*.csv);;All Files (*)"
+            self,
+            "Export Benchmark to CSV",
+            "benchmark_comparison.csv",
+            "CSV Files (*.csv);;All Files (*)",
         )
         if path:
             with open(path, "w", encoding="utf-8") as f:
                 f.write(self.get_csv_string())
-            QtWidgets.QMessageBox.information(self, "Exported", f"Successfully exported benchmark CSV to:\n{path}")
+            QtWidgets.QMessageBox.information(
+                self, "Exported", f"Successfully exported benchmark CSV to:\n{path}"
+            )
 
     def _on_export_md_clicked(self):
         if not self.entries:
@@ -393,5 +449,7 @@ class BenchmarkComparisonDialog(QtWidgets.QDialog):
         md = self.get_markdown_table()
         QtWidgets.QApplication.clipboard().setText(md)
         QtWidgets.QMessageBox.information(
-            self, "Copied to Clipboard", "Benchmark Markdown table copied to clipboard for Supporting Information!"
+            self,
+            "Copied to Clipboard",
+            "Benchmark Markdown table copied to clipboard for Supporting Information!",
         )

@@ -58,7 +58,9 @@ class TrajectoryPESDialog(QtWidgets.QDialog):
         self.setModal(False)
         self.resize(720, 470)
         self._energies_ev: List[float] = list(energies_ev or [])
-        self._coords_list: List[np.ndarray] = [np.asarray(c, dtype=float) for c in (coords_list or [])]
+        self._coords_list: List[np.ndarray] = [
+            np.asarray(c, dtype=float) for c in (coords_list or [])
+        ]
         self._active_step: int = int(active_step)
 
         layout = QtWidgets.QVBoxLayout(self)
@@ -90,12 +92,16 @@ class TrajectoryPESDialog(QtWidgets.QDialog):
         ctrl.addWidget(self.btn_apply_x)
 
         self.btn_use_3d_sel = QtWidgets.QPushButton("Use 3D Selection")
-        self.btn_use_3d_sel.setToolTip("Populate atom indices from the currently selected atoms in the 3D viewport")
+        self.btn_use_3d_sel.setToolTip(
+            "Populate atom indices from the currently selected atoms in the 3D viewport"
+        )
         self.btn_use_3d_sel.clicked.connect(self._on_use_3d_selection)
         ctrl.addWidget(self.btn_use_3d_sel)
 
         self.chk_final_only = QtWidgets.QCheckBox("Final scan points only")
-        self.chk_final_only.setToolTip("Show only the final converged geometry/energy at each scan step")
+        self.chk_final_only.setToolTip(
+            "Show only the final converged geometry/energy at each scan step"
+        )
         self.chk_final_only.toggled.connect(self._replot)
         ctrl.addWidget(self.chk_final_only)
 
@@ -132,7 +138,11 @@ class TrajectoryPESDialog(QtWidgets.QDialog):
         parent = self.parent()
         viewer = getattr(parent, "viewer", None) if parent is not None else None
         sel = list(getattr(viewer, "multi_selected", []) or [])
-        if not sel and viewer is not None and getattr(viewer, "selected_atom_idx", None) is not None:
+        if (
+            not sel
+            and viewer is not None
+            and getattr(viewer, "selected_atom_idx", None) is not None
+        ):
             sel = [viewer.selected_atom_idx]
         if len(sel) < 2:
             QtWidgets.QMessageBox.information(
@@ -202,14 +212,20 @@ class TrajectoryPESDialog(QtWidgets.QDialog):
 
         if mode == 1 and len(idxs) >= 2:
             xs = [_compute_bond(self._coords_list[k], idxs[0], idxs[1]) for k in range(n_pts)]
-            return xs, f"Bond {idxs[0]+1}-{idxs[1]+1} (Å)"
+            return xs, f"Bond {idxs[0] + 1}-{idxs[1] + 1} (Å)"
         if mode == 2 and len(idxs) >= 3:
-            xs = [_compute_angle(self._coords_list[k], idxs[0], idxs[1], idxs[2]) for k in range(n_pts)]
-            return xs, f"Angle {idxs[0]+1}-{idxs[1]+1}-{idxs[2]+1} (°)"
+            xs = [
+                _compute_angle(self._coords_list[k], idxs[0], idxs[1], idxs[2])
+                for k in range(n_pts)
+            ]
+            return xs, f"Angle {idxs[0] + 1}-{idxs[1] + 1}-{idxs[2] + 1} (°)"
         if mode == 3 and len(idxs) >= 4:
-            xs = [_compute_dihedral(self._coords_list[k], idxs[0], idxs[1], idxs[2], idxs[3]) for k in range(n_pts)]
+            xs = [
+                _compute_dihedral(self._coords_list[k], idxs[0], idxs[1], idxs[2], idxs[3])
+                for k in range(n_pts)
+            ]
             xs = list(np.degrees(np.unwrap(np.radians(xs))))
-            return xs, f"Dihedral {idxs[0]+1}-{idxs[1]+1}-{idxs[2]+1}-{idxs[3]+1} (°)"
+            return xs, f"Dihedral {idxs[0] + 1}-{idxs[1] + 1}-{idxs[2] + 1}-{idxs[3] + 1} (°)"
 
         return list(range(n_pts)), "Scan / Trajectory Step (enter 2, 3, or 4 atom indices)"
 

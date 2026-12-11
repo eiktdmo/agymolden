@@ -41,9 +41,13 @@ class SolvationDialog(QtWidgets.QDialog):
 
         # Header Frame
         header = QtWidgets.QFrame()
-        header.setStyleSheet("background-color: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px;")
+        header.setStyleSheet(
+            "background-color: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px;"
+        )
         h_lay = QtWidgets.QVBoxLayout(header)
-        h_title = QtWidgets.QLabel("<b>Continuum Solvation Free Energy Estimator (SMD / CPCM / PCM)</b>")
+        h_title = QtWidgets.QLabel(
+            "<b>Continuum Solvation Free Energy Estimator (SMD / CPCM / PCM)</b>"
+        )
         h_title.setStyleSheet("font-size: 14px; color: #38bdf8;")
         h_desc = QtWidgets.QLabel(
             "Computes Solvent Accessible Surface Area (SASA), molecular cavity volume, electrostatic reaction field dielectric response (ΔG_el), "
@@ -62,7 +66,9 @@ class SolvationDialog(QtWidgets.QDialog):
         s_lay.addWidget(QtWidgets.QLabel("<b>Select Solvent:</b>"))
         self.combo_solvent = QtWidgets.QComboBox()
         for k, solv in SOLVENT_DATABASE.items():
-            self.combo_solvent.addItem(f"{solv.name} (ε = {solv.dielectric_constant:.1f}, {solv.formula})", k)
+            self.combo_solvent.addItem(
+                f"{solv.name} (ε = {solv.dielectric_constant:.1f}, {solv.formula})", k
+            )
         self.combo_solvent.currentIndexChanged.connect(self._recalculate)
         s_lay.addWidget(self.combo_solvent, 1)
 
@@ -83,7 +89,9 @@ class SolvationDialog(QtWidgets.QDialog):
         self.tbl_results.setHorizontalHeaderLabels(["Solvation Property", "Calculated Value"])
         self.tbl_results.horizontalHeader().setStretchLastSection(True)
         self.tbl_results.verticalHeader().setVisible(False)
-        self.tbl_results.setStyleSheet("background-color: #020617; color: #f8fafc; gridline-color: #1e293b;")
+        self.tbl_results.setStyleSheet(
+            "background-color: #020617; color: #f8fafc; gridline-color: #1e293b;"
+        )
         layout.addWidget(self.tbl_results, 1)
 
         # Bottom Bar
@@ -117,8 +125,14 @@ class SolvationDialog(QtWidgets.QDialog):
             ("Molecular Cavity Volume", f"{res.volume_angstrom3:.2f} Å³"),
             ("Electrostatic Dielectric Solvation (ΔG_el)", f"{res.delta_g_el_kcal:+.2f} kcal/mol"),
             ("Cavitation & Dispersion (ΔG_cds)", f"{res.delta_g_cds_kcal:+.2f} kcal/mol"),
-            ("Total Free Energy of Solvation (ΔG_solv)", f"<b>{res.delta_g_solv_kcal:+.2f} kcal/mol</b>"),
-            ("Total Free Energy of Solvation (SI units)", f"<b>{res.delta_g_solv_kj:+.2f} kJ/mol</b>"),
+            (
+                "Total Free Energy of Solvation (ΔG_solv)",
+                f"<b>{res.delta_g_solv_kcal:+.2f} kcal/mol</b>",
+            ),
+            (
+                "Total Free Energy of Solvation (SI units)",
+                f"<b>{res.delta_g_solv_kj:+.2f} kJ/mol</b>",
+            ),
         ]
 
         self.tbl_results.setRowCount(len(rows))
@@ -141,4 +155,6 @@ class SolvationDialog(QtWidgets.QDialog):
             v = self.tbl_results.item(r, 1).text()
             lines.append(f"{p}: {v}")
         QtWidgets.QApplication.clipboard().setText("\n".join(lines))
-        QtWidgets.QMessageBox.information(self, "Copied", "Solvation properties copied to clipboard.")
+        QtWidgets.QMessageBox.information(
+            self, "Copied", "Solvation properties copied to clipboard."
+        )

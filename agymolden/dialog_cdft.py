@@ -24,7 +24,9 @@ from .cdft import (
 class CDFTWorkbenchDialog(QtWidgets.QDialog):
     """Interactive CDFT & Fukui Reactivity Analysis Dialog."""
 
-    apply_dual_descriptor_to_viewer = QtCore.pyqtSignal(list, np.ndarray)  # symbols, dual_descriptor_vals
+    apply_dual_descriptor_to_viewer = QtCore.pyqtSignal(
+        list, np.ndarray
+    )  # symbols, dual_descriptor_vals
 
     def __init__(
         self,
@@ -54,7 +56,9 @@ class CDFTWorkbenchDialog(QtWidgets.QDialog):
 
         # Header Info Banner
         header = QtWidgets.QFrame()
-        header.setStyleSheet("background-color: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px;")
+        header.setStyleSheet(
+            "background-color: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px;"
+        )
         h_lay = QtWidgets.QVBoxLayout(header)
         h_title = QtWidgets.QLabel("<b>Conceptual DFT (CDFT) Perturbative Reactivity Workbench</b>")
         h_title.setStyleSheet("font-size: 14px; color: #38bdf8;")
@@ -102,7 +106,9 @@ class CDFTWorkbenchDialog(QtWidgets.QDialog):
         self.tbl_global.setHorizontalHeaderLabels(["Descriptor", "Value"])
         self.tbl_global.horizontalHeader().setStretchLastSection(True)
         self.tbl_global.verticalHeader().setVisible(False)
-        self.tbl_global.setStyleSheet("background-color: #020617; color: #f8fafc; gridline-color: #1e293b;")
+        self.tbl_global.setStyleSheet(
+            "background-color: #020617; color: #f8fafc; gridline-color: #1e293b;"
+        )
         l_lay.addWidget(self.tbl_global)
         splitter.addWidget(left_panel)
 
@@ -111,16 +117,24 @@ class CDFTWorkbenchDialog(QtWidgets.QDialog):
         r_lay = QtWidgets.QVBoxLayout(right_panel)
         self.tbl_local = QtWidgets.QTableWidget()
         self.tbl_local.setColumnCount(5)
-        self.tbl_local.setHorizontalHeaderLabels(["Atom", "f+ (Nu attack)", "f- (E+ attack)", "f0 (Radical)", "Δf (Dual)"])
+        self.tbl_local.setHorizontalHeaderLabels(
+            ["Atom", "f+ (Nu attack)", "f- (E+ attack)", "f0 (Radical)", "Δf (Dual)"]
+        )
         self.tbl_local.horizontalHeader().setStretchLastSection(True)
         self.tbl_local.verticalHeader().setVisible(False)
-        self.tbl_local.setStyleSheet("background-color: #020617; color: #f8fafc; gridline-color: #1e293b;")
+        self.tbl_local.setStyleSheet(
+            "background-color: #020617; color: #f8fafc; gridline-color: #1e293b;"
+        )
         r_lay.addWidget(self.tbl_local)
 
         # Button to paint viewport by dual descriptor
         btn_paint = QtWidgets.QPushButton("🎨 Color 3D Viewport by Dual Descriptor (Δf)")
-        btn_paint.setStyleSheet("background-color: #0284c7; color: white; font-weight: bold; padding: 6px;")
-        btn_paint.setToolTip("Color atoms: Blue = Electrophilic site (favors Nu attack), Red = Nucleophilic site (favors E+ attack)")
+        btn_paint.setStyleSheet(
+            "background-color: #0284c7; color: white; font-weight: bold; padding: 6px;"
+        )
+        btn_paint.setToolTip(
+            "Color atoms: Blue = Electrophilic site (favors Nu attack), Red = Nucleophilic site (favors E+ attack)"
+        )
         btn_paint.clicked.connect(self._on_apply_to_viewer)
         r_lay.addWidget(btn_paint)
 
@@ -180,7 +194,7 @@ class CDFTWorkbenchDialog(QtWidgets.QDialog):
 
         self.tbl_local.setRowCount(n)
         for i in range(n):
-            sym = f"{self.symbols[i]}{i+1}"
+            sym = f"{self.symbols[i]}{i + 1}"
             f_p = loc.f_plus[i]
             f_m = loc.f_minus[i]
             f_0 = loc.f_zero[i]
@@ -217,7 +231,7 @@ class CDFTWorkbenchDialog(QtWidgets.QDialog):
                     "Dual Descriptor Applied",
                     "Successfully mapped Dual Descriptor (Δf) onto the 3D viewport:\n"
                     "• Blue (Δf > 0): Electrophilic site (susceptible to nucleophilic attack)\n"
-                    "• Red (Δf < 0): Nucleophilic site (susceptible to electrophilic attack)"
+                    "• Red (Δf < 0): Nucleophilic site (susceptible to electrophilic attack)",
                 )
 
     def _on_copy_summary(self):
@@ -239,4 +253,6 @@ class CDFTWorkbenchDialog(QtWidgets.QDialog):
 
         full_txt = "\n".join(lines)
         QtWidgets.QApplication.clipboard().setText(full_txt)
-        QtWidgets.QMessageBox.information(self, "Copied", "CDFT summary and Fukui table copied to clipboard.")
+        QtWidgets.QMessageBox.information(
+            self, "Copied", "CDFT summary and Fukui table copied to clipboard."
+        )

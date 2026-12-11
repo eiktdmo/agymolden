@@ -27,24 +27,28 @@ class AppEventBus(QtCore.QObject):
     """
 
     # Molecule & Structure Lifecycle
-    molecule_loaded = QtCore.pyqtSignal(list, object, str)  # (symbols: List[str], coords: np.ndarray, title: str)
-    geometry_changed = QtCore.pyqtSignal(object)            # coords: np.ndarray
-    selection_changed = QtCore.pyqtSignal(object)           # selected_indices: Set[int]
-    atom_mutated = QtCore.pyqtSignal(int, str)              # (atom_index: int, new_symbol: str)
+    molecule_loaded = QtCore.pyqtSignal(
+        list, object, str
+    )  # (symbols: List[str], coords: np.ndarray, title: str)
+    geometry_changed = QtCore.pyqtSignal(object)  # coords: np.ndarray
+    selection_changed = QtCore.pyqtSignal(object)  # selected_indices: Set[int]
+    atom_mutated = QtCore.pyqtSignal(int, str)  # (atom_index: int, new_symbol: str)
     molecule_cleared = QtCore.pyqtSignal()
 
     # Calculations & Live Job Execution
-    job_started = QtCore.pyqtSignal(str, str)               # (input_file: str, runner_type: str)
-    job_step_received = QtCore.pyqtSignal(list, object, float)  # (symbols, coords: np.ndarray, energy: float)
-    job_completed = QtCore.pyqtSignal(str, bool)            # (output_path: str, success: bool)
-    job_error = QtCore.pyqtSignal(str, str)                 # (job_name: str, error_message: str)
+    job_started = QtCore.pyqtSignal(str, str)  # (input_file: str, runner_type: str)
+    job_step_received = QtCore.pyqtSignal(
+        list, object, float
+    )  # (symbols, coords: np.ndarray, energy: float)
+    job_completed = QtCore.pyqtSignal(str, bool)  # (output_path: str, success: bool)
+    job_error = QtCore.pyqtSignal(str, str)  # (job_name: str, error_message: str)
 
     # Workspace & Viewport Configuration
-    theme_changed = QtCore.pyqtSignal(str)                  # "dark" or "white"
-    style_mode_changed = QtCore.pyqtSignal(str)             # "Ball & Stick", "Spacefill", etc.
+    theme_changed = QtCore.pyqtSignal(str)  # "dark" or "white"
+    style_mode_changed = QtCore.pyqtSignal(str)  # "Ball & Stick", "Spacefill", etc.
     viewport_camera_reset = QtCore.pyqtSignal()
     dock_visibility_toggled = QtCore.pyqtSignal(str, bool)  # (dock_id: str, visible: bool)
-    status_message = QtCore.pyqtSignal(str, int)            # (message: str, timeout_ms: int)
+    status_message = QtCore.pyqtSignal(str, int)  # (message: str, timeout_ms: int)
 
 
 # Global singleton instance

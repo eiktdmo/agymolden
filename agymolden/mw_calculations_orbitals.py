@@ -20,6 +20,7 @@ class CalculationsOrbitalsMixin:
     def load_orbitals_from_molden(self, path: str, auto_render: bool = True) -> bool:
         """Parse Molden file and populate the Molecular Orbitals table."""
         from .volumetric import parse_molden_file
+
         data = parse_molden_file(path)
         if not data or not data.orbitals:
             return False
@@ -49,7 +50,12 @@ class CalculationsOrbitalsMixin:
             if last_qm:
                 q_dir = os.path.dirname(last_qm)
                 q_base = os.path.splitext(os.path.basename(last_qm))[0]
-                for cand_ext in (".molden", "_electrons.molden", "_hf_electrons.molden", ".molden.input"):
+                for cand_ext in (
+                    ".molden",
+                    "_electrons.molden",
+                    "_hf_electrons.molden",
+                    ".molden.input",
+                ):
                     c_path = os.path.join(q_dir, q_base + cand_ext)
                     if os.path.isfile(c_path):
                         self._active_molden_path = c_path
@@ -66,7 +72,7 @@ class CalculationsOrbitalsMixin:
             item_num = QtWidgets.QTableWidgetItem(str(idx + 1))
             item_num.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
 
-            tag = getattr(mo, "sym", f"MO {idx+1}")
+            tag = getattr(mo, "sym", f"MO {idx + 1}")
             tag_color = "#94a3b8"
             if homo_idx is not None:
                 if idx == homo_idx:
@@ -88,13 +94,31 @@ class CalculationsOrbitalsMixin:
             # Energies: 1 a.u. = 27.211386245988 eV
             ev_val = mo.energy * 27.211386
             item_ev = QtWidgets.QTableWidgetItem(f"{ev_val:+.3f}")
-            item_ev.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
+            item_ev.setTextAlignment(
+                QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter
+            )
 
             item_au = QtWidgets.QTableWidgetItem(f"{mo.energy:+.5f}")
-            item_au.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
+            item_au.setTextAlignment(
+                QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter
+            )
 
             item_occ = QtWidgets.QTableWidgetItem(f"{mo.occupancy:.1f}")
             item_occ.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
+
+            spin = str(getattr(mo, "spin", "") or "").strip().lower()
+            if spin in ("alpha", "a"):
+                if not hasattr(self, "_mo_alpha_cnt") or idx == 0:
+                    self._mo_alpha_cnt = 0
+                    self._mo_beta_cnt = 0
+                item_num.setText(f"{self._mo_alpha_cnt}a")
+                self._mo_alpha_cnt += 1
+            elif spin in ("beta", "b"):
+                if not hasattr(self, "_mo_beta_cnt") or idx == 0:
+                    self._mo_alpha_cnt = 0
+                    self._mo_beta_cnt = 0
+                item_num.setText(f"{self._mo_beta_cnt}b")
+                self._mo_beta_cnt += 1
 
             self.table_orbitals.setItem(idx, 0, item_num)
             self.table_orbitals.setItem(idx, 1, item_tag)
@@ -111,11 +135,13 @@ class CalculationsOrbitalsMixin:
             gap_ev = gap_au * 27.211386
             gap_str = f" | <b>ΔE(HOMO–LUMO) = {gap_ev:.2f} eV</b> ({gap_au:.4f} a.u.)"
 
-        display_name = source_label or (os.path.basename(source_path) if source_path else "Calculation Orbitals")
+        display_name = source_label or (
+            os.path.basename(source_path) if source_path else "Calculation Orbitals"
+        )
         if hasattr(self, "lbl_mo_status") and self.lbl_mo_status:
             self.lbl_mo_status.setText(
                 f"<b>{display_name}</b>: {len(data.orbitals)} MOs loaded. "
-                + (f"HOMO is MO #{homo_idx+1}{gap_str}" if homo_idx is not None else "")
+                + (f"HOMO is MO #{homo_idx + 1}{gap_str}" if homo_idx is not None else "")
             )
 
         path = source_path or getattr(self, "_active_molden_path", "") or ""
@@ -130,7 +156,9 @@ class CalculationsOrbitalsMixin:
             pos_candidates.append(os.path.join(base_dir, fname.replace("_electrons", "_positrons")))
             pos_candidates.append(os.path.join(base_dir, fname.replace("_electrons", "_positron")))
         if "_positrons" in fname:
-            elec_candidates.append(os.path.join(base_dir, fname.replace("_positrons", "_electrons")))
+            elec_candidates.append(
+                os.path.join(base_dir, fname.replace("_positrons", "_electrons"))
+            )
         elif "_positron" in fname:
             elec_candidates.append(os.path.join(base_dir, fname.replace("_positron", "_electrons")))
         if ".E-ALPHA" in fname:
@@ -138,13 +166,15 @@ class CalculationsOrbitalsMixin:
         if ".POSITRON" in fname:
             elec_candidates.append(os.path.join(base_dir, fname.replace(".POSITRON", ".E-ALPHA")))
         stem = os.path.splitext(fname)[0]
-        pos_candidates.extend([
-            os.path.join(base_dir, f"{stem}_positrons.molden"),
-            os.path.join(base_dir, f"{stem}_hf_positrons.molden"),
-            os.path.join(base_dir, f"{stem}_positron.molden"),
-            os.path.join(base_dir, f"{stem}_hf_positron.molden"),
-            os.path.join(base_dir, f"{stem}.POSITRON.molden"),
-        ])
+        pos_candidates.extend(
+            [
+                os.path.join(base_dir, f"{stem}_positrons.molden"),
+                os.path.join(base_dir, f"{stem}_hf_positrons.molden"),
+                os.path.join(base_dir, f"{stem}_positron.molden"),
+                os.path.join(base_dir, f"{stem}_hf_positron.molden"),
+                os.path.join(base_dir, f"{stem}.POSITRON.molden"),
+            ]
+        )
         # Also include any positron molden discovered in _related_molden_files from multi-stage .out logs
         for rel in getattr(self, "_related_molden_files", []):
             if "positron" in os.path.basename(rel).lower():
@@ -161,7 +191,12 @@ class CalculationsOrbitalsMixin:
         # Populate the MO Source Switcher dropdown (Electrons vs Positrons / Multi-Stage Molden files)
         if hasattr(self, "combo_mo_file_source"):
             related = []
-            for p_cand in [path] + elec_candidates + pos_candidates + list(getattr(self, "_related_molden_files", [])):
+            for p_cand in (
+                [path]
+                + elec_candidates
+                + pos_candidates
+                + list(getattr(self, "_related_molden_files", []))
+            ):
                 if p_cand and os.path.isfile(p_cand):
                     abs_p = os.path.abspath(p_cand)
                     if all(os.path.abspath(x) != abs_p for x in related):
@@ -201,14 +236,21 @@ class CalculationsOrbitalsMixin:
                 term_str = ""
                 try:
                     from .symmetry import determine_electronic_term_symbol, find_symmetry_operations
+
                     pt_grp = "C1"
                     coords_to_use = getattr(data, "coords", None)
                     symbols_to_use = getattr(data, "symbols", None)
                     if coords_to_use is None or len(coords_to_use) == 0:
                         coords_to_use = self.coords
                         symbols_to_use = self.symbols
-                    if symbols_to_use is not None and len(symbols_to_use) > 0 and len(coords_to_use) == len(symbols_to_use):
-                        pg_res = find_symmetry_operations(symbols_to_use, coords_to_use, tolerance=0.1)
+                    if (
+                        symbols_to_use is not None
+                        and len(symbols_to_use) > 0
+                        and len(coords_to_use) == len(symbols_to_use)
+                    ):
+                        pg_res = find_symmetry_operations(
+                            symbols_to_use, coords_to_use, tolerance=0.1
+                        )
                         if pg_res:
                             pt_grp = pg_res.symbol
                     term = determine_electronic_term_symbol(pt_grp, data.orbitals)
@@ -263,6 +305,7 @@ class CalculationsOrbitalsMixin:
         if molden_path and os.path.isfile(str(molden_path)):
             try:
                 from .volumetric import classify_molden_orbitals_irreps
+
                 irreps = classify_molden_orbitals_irreps(
                     str(molden_path), sym_res, coords_ang=getattr(self, "coords", None)
                 )
@@ -285,7 +328,7 @@ class CalculationsOrbitalsMixin:
             self.table_orbitals.blockSignals(True)
             for idx, mo in enumerate(data.orbitals):
                 irr = irreps[idx]
-                base_tag = irr if (irr and irr != "-") else getattr(mo, "sym", f"MO {idx+1}")
+                base_tag = irr if (irr and irr != "-") else getattr(mo, "sym", f"MO {idx + 1}")
                 if homo_idx is not None:
                     if idx == homo_idx:
                         tag = f"HOMO ({irr})" if irr and irr != "-" else "HOMO"
@@ -307,9 +350,14 @@ class CalculationsOrbitalsMixin:
         if hasattr(self, "mo_ladder_widget"):
             self.mo_ladder_widget.set_orbitals(data.orbitals, homo_idx=homo_idx)
 
-        if hasattr(self, "lbl_mo_gap_badge") and homo_idx is not None and 0 <= homo_idx < len(data.orbitals) - 1:
+        if (
+            hasattr(self, "lbl_mo_gap_badge")
+            and homo_idx is not None
+            and 0 <= homo_idx < len(data.orbitals) - 1
+        ):
             try:
                 from .symmetry import determine_electronic_term_symbol
+
                 e_homo = float(data.orbitals[homo_idx].energy) * 27.211386
                 e_lumo = float(data.orbitals[homo_idx + 1].energy) * 27.211386
                 gap_ev = e_lumo - e_homo
@@ -317,7 +365,11 @@ class CalculationsOrbitalsMixin:
                 hardness = gap_ev / 2.0
                 mu_chem = (e_homo + e_lumo) / 2.0
                 term = determine_electronic_term_symbol(sym_res.symbol, data.orbitals)
-                term_str = f"  |  <b>State: {term}</b> ({sym_res.symbol})" if term else f"  |  <b>Symmetry: {sym_res.symbol}</b>"
+                term_str = (
+                    f"  |  <b>State: {term}</b> ({sym_res.symbol})"
+                    if term
+                    else f"  |  <b>Symmetry: {sym_res.symbol}</b>"
+                )
                 self.lbl_mo_gap_badge.setText(
                     f"⚡ HOMO: {e_homo:+.2f} eV  |  LUMO: {e_lumo:+.2f} eV  |  "
                     f"ΔE_gap = {gap_ev:.2f} eV ({gap_kcal:.1f} kcal/mol)  |  "
@@ -330,9 +382,18 @@ class CalculationsOrbitalsMixin:
         if not hasattr(self, "combo_mo_file_source") or idx < 0:
             return
         target_path = self.combo_mo_file_source.itemData(idx)
-        if target_path and os.path.isfile(target_path) and os.path.abspath(target_path) != os.path.abspath(getattr(self, "_active_molden_path", "")):
+        if (
+            target_path
+            and os.path.isfile(target_path)
+            and os.path.abspath(target_path)
+            != os.path.abspath(getattr(self, "_active_molden_path", ""))
+        ):
             self.load_orbitals_from_molden(target_path, auto_render=True)
-            if hasattr(self, "_volumetric_dlg") and self._volumetric_dlg and self._volumetric_dlg.isVisible():
+            if (
+                hasattr(self, "_volumetric_dlg")
+                and self._volumetric_dlg
+                and self._volumetric_dlg.isVisible()
+            ):
                 self._volumetric_dlg.load_molden_path(target_path)
 
     def _on_mo_row_clicked(self, row: int):
@@ -348,7 +409,7 @@ class CalculationsOrbitalsMixin:
         """Select and render the clicked orbital from the MO Energy Ladder diagram."""
         if idx < 0 or not hasattr(self, "table_orbitals") or idx >= self.table_orbitals.rowCount():
             return
-        was_selected = (self.table_orbitals.currentRow() == idx)
+        was_selected = self.table_orbitals.currentRow() == idx
         self.table_orbitals.selectRow(idx)
         if was_selected:
             self._on_mo_table_selected()
@@ -363,37 +424,66 @@ class CalculationsOrbitalsMixin:
         if getattr(self, "_active_molden_path", None) and os.path.isfile(self._active_molden_path):
             try:
                 from .volumetric import compute_molden_mo_atom_contributions
+
                 comp_str = compute_molden_mo_atom_contributions(self._active_molden_path, row)
                 if comp_str and hasattr(self, "lbl_mo_status"):
-                    mo_type = self.table_orbitals.item(row, 1).text() if self.table_orbitals.item(row, 1) else f"MO #{row + 1}"
-                    self.lbl_mo_status.setText(f"🧬 <b>MO #{row + 1} ({mo_type}) Composition:</b> {comp_str}")
+                    mo_type = (
+                        self.table_orbitals.item(row, 1).text()
+                        if self.table_orbitals.item(row, 1)
+                        else f"MO #{row + 1}"
+                    )
+                    self.lbl_mo_status.setText(
+                        f"🧬 <b>MO #{row + 1} ({mo_type}) Composition:</b> {comp_str}"
+                    )
             except Exception as e:
                 log.debug("Failed computing MO atom contributions: %s", e)
         self._render_mo_orbital(row)
 
     def _render_mo_orbital(self, mo_index: int):
         from .volumetric import evaluate_molden_orbital_grid, generate_orbital_surfaces
-        has_molden = bool(getattr(self, "_active_molden_path", None) and os.path.isfile(self._active_molden_path))
+
+        has_molden = bool(
+            getattr(self, "_active_molden_path", None) and os.path.isfile(self._active_molden_path)
+        )
         if not has_molden:
             # Built-in Semiempirical Tight-Binding MO evaluation (zero external dependencies)
             if not getattr(self, "zatoms", None) or len(self.zatoms) == 0:
                 return
             from .semiempirical import evaluate_semiempirical_orbital_grid
+
             isovalue = self.spin_quick_iso.value() if hasattr(self, "spin_quick_iso") else 0.030
-            opacity = (self.slider_quick_opacity.value() / 100.0) if hasattr(self, "slider_quick_opacity") else 0.80
-            n_pts = int(self.combo_quick_grid.currentData() or 36) if hasattr(self, "combo_quick_grid") else 36
+            opacity = (
+                (self.slider_quick_opacity.value() / 100.0)
+                if hasattr(self, "slider_quick_opacity")
+                else 0.80
+            )
+            n_pts = (
+                int(self.combo_quick_grid.currentData() or 36)
+                if hasattr(self, "combo_quick_grid")
+                else 36
+            )
             symbols = [a.symbol for a in self.zatoms]
             coords = np.array(self.coords, dtype=np.float64, copy=True)
             qm_props = getattr(self, "_semiempirical_qm_props", None)
             vol = evaluate_semiempirical_orbital_grid(
-                symbols, coords, orbital_index=mo_index, nx=n_pts, ny=n_pts, nz=n_pts, qm_props=qm_props
+                symbols,
+                coords,
+                orbital_index=mo_index,
+                nx=n_pts,
+                ny=n_pts,
+                nz=n_pts,
+                qm_props=qm_props,
             )
             if vol is None:
                 return
             max_abs = float(np.max(np.abs(vol.grid_data)))
-            eff_iso = isovalue if (isovalue < max_abs and max_abs > 1e-5) else round(max_abs * 0.45, 4)
+            eff_iso = (
+                isovalue if (isovalue < max_abs and max_abs > 1e-5) else round(max_abs * 0.45, 4)
+            )
             pos_c, neg_c = self._get_mo_phase_colors()
-            meshes = generate_orbital_surfaces(vol, isovalue=max(1e-4, eff_iso), pos_color=pos_c, neg_color=neg_c)
+            meshes = generate_orbital_surfaces(
+                vol, isovalue=max(1e-4, eff_iso), pos_color=pos_c, neg_color=neg_c
+            )
             self._current_rendered_mo_vol = vol
             self._current_rendered_mo_index = mo_index
             if meshes:
@@ -401,20 +491,41 @@ class CalculationsOrbitalsMixin:
                 self.viewer.surface_opacity = opacity
                 self.viewer.update()
                 self.statusBar().showMessage(
-                    f"Rendered Instant Semiempirical MO #{mo_index + 1} (Isovalue={eff_iso:.4f})", 4000
+                    f"Rendered Instant Semiempirical MO #{mo_index + 1} (Isovalue={eff_iso:.4f})",
+                    4000,
                 )
             return
 
         isovalue = self.spin_quick_iso.value() if hasattr(self, "spin_quick_iso") else 0.030
-        opacity = (self.slider_quick_opacity.value() / 100.0) if hasattr(self, "slider_quick_opacity") else 0.80
-        n_pts = int(self.combo_quick_grid.currentData() or 40) if hasattr(self, "combo_quick_grid") else 40
-        margin_b = float(self.spin_quick_margin.value()) if hasattr(self, "spin_quick_margin") else 5.5
+        opacity = (
+            (self.slider_quick_opacity.value() / 100.0)
+            if hasattr(self, "slider_quick_opacity")
+            else 0.80
+        )
+        n_pts = (
+            int(self.combo_quick_grid.currentData() or 40)
+            if hasattr(self, "combo_quick_grid")
+            else 40
+        )
+        margin_b = (
+            float(self.spin_quick_margin.value()) if hasattr(self, "spin_quick_margin") else 5.5
+        )
 
         molden_path = self._active_molden_path
-        self.statusBar().showMessage(f"Computing 3D orbital mesh for MO #{mo_index+1} ({n_pts}³ grid, margin {margin_b:.1f} a₀)...", 3000)
+        self.statusBar().showMessage(
+            f"Computing 3D orbital mesh for MO #{mo_index + 1} ({n_pts}³ grid, margin {margin_b:.1f} a₀)...",
+            3000,
+        )
 
         def _compute():
-            vol = evaluate_molden_orbital_grid(molden_path, orbital_index=mo_index, nx=n_pts, ny=n_pts, nz=n_pts, margin_bohr=margin_b)
+            vol = evaluate_molden_orbital_grid(
+                molden_path,
+                orbital_index=mo_index,
+                nx=n_pts,
+                ny=n_pts,
+                nz=n_pts,
+                margin_bohr=margin_b,
+            )
             if not vol:
                 return [], isovalue, None
             max_abs = float(np.max(np.abs(vol.grid_data)))
@@ -427,14 +538,16 @@ class CalculationsOrbitalsMixin:
                 pos_c, neg_c = (0.95, 0.72, 0.12), (0.16, 0.78, 0.44)
             else:
                 pos_c, neg_c = self._get_mo_phase_colors()
-            meshes = generate_orbital_surfaces(vol, isovalue=eff_iso, pos_color=pos_c, neg_color=neg_c)
+            meshes = generate_orbital_surfaces(
+                vol, isovalue=eff_iso, pos_color=pos_c, neg_color=neg_c
+            )
             return meshes, eff_iso, vol
 
         def _on_done(res_tuple):
             meshes, eff_iso, vol = res_tuple
             if vol is None:
                 self.statusBar().showMessage(
-                    f"Could not evaluate 3D grid for MO #{mo_index+1} from {os.path.basename(molden_path)} (missing [GTO] basis or incompatible Molden format).",
+                    f"Could not evaluate 3D grid for MO #{mo_index + 1} from {os.path.basename(molden_path)} (missing [GTO] basis or incompatible Molden format).",
                     5000,
                 )
                 return
@@ -459,15 +572,17 @@ class CalculationsOrbitalsMixin:
                 self.viewer.active_isosurfaces = meshes
                 self.viewer.surface_opacity = opacity
                 self.viewer.update()
-                self.statusBar().showMessage(f"Rendered MO #{mo_index+1} (Isovalue={eff_iso:.4f})", 4000)
+                self.statusBar().showMessage(
+                    f"Rendered MO #{mo_index + 1} (Isovalue={eff_iso:.4f})", 4000
+                )
 
         def _on_error(e):
-            log.warning(f"Error computing MO #{mo_index+1}: {e}")
+            log.warning(f"Error computing MO #{mo_index + 1}: {e}")
 
         run_in_background(
             self,
             "Rendering Orbital",
-            f"Computing 3D GTO grid for MO #{mo_index+1}...",
+            f"Computing 3D GTO grid for MO #{mo_index + 1}...",
             _compute,
             _on_done,
             _on_error,
@@ -506,74 +621,89 @@ class CalculationsOrbitalsMixin:
 
     def _on_quick_view_homo(self):
         from .controllers import OrbitalController
+
         OrbitalController(self).quick_view_homo()
 
     def _on_quick_view_lumo(self):
         from .controllers import OrbitalController
+
         OrbitalController(self).quick_view_lumo()
 
     def _on_quick_view_homo_lumo_duality(self):
         """1-Click Dual Frontier Overlay: Simultaneously render HOMO and LUMO in complementary colors."""
         from .controllers import OrbitalController
+
         OrbitalController(self).quick_view_homo_lumo_duality()
 
     def _on_quick_view_electron_density(self):
         """1-Click Total Electron Density ρ(r) evaluation and 3D rendering."""
         from .controllers import OrbitalController
+
         OrbitalController(self).quick_view_electron_density()
 
     def _on_quick_view_density_colormap(self):
         """1-Click 3D Density Color Map (Slice Plane) from active Molden file."""
         from .controllers import OrbitalController
+
         OrbitalController(self).quick_view_density_colormap()
 
     def _on_update_quick_density_colormap(self):
         """Live re-slice the cached density grid with updated colormap/plane/offset/log."""
         from .controllers import OrbitalController
+
         OrbitalController(self).update_quick_density_colormap()
 
     def _on_quick_view_density_2d(self):
         """Open 2D Density Contour Map dialog pre-selected to Electron Density."""
         from .controllers import OrbitalController
+
         OrbitalController(self).quick_view_density_2d()
 
     def _on_quick_view_spin_density(self):
         """1-Click Open-Shell Spin Density (rho_alpha - rho_beta) evaluation and 3D rendering."""
         from .controllers import OrbitalController
+
         OrbitalController(self).quick_view_spin_density()
 
     def _on_quick_view_esp_map(self):
         """1-Click Electrostatic Potential (ESP) mapped onto Total Electron Density isosurface."""
         from .controllers import OrbitalController
+
         OrbitalController(self).quick_view_esp_map()
 
     def _on_localize_orbitals(self, method: str = "pipek-mezey"):
         """1-Click PySCF orbital localization (Pipek-Mezey or Foster-Boys) from the active Molden file."""
         from .controllers import OrbitalController
+
         OrbitalController(self).localize_orbitals(method=method)
 
     def _on_restore_canonical_orbitals(self):
         """Restore the original canonical delocalized MOs after viewing Localized Molecular Orbitals."""
         from .controllers import OrbitalController
+
         OrbitalController(self).restore_canonical_orbitals()
 
     def _on_clear_orbital_surface(self):
         from .controllers import OrbitalController
+
         OrbitalController(self).clear_orbital_surface()
 
     def _on_overlay_positron_orbital(self):
         """Evaluate the companion positron ground-state orbital and overlay it (gold/green) onto the 3D viewport."""
         from .controllers import OrbitalController
+
         OrbitalController(self).overlay_positron_orbital()
 
     def _on_overlay_positron_density(self):
         """Evaluate companion positron density ρ₊ and overlay it (gold) onto the 3D viewport."""
         from .controllers import OrbitalController
+
         OrbitalController(self).overlay_positron_density()
 
     def _on_view_annihilation_density(self):
         """Evaluate shared-grid electron-positron annihilation density ρ₋·ρ₊."""
         from .controllers import OrbitalController
+
         OrbitalController(self).quick_view_annihilation_density()
 
     def _on_quick_slider_iso_changed(self, val: int):
@@ -593,11 +723,13 @@ class CalculationsOrbitalsMixin:
 
     def _get_mo_phase_colors(self) -> Tuple[Tuple[float, float, float], Tuple[float, float, float]]:
         from .controllers import OrbitalController
+
         return OrbitalController(self).get_mo_phase_colors()
 
     def _remesh_current_mo(self, iso: float):
         """Fast Marching Cubes remeshing using cached 3D grid data if available."""
         from .controllers import OrbitalController
+
         OrbitalController(self).remesh_current_mo(iso)
 
     def _on_quick_iso_changed(self, val: float):
@@ -620,6 +752,7 @@ class CalculationsOrbitalsMixin:
     def _on_open_orbital_snapshot_gallery(self):
         """Open the Orbital Snapshot & Gallery dialog to batch capture all or selected orbitals."""
         from .controllers import OrbitalController
+
         OrbitalController(self).open_orbital_snapshot_gallery()
 
     def _on_open_benchmark_dialog(self):
@@ -635,6 +768,7 @@ class CalculationsOrbitalsMixin:
 
         def _on_structure_selected(syms, coords, label):
             from .zmatrix import cartesian_to_zmatrix
+
             zatoms = cartesian_to_zmatrix(syms, coords)
             self.set_molecule_from_zatoms(zatoms)
             self.statusBar().showMessage(f"Loaded benchmark structure: {label}", 4000)
@@ -650,6 +784,7 @@ class CalculationsOrbitalsMixin:
         last_log = getattr(self, "_last_loaded_qm_log_path", None)
         if last_log and os.path.isfile(last_log):
             from .thermochemistry import extract_species_from_log_file
+
             try:
                 sp = extract_species_from_log_file(last_log, role="reactant")
                 dlg.species.append(sp)
@@ -693,8 +828,10 @@ class CalculationsOrbitalsMixin:
 
         if not interactions:
             QtWidgets.QMessageBox.information(
-                self, "NBO Network", "No NBO Second-Order Perturbation data found in current log.\n"
-                "Please open a Gaussian or ORCA log calculated with POP=NBO."
+                self,
+                "NBO Network",
+                "No NBO Second-Order Perturbation data found in current log.\n"
+                "Please open a Gaussian or ORCA log calculated with POP=NBO.",
             )
             return
 
@@ -704,7 +841,9 @@ class CalculationsOrbitalsMixin:
     def _on_quick_in_memory_pyscf_dft(self, method: str = "b3lyp", basis: str = "def2-svp"):
         """Fast in-process PySCF DFT / HF calculation directly in RAM with zero temporary file pollution."""
         if len(self.zatoms) == 0:
-            QtWidgets.QMessageBox.information(self, "Quick DFT (PySCF)", "Please build or load a molecule first.")
+            QtWidgets.QMessageBox.information(
+                self, "Quick DFT (PySCF)", "Please build or load a molecule first."
+            )
             return
 
         try:
@@ -713,7 +852,9 @@ class CalculationsOrbitalsMixin:
             from pyscf.tools import molden
         except ImportError:
             QtWidgets.QMessageBox.warning(
-                self, "PySCF Missing", "PySCF is not installed in the active environment.\nRun: pip install pyscf"
+                self,
+                "PySCF Missing",
+                "PySCF is not installed in the active environment.\nRun: pip install pyscf",
             )
             return
 
@@ -737,6 +878,7 @@ class CalculationsOrbitalsMixin:
                 mpath = f.name
 
             from .volumetric import parse_molden_file
+
             mdata = parse_molden_file(mpath)
             try:
                 os.unlink(mpath)
@@ -747,7 +889,11 @@ class CalculationsOrbitalsMixin:
         def _on_done(result):
             mf, mdata = result
             if mdata and mdata.orbitals:
-                self.set_orbitals_from_data(mdata, auto_render=True, source_label=f"In-Memory PySCF ({method.upper()}/{basis})")
+                self.set_orbitals_from_data(
+                    mdata,
+                    auto_render=True,
+                    source_label=f"In-Memory PySCF ({method.upper()}/{basis})",
+                )
                 e_ha = float(mf.e_tot)
                 self.statusBar().showMessage(
                     f"✔ PySCF {method.upper()}/{basis} complete! E = {e_ha:.8f} Ha | Converged: {mf.converged}",
@@ -755,7 +901,9 @@ class CalculationsOrbitalsMixin:
                 )
 
         def _on_error(err):
-            QtWidgets.QMessageBox.critical(self, "PySCF DFT Error", f"In-memory DFT calculation failed:\n{err}")
+            QtWidgets.QMessageBox.critical(
+                self, "PySCF DFT Error", f"In-memory DFT calculation failed:\n{err}"
+            )
 
         run_in_background(
             self,
@@ -769,18 +917,21 @@ class CalculationsOrbitalsMixin:
     def _on_open_script_runner(self):
         """Open custom Python Script and Plugin Runner dialog (Ctrl+Shift+Y)."""
         from .plugins import PythonScriptRunnerDialog
+
         dlg = PythonScriptRunnerDialog(self)
         dlg.exec()
 
     def _on_open_addons_manager(self):
         """Open in-app scientific backend and extensions manager."""
         from .dialog_addons import ExtensionManagerDialog
+
         dlg = ExtensionManagerDialog(self)
         dlg.exec()
 
     def _on_open_sample_gallery(self):
         """Open curated chemistry sample and tutorial gallery dialog."""
         from .dialog_samples import SampleGalleryDialog
+
         dlg = SampleGalleryDialog(self)
         dlg.sample_selected.connect(self._load_sample_xyz_string)
         dlg.exec()
@@ -804,9 +955,13 @@ class CalculationsOrbitalsMixin:
                     coords.append([float(parts[1]), float(parts[2]), float(parts[3])])
             if symbols:
                 self.load_cartesian_molecule(symbols, np.array(coords, dtype=np.float64))
-                self.statusBar().showMessage(f"✔ Successfully loaded {len(symbols)} atoms from Sample Gallery.", 5000)
+                self.statusBar().showMessage(
+                    f"✔ Successfully loaded {len(symbols)} atoms from Sample Gallery.", 5000
+                )
         except Exception as e:
-            QtWidgets.QMessageBox.warning(self, "Load Error", f"Failed to parse sample geometry:\n{e}")
+            QtWidgets.QMessageBox.warning(
+                self, "Load Error", f"Failed to parse sample geometry:\n{e}"
+            )
 
     def _on_open_fmo_alignment(self):
         """Open Frontier Molecular Orbital (FMO) Alignment dialog."""
@@ -837,6 +992,7 @@ class CalculationsOrbitalsMixin:
     def _on_open_citations_dialog(self):
         """Open automated BibTeX citation and computational methods dialog."""
         from .dialog_citations import CitationDialog
+
         dlg = CitationDialog(self)
         dlg.exec()
 
@@ -980,7 +1136,9 @@ class CalculationsOrbitalsMixin:
         symbols = [a.symbol for a in self.zatoms] if self.zatoms else self.symbols
         coords = self.coords
         sel = list(getattr(self.viewer, "multi_selected", []))
-        dlg = PES2DScanBuilderDialog(parent=self, symbols=symbols, coords=coords, selected_atoms=sel)
+        dlg = PES2DScanBuilderDialog(
+            parent=self, symbols=symbols, coords=coords, selected_atoms=sel
+        )
         dlg.exec()
 
     def _on_open_huckel_teaching_dialog(self):
@@ -1000,7 +1158,9 @@ class CalculationsOrbitalsMixin:
                     self.chk_charges.blockSignals(True)
                     self.chk_charges.setChecked(True)
                     self.chk_charges.blockSignals(False)
-            self.statusBar().showMessage("Projected Hückel LCAO π-orbital coefficients to 3D atoms.", 4000)
+            self.statusBar().showMessage(
+                "Projected Hückel LCAO π-orbital coefficients to 3D atoms.", 4000
+            )
 
         def _on_project_q(syms, charges):
             if hasattr(self, "viewer"):
@@ -1011,7 +1171,9 @@ class CalculationsOrbitalsMixin:
                     self.chk_charges.blockSignals(True)
                     self.chk_charges.setChecked(True)
                     self.chk_charges.blockSignals(False)
-            self.statusBar().showMessage("Projected Hückel net π-electron charges (ζ_r) to 3D atoms.", 4000)
+            self.statusBar().showMessage(
+                "Projected Hückel net π-electron charges (ζ_r) to 3D atoms.", 4000
+            )
 
         dlg.project_orbital_to_viewer.connect(_on_project_mo)
         dlg.project_charges_to_viewer.connect(_on_project_q)
@@ -1023,7 +1185,9 @@ class CalculationsOrbitalsMixin:
 
         # Try to find shieldings from current file if it's a QM log
         cur_path = getattr(self, "current_file", "") or getattr(self, "last_open_file", "")
-        dlg = NMRDialog(parent=self, log_path=cur_path if cur_path and os.path.exists(cur_path) else None)
+        dlg = NMRDialog(
+            parent=self, log_path=cur_path if cur_path and os.path.exists(cur_path) else None
+        )
 
         def _on_atom_sel(atom_idx: int):
             if hasattr(self, "viewer") and hasattr(self.viewer, "highlight_atom"):
@@ -1045,7 +1209,11 @@ class CalculationsOrbitalsMixin:
         from .dialog_ibo import IBODialog
 
         molden_path = getattr(self, "current_file", "") or getattr(self, "last_open_file", "")
-        if not (molden_path and os.path.exists(molden_path) and (molden_path.endswith(".molden") or molden_path.endswith(".input"))):
+        if not (
+            molden_path
+            and os.path.exists(molden_path)
+            and (molden_path.endswith(".molden") or molden_path.endswith(".input"))
+        ):
             # Check if any molden file is loaded
             molden_path = None
 
@@ -1057,7 +1225,11 @@ class CalculationsOrbitalsMixin:
         from .dialog_qtaim import QTAIMDialog
 
         molden_path = getattr(self, "current_file", "") or getattr(self, "last_open_file", "")
-        if not (molden_path and os.path.exists(molden_path) and (molden_path.endswith(".molden") or molden_path.endswith(".input"))):
+        if not (
+            molden_path
+            and os.path.exists(molden_path)
+            and (molden_path.endswith(".molden") or molden_path.endswith(".input"))
+        ):
             molden_path = None
 
         dlg = QTAIMDialog(parent=self, molden_path=molden_path)
@@ -1069,8 +1241,16 @@ class CalculationsOrbitalsMixin:
 
         vol_dlg = getattr(self, "_volumetric_dlg", None)
         vol_data = getattr(vol_dlg, "current_vol_data", None) if vol_dlg is not None else None
-        molden_path = getattr(self, "_active_molden_path", None) or getattr(self, "current_file", "") or getattr(self, "last_open_file", "")
-        if not (molden_path and os.path.exists(molden_path) and molden_path.lower().endswith((".molden", ".input"))):
+        molden_path = (
+            getattr(self, "_active_molden_path", None)
+            or getattr(self, "current_file", "")
+            or getattr(self, "last_open_file", "")
+        )
+        if not (
+            molden_path
+            and os.path.exists(molden_path)
+            and molden_path.lower().endswith((".molden", ".input"))
+        ):
             molden_path = None
 
         dlg = getattr(self, "_density_integration_dlg", None)
@@ -1101,7 +1281,9 @@ class CalculationsOrbitalsMixin:
         from .dialog_quasiharmonic import QuasiHarmonicDialog
 
         cur_path = getattr(self, "current_file", "") or getattr(self, "last_open_file", "")
-        dlg = QuasiHarmonicDialog(parent=self, log_path=cur_path if cur_path and os.path.exists(cur_path) else None)
+        dlg = QuasiHarmonicDialog(
+            parent=self, log_path=cur_path if cur_path and os.path.exists(cur_path) else None
+        )
         dlg.exec()
 
     def _on_open_si_generator_dialog(self):
@@ -1139,7 +1321,9 @@ class CalculationsOrbitalsMixin:
         tab_container = getattr(self, "tabs", None) or getattr(self, "dock_tabs", None)
         if hasattr(self, "tab_vibrations") and tab_container is not None:
             tab_container.setCurrentWidget(self.tab_vibrations)
-        if hasattr(self, "_on_calculate_vibrations") and not getattr(self, "current_vib_analysis", None):
+        if hasattr(self, "_on_calculate_vibrations") and not getattr(
+            self, "current_vib_analysis", None
+        ):
             self._on_calculate_vibrations()
 
     def _on_open_qc_doctor_dialog(self):
@@ -1148,19 +1332,25 @@ class CalculationsOrbitalsMixin:
             self.dock_manager.open_qc_doctor()
         else:
             from .dialog_qc_doctor import QCDoctorDialog
+
             dlg = QCDoctorDialog(parent=self)
             dlg.exec()
 
     def _on_open_hpc_dialog(self):
         """Open HPC Cluster SLURM / PBS Script Generator."""
         from .dialog_cluster_script import ClusterScriptDialog
+
         dlg = ClusterScriptDialog(parent=self)
         dlg.exec()
 
     def _on_open_nci_3d_action(self):
         """Compute and render 3D Real-Space NCI / RDG isosurface directly in the 3D viewport."""
         cur_path = getattr(self, "current_file", "") or getattr(self, "last_open_file", "")
-        if not (cur_path and os.path.exists(cur_path) and (cur_path.endswith(".molden") or cur_path.endswith(".input"))):
+        if not (
+            cur_path
+            and os.path.exists(cur_path)
+            and (cur_path.endswith(".molden") or cur_path.endswith(".input"))
+        ):
             QtWidgets.QMessageBox.information(
                 self,
                 "3D NCI Analysis",
@@ -1176,15 +1366,23 @@ class CalculationsOrbitalsMixin:
 
         def _on_done(mesh):
             if mesh is None:
-                QtWidgets.QMessageBox.warning(self, "3D NCI Analysis", "Could not generate 3D NCI isosurface from current Molden file.")
+                QtWidgets.QMessageBox.warning(
+                    self,
+                    "3D NCI Analysis",
+                    "Could not generate 3D NCI isosurface from current Molden file.",
+                )
                 return
             if hasattr(self, "viewer"):
                 self.viewer.active_isosurfaces = [mesh]
                 self.viewer.update()
-            self.statusBar().showMessage("Generated 3D Non-Covalent Interaction (NCI) Isosurface (s=0.5).", 5000)
+            self.statusBar().showMessage(
+                "Generated 3D Non-Covalent Interaction (NCI) Isosurface (s=0.5).", 5000
+            )
 
         def _on_error(e):
-            QtWidgets.QMessageBox.critical(self, "3D NCI Error", f"Failed to compute 3D NCI surface:\n{e}")
+            QtWidgets.QMessageBox.critical(
+                self, "3D NCI Error", f"Failed to compute 3D NCI surface:\n{e}"
+            )
 
         run_in_background(
             self,
@@ -1212,7 +1410,9 @@ class CalculationsOrbitalsMixin:
                     self.chk_charges.blockSignals(True)
                     self.chk_charges.setChecked(True)
                     self.chk_charges.blockSignals(False)
-            self.statusBar().showMessage("Projected Solvent Accessibility (SASA exposure) to 3D atoms.", 4000)
+            self.statusBar().showMessage(
+                "Projected Solvent Accessibility (SASA exposure) to 3D atoms.", 4000
+            )
 
         dlg.project_exposure_to_viewer.connect(_on_project_exposure)
         dlg.exec()
@@ -1222,26 +1422,29 @@ class CalculationsOrbitalsMixin:
         from .dialog_nto import NTODialog
 
         cur_path = getattr(self, "current_file", "") or getattr(self, "last_open_file", "")
-        dlg = NTODialog(parent=self, log_path=cur_path if cur_path and os.path.exists(cur_path) else None)
+        dlg = NTODialog(
+            parent=self, log_path=cur_path if cur_path and os.path.exists(cur_path) else None
+        )
         dlg.exec()
 
     def _on_open_mcp_info(self):
         """Display ChemMCP (Model Context Protocol) connection instructions."""
         from PyQt6 import QtWidgets
+
         info_text = (
             "<h3>🤖 ChemMCP AI Assistant Server</h3>"
             "<p>AgyMol includes a built-in <b>Model Context Protocol (MCP)</b> stdio server, "
             "allowing Claude Desktop, Cursor, or local LLM agents to interactively analyze your molecules.</p>"
             "<p><b>How to configure Claude Desktop / MCP Clients:</b></p>"
             "<pre style='background:#1e1e1e; color:#00ffcc; padding:10px; border-radius:4px;'>"
-            '{\n'
+            "{\n"
             '  "mcpServers": {\n'
             '    "agymolden": {\n'
             '      "command": "python",\n'
             '      "args": ["-m", "agymolden", "--mcp"]\n'
-            '    }\n'
-            '  }\n'
-            '}'
+            "    }\n"
+            "  }\n"
+            "}"
             "</pre>"
             "<p><b>Available ChemMCP Tools:</b></p>"
             "<ul>"
@@ -1253,13 +1456,3 @@ class CalculationsOrbitalsMixin:
             "</ul>"
         )
         QtWidgets.QMessageBox.information(self, "ChemMCP AI Server Integration", info_text)
-
-
-
-
-
-
-
-
-
-

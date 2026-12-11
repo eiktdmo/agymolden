@@ -38,26 +38,36 @@ class ViewerInteractionMixin:
                         if action_key == "open_file" and hasattr(mw, "_on_open_universal_file"):
                             QtCore.QTimer.singleShot(0, mw._on_open_universal_file)
                             return
-                        elif action_key == "build_name" and hasattr(mw, "_on_prompt_smiles_or_inchi"):
+                        elif action_key == "build_name" and hasattr(
+                            mw, "_on_prompt_smiles_or_inchi"
+                        ):
                             QtCore.QTimer.singleShot(0, mw._on_prompt_smiles_or_inchi)
                             return
-                        elif action_key == "open_gallery" and hasattr(mw, "_on_open_example_gallery"):
+                        elif action_key == "open_gallery" and hasattr(
+                            mw, "_on_open_example_gallery"
+                        ):
                             QtCore.QTimer.singleShot(0, mw._on_open_example_gallery)
                             return
                         elif action_key == "quick_orca" and hasattr(mw, "_on_quick_run_orca"):
                             QtCore.QTimer.singleShot(0, mw._on_quick_run_orca)
                             return
-                        elif action_key == "cmd_palette" and hasattr(mw, "_on_open_command_palette"):
+                        elif action_key == "cmd_palette" and hasattr(
+                            mw, "_on_open_command_palette"
+                        ):
                             QtCore.QTimer.singleShot(0, mw._on_open_command_palette)
                             return
                         elif action_key.startswith("recent:") and hasattr(mw, "open_path"):
-                            fpath = action_key[len("recent:"):]
+                            fpath = action_key[len("recent:") :]
                             QtCore.QTimer.singleShot(0, lambda p=fpath: mw.open_path(p))
                             return
 
             # Check if user clicked on the in-viewport "Clear 3D Surface" HUD button
             clear_rect = getattr(self, "clear_surface_rect", None)
-            if clear_rect is not None and getattr(self, "active_isosurfaces", None) and clear_rect.contains(event.pos()):
+            if (
+                clear_rect is not None
+                and getattr(self, "active_isosurfaces", None)
+                and clear_rect.contains(event.pos())
+            ):
                 self.active_isosurfaces = []
                 self.clear_surface_rect = None
                 self.clear_surface_hovered = False
@@ -67,13 +77,21 @@ class ViewerInteractionMixin:
                 return
 
             # Check if user clicked on a 3D manipulation gizmo handle (X, Y, or Z)
-            gizmo_rects = getattr(self, "gizmo_screen_rects", {}) if getattr(self, "show_manipulator_gizmo", False) else {}
+            gizmo_rects = (
+                getattr(self, "gizmo_screen_rects", {})
+                if getattr(self, "show_manipulator_gizmo", False)
+                else {}
+            )
             for ax_name, rect in gizmo_rects.items():
                 if rect.contains(event.pos()):
                     self.active_gizmo_axis = ax_name
                     self.gizmo_drag_start_screen = event.pos()
                     valid_sel = [i for i in self.multi_selected if 0 <= i < len(self.coords)]
-                    if not valid_sel and self.selected_atom_idx is not None and 0 <= self.selected_atom_idx < len(self.coords):
+                    if (
+                        not valid_sel
+                        and self.selected_atom_idx is not None
+                        and 0 <= self.selected_atom_idx < len(self.coords)
+                    ):
                         valid_sel = [self.selected_atom_idx]
                     self.gizmo_drag_indices = valid_sel
                     self.gizmo_drag_start_coords = {i: np.copy(self.coords[i]) for i in valid_sel}
@@ -83,11 +101,13 @@ class ViewerInteractionMixin:
             # Alt + Left-Click on a bond: Start 3D Torsion / Rotamer drag
             app_mods = QtWidgets.QApplication.keyboardModifiers()
             is_alt_down = bool(
-                (event.modifiers() & QtCore.Qt.KeyboardModifier.AltModifier) or
-                (app_mods & QtCore.Qt.KeyboardModifier.AltModifier)
+                (event.modifiers() & QtCore.Qt.KeyboardModifier.AltModifier)
+                or (app_mods & QtCore.Qt.KeyboardModifier.AltModifier)
             )
             if is_alt_down:
-                clicked_bond_oriented = self._pick_bond(event.pos(), tolerance_px=24.0, oriented=True)
+                clicked_bond_oriented = self._pick_bond(
+                    event.pos(), tolerance_px=24.0, oriented=True
+                )
                 if clicked_bond_oriented is not None:
                     u, v = clicked_bond_oriented
                     self.torsion_drag_active = True
@@ -120,8 +140,8 @@ class ViewerInteractionMixin:
 
                 app_mods = QtWidgets.QApplication.keyboardModifiers()
                 is_ctrl_down = bool(
-                    (event.modifiers() & QtCore.Qt.KeyboardModifier.ControlModifier) or
-                    (app_mods & QtCore.Qt.KeyboardModifier.ControlModifier)
+                    (event.modifiers() & QtCore.Qt.KeyboardModifier.ControlModifier)
+                    or (app_mods & QtCore.Qt.KeyboardModifier.ControlModifier)
                 )
                 is_tweezers = bool(getattr(self, "tweezers_active", False))
 
@@ -154,12 +174,18 @@ class ViewerInteractionMixin:
                         # Snapshot intact initial bonds before stretching to guarantee force field topology during drag
                         self._tweezers_initial_bonds = list(getattr(self, "bonds", []))
                     elif len(self.multi_selected) > 1:
-                        self.atom_move_drag_indices = [idx for idx in self.multi_selected if 0 <= idx < n_coords]
+                        self.atom_move_drag_indices = [
+                            idx for idx in self.multi_selected if 0 <= idx < n_coords
+                        ]
                     else:
                         self.atom_move_drag_indices = [clicked_atom]
                     self.atom_move_drag_start_screen = event.pos()
                     self.atom_move_drag_start_coord = np.copy(self.coords[clicked_atom])
-                    self.atom_move_drag_start_coords = {idx: np.copy(self.coords[idx]) for idx in self.atom_move_drag_indices if 0 <= idx < n_coords}
+                    self.atom_move_drag_start_coords = {
+                        idx: np.copy(self.coords[idx])
+                        for idx in self.atom_move_drag_indices
+                        if 0 <= idx < n_coords
+                    }
                     self.smartslide_selection_active = len(self.multi_selected) >= 2
                     self._update_measurement_info()
                 elif event.modifiers() & QtCore.Qt.KeyboardModifier.ShiftModifier:
@@ -168,7 +194,9 @@ class ViewerInteractionMixin:
                     if clicked_atom in self.multi_selected:
                         self.multi_selected.remove(clicked_atom)
                         if self.selected_atom_idx == clicked_atom:
-                            self.selected_atom_idx = self.multi_selected[0] if self.multi_selected else None
+                            self.selected_atom_idx = (
+                                self.multi_selected[0] if self.multi_selected else None
+                            )
                     else:
                         self.multi_selected.append(clicked_atom)
                         self.selected_atom_idx = clicked_atom
@@ -180,7 +208,9 @@ class ViewerInteractionMixin:
                     self.highlighted_feature_atoms = {}
                     self.smartslide_selection_active = False
                     # If clicked on the already-selected single atom in Inspect mode -> unselect it!
-                    was_already_sel = (clicked_atom == self.selected_atom_idx and len(self.multi_selected) <= 1)
+                    was_already_sel = (
+                        clicked_atom == self.selected_atom_idx and len(self.multi_selected) <= 1
+                    )
                     if was_already_sel and getattr(self, "interaction_mode", "build") != "build":
                         self.selected_atom_idx = None
                         self.multi_selected = []
@@ -209,10 +239,23 @@ class ViewerInteractionMixin:
                 self.empty_press_pos = event.pos()
                 # Shift/Ctrl + drag on empty canvas: rubber-band region selection
                 mods = event.modifiers() | QtWidgets.QApplication.keyboardModifiers()
-                if (mods & (QtCore.Qt.KeyboardModifier.ShiftModifier | QtCore.Qt.KeyboardModifier.ControlModifier)) \
-                        and not (self.partial_reorder_mode or self.reordering_active or self.picking_active):
+                if (
+                    mods
+                    & (
+                        QtCore.Qt.KeyboardModifier.ShiftModifier
+                        | QtCore.Qt.KeyboardModifier.ControlModifier
+                    )
+                ) and not (
+                    self.partial_reorder_mode or self.reordering_active or self.picking_active
+                ):
                     self.band_active = True
-                    self.band_additive = bool(mods & (QtCore.Qt.KeyboardModifier.ShiftModifier | QtCore.Qt.KeyboardModifier.ControlModifier))
+                    self.band_additive = bool(
+                        mods
+                        & (
+                            QtCore.Qt.KeyboardModifier.ShiftModifier
+                            | QtCore.Qt.KeyboardModifier.ControlModifier
+                        )
+                    )
                     self.band_start = event.pos()
                     self.band_current = event.pos()
 
@@ -249,7 +292,9 @@ class ViewerInteractionMixin:
         self.update()
 
     def mouseMoveEvent(self, event: QtGui.QMouseEvent):
-        if getattr(self, "_ignore_next_left_release", False) and (event.buttons() & QtCore.Qt.MouseButton.LeftButton):
+        if getattr(self, "_ignore_next_left_release", False) and (
+            event.buttons() & QtCore.Qt.MouseButton.LeftButton
+        ):
             return
         # 1. Active 3D Gizmo Drag (Constrained Translation along X, Y, or Z in World Space)
         if getattr(self, "active_gizmo_axis", None) and hasattr(self, "gizmo_drag_start_coords"):
@@ -262,7 +307,11 @@ class ViewerInteractionMixin:
             mouse_disp_w = (dx * scale) * right_w - (dy * scale) * up_w
 
             # Constrain displacement strictly onto the chosen world Cartesian axis
-            unit_ax = {"X": np.array([1.0, 0.0, 0.0]), "Y": np.array([0.0, 1.0, 0.0]), "Z": np.array([0.0, 0.0, 1.0])}.get(ax_name, np.zeros(3))
+            unit_ax = {
+                "X": np.array([1.0, 0.0, 0.0]),
+                "Y": np.array([0.0, 1.0, 0.0]),
+                "Z": np.array([0.0, 0.0, 1.0]),
+            }.get(ax_name, np.zeros(3))
             proj_dist = float(np.dot(mouse_disp_w, unit_ax))
             constrained_disp = proj_dist * unit_ax
 
@@ -279,9 +328,15 @@ class ViewerInteractionMixin:
             return
 
         # Check hover on 3D gizmo handles, Clear Surface HUD button, and clickable atoms when not dragging
-        if not (event.buttons() & (QtCore.Qt.MouseButton.LeftButton | QtCore.Qt.MouseButton.RightButton)):
+        if not (
+            event.buttons() & (QtCore.Qt.MouseButton.LeftButton | QtCore.Qt.MouseButton.RightButton)
+        ):
             clear_rect = getattr(self, "clear_surface_rect", None)
-            hover_clear = bool(clear_rect is not None and getattr(self, "active_isosurfaces", None) and clear_rect.contains(event.pos()))
+            hover_clear = bool(
+                clear_rect is not None
+                and getattr(self, "active_isosurfaces", None)
+                and clear_rect.contains(event.pos())
+            )
             if hover_clear != getattr(self, "clear_surface_hovered", False):
                 self.clear_surface_hovered = hover_clear
                 self.update()
@@ -304,6 +359,7 @@ class ViewerInteractionMixin:
                 self.setCursor(QtCore.Qt.CursorShape.SizeAllCursor)
             else:
                 import time as _time
+
                 now_t = _time.monotonic()
                 last_t = getattr(self, "_last_hover_pick_t", 0.0)
                 last_p = getattr(self, "_last_hover_pick_pos", None)
@@ -369,7 +425,9 @@ class ViewerInteractionMixin:
                 self.coords[idx] = orig_pos + delta_3d
 
             new_c = self.coords[self.atom_move_drag_idx]
-            self.atom_moved_by_drag.emit(self.atom_move_drag_idx, float(new_c[0]), float(new_c[1]), float(new_c[2]))
+            self.atom_moved_by_drag.emit(
+                self.atom_move_drag_idx, float(new_c[0]), float(new_c[1]), float(new_c[2])
+            )
             self.compute_bonds()
             self._update_measurement_info()
             self.update()
@@ -390,14 +448,14 @@ class ViewerInteractionMixin:
             # Alt + Left-Drag rotates the selected subgroup (> 1 atom) around its centroid.
             app_mods = QtWidgets.QApplication.keyboardModifiers()
             is_alt_down = bool(
-                (event.modifiers() & QtCore.Qt.KeyboardModifier.AltModifier) or
-                (app_mods & QtCore.Qt.KeyboardModifier.AltModifier)
+                (event.modifiers() & QtCore.Qt.KeyboardModifier.AltModifier)
+                or (app_mods & QtCore.Qt.KeyboardModifier.AltModifier)
             )
             valid_sel = [i for i in self.multi_selected if 0 <= i < len(self.coords)]
             if is_alt_down and len(valid_sel) > 1:
                 right_w, up_w = self._get_camera_axes()
                 d_ang_pitch = dy * 0.008  # rotation around screen right axis
-                d_ang_yaw = dx * 0.008    # rotation around screen up axis
+                d_ang_yaw = dx * 0.008  # rotation around screen up axis
 
                 # Compute centroid of selected region
                 sel_coords = self.coords[valid_sel]
@@ -408,11 +466,13 @@ class ViewerInteractionMixin:
                     axis = axis / (np.linalg.norm(axis) + 1e-12)
                     c = math.cos(theta)
                     s = math.sin(theta)
-                    k = np.array([
-                        [0.0, -axis[2], axis[1]],
-                        [axis[2], 0.0, -axis[0]],
-                        [-axis[1], axis[0], 0.0]
-                    ])
+                    k = np.array(
+                        [
+                            [0.0, -axis[2], axis[1]],
+                            [axis[2], 0.0, -axis[0]],
+                            [-axis[1], axis[0], 0.0],
+                        ]
+                    )
                     return np.eye(3) + s * k + (1.0 - c) * (k @ k)
 
                 r_pitch = rodrigues_rot(right_w, d_ang_pitch)
@@ -430,13 +490,14 @@ class ViewerInteractionMixin:
             else:
                 # Orbit rotation when clicking/dragging empty canvas (whole system)
                 # Apply screen-space rotation to quaternion so rotation direction is always intuitive and gimbal-lock free
-                q_pitch = QtGui.QQuaternion.fromAxisAndAngle(QtGui.QVector3D(1.0, 0.0, 0.0), dy * 0.5)
+                q_pitch = QtGui.QQuaternion.fromAxisAndAngle(
+                    QtGui.QVector3D(1.0, 0.0, 0.0), dy * 0.5
+                )
                 q_yaw = QtGui.QQuaternion.fromAxisAndAngle(QtGui.QVector3D(0.0, 1.0, 0.0), dx * 0.5)
                 if not hasattr(self, "rot_quat") or self.rot_quat.isNull():
-                    self.rot_quat = (
-                        QtGui.QQuaternion.fromAxisAndAngle(1.0, 0.0, 0.0, self.rot_x) *
-                        QtGui.QQuaternion.fromAxisAndAngle(0.0, 1.0, 0.0, self.rot_y)
-                    )
+                    self.rot_quat = QtGui.QQuaternion.fromAxisAndAngle(
+                        1.0, 0.0, 0.0, self.rot_x
+                    ) * QtGui.QQuaternion.fromAxisAndAngle(0.0, 1.0, 0.0, self.rot_y)
                 self.rot_quat = q_pitch * q_yaw * self.rot_quat
                 self.rot_x = (self.rot_x + dy * 0.5) % 360.0
                 self.rot_y = (self.rot_y + dx * 0.5) % 360.0
@@ -520,7 +581,9 @@ class ViewerInteractionMixin:
                     # Pure Ctrl+Click on an already-selected atom toggles it off
                     self.multi_selected.remove(dragged_idx)
                     if self.selected_atom_idx == dragged_idx:
-                        self.selected_atom_idx = self.multi_selected[0] if self.multi_selected else None
+                        self.selected_atom_idx = (
+                            self.multi_selected[0] if self.multi_selected else None
+                        )
                     self.smartslide_selection_active = len(self.multi_selected) >= 2
                     self._update_measurement_info()
                 self.update()
@@ -573,14 +636,20 @@ class ViewerInteractionMixin:
                 self.empty_press_pos = None
                 app_mods = QtWidgets.QApplication.keyboardModifiers()
                 mods = event.modifiers() | app_mods
-                if drag_d < 12 and not (mods & (QtCore.Qt.KeyboardModifier.ShiftModifier | QtCore.Qt.KeyboardModifier.ControlModifier)):
+                if drag_d < 12 and not (
+                    mods
+                    & (
+                        QtCore.Qt.KeyboardModifier.ShiftModifier
+                        | QtCore.Qt.KeyboardModifier.ControlModifier
+                    )
+                ):
                     clicked_bond = self._pick_bond(end_p, tolerance_px=18.0)
                     if clicked_bond is not None:
                         u, v = clicked_bond
                         self.selected_bond = (min(u, v), max(u, v))
                         bo_str = self._bond_order_name(u, v)
                         d = float(np.linalg.norm(self.coords[u] - self.coords[v]))
-                        msg = f"Bond {self.symbols[u]}{u+1} - {self.symbols[v]}{v+1}: {d:.4f} Å (Bond Order: {bo_str})"
+                        msg = f"Bond {self.symbols[u]}{u + 1} - {self.symbols[v]}{v + 1}: {d:.4f} Å (Bond Order: {bo_str})"
                         self.selected_atom_idx = u
                         self.multi_selected = [u, v]
                         self.measurement_updated.emit(msg)
@@ -602,7 +671,11 @@ class ViewerInteractionMixin:
         if event.button() == QtCore.Qt.MouseButton.RightButton:
             # Re-pick at release position to guarantee we catch small atoms or minor release shifts
             atom_at_release = self._pick_atom(event.pos(), tolerance_px=36.0)
-            atom_target = self.right_press_atom_idx if self.right_press_atom_idx is not None else atom_at_release
+            atom_target = (
+                self.right_press_atom_idx
+                if self.right_press_atom_idx is not None
+                else atom_at_release
+            )
             was_dragged = self.right_dragged
             self.right_press_atom_idx = None
             self.right_dragged = False
@@ -646,7 +719,10 @@ class ViewerInteractionMixin:
             # atom/bond/canvas double-click mutation/painting!
             app_mods = QtWidgets.QApplication.keyboardModifiers()
             mods = event.modifiers() | app_mods
-            if mods & (QtCore.Qt.KeyboardModifier.ControlModifier | QtCore.Qt.KeyboardModifier.ShiftModifier):
+            if mods & (
+                QtCore.Qt.KeyboardModifier.ControlModifier
+                | QtCore.Qt.KeyboardModifier.ShiftModifier
+            ):
                 return
 
             is_tweezers = bool(getattr(self, "tweezers_active", False))
@@ -675,6 +751,7 @@ class ViewerInteractionMixin:
     @staticmethod
     def _extract_dropped_files(mime_data) -> List[str]:
         import os
+
         paths: List[str] = []
         if mime_data is None:
             return paths
@@ -751,7 +828,9 @@ class ViewerInteractionMixin:
             return
         super().keyPressEvent(event)
 
-    def _pick_bond(self, pos: QtCore.QPoint, tolerance_px: float = 18.0, oriented: bool = False) -> Optional[Tuple[int, int]]:
+    def _pick_bond(
+        self, pos: QtCore.QPoint, tolerance_px: float = 18.0, oriented: bool = False
+    ) -> Optional[Tuple[int, int]]:
         """
         Find the covalent bond whose cylinder segment is closest to the mouse cursor.
         If oriented=True, returns (u, v) where v is the atom end closer to the cursor,
@@ -820,7 +899,7 @@ class ViewerInteractionMixin:
 
     def _pick_atom(self, pos: QtCore.QPoint, tolerance_px: float = 30.0) -> Optional[int]:
         """Find the atom closest to mouse position under occlusion depth-test with dynamic screen radius.
-        
+
         Selection algorithm:
         1. Identifies all atoms whose projected 2D sphere boundary intersects the cursor.
         2. If cursor is directly inside projected spheres of overlapping atoms, prioritizes the foremost
@@ -835,8 +914,8 @@ class ViewerInteractionMixin:
         mvp = proj_mat * view_mat
         w, h = self.width(), self.height()
 
-        direct_hits = []    # (ndc_z, dist_px, atom_idx)
-        proximity_hits = [] # (dist_px, ndc_z, atom_idx)
+        direct_hits = []  # (ndc_z, dist_px, atom_idx)
+        proximity_hits = []  # (dist_px, ndc_z, atom_idx)
 
         for i, p in enumerate(self.coords):
             p4 = mvp * QtGui.QVector4D(float(p[0]), float(p[1]), float(p[2]), 1.0)
@@ -845,7 +924,7 @@ class ViewerInteractionMixin:
             ndc = p4 / p4.w()
             sx = (ndc.x() * 0.5 + 0.5) * w
             sy = (-ndc.y() * 0.5 + 0.5) * h
-            dist_sq = (sx - pos.x())**2 + (sy - pos.y())**2
+            dist_sq = (sx - pos.x()) ** 2 + (sy - pos.y()) ** 2
             dist_px = math.sqrt(dist_sq)
 
             cov_r = get_cov_radius(self.symbols[i])
@@ -875,28 +954,37 @@ class ViewerInteractionMixin:
         valid_sel = [i for i in self.multi_selected if 0 <= i < n]
         if valid_sel != self.multi_selected:
             self.multi_selected = valid_sel
-            if self.selected_atom_idx is not None and (self.selected_atom_idx < 0 or self.selected_atom_idx >= n):
+            if self.selected_atom_idx is not None and (
+                self.selected_atom_idx < 0 or self.selected_atom_idx >= n
+            ):
                 self.selected_atom_idx = valid_sel[0] if valid_sel else None
 
         k = len(self.multi_selected)
-        atoms_str = ", ".join(f"{self.symbols[idx]}{idx+1}" for idx in self.multi_selected)
+        atoms_str = ", ".join(f"{self.symbols[idx]}{idx + 1}" for idx in self.multi_selected)
         if k == 2:
             a, b = self.multi_selected
             d = np.linalg.norm(self.coords[a] - self.coords[b])
             from .elements import get_cov_radius, get_vdw_radius
+
             sum_cov = get_cov_radius(self.symbols[a]) + get_cov_radius(self.symbols[b])
             sum_vdw = get_vdw_radius(self.symbols[a]) + get_vdw_radius(self.symbols[b])
-            bond_state = "Bonded" if d <= sum_cov * 1.25 else ("Non-covalent/VdW" if d <= sum_vdw else "Separated")
-            msg = f"Distance ({self.symbols[a]}{a+1} - {self.symbols[b]}{b+1}): {d:.4f} Å [{bond_state}, Σr_cov={sum_cov:.2f} Å, Σr_vdw={sum_vdw:.2f} Å] [Selected: {atoms_str}]"
-            self._hud_measurement_text = f"📏 {self.symbols[a]}{a+1}–{self.symbols[b]}{b+1}: {d:.4f} Å"
+            bond_state = (
+                "Bonded"
+                if d <= sum_cov * 1.25
+                else ("Non-covalent/VdW" if d <= sum_vdw else "Separated")
+            )
+            msg = f"Distance ({self.symbols[a]}{a + 1} - {self.symbols[b]}{b + 1}): {d:.4f} Å [{bond_state}, Σr_cov={sum_cov:.2f} Å, Σr_vdw={sum_vdw:.2f} Å] [Selected: {atoms_str}]"
+            self._hud_measurement_text = (
+                f"📏 {self.symbols[a]}{a + 1}–{self.symbols[b]}{b + 1}: {d:.4f} Å"
+            )
         elif k == 3:
             a, b, c = self.multi_selected
             v1 = self.coords[a] - self.coords[b]
             v2 = self.coords[c] - self.coords[b]
             cos_th = np.dot(v1, v2) / (np.linalg.norm(v1) * np.linalg.norm(v2) + 1e-12)
             deg = math.degrees(math.acos(np.clip(cos_th, -1.0, 1.0)))
-            msg = f"Angle ({self.symbols[a]}{a+1} - {self.symbols[b]}{b+1} - {self.symbols[c]}{c+1}): {deg:.2f}° [Selected: {atoms_str}]"
-            self._hud_measurement_text = f"📐 {self.symbols[a]}{a+1}–{self.symbols[b]}{b+1}–{self.symbols[c]}{c+1}: {deg:.2f}°"
+            msg = f"Angle ({self.symbols[a]}{a + 1} - {self.symbols[b]}{b + 1} - {self.symbols[c]}{c + 1}): {deg:.2f}° [Selected: {atoms_str}]"
+            self._hud_measurement_text = f"📐 {self.symbols[a]}{a + 1}–{self.symbols[b]}{b + 1}–{self.symbols[c]}{c + 1}: {deg:.2f}°"
         elif k == 4:
             a, b, c, d = self.multi_selected
             # Dihedral
@@ -910,8 +998,8 @@ class ViewerInteractionMixin:
             x = np.dot(v, w)
             y = np.dot(np.cross(b1_u, v), w)
             deg = math.degrees(math.atan2(y, x))
-            msg = f"Dihedral ({self.symbols[a]}{a+1} - {self.symbols[b]}{b+1} - {self.symbols[c]}{c+1} - {self.symbols[d]}{d+1}): {deg:.2f}° [Selected: {atoms_str}]"
-            self._hud_measurement_text = f"🔄 {self.symbols[a]}{a+1}–{self.symbols[b]}{b+1}–{self.symbols[c]}{c+1}–{self.symbols[d]}{d+1}: {deg:.2f}°"
+            msg = f"Dihedral ({self.symbols[a]}{a + 1} - {self.symbols[b]}{b + 1} - {self.symbols[c]}{c + 1} - {self.symbols[d]}{d + 1}): {deg:.2f}° [Selected: {atoms_str}]"
+            self._hud_measurement_text = f"🔄 {self.symbols[a]}{a + 1}–{self.symbols[b]}{b + 1}–{self.symbols[c]}{c + 1}–{self.symbols[d]}{d + 1}: {deg:.2f}°"
         elif k > 4:
             self._hud_measurement_text = ""
             # Check if group has a centroid or is a ring
@@ -924,17 +1012,22 @@ class ViewerInteractionMixin:
             idx = self.multi_selected[0]
             p = self.coords[idx]
             from .elements import get_atomic_number, get_cov_radius, get_vdw_radius
+
             cov = get_cov_radius(self.symbols[idx])
             vdw = get_vdw_radius(self.symbols[idx])
             z = get_atomic_number(self.symbols[idx])
             charge_info = ""
-            charges_arr = self._charges_and_dipole()[0] if hasattr(self, "_charges_and_dipole") else None
+            charges_arr = (
+                self._charges_and_dipole()[0] if hasattr(self, "_charges_and_dipole") else None
+            )
             if charges_arr is not None and idx < len(charges_arr):
                 charge_info = f" | Charge: {charges_arr[idx]:+.3f} e"
-            msg = f"Atom #{idx+1} {self.symbols[idx]} (Z={z}): pos=({p[0]:.3f}, {p[1]:.3f}, {p[2]:.3f}) Å | r_cov={cov:.2f} Å, r_vdw={vdw:.2f} Å{charge_info}"
+            msg = f"Atom #{idx + 1} {self.symbols[idx]} (Z={z}): pos=({p[0]:.3f}, {p[1]:.3f}, {p[2]:.3f}) Å | r_cov={cov:.2f} Å, r_vdw={vdw:.2f} Å{charge_info}"
         else:
             self._hud_measurement_text = ""
-            msg = "Shift+Click atoms to measure Dist (2), Angle (3), Dihedral (4) or group selection"
+            msg = (
+                "Shift+Click atoms to measure Dist (2), Angle (3), Dihedral (4) or group selection"
+            )
 
         self.measurement_updated.emit(msg)
 

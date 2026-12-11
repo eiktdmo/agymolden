@@ -6,6 +6,7 @@ bond list so that no spurious distance-based bonds are ever created, every
 hydrogen has exactly one bond, and every heavy atom ends up with the correct
 valence.
 """
+
 from typing import Dict, List, Optional, Set, Tuple
 
 import numpy as np
@@ -36,7 +37,9 @@ def remove_atoms(symbols, coords, bonds, remove: Set[int], bond_orders=None):
     o2n = {o: k for k, o in enumerate(keep)}
     new_syms = [symbols[i] for i in keep]
     new_coords = np.array(coords, dtype=np.float64)[keep] if keep else np.empty((0, 3))
-    new_bonds = sorted({norm_bond(o2n[u], o2n[v]) for u, v in bonds if u in o2n and v in o2n and u != v})
+    new_bonds = sorted(
+        {norm_bond(o2n[u], o2n[v]) for u, v in bonds if u in o2n and v in o2n and u != v}
+    )
     new_bo = {}
     if bond_orders:
         for (u, v), o in bond_orders.items():
@@ -45,9 +48,15 @@ def remove_atoms(symbols, coords, bonds, remove: Set[int], bond_orders=None):
     return new_syms, new_coords, new_bonds, new_bo, o2n
 
 
-def fix_valence_explicit(symbols, coords, bonds, bond_orders=None, add_h: bool = True,
-                         protect: Optional[Set[int]] = None,
-                         target_indices: Optional[Set[int]] = None):
+def fix_valence_explicit(
+    symbols,
+    coords,
+    bonds,
+    bond_orders=None,
+    add_h: bool = True,
+    protect: Optional[Set[int]] = None,
+    target_indices: Optional[Set[int]] = None,
+):
     """
     Enforce chemically valid valences on an explicit bond graph:
       - no bonds between two monovalent atoms, each monovalent atom keeps exactly one bond
@@ -59,6 +68,7 @@ def fix_valence_explicit(symbols, coords, bonds, bond_orders=None, add_h: bool =
     Returns (symbols, coords, bonds, bond_orders).
     """
     from .forcefield import detect_bond_orders
+
     symbols = list(symbols)
     coords = np.array(coords, dtype=np.float64)
     bo = {norm_bond(*k): v for k, v in (bond_orders or {}).items()}
@@ -67,7 +77,8 @@ def fix_valence_explicit(symbols, coords, bonds, bond_orders=None, add_h: bool =
     # (preserves valid diatomics such as H2, HF, HCl, HBr, HI, F2, Cl2, LiH)
     init_adj = build_adj(len(symbols), bset)
     bset = {
-        b for b in bset
+        b
+        for b in bset
         if not (
             symbols[b[0]] in MONOVALENT
             and symbols[b[1]] in MONOVALENT
@@ -96,23 +107,30 @@ def fix_valence_explicit(symbols, coords, bonds, bond_orders=None, add_h: bool =
     # Detect 6-membered aromatic rings (e.g. benzene/phenyl/pyridyl where ring atoms have 3 bonds and ~1.39 A C-C)
     aromatic_atoms: Set[int] = set()
     heavy = [idx for idx, s in enumerate(symbols) if s not in MONOVALENT and s != "X"]
+
     def _find_6rings(start, curr, path):
         for nb in adj[curr]:
             if nb == start and len(path) == 6:
                 if all(symbols[x] in ("C", "N") and len(adj[x]) <= 3 for x in path):
                     # Check average bond length in ring is in aromatic / sp2 range (< 1.45 A)
-                    dists = [float(np.linalg.norm(coords[path[m]] - coords[path[(m + 1) % 6]])) for m in range(6)]
+                    dists = [
+                        float(np.linalg.norm(coords[path[m]] - coords[path[(m + 1) % 6]]))
+                        for m in range(6)
+                    ]
                     if max(dists) < 1.46:
                         aromatic_atoms.update(path)
             elif nb not in path and nb in heavy and len(path) < 6:
                 _find_6rings(start, nb, path + [nb])
+
     for h_idx in heavy:
         _find_6rings(h_idx, h_idx, [h_idx])
 
     # 3. Orphan hydrogens and excess hydrogens
     has_ghost = any(s == "X" for s in symbols)
     remove: Set[int] = (
-        set() if has_ghost else {i for i, s in enumerate(symbols) if s == "H" and not adj[i] and len(symbols) > 1}
+        set()
+        if has_ghost
+        else {i for i, s in enumerate(symbols) if s == "H" and not adj[i] and len(symbols) > 1}
     )
     for i, s in enumerate(symbols):
         if s in MONOVALENT or s == "X":
@@ -126,12 +144,18 @@ def fix_valence_explicit(symbols, coords, bonds, bond_orders=None, add_h: bool =
             hs = [j for j in adj[i] if symbols[j] == "H" and j not in remove]
             # Remove H closest to other heavy neighbors (most crowded) first
             heavy_nbs = [j for j in adj[i] if symbols[j] != "H"]
-            hs.sort(key=lambda h: min([np.linalg.norm(coords[h] - coords[k]) for k in heavy_nbs] or [0.0]))
+            hs.sort(
+                key=lambda h: min(
+                    [np.linalg.norm(coords[h] - coords[k]) for k in heavy_nbs] or [0.0]
+                )
+            )
             for h in hs[:excess]:
                 remove.add(h)
     old_to_new_rem = {i: i for i in range(len(symbols))}
     if remove:
-        symbols, coords, bset_l, bo, old_to_new_rem = remove_atoms(symbols, coords, bset, remove, bo)
+        symbols, coords, bset_l, bo, old_to_new_rem = remove_atoms(
+            symbols, coords, bset, remove, bo
+        )
         bset = set(bset_l)
         aromatic_atoms = {old_to_new_rem[a] for a in aromatic_atoms if a in old_to_new_rem}
         if target_indices is not None:
@@ -211,20 +235,24 @@ def form_single_bond(symbols, coords, bonds, bond_orders, i: int, j: int):
     if a == b:
         raise BondFormationError("Both selections belong to the same center.")
     if b in adj[a]:
-        raise BondFormationError(f"{symbols[a]}{a+1} and {symbols[b]}{b+1} are already bonded.")
+        raise BondFormationError(f"{symbols[a]}{a + 1} and {symbols[b]}{b + 1} are already bonded.")
 
     for c, o in ((a, b), (b, a)):
         if symbols[c] == "X":
             continue  # Ghost atom has no valence restriction
         val = DEFAULT_VALENCES.get(symbols[c], 4)
-        used = sum(bo.get(norm_bond(c, k), 1) for k in adj[c] if k not in remove and symbols[k] != "X")
+        used = sum(
+            bo.get(norm_bond(c, k), 1) for k in adj[c] if k not in remove and symbols[k] != "X"
+        )
         excess = used + 1 - val
         if excess > 0:
-            hs = sorted([k for k in adj[c] if symbols[k] == "H" and k not in remove],
-                        key=lambda h: np.linalg.norm(coords[h] - coords[o]))
+            hs = sorted(
+                [k for k in adj[c] if symbols[k] == "H" and k not in remove],
+                key=lambda h: np.linalg.norm(coords[h] - coords[o]),
+            )
             if len(hs) < excess:
                 raise BondFormationError(
-                    f"There are no hydrogen atoms on {symbols[c]}{c+1} that can be removed "
+                    f"There are no hydrogen atoms on {symbols[c]}{c + 1} that can be removed "
                     f"to fulfill its valence ({val}). Bond not formed."
                 )
             remove.update(hs[:excess])
@@ -262,7 +290,11 @@ def bfs_reorder(symbols, coords, bonds, bond_orders=None, root: int = 0):
     new_syms = [symbols[o] for o in order]
     new_coords = np.array(coords, dtype=np.float64)[order]
     new_bonds = sorted({norm_bond(o2n[u], o2n[v]) for u, v in bonds if u in o2n and v in o2n})
-    new_bo = {norm_bond(o2n[u], o2n[v]): o for (u, v), o in (bond_orders or {}).items() if u in o2n and v in o2n and o != 1}
+    new_bo = {
+        norm_bond(o2n[u], o2n[v]): o
+        for (u, v), o in (bond_orders or {}).items()
+        if u in o2n and v in o2n and o != 1
+    }
     return new_syms, new_coords, new_bonds, new_bo, o2n
 
 

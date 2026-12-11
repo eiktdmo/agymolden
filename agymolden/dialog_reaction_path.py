@@ -3,6 +3,7 @@ Dialog for Reaction Path Interpolation and Transition State (TS) Guess Generatio
 Supports Image-Dependent Pair Potential (IDPP), Kabsch alignment, live 3D animation,
 and input generation for ORCA NEB-TS and Gaussian QST2/QST3.
 """
+
 import logging
 import os
 from typing import List, Optional, Tuple
@@ -25,7 +26,9 @@ class ReactionPathDialog(QtWidgets.QDialog):
     """Interactive Reaction Path & Transition State Guess Builder."""
 
     path_adopted = QtCore.pyqtSignal(list, np.ndarray)  # (symbols, coords) to adopt TS into editor
-    trajectory_preview = QtCore.pyqtSignal(list, list, list)   # (symbols, list of coords arrays, list of relative energies)
+    trajectory_preview = QtCore.pyqtSignal(
+        list, list, list
+    )  # (symbols, list of coords arrays, list of relative energies)
 
     def __init__(
         self,
@@ -38,7 +41,11 @@ class ReactionPathDialog(QtWidgets.QDialog):
         self.resize(680, 560)
 
         self.r_symbols = list(initial_symbols) if initial_symbols else []
-        self.r_coords = np.array(initial_coords, dtype=np.float64) if initial_coords is not None else np.empty((0, 3))
+        self.r_coords = (
+            np.array(initial_coords, dtype=np.float64)
+            if initial_coords is not None
+            else np.empty((0, 3))
+        )
         self.p_symbols: List[str] = []
         self.p_coords: np.ndarray = np.empty((0, 3))
 
@@ -78,7 +85,9 @@ class ReactionPathDialog(QtWidgets.QDialog):
         s_layout.addWidget(btn_r_current, 0, 2)
 
         btn_r_paste = QtWidgets.QPushButton("Paste Clipboard")
-        btn_r_paste.setToolTip("Parse Cartesian XYZ coordinates from system clipboard as the Reactant")
+        btn_r_paste.setToolTip(
+            "Parse Cartesian XYZ coordinates from system clipboard as the Reactant"
+        )
         btn_r_paste.clicked.connect(self._on_paste_reactant)
         s_layout.addWidget(btn_r_paste, 0, 3)
 
@@ -98,7 +107,9 @@ class ReactionPathDialog(QtWidgets.QDialog):
         s_layout.addWidget(btn_p_current, 1, 2)
 
         btn_p_paste = QtWidgets.QPushButton("Paste Clipboard")
-        btn_p_paste.setToolTip("Parse Cartesian XYZ coordinates from system clipboard as the Product")
+        btn_p_paste.setToolTip(
+            "Parse Cartesian XYZ coordinates from system clipboard as the Product"
+        )
         btn_p_paste.clicked.connect(self._on_paste_product)
         s_layout.addWidget(btn_p_paste, 1, 3)
 
@@ -110,7 +121,9 @@ class ReactionPathDialog(QtWidgets.QDialog):
 
         # Status / Compatibility Badge
         self.lbl_status = QtWidgets.QLabel("Load both Reactant and Product geometries to proceed.")
-        self.lbl_status.setStyleSheet("background-color: #1e293b; color: #94a3b8; padding: 8px; border-radius: 4px;")
+        self.lbl_status.setStyleSheet(
+            "background-color: #1e293b; color: #94a3b8; padding: 8px; border-radius: 4px;"
+        )
         self.lbl_status.setWordWrap(True)
         layout.addWidget(self.lbl_status)
 
@@ -120,10 +133,12 @@ class ReactionPathDialog(QtWidgets.QDialog):
         p_layout.setSpacing(8)
 
         self.combo_method = QtWidgets.QComboBox()
-        self.combo_method.addItems([
-            "IDPP (Image-Dependent Pair Potential — Collision Free, Recommended)",
-            "Linear Transit (Direct Cartesian Interpolation)"
-        ])
+        self.combo_method.addItems(
+            [
+                "IDPP (Image-Dependent Pair Potential — Collision Free, Recommended)",
+                "Linear Transit (Direct Cartesian Interpolation)",
+            ]
+        )
         p_layout.addRow("Algorithm:", self.combo_method)
 
         img_row = QtWidgets.QHBoxLayout()
@@ -149,28 +164,38 @@ class ReactionPathDialog(QtWidgets.QDialog):
         a_layout.setSpacing(8)
 
         self.btn_interpolate = QtWidgets.QPushButton("⚡ Compute Smooth Reaction Path & TS Guess")
-        self.btn_interpolate.setStyleSheet("font-weight: bold; background-color: #2563eb; color: #ffffff; padding: 6px;")
+        self.btn_interpolate.setStyleSheet(
+            "font-weight: bold; background-color: #2563eb; color: #ffffff; padding: 6px;"
+        )
         self.btn_interpolate.clicked.connect(self._on_compute_path)
         a_layout.addWidget(self.btn_interpolate)
 
         btn_row1 = QtWidgets.QHBoxLayout()
         self.btn_preview = QtWidgets.QPushButton("▶️ Preview Animation in Viewport")
         self.btn_preview.setEnabled(False)
-        self.btn_preview.setToolTip("Send reaction trajectory to AgyMol's player slider for real-time inspection")
+        self.btn_preview.setToolTip(
+            "Send reaction trajectory to AgyMol's player slider for real-time inspection"
+        )
         self.btn_preview.clicked.connect(self._on_preview_trajectory)
         btn_row1.addWidget(self.btn_preview)
 
         self.btn_adopt_ts = QtWidgets.QPushButton("🎯 Adopt TS Guess in 3D Editor")
         self.btn_adopt_ts.setEnabled(False)
         self.btn_adopt_ts.setStyleSheet("color: #059669; font-weight: bold;")
-        self.btn_adopt_ts.setToolTip("Load the peak/middle IDPP transition state guess directly into the active editor")
+        self.btn_adopt_ts.setToolTip(
+            "Load the peak/middle IDPP transition state guess directly into the active editor"
+        )
         self.btn_adopt_ts.clicked.connect(self._on_adopt_ts_guess)
         btn_row1.addWidget(self.btn_adopt_ts)
 
         self.btn_launch_ts_pipeline = QtWidgets.QPushButton("⚡ 1-Click TS Pipeline...")
         self.btn_launch_ts_pipeline.setEnabled(False)
-        self.btn_launch_ts_pipeline.setStyleSheet("background-color: #7c3aed; color: #ffffff; font-weight: bold;")
-        self.btn_launch_ts_pipeline.setToolTip("Launch the multi-stage TS Opt → Freq verification → IRC MEP pipeline on the TS guess")
+        self.btn_launch_ts_pipeline.setStyleSheet(
+            "background-color: #7c3aed; color: #ffffff; font-weight: bold;"
+        )
+        self.btn_launch_ts_pipeline.setToolTip(
+            "Launch the multi-stage TS Opt → Freq verification → IRC MEP pipeline on the TS guess"
+        )
         self.btn_launch_ts_pipeline.clicked.connect(self._on_launch_ts_pipeline)
         btn_row1.addWidget(self.btn_launch_ts_pipeline)
 
@@ -215,24 +240,40 @@ class ReactionPathDialog(QtWidgets.QDialog):
     def _on_use_active_as_reactant(self):
         mw = self._get_main_window()
         if mw is not None and hasattr(mw, "coords") and len(mw.coords) > 0:
-            syms = [a.symbol for a in getattr(mw, "zatoms", [])] if getattr(mw, "zatoms", None) else list(getattr(mw, "symbols", []))
+            syms = (
+                [a.symbol for a in getattr(mw, "zatoms", [])]
+                if getattr(mw, "zatoms", None)
+                else list(getattr(mw, "symbols", []))
+            )
             if syms and len(syms) == len(mw.coords):
                 self.r_symbols = list(syms)
                 self.r_coords = np.array(mw.coords, dtype=np.float64)
                 self._update_status()
                 return
-        QtWidgets.QMessageBox.information(self, "No Active Molecule", "The active canvas in AgyMol does not currently contain a molecule.")
+        QtWidgets.QMessageBox.information(
+            self,
+            "No Active Molecule",
+            "The active canvas in AgyMol does not currently contain a molecule.",
+        )
 
     def _on_use_active_as_product(self):
         mw = self._get_main_window()
         if mw is not None and hasattr(mw, "coords") and len(mw.coords) > 0:
-            syms = [a.symbol for a in getattr(mw, "zatoms", [])] if getattr(mw, "zatoms", None) else list(getattr(mw, "symbols", []))
+            syms = (
+                [a.symbol for a in getattr(mw, "zatoms", [])]
+                if getattr(mw, "zatoms", None)
+                else list(getattr(mw, "symbols", []))
+            )
             if syms and len(syms) == len(mw.coords):
                 self.p_symbols = list(syms)
                 self.p_coords = np.array(mw.coords, dtype=np.float64)
                 self._update_status()
                 return
-        QtWidgets.QMessageBox.information(self, "No Active Molecule", "The active canvas in AgyMol does not currently contain a molecule.")
+        QtWidgets.QMessageBox.information(
+            self,
+            "No Active Molecule",
+            "The active canvas in AgyMol does not currently contain a molecule.",
+        )
 
     def _on_paste_reactant(self):
         clipboard = QtWidgets.QApplication.clipboard()
@@ -240,7 +281,9 @@ class ReactionPathDialog(QtWidgets.QDialog):
         syms, coords = self._parse_xyz_string(text)
         if not syms:
             QtWidgets.QMessageBox.warning(
-                self, "Invalid Clipboard Text", "Clipboard does not contain recognizable Cartesian XYZ format."
+                self,
+                "Invalid Clipboard Text",
+                "Clipboard does not contain recognizable Cartesian XYZ format.",
             )
             return
         self.r_symbols, self.r_coords = syms, coords
@@ -252,7 +295,9 @@ class ReactionPathDialog(QtWidgets.QDialog):
         syms, coords = self._parse_xyz_string(text)
         if not syms:
             QtWidgets.QMessageBox.warning(
-                self, "Invalid Clipboard Text", "Clipboard does not contain recognizable Cartesian XYZ format."
+                self,
+                "Invalid Clipboard Text",
+                "Clipboard does not contain recognizable Cartesian XYZ format.",
             )
             return
         self.p_symbols, self.p_coords = syms, coords
@@ -266,7 +311,9 @@ class ReactionPathDialog(QtWidgets.QDialog):
             return
         syms, coords = self._parse_xyz_file(path)
         if not syms:
-            QtWidgets.QMessageBox.warning(self, "Parse Error", "Could not parse valid Cartesian XYZ coordinates.")
+            QtWidgets.QMessageBox.warning(
+                self, "Parse Error", "Could not parse valid Cartesian XYZ coordinates."
+            )
             return
         if target == "reactant":
             self.r_symbols, self.r_coords = syms, coords
@@ -285,6 +332,7 @@ class ReactionPathDialog(QtWidgets.QDialog):
     @staticmethod
     def _parse_xyz_string(text: str) -> Tuple[List[str], np.ndarray]:
         from .zmatrix import parse_xyz
+
         try:
             syms, coords = parse_xyz(text)
             if syms and len(coords) == len(syms):
@@ -296,24 +344,34 @@ class ReactionPathDialog(QtWidgets.QDialog):
     def _update_status(self):
         # Update labels
         if len(self.r_symbols) > 0:
-            self.lbl_reactant_info.setText(f"{len(self.r_symbols)} atoms ({''.join(sorted(set(self.r_symbols)))})")
+            self.lbl_reactant_info.setText(
+                f"{len(self.r_symbols)} atoms ({''.join(sorted(set(self.r_symbols)))})"
+            )
         else:
             self.lbl_reactant_info.setText("None loaded")
 
         if len(self.p_symbols) > 0:
-            self.lbl_product_info.setText(f"{len(self.p_symbols)} atoms ({''.join(sorted(set(self.p_symbols)))})")
+            self.lbl_product_info.setText(
+                f"{len(self.p_symbols)} atoms ({''.join(sorted(set(self.p_symbols)))})"
+            )
         else:
             self.lbl_product_info.setText("None loaded")
 
         if len(self.r_symbols) == 0 or len(self.p_symbols) == 0:
             self.lbl_status.setText("Load both Reactant and Product geometries to proceed.")
-            self.lbl_status.setStyleSheet("background-color: #1e293b; color: #94a3b8; padding: 8px; border-radius: 4px;")
+            self.lbl_status.setStyleSheet(
+                "background-color: #1e293b; color: #94a3b8; padding: 8px; border-radius: 4px;"
+            )
             self.btn_interpolate.setEnabled(False)
             return
 
         if len(self.r_symbols) != len(self.p_symbols):
-            self.lbl_status.setText(f"❌ Atom count mismatch: Reactant has {len(self.r_symbols)} atoms, Product has {len(self.p_symbols)} atoms.")
-            self.lbl_status.setStyleSheet("background-color: #450a0a; color: #fca5a5; padding: 8px; border-radius: 4px; font-weight: bold;")
+            self.lbl_status.setText(
+                f"❌ Atom count mismatch: Reactant has {len(self.r_symbols)} atoms, Product has {len(self.p_symbols)} atoms."
+            )
+            self.lbl_status.setStyleSheet(
+                "background-color: #450a0a; color: #fca5a5; padding: 8px; border-radius: 4px; font-weight: bold;"
+            )
             self.btn_interpolate.setEnabled(False)
             return
 
@@ -325,7 +383,9 @@ class ReactionPathDialog(QtWidgets.QDialog):
                 "⚠️ Atom ordering warning: Element sequences do not match 1-to-1. "
                 "Ensure identical atom indexing between reactant and product."
             )
-            self.lbl_status.setStyleSheet("background-color: #451a03; color: #fdba74; padding: 8px; border-radius: 4px;")
+            self.lbl_status.setStyleSheet(
+                "background-color: #451a03; color: #fdba74; padding: 8px; border-radius: 4px;"
+            )
             self.btn_interpolate.setEnabled(True)
             return
 
@@ -337,7 +397,9 @@ class ReactionPathDialog(QtWidgets.QDialog):
             f"✓ Ready: Reactant and Product match ({len(self.r_symbols)} atoms). "
             f"Kabsch rotational/translational RMSD = {rmsd:.3f} Å."
         )
-        self.lbl_status.setStyleSheet("background-color: #064e3b; color: #6ee7b7; padding: 8px; border-radius: 4px; font-weight: bold;")
+        self.lbl_status.setStyleSheet(
+            "background-color: #064e3b; color: #6ee7b7; padding: 8px; border-radius: 4px; font-weight: bold;"
+        )
         self.btn_interpolate.setEnabled(True)
 
     def _on_compute_path(self):
@@ -353,12 +415,18 @@ class ReactionPathDialog(QtWidgets.QDialog):
             else:
                 self.path_images = interpolate_linear(self.r_coords, self.p_coords, n_images=n_imgs)
         except Exception as e:
-            QtWidgets.QMessageBox.critical(self, "Interpolation Failed", f"Error during path generation:\n{e}")
+            QtWidgets.QMessageBox.critical(
+                self, "Interpolation Failed", f"Error during path generation:\n{e}"
+            )
             return
 
         mid = len(self.path_images) // 2
-        self.lbl_status.setText(f"✓ Path generated successfully ({len(self.path_images)} frames). Frame {mid + 1} is TS Guess.")
-        self.lbl_status.setStyleSheet("background-color: #064e3b; color: #6ee7b7; padding: 8px; border-radius: 4px; font-weight: bold;")
+        self.lbl_status.setText(
+            f"✓ Path generated successfully ({len(self.path_images)} frames). Frame {mid + 1} is TS Guess."
+        )
+        self.lbl_status.setStyleSheet(
+            "background-color: #064e3b; color: #6ee7b7; padding: 8px; border-radius: 4px; font-weight: bold;"
+        )
 
         self.btn_preview.setEnabled(True)
         self.btn_adopt_ts.setEnabled(True)
@@ -380,7 +448,7 @@ class ReactionPathDialog(QtWidgets.QDialog):
         for k in range(n_frames):
             # Model barrier summit peak at transition state frame
             xi = (k - mid) / max(1.0, float(mid))
-            e_kcal = 15.0 * np.exp(-2.5 * (xi ** 2))
+            e_kcal = 15.0 * np.exp(-2.5 * (xi**2))
             energies.append(float(e_kcal))
 
         self.trajectory_preview.emit(self.r_symbols, frames, energies)
@@ -394,7 +462,7 @@ class ReactionPathDialog(QtWidgets.QDialog):
         QtWidgets.QMessageBox.information(
             self,
             "TS Guess Adopted",
-            f"Successfully adopted Frame {mid + 1}/{len(self.path_images)} as the Transition State geometry in the 3D editor!"
+            f"Successfully adopted Frame {mid + 1}/{len(self.path_images)} as the Transition State geometry in the 3D editor!",
         )
 
     def _on_launch_ts_pipeline(self):
@@ -407,6 +475,7 @@ class ReactionPathDialog(QtWidgets.QDialog):
 
         try:
             from .calc_runner.dialog_pipeline import WorkflowPipelineDialog
+
             dlg = WorkflowPipelineDialog(
                 parent=self.parent(),
                 code_key="orca",
@@ -419,34 +488,47 @@ class ReactionPathDialog(QtWidgets.QDialog):
                     break
             dlg.exec()
         except Exception as e:
-            QtWidgets.QMessageBox.critical(self, "Pipeline Error", f"Failed to launch TS Workflow Pipeline:\n{e}")
+            QtWidgets.QMessageBox.critical(
+                self, "Pipeline Error", f"Failed to launch TS Workflow Pipeline:\n{e}"
+            )
 
     def _on_export_xyz(self):
         if self.path_images is None:
             return
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Save Multi-Frame Reaction Path XYZ", "reaction_path.xyz", "XYZ Coordinates (*.xyz);;All Files (*)"
+            self,
+            "Save Multi-Frame Reaction Path XYZ",
+            "reaction_path.xyz",
+            "XYZ Coordinates (*.xyz);;All Files (*)",
         )
         if not path:
             return
         content = format_path_xyz(self.r_symbols, self.path_images)
         with open(path, "w", encoding="utf-8") as f:
             f.write(content)
-        QtWidgets.QMessageBox.information(self, "Exported", f"Saved {len(self.path_images)} reaction frames to:\n{path}")
+        QtWidgets.QMessageBox.information(
+            self, "Exported", f"Saved {len(self.path_images)} reaction frames to:\n{path}"
+        )
 
     def _on_generate_orca_neb(self):
         if self.path_images is None:
             return
         content = generate_orca_neb_input(self.r_symbols, self.path_images)
-        self._display_generated_input("ORCA NEB-TS Input File", content, default_name="orca_neb.inp")
+        self._display_generated_input(
+            "ORCA NEB-TS Input File", content, default_name="orca_neb.inp"
+        )
 
     def _on_generate_gaussian_qst(self):
         if self.path_images is None:
             return
         mid = len(self.path_images) // 2
         ts_coords = self.path_images[mid]
-        content = generate_gaussian_qst3_input(self.r_symbols, self.r_coords, self.p_coords, ts_coords)
-        self._display_generated_input("Gaussian QST3 Transition State Input File", content, default_name="gauss_qst3.gjf")
+        content = generate_gaussian_qst3_input(
+            self.r_symbols, self.r_coords, self.p_coords, ts_coords
+        )
+        self._display_generated_input(
+            "Gaussian QST3 Transition State Input File", content, default_name="gauss_qst3.gjf"
+        )
 
     def _display_generated_input(self, title: str, content: str, default_name: str):
         dlg = QtWidgets.QDialog(self)
@@ -461,16 +543,20 @@ class ReactionPathDialog(QtWidgets.QDialog):
 
         btn_row = QtWidgets.QHBoxLayout()
         btn_copy = QtWidgets.QPushButton("📋 Copy to Clipboard")
-        btn_copy.clicked.connect(lambda: QtWidgets.QApplication.clipboard().setText(txt.toPlainText()))
+        btn_copy.clicked.connect(
+            lambda: QtWidgets.QApplication.clipboard().setText(txt.toPlainText())
+        )
         btn_row.addWidget(btn_copy)
 
         btn_save = QtWidgets.QPushButton("💾 Save File...")
+
         def _save():
             p, _ = QtWidgets.QFileDialog.getSaveFileName(dlg, "Save Input File", default_name)
             if p:
                 with open(p, "w", encoding="utf-8") as f:
                     f.write(txt.toPlainText())
                 QtWidgets.QMessageBox.information(dlg, "Saved", f"Saved to {p}")
+
         btn_save.clicked.connect(_save)
         btn_row.addWidget(btn_save)
 

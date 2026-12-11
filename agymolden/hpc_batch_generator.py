@@ -24,7 +24,8 @@ from typing import Any, Dict, List, Optional
 @dataclass
 class ClusterScriptOptions:
     """Configuration options for cluster batch job submission script generation."""
-    scheduler: str = "SLURM"                 # "SLURM", "PBS", "LSF", "SGE"
+
+    scheduler: str = "SLURM"  # "SLURM", "PBS", "LSF", "SGE"
     job_name: str = "agymolden_job"
     queue_or_partition: str = ""
     nodes: int = 1
@@ -34,11 +35,11 @@ class ClusterScriptOptions:
     modules_to_load: List[str] = field(default_factory=list)
     export_environment_vars: Dict[str, str] = field(default_factory=dict)
     use_scratch: bool = True
-    scratch_dir: str = "/tmp"                # or "$SCRATCH", "$TMPDIR"
+    scratch_dir: str = "/tmp"  # or "$SCRATCH", "$TMPDIR"
     custom_pre_commands: List[str] = field(default_factory=list)
     custom_post_commands: List[str] = field(default_factory=list)
     mail_user: str = ""
-    mail_type: str = "NONE"                  # "NONE", "BEGIN", "END", "FAIL", "ALL"
+    mail_type: str = "NONE"  # "NONE", "BEGIN", "END", "FAIL", "ALL"
 
 
 def format_walltime(hours: int, scheduler: str = "SLURM") -> str:
@@ -97,7 +98,9 @@ def generate_cluster_script(
         lines.append(f"#PBS -e {stem}.err")
         if opts.queue_or_partition:
             lines.append(f"#PBS -q {opts.queue_or_partition}")
-        lines.append(f"#PBS -l select={opts.nodes}:ncpus={opts.cpus_per_node}:mem={opts.memory_gb}gb")
+        lines.append(
+            f"#PBS -l select={opts.nodes}:ncpus={opts.cpus_per_node}:mem={opts.memory_gb}gb"
+        )
         lines.append(f"#PBS -l walltime={format_walltime(opts.walltime_hours, 'PBS')}")
         if opts.mail_user and opts.mail_type != "NONE":
             lines.append(f"#PBS -M {opts.mail_user}")
@@ -165,32 +168,34 @@ def generate_cluster_script(
             lines.append('mkdir -p "$SCRATCH_DIR"')
             lines.append(f'cp {input_file} "$SCRATCH_DIR/"')
             lines.append('cd "$SCRATCH_DIR"')
-            lines.append(f'$(which orca) {input_file} > {stem}.out')
+            lines.append(f"$(which orca) {input_file} > {stem}.out")
             lines.append('cp * "$SLURM_SUBMIT_DIR/" 2>/dev/null || cp * "$OLDPWD/"')
             lines.append('cd "$OLDPWD"')
             lines.append('rm -rf "$SCRATCH_DIR"')
         else:
-            lines.append(f'$(which orca) {input_file} > {stem}.out')
+            lines.append(f"$(which orca) {input_file} > {stem}.out")
 
     elif "GAUSSIAN" in code_upper:
         if opts.use_scratch:
             lines.append('export GAUSS_SCRDIR="${SLURM_TMPDIR:-' + opts.scratch_dir + '}"')
             lines.append('mkdir -p "$GAUSS_SCRDIR"')
-        lines.append(f'g16 < {input_file} > {stem}.log')
+        lines.append(f"g16 < {input_file} > {stem}.log")
 
     elif "PYSCF" in code_upper:
-        lines.append(f'python3 -u {input_file} > {stem}.out')
+        lines.append(f"python3 -u {input_file} > {stem}.out")
 
     elif "BRORSEN" in code_upper:
         # newBRORSEN writes <stem>.out itself (v04.10 production wrapper); keep stdout separate
-        lines.append(f'python3 -u -W ignore newBRORSEN.v04.10.py {input_file} --decimal-comma > {stem}.stdout.log 2>&1')
+        lines.append(
+            f"python3 -u -W ignore newBRORSEN.v04.10.py {input_file} --decimal-comma > {stem}.stdout.log 2>&1"
+        )
 
     elif "XTB" in code_upper:
-        lines.append(f'xtb {input_file} --opt > {stem}.out')
+        lines.append(f"xtb {input_file} --opt > {stem}.out")
 
     else:
-        lines.append(f'# Run command for {qm_code}:')
-        lines.append(f'./{input_file} > {stem}.out')
+        lines.append(f"# Run command for {qm_code}:")
+        lines.append(f"./{input_file} > {stem}.out")
 
     # Custom post-commands
     if opts.custom_post_commands:

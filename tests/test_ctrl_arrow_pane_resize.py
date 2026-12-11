@@ -21,22 +21,24 @@ def test_ctrl_arrow_shortcuts_registered_and_resize_panes(monkeypatch):
         shortcuts = getattr(win, "_pane_resize_shortcuts", [])
         seqs = {sc.key().toString() for sc in shortcuts}
         assert {"Ctrl+Left", "Ctrl+Right", "Ctrl+Up", "Ctrl+Down"}.issubset(seqs)
-        assert all(sc.context() == QtCore.Qt.ShortcutContext.ApplicationShortcut for sc in shortcuts)
+        assert all(
+            sc.context() == QtCore.Qt.ShortcutContext.ApplicationShortcut for sc in shortcuts
+        )
 
         sc_map = {sc.key().toString(): sc for sc in shortcuts}
 
-        # 2. Horizontal resizing via Ctrl+Left / Ctrl+Right QShortcuts
+        # 2. Horizontal resizing via Ctrl+Right / Ctrl+Left QShortcuts
         win.main_splitter.setSizes([700, 560])
         app.processEvents()
         before_h = win.main_splitter.sizes()
 
-        sc_map["Ctrl+Left"].activated.emit()
-        after_left = win.main_splitter.sizes()
-        assert after_left[0] < before_h[0] and after_left[1] > before_h[1]
-
         sc_map["Ctrl+Right"].activated.emit()
         after_right = win.main_splitter.sizes()
-        assert after_right[0] > after_left[0]
+        assert after_right[0] > before_h[0]
+
+        sc_map["Ctrl+Left"].activated.emit()
+        after_left = win.main_splitter.sizes()
+        assert after_left[0] < after_right[0] and after_left[1] > after_right[1]
 
         # 3. Vertical resizing of zmat_splitter via Ctrl+Up / Ctrl+Down QShortcuts
         win.tabs.setCurrentWidget(win.tab_zmat)

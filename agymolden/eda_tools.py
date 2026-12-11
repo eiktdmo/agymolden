@@ -37,11 +37,11 @@ def parse_eda_text(text: str) -> Optional[EDAResult]:
     # Induction:         -4.12 kcal/mol
     # Dispersion:        -7.89 kcal/mol
     # Total SAPT0:       -5.79 kcal/mol
-    sapt_el = re.search(r'Electrostatics\s*[:=]\s*([+-]?\d+\.\d+)', text, re.IGNORECASE)
-    sapt_ex = re.search(r'Exchange\s*[:=]\s*([+-]?\d+\.\d+)', text, re.IGNORECASE)
-    sapt_ind = re.search(r'Induction\s*[:=]\s*([+-]?\d+\.\d+)', text, re.IGNORECASE)
-    sapt_disp = re.search(r'Dispersion\s*[:=]\s*([+-]?\d+\.\d+)', text, re.IGNORECASE)
-    sapt_tot = re.search(r'Total\s+SAPT\w*\s*[:=]\s*([+-]?\d+\.\d+)', text, re.IGNORECASE)
+    sapt_el = re.search(r"Electrostatics\s*[:=]\s*([+-]?\d+\.\d+)", text, re.IGNORECASE)
+    sapt_ex = re.search(r"Exchange\s*[:=]\s*([+-]?\d+\.\d+)", text, re.IGNORECASE)
+    sapt_ind = re.search(r"Induction\s*[:=]\s*([+-]?\d+\.\d+)", text, re.IGNORECASE)
+    sapt_disp = re.search(r"Dispersion\s*[:=]\s*([+-]?\d+\.\d+)", text, re.IGNORECASE)
+    sapt_tot = re.search(r"Total\s+SAPT\w*\s*[:=]\s*([+-]?\d+\.\d+)", text, re.IGNORECASE)
 
     if sapt_el and sapt_ex:
         el = float(sapt_el.group(1))
@@ -65,11 +65,27 @@ def parse_eda_text(text: str) -> Optional[EDAResult]:
     # DELTA E POL    = ...
     # DELTA E CT     = ...
     # DELTA E DISP   = ...
-    m_el = re.search(r'(?:E_ELSTAT|DELTA E ELSTAT|Electrostatic energy)\s*[:=]?\s*([+-]?\d+\.\d+)', text, re.IGNORECASE)
-    m_pauli = re.search(r'(?:E_PAULI|DELTA E PAULI|Pauli repulsion energy)\s*[:=]?\s*([+-]?\d+\.\d+)', text, re.IGNORECASE)
-    m_orb = re.search(r'(?:E_ORB|DELTA E ORB|DELTA E POL|Orbital interaction energy)\s*[:=]?\s*([+-]?\d+\.\d+)', text, re.IGNORECASE)
-    m_disp = re.search(r'(?:E_DISP|DELTA E DISP|Dispersion energy)\s*[:=]?\s*([+-]?\d+\.\d+)', text, re.IGNORECASE)
-    m_tot = re.search(r'(?:DELTA E INT|TOTAL INTERACTION ENERGY)\s*[:=]?\s*([+-]?\d+\.\d+)', text, re.IGNORECASE)
+    m_el = re.search(
+        r"(?:E_ELSTAT|DELTA E ELSTAT|Electrostatic energy)\s*[:=]?\s*([+-]?\d+\.\d+)",
+        text,
+        re.IGNORECASE,
+    )
+    m_pauli = re.search(
+        r"(?:E_PAULI|DELTA E PAULI|Pauli repulsion energy)\s*[:=]?\s*([+-]?\d+\.\d+)",
+        text,
+        re.IGNORECASE,
+    )
+    m_orb = re.search(
+        r"(?:E_ORB|DELTA E ORB|DELTA E POL|Orbital interaction energy)\s*[:=]?\s*([+-]?\d+\.\d+)",
+        text,
+        re.IGNORECASE,
+    )
+    m_disp = re.search(
+        r"(?:E_DISP|DELTA E DISP|Dispersion energy)\s*[:=]?\s*([+-]?\d+\.\d+)", text, re.IGNORECASE
+    )
+    m_tot = re.search(
+        r"(?:DELTA E INT|TOTAL INTERACTION ENERGY)\s*[:=]?\s*([+-]?\d+\.\d+)", text, re.IGNORECASE
+    )
 
     if m_el and m_pauli:
         el = float(m_el.group(1))

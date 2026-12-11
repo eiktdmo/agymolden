@@ -48,14 +48,22 @@ def test_cli_check_valid_and_invalid(sample_xyz):
 def test_cli_gen_orca_and_gaussian(sample_xyz, tmp_path):
     parser = build_cli_parser()
     out_inp = str(tmp_path / "orca_test.inp")
-    args = parser.parse_args([
-        "gen", sample_xyz,
-        "--code", "orca",
-        "--method", "b3lyp",
-        "--basis", "def2-svp",
-        "--job-type", "Opt",
-        "-o", out_inp,
-    ])
+    args = parser.parse_args(
+        [
+            "gen",
+            sample_xyz,
+            "--code",
+            "orca",
+            "--method",
+            "b3lyp",
+            "--basis",
+            "def2-svp",
+            "--job-type",
+            "Opt",
+            "-o",
+            out_inp,
+        ]
+    )
     assert cmd_gen(args) == 0
     assert os.path.isfile(out_inp)
     with open(out_inp) as f:
@@ -64,7 +72,9 @@ def test_cli_gen_orca_and_gaussian(sample_xyz, tmp_path):
 
 
 def test_cli_parse_summary_and_json(capsys):
-    example_log = os.path.join(os.path.dirname(__file__), "..", "examples", "AgyMolden_generated_calculation.log")
+    example_log = os.path.join(
+        os.path.dirname(__file__), "..", "examples", "AgyMolden_generated_calculation.log"
+    )
     if not os.path.isfile(example_log):
         pytest.skip("example calculation log not found")
 

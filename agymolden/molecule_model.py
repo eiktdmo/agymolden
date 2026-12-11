@@ -24,6 +24,7 @@ from .zmatrix import ZAtom, cartesian_to_zmatrix, zmatrix_to_cartesian
 @dataclass
 class MoleculeSnapshot:
     """Immutable snapshot of the molecule state for undo/redo."""
+
     zatoms: List[ZAtom]
     coords: np.ndarray
     variables: Dict[str, float]
@@ -41,6 +42,7 @@ class MoleculeModel(QtCore.QObject):
     - topology_changed: Emitted when bonds or bond orders change.
     - selection_changed: Emitted when atom selection changes.
     """
+
     structure_changed = QtCore.pyqtSignal()
     topology_changed = QtCore.pyqtSignal()
     selection_changed = QtCore.pyqtSignal()

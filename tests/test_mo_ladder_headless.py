@@ -10,6 +10,7 @@ class DummyMO:
         self.occupancy = occupancy
         self.sym = sym
 
+
 def test_mo_ladder_widget(qapp):
     w = MOEnergyLadderWidget()
     mos = [
@@ -17,7 +18,7 @@ def test_mo_ladder_widget(qapp):
         DummyMO(energy=-1.2, occupancy=2.0, sym="2a1"),
         DummyMO(energy=-0.7, occupancy=2.0, sym="1b2"),
         DummyMO(energy=-0.5, occupancy=2.0, sym="3a1"),  # HOMO
-        DummyMO(energy=0.1, occupancy=0.0, sym="1b1"),   # LUMO
+        DummyMO(energy=0.1, occupancy=0.0, sym="1b1"),  # LUMO
         DummyMO(energy=0.3, occupancy=0.0, sym="4a1"),
     ]
     w.set_orbitals(mos, homo_idx=3)

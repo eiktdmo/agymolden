@@ -16,6 +16,7 @@ class PreferencesDialog(QtWidgets.QDialog):
         self.resize(520, 380)
 
         from .session_state import get_settings
+
         self.settings = get_settings("Preferences")
         self._init_ui()
         self._load_settings()
@@ -48,14 +49,18 @@ class PreferencesDialog(QtWidgets.QDialog):
         self.spin_msaa.addItem("Disabled (Fastest / Low-end GPU)", 0)
         v_layout.addRow("Anti-Aliasing (MSAA):", self.spin_msaa)
 
-        self.chk_modern_shaders = QtWidgets.QCheckBox("Enable Modern Impostor Shaders (Dual-Source Glossy)")
+        self.chk_modern_shaders = QtWidgets.QCheckBox(
+            "Enable Modern Impostor Shaders (Dual-Source Glossy)"
+        )
         self.chk_modern_shaders.setToolTip(
             "Render glossy, depth-correct sphere and cylinder impostors using GPU fragment shaders (ChimeraX/PyMOL style).\n"
             "Uncheck to keep 100% legacy OpenGL fixed-function rendering."
         )
         v_layout.addRow("", self.chk_modern_shaders)
 
-        self.chk_depth_cue = QtWidgets.QCheckBox("Enable Screen-Space Depth Cueing & Cavity Ambient Occlusion")
+        self.chk_depth_cue = QtWidgets.QCheckBox(
+            "Enable Screen-Space Depth Cueing & Cavity Ambient Occlusion"
+        )
         self.chk_depth_cue.setToolTip(
             "Apply soft contact shadowing in molecular cavities and atmospheric depth falloff (QuteMol/PyMOL style)\n"
             "to maximize 3D depth perception for macromolecules and complexes."
@@ -70,9 +75,15 @@ class PreferencesDialog(QtWidgets.QDialog):
         v_layout.addRow("Default Export DPI:", self.combo_default_dpi)
 
         self.combo_mouse_mode = QtWidgets.QComboBox()
-        self.combo_mouse_mode.addItem("AgyMol / Standard (Left: Rotate, Right: Pan, Wheel/Mid: Zoom)", "standard")
-        self.combo_mouse_mode.addItem("GaussView Preset (Left: Rotate, Right: Zoom, Mid: Pan)", "gaussview")
-        self.combo_mouse_mode.addItem("Chemcraft / PyMOL Preset (Left: Rotate, Right: Pan, Shift+Right: Zoom)", "chemcraft")
+        self.combo_mouse_mode.addItem(
+            "AgyMol / Standard (Left: Rotate, Right: Pan, Wheel/Mid: Zoom)", "standard"
+        )
+        self.combo_mouse_mode.addItem(
+            "GaussView Preset (Left: Rotate, Right: Zoom, Mid: Pan)", "gaussview"
+        )
+        self.combo_mouse_mode.addItem(
+            "Chemcraft / PyMOL Preset (Left: Rotate, Right: Pan, Shift+Right: Zoom)", "chemcraft"
+        )
         v_layout.addRow("Mouse Navigation Style:", self.combo_mouse_mode)
 
         from .ui_scale import MAX_FONT_PT, MIN_FONT_PT, UI_SCALE_PRESETS
@@ -80,7 +91,9 @@ class PreferencesDialog(QtWidgets.QDialog):
         self.spin_font_size = QtWidgets.QSpinBox()
         self.spin_font_size.setRange(MIN_FONT_PT, MAX_FONT_PT)
         self.spin_font_size.setSuffix(" pt")
-        self.spin_font_size.setToolTip("Live UI font size across all menus, buttons, and dialogs (no restart needed)")
+        self.spin_font_size.setToolTip(
+            "Live UI font size across all menus, buttons, and dialogs (no restart needed)"
+        )
         v_layout.addRow("UI Font Size (Live):", self.spin_font_size)
 
         self.combo_ui_scale = QtWidgets.QComboBox()
@@ -93,7 +106,9 @@ class PreferencesDialog(QtWidgets.QDialog):
             else:
                 label = f"{pct}%"
             self.combo_ui_scale.addItem(label, sc)
-        self.combo_ui_scale.setToolTip("Global Qt UI scale factor for icons, padding, and layouts (applied on next launch)")
+        self.combo_ui_scale.setToolTip(
+            "Global Qt UI scale factor for icons, padding, and layouts (applied on next launch)"
+        )
         v_layout.addRow("Startup UI Scale (Restart):", self.combo_ui_scale)
 
         tabs.addTab(tab_view, "🖥️ 3D Viewport")
@@ -146,7 +161,9 @@ class PreferencesDialog(QtWidgets.QDialog):
         btn_box.addWidget(btn_cancel)
 
         btn_save = QtWidgets.QPushButton("💾 Save Preferences")
-        btn_save.setStyleSheet("background-color: #2563eb; color: #fff; font-weight: bold; padding: 6px 14px;")
+        btn_save.setStyleSheet(
+            "background-color: #2563eb; color: #fff; font-weight: bold; padding: 6px 14px;"
+        )
         btn_save.clicked.connect(self._save_settings)
         btn_box.addWidget(btn_save)
 
@@ -166,7 +183,9 @@ class PreferencesDialog(QtWidgets.QDialog):
         if idx_msaa >= 0:
             self.spin_msaa.setCurrentIndex(idx_msaa)
 
-        self.chk_modern_shaders.setChecked(self.settings.value("viewport/modern_shaders", True, type=bool))
+        self.chk_modern_shaders.setChecked(
+            self.settings.value("viewport/modern_shaders", True, type=bool)
+        )
         self.chk_depth_cue.setChecked(self.settings.value("viewport/depth_cue", True, type=bool))
 
         dpi = self.settings.value("export/default_dpi", 300, type=int)

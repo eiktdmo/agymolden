@@ -112,7 +112,6 @@ HUB_TOOLS: List[HubToolItem] = [
         badge="Built-in",
         callback_name="_on_open_pes_2d_builder",
     ),
-
     # 2. Spectroscopy & Analytical
     HubToolItem(
         title="Solvent-Accessible Surface Area (SASA & PSA)",
@@ -186,7 +185,6 @@ HUB_TOOLS: List[HubToolItem] = [
         badge="Built-in",
         callback_name="_on_open_spin_diagnostics",
     ),
-
     # 3. Orbitals, Wavefunction & Bonding
     HubToolItem(
         title="3D Non-Covalent Interactions (NCI / RDG)",
@@ -260,7 +258,6 @@ HUB_TOOLS: List[HubToolItem] = [
         badge="Optional",
         callback_name="_on_open_multiwfn_dialog",
     ),
-
     # 4. Publishing & HPC Automation
     HubToolItem(
         title="1-Click Publication SI & Methods Synthesizer",
@@ -330,14 +327,24 @@ class WorkbenchHubDialog(QtWidgets.QDialog):
 
         # Header Banner
         header = QtWidgets.QFrame()
-        header.setStyleSheet("background-color: #0f172a; border-radius: 8px; padding: 12px; border: 1px solid #1e293b;")
+        header.setStyleSheet(
+            "background-color: #0f172a; border-radius: 8px; padding: 12px; border: 1px solid #1e293b;"
+        )
         h_lay = QtWidgets.QHBoxLayout(header)
         h_icon = QtWidgets.QLabel("<span style='font-size: 32px;'>⚡</span>")
         h_lay.addWidget(h_icon)
 
         t_lay = QtWidgets.QVBoxLayout()
-        t_lay.addWidget(QtWidgets.QLabel("<b style='color: #38bdf8; font-size: 16px;'>AgyMol Chemistry Workbench Hub</b>"))
-        t_lay.addWidget(QtWidgets.QLabel("<span style='color: #94a3b8; font-size: 12px;'>Select a workflow or search 40+ specialized tools for reaction mechanisms, spectroscopy, wavefunction bonding, and publishing.</span>"))
+        t_lay.addWidget(
+            QtWidgets.QLabel(
+                "<b style='color: #38bdf8; font-size: 16px;'>AgyMol Chemistry Workbench Hub</b>"
+            )
+        )
+        t_lay.addWidget(
+            QtWidgets.QLabel(
+                "<span style='color: #94a3b8; font-size: 12px;'>Select a workflow or search 40+ specialized tools for reaction mechanisms, spectroscopy, wavefunction bonding, and publishing.</span>"
+            )
+        )
         h_lay.addLayout(t_lay)
         h_lay.addStretch()
 
@@ -346,13 +353,19 @@ class WorkbenchHubDialog(QtWidgets.QDialog):
         # Search & Filter Bar
         filter_bar = QtWidgets.QHBoxLayout()
         self.edit_search = QtWidgets.QLineEdit()
-        self.edit_search.setPlaceholderText("🔍 Search tools by keyword, method, or property (e.g. 'NMR', 'TS', 'Hessian', 'Sterics', 'LaTeX')...")
-        self.edit_search.setStyleSheet("background-color: #18181b; color: #f1f5f9; padding: 8px 12px; border-radius: 6px; font-size: 13px; border: 1px solid #3f3f46;")
+        self.edit_search.setPlaceholderText(
+            "🔍 Search tools by keyword, method, or property (e.g. 'NMR', 'TS', 'Hessian', 'Sterics', 'LaTeX')..."
+        )
+        self.edit_search.setStyleSheet(
+            "background-color: #18181b; color: #f1f5f9; padding: 8px 12px; border-radius: 6px; font-size: 13px; border: 1px solid #3f3f46;"
+        )
         self.edit_search.textChanged.connect(self._filter_tools)
         filter_bar.addWidget(self.edit_search)
 
         self.cbo_cat_filter = QtWidgets.QComboBox()
-        self.cbo_cat_filter.setStyleSheet("background-color: #18181b; color: #f1f5f9; padding: 6px 10px; border-radius: 6px; border: 1px solid #3f3f46;")
+        self.cbo_cat_filter.setStyleSheet(
+            "background-color: #18181b; color: #f1f5f9; padding: 6px 10px; border-radius: 6px; border: 1px solid #3f3f46;"
+        )
         self.cbo_cat_filter.addItem("All Categories")
         categories = sorted(list(set(t.category for t in HUB_TOOLS)))
         for c in categories:
@@ -383,7 +396,9 @@ class WorkbenchHubDialog(QtWidgets.QDialog):
         bottom_bar.addStretch()
 
         btn_close = QtWidgets.QPushButton("Close")
-        btn_close.setStyleSheet("background-color: #27272a; color: white; padding: 6px 16px; border-radius: 4px;")
+        btn_close.setStyleSheet(
+            "background-color: #27272a; color: white; padding: 6px 16px; border-radius: 4px;"
+        )
         btn_close.clicked.connect(self.accept)
         bottom_bar.addWidget(btn_close)
 
@@ -406,16 +421,26 @@ class WorkbenchHubDialog(QtWidgets.QDialog):
         visible_count = 0
 
         # Group by category
-        categories = ["Reaction Mechanisms & Catalysis", "Spectroscopy & Analytical", "Orbitals, Wavefunction & Bonding", "Publishing & HPC Automation"]
+        categories = [
+            "Reaction Mechanisms & Catalysis",
+            "Spectroscopy & Analytical",
+            "Orbitals, Wavefunction & Bonding",
+            "Publishing & HPC Automation",
+        ]
 
         for cat in categories:
             if cat_sel != "All Categories" and cat_sel != cat:
                 continue
 
             tools_in_cat = [
-                t for t in HUB_TOOLS
-                if t.category == cat and (
-                    not query or query in t.title.lower() or query in t.description.lower() or query in t.shortcut.lower()
+                t
+                for t in HUB_TOOLS
+                if t.category == cat
+                and (
+                    not query
+                    or query in t.title.lower()
+                    or query in t.description.lower()
+                    or query in t.shortcut.lower()
                 )
             ]
 
@@ -424,7 +449,9 @@ class WorkbenchHubDialog(QtWidgets.QDialog):
 
             # Category Header
             cat_header = QtWidgets.QLabel(f"<b>{cat}</b>")
-            cat_header.setStyleSheet("color: #38bdf8; font-size: 13px; margin-top: 8px; margin-bottom: 2px;")
+            cat_header.setStyleSheet(
+                "color: #38bdf8; font-size: 13px; margin-top: 8px; margin-bottom: 2px;"
+            )
             self.cards_layout.addWidget(cat_header)
 
             for tool in tools_in_cat:
@@ -455,21 +482,35 @@ class WorkbenchHubDialog(QtWidgets.QDialog):
         mid_lay.setSpacing(2)
 
         title_row = QtWidgets.QHBoxLayout()
-        title_lbl = QtWidgets.QLabel(f"<b style='color: #f1f5f9; font-size: 13px;'>{tool.title}</b>")
+        title_lbl = QtWidgets.QLabel(
+            f"<b style='color: #f1f5f9; font-size: 13px;'>{tool.title}</b>"
+        )
         title_row.addWidget(title_lbl)
 
-        badge_color = "#0284c7" if tool.badge == "Built-in" else "#8b5cf6" if tool.badge == "PySCF" else "#64748b"
-        badge_lbl = QtWidgets.QLabel(f"<span style='background-color: {badge_color}; color: white; font-size: 11px; font-weight: bold; border-radius: 3px; padding: 1px 6px;'>{tool.badge}</span>")
+        badge_color = (
+            "#0284c7"
+            if tool.badge == "Built-in"
+            else "#8b5cf6"
+            if tool.badge == "PySCF"
+            else "#64748b"
+        )
+        badge_lbl = QtWidgets.QLabel(
+            f"<span style='background-color: {badge_color}; color: white; font-size: 11px; font-weight: bold; border-radius: 3px; padding: 1px 6px;'>{tool.badge}</span>"
+        )
         title_row.addWidget(badge_lbl)
 
         if tool.shortcut:
-            sc_lbl = QtWidgets.QLabel(f"<span style='color: #94a3b8; font-size: 11px; background-color: #27272a; border-radius: 3px; padding: 1px 5px;'>{tool.shortcut}</span>")
+            sc_lbl = QtWidgets.QLabel(
+                f"<span style='color: #94a3b8; font-size: 11px; background-color: #27272a; border-radius: 3px; padding: 1px 5px;'>{tool.shortcut}</span>"
+            )
             title_row.addWidget(sc_lbl)
 
         title_row.addStretch()
         mid_lay.addLayout(title_row)
 
-        desc_lbl = QtWidgets.QLabel(f"<span style='color: #94a3b8; font-size: 11px;'>{tool.description}</span>")
+        desc_lbl = QtWidgets.QLabel(
+            f"<span style='color: #94a3b8; font-size: 11px;'>{tool.description}</span>"
+        )
         desc_lbl.setWordWrap(True)
         mid_lay.addWidget(desc_lbl)
 
@@ -492,4 +533,6 @@ class WorkbenchHubDialog(QtWidgets.QDialog):
             method = getattr(self.parent_mw, callback_name)
             method()
         else:
-            QtWidgets.QMessageBox.warning(self.parent_mw, "Tool Launch", f"Handler {callback_name} is being initialized.")
+            QtWidgets.QMessageBox.warning(
+                self.parent_mw, "Tool Launch", f"Handler {callback_name} is being initialized."
+            )

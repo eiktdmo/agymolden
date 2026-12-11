@@ -31,16 +31,19 @@ def detect_available_mlip_backends() -> Dict[str, bool]:
     }
     try:
         import ase  # noqa: F401
+
         backends["ase"] = True
     except ImportError:
         pass
     try:
         import torchani  # noqa: F401
+
         backends["torchani"] = True
     except ImportError:
         pass
     try:
         import mace  # noqa: F401
+
         backends["mace"] = True
     except ImportError:
         pass
@@ -88,6 +91,7 @@ def optimize_geometry_mlip(
         if set(real_syms).issubset(ani_supported):
             try:
                 import torchani
+
                 calc = torchani.models.ANI2x().ase()
                 backend_name = "ANI-2x Neural Potential"
             except Exception:
@@ -97,6 +101,7 @@ def optimize_geometry_mlip(
         if calc is None:
             try:
                 from mace.calculators import mace_mp
+
                 calc = mace_mp(model="small", dispersion=True, default_dtype="float32")
                 backend_name = "MACE-MP-0 Foundation Potential"
             except Exception:
@@ -156,9 +161,7 @@ def batch_energies_and_forces_mlip(
         try:
             arr = np.asarray(frame, dtype=np.float64)
             if arr.shape != (n_atoms, 3):
-                raise ValueError(
-                    f"Frame {idx} has shape {arr.shape}, expected ({n_atoms}, 3)"
-                )
+                raise ValueError(f"Frame {idx} has shape {arr.shape}, expected ({n_atoms}, 3)")
             if not np.all(np.isfinite(arr)):
                 raise ValueError(f"Frame {idx} contains non-finite coordinates")
 

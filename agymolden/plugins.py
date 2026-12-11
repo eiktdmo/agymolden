@@ -35,10 +35,12 @@ def discover_user_plugins() -> List[str]:
     return sorted(glob.glob(os.path.join(pdir, "*.py")))
 
 
-def execute_plugin_script(script_text: str, window: Any, filename: str = "<plugin>") -> Dict[str, Any]:
+def execute_plugin_script(
+    script_text: str, window: Any, filename: str = "<plugin>"
+) -> Dict[str, Any]:
     """
     Execute a user Python script with full access to the AgyMol API and context.
-    
+
     Exposed namespace:
     - window: MainWindow instance
     - zatoms: current ZAtoms list
@@ -62,7 +64,11 @@ def execute_plugin_script(script_text: str, window: Any, filename: str = "<plugi
         window.coords = arr
         if hasattr(window, "viewer") and window.viewer:
             if hasattr(window.viewer, "update_coords"):
-                user_bonds = window._current_explicit_bonds() if hasattr(window, "_current_explicit_bonds") else None
+                user_bonds = (
+                    window._current_explicit_bonds()
+                    if hasattr(window, "_current_explicit_bonds")
+                    else None
+                )
                 window.viewer.update_coords(arr, user_bonds=user_bonds)
             elif hasattr(window.viewer, "set_coords"):
                 window.viewer.set_coords(arr)
@@ -76,6 +82,7 @@ def execute_plugin_script(script_text: str, window: Any, filename: str = "<plugi
         if hasattr(window, "_push_undo_state"):
             window._push_undo_state()
         from .zmatrix import cartesian_to_zmatrix
+
         zatoms = cartesian_to_zmatrix(new_symbols, arr)
         window.zatoms = zatoms
         window.coords = arr
@@ -101,7 +108,10 @@ def execute_plugin_script(script_text: str, window: Any, filename: str = "<plugi
     }
 
     from .plugin_api import verify_plugin_trust
-    if filename not in ("<plugin>", "<inline>") and not verify_plugin_trust(filename, script_text=script_text, parent=window):
+
+    if filename not in ("<plugin>", "<inline>") and not verify_plugin_trust(
+        filename, script_text=script_text, parent=window
+    ):
         raise PermissionError(f"Execution of untrusted plugin script cancelled: {filename}")
 
     compiled = compile(script_text, filename, "exec")
@@ -113,7 +123,11 @@ class PythonScriptRunnerDialog(QtWidgets.QDialog):
     """Interactive dialog for executing custom Python scripts and plugins inside AgyMol."""
 
     def __init__(self, window: Any = None, parent: Optional[QtWidgets.QWidget] = None):
-        qparent = parent if parent is not None else (window if isinstance(window, QtWidgets.QWidget) else None)
+        qparent = (
+            parent
+            if parent is not None
+            else (window if isinstance(window, QtWidgets.QWidget) else None)
+        )
         super().__init__(qparent)
         self.window = window
         self.plugin_manager = PluginManager(window or qparent)
@@ -154,7 +168,10 @@ class PythonScriptRunnerDialog(QtWidgets.QDialog):
         user_plugins = discover_user_plugins()
         for p in user_plugins:
             base = os.path.basename(p)
-            if not any(self.combo_plugins.itemText(i).endswith(base) for i in range(self.combo_plugins.count())):
+            if not any(
+                self.combo_plugins.itemText(i).endswith(base)
+                for i in range(self.combo_plugins.count())
+            ):
                 self.combo_plugins.addItem(f"📄 {base}", p)
 
         self.combo_plugins.currentIndexChanged.connect(self._on_plugin_selected)
@@ -178,7 +195,9 @@ class PythonScriptRunnerDialog(QtWidgets.QDialog):
         font = QtGui.QFont("Monospace", 10)
         font.setStyleHint(QtGui.QFont.StyleHint.Monospace)
         self.editor.setFont(font)
-        self.editor.setStyleSheet("background-color: #0f172a; color: #f8fafc; border: 1px solid #334155; border-radius: 4px; padding: 6px;")
+        self.editor.setStyleSheet(
+            "background-color: #0f172a; color: #f8fafc; border: 1px solid #334155; border-radius: 4px; padding: 6px;"
+        )
         layout.addWidget(self.editor, 1)
 
         # Bottom buttons
@@ -194,7 +213,9 @@ class PythonScriptRunnerDialog(QtWidgets.QDialog):
         btn_box.addWidget(btn_close)
 
         btn_run = QtWidgets.QPushButton("▶ Run Script")
-        btn_run.setStyleSheet("background-color: #0284c7; color: white; font-weight: bold; padding: 6px 14px; border-radius: 4px;")
+        btn_run.setStyleSheet(
+            "background-color: #0284c7; color: white; font-weight: bold; padding: 6px 14px; border-radius: 4px;"
+        )
         btn_run.clicked.connect(self._on_run_script)
         btn_box.addWidget(btn_run)
 
@@ -238,14 +259,18 @@ class PythonScriptRunnerDialog(QtWidgets.QDialog):
             try:
                 with open(target, "w", encoding="utf-8") as f:
                     f.write(text)
-                QtWidgets.QMessageBox.information(self, "Plugin Saved", f"Plugin saved to:\n{target}")
+                QtWidgets.QMessageBox.information(
+                    self, "Plugin Saved", f"Plugin saved to:\n{target}"
+                )
             except Exception as e:
                 QtWidgets.QMessageBox.critical(self, "Save Error", f"Failed to save plugin:\n{e}")
 
     def _on_run_script(self):
         text = self.editor.toPlainText().strip()
         if not text:
-            QtWidgets.QMessageBox.warning(self, "Empty Script", "Please enter or load Python script code to run.")
+            QtWidgets.QMessageBox.warning(
+                self, "Empty Script", "Please enter or load Python script code to run."
+            )
             return
         try:
             execute_plugin_script(text, self.window or self.parent(), filename="<user_script>")
@@ -253,5 +278,7 @@ class PythonScriptRunnerDialog(QtWidgets.QDialog):
             tb = traceback.format_exc()
             log.exception("Error executing user script")
             QtWidgets.QMessageBox.critical(
-                self, "Script Execution Error", f"An error occurred while executing the script:\n\n{e}\n\nTraceback:\n{tb}"
+                self,
+                "Script Execution Error",
+                f"An error occurred while executing the script:\n\n{e}\n\nTraceback:\n{tb}",
             )

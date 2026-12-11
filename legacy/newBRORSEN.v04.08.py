@@ -65,12 +65,19 @@ RELEASED = False
 class TeeOutput:
     """Duplicate stdout/stderr into <input>.out, flushed on every write, so
     the log survives however the process is launched or killed."""
+
     def __init__(self, filename, append=False):
         self.terminal_out = sys.stdout
         self.terminal_err = sys.stderr
-        self.log_file = open(filename, 'a' if append else 'w', encoding='utf-8')
+        self.log_file = open(filename, "a" if append else "w", encoding="utf-8")
         if append:
-            self.log_file.write("\n" + "#" * 80 + f"\n# resumed {time.strftime('%Y-%m-%d %H:%M:%S')}\n" + "#" * 80 + "\n")
+            self.log_file.write(
+                "\n"
+                + "#" * 80
+                + f"\n# resumed {time.strftime('%Y-%m-%d %H:%M:%S')}\n"
+                + "#" * 80
+                + "\n"
+            )
 
     def write(self, message):
         self.terminal_out.write(message)
@@ -99,6 +106,7 @@ try:
     import pyscf_neo_cc
     from pyscf_neo_cc import CCSD as NEO_CCSD, DFCCSD as NEO_DFCCSD
     from pyscf_neo_cc.geomopt import optimize as neo_optimize
+
     HAS_NEO_CC = True
 except ImportError:
     pyscf_neo_cc = None
@@ -110,6 +118,7 @@ try:
 except ImportError:
     try:
         from pyscf import neo
+
         NEOMole = neo.M
         NEOHF = neo.HF
         NEOKS = neo.KS
@@ -117,10 +126,12 @@ except ImportError:
         NEOMole = NEOHF = NEOKS = None
 
 if isinstance(NEOMole, type):
+
     class ScaledNEOMole(NEOMole):
         """NEO Mole whose nuclear basis on the quantum nuclei in `nuc_basis_scale` ({atom: ratio}) has
         its exponents multiplied by the ratio. The library scales the basis only for the H+ / H* / H#
         symbols; a mass list (%nuc_mass) would leave a triton or an antimuon in the proton's basis."""
+
         def _get_nuclear_basis(self, atom_id):
             basis = super()._get_nuclear_basis(atom_id)
             ratio = (getattr(self, "nuc_basis_scale", None) or {}).get(atom_id)
@@ -135,14 +146,23 @@ else:
     ScaledNEOMole = None
 # NEO Mole.build(mass=[...]) (pyscf_neo_cc 2026-09-15 and later); needed by %nuc_mass
 try:
-    NEO_TAKES_MASS = ScaledNEOMole is not None and "mass" in inspect.signature(NEOMole.build).parameters
+    NEO_TAKES_MASS = (
+        ScaledNEOMole is not None and "mass" in inspect.signature(NEOMole.build).parameters
+    )
 except (TypeError, ValueError):
     NEO_TAKES_MASS = False
 
 try:
-    from pyscf_neo_cc.positron import (build_system, POSHF, single_positron_dfccsd,
-                                       single_positron_ccsd,
-                                       POSCCSD, POSDFCCSD, apply_df_reference)
+    from pyscf_neo_cc.positron import (
+        build_system,
+        POSHF,
+        single_positron_dfccsd,
+        single_positron_ccsd,
+        POSCCSD,
+        POSDFCCSD,
+        apply_df_reference,
+    )
+
     HAS_POSITRON = True
 except ImportError:
     HAS_POSITRON = False
@@ -157,8 +177,12 @@ except ImportError:
 # centres of the nuclear basis functions (which plain NEO optimizes). CDFT with xc='HF' is CNEO-HF.
 try:
     from pyscf_neo_cc.cneo import CNEOCCSD, CNEODFCCSD, CNEOMP2, CNEODFMP2
-    from pyscf_neo_cc.cneo.scf import (CDFT as CNEO_CDFT, _second_order_tighten as _cneo_tighten,
-                                       _accept_convergence as _cneo_accept)
+    from pyscf_neo_cc.cneo.scf import (
+        CDFT as CNEO_CDFT,
+        _second_order_tighten as _cneo_tighten,
+        _accept_convergence as _cneo_accept,
+    )
+
     HAS_CNEO = True
 except ImportError:
     CNEOCCSD = CNEODFCCSD = CNEOMP2 = CNEODFMP2 = CNEO_CDFT = None
@@ -172,6 +196,7 @@ try:
     from pyscf_neo_cc import DFMP2 as NEO_DFMP2
     from pyscf_neo_cc.positron import POSDFMP2
     from pyscf_neo_cc.df import cd_density_fit_unified
+
     HAS_NEO_MP2 = True
 except ImportError:
     NEO_DFMP2 = POSDFMP2 = cd_density_fit_unified = None
@@ -187,7 +212,8 @@ try:
 except (TypeError, ValueError):
     POSHF_TAKES_DF_AUX = False
 try:
-    from pyscf_neo_cc.df.auxbasis import check_jkfit_role as _check_jkfit_role   # noqa: F401
+    from pyscf_neo_cc.df.auxbasis import check_jkfit_role as _check_jkfit_role  # noqa: F401
+
     NEO_CC_0923 = True
 except ImportError:
     NEO_CC_0923 = False
@@ -299,7 +325,12 @@ PSX_5Z_DATA = [
     [5, [0.278701794, 1.0]],
     [5, [0.7222952029, 1.0]],
 ]
-PSX_SETS = {'PSX-DZ': PSX_DZ_DATA, 'PSX-TZ': PSX_TZ_DATA, 'PSX-QZ': PSX_QZ_DATA, 'PSX-5Z': PSX_5Z_DATA}
+PSX_SETS = {
+    "PSX-DZ": PSX_DZ_DATA,
+    "PSX-TZ": PSX_TZ_DATA,
+    "PSX-QZ": PSX_QZ_DATA,
+    "PSX-5Z": PSX_5Z_DATA,
+}
 
 # Particle masses (bare particles, amu). Proton, deuteron, antimuon and muonic helium are the values
 # pyscf_neo_cc's NEO Mole uses for H / H+ / H* / H# (its isotope table minus the electron mass), so the
@@ -313,19 +344,41 @@ PARTICLE_MASS_AMU = {
     "proton": 1.007825 - _ME_AMU,
     "deuteron": 2.01410177811 - _ME_AMU,
     "triton": 3.01604928132 - _ME_AMU,
-    "muonic_helium": 4.002603254 - 2 * _ME_AMU + 0.1134289259,   # He-4 nucleus + mu- (charge +1)
+    "muonic_helium": 4.002603254 - 2 * _ME_AMU + 0.1134289259,  # He-4 nucleus + mu- (charge +1)
 }
 PARTICLE_ALIASES = {
-    "positron": "positron", "e+": "positron",
-    "antimuon": "antimuon", "anti-muon": "antimuon", "mu+": "antimuon", "muon+": "antimuon",
-    "proton": "proton", "p": "proton", "p+": "proton",
-    "deuteron": "deuteron", "d": "deuteron", "d+": "deuteron",
-    "triton": "triton", "t": "triton", "t+": "triton",
-    "muonic_helium": "muonic_helium", "muonic-helium": "muonic_helium", "hemu": "muonic_helium",
+    "positron": "positron",
+    "e+": "positron",
+    "antimuon": "antimuon",
+    "anti-muon": "antimuon",
+    "mu+": "antimuon",
+    "muon+": "antimuon",
+    "proton": "proton",
+    "p": "proton",
+    "p+": "proton",
+    "deuteron": "deuteron",
+    "d": "deuteron",
+    "d+": "deuteron",
+    "triton": "triton",
+    "t": "triton",
+    "t+": "triton",
+    "muonic_helium": "muonic_helium",
+    "muonic-helium": "muonic_helium",
+    "hemu": "muonic_helium",
 }
 # Particles the library cannot hold: its second particle (POSITRON sector) and its quantum nuclei
 # (PROTON sector) are positive. A negative muon exists only inside muonic helium (He-4 + mu-).
-NEGATIVE_PARTICLES = {"muon", "mu", "mu-", "muon-", "negative_muon", "antiproton", "p-", "electron", "e-"}
+NEGATIVE_PARTICLES = {
+    "muon",
+    "mu",
+    "mu-",
+    "muon-",
+    "negative_muon",
+    "antiproton",
+    "p-",
+    "electron",
+    "e-",
+}
 # The protonic nuclear basis sets (pb4d ... pb6h) are made for the proton; for another mass the library
 # multiplies their exponents by sqrt(m / m_ref) (its H+ / H* / H# rule), and so does the wrapper.
 PROTON_REF_AMU = 1.007825 - _ME_AMU
@@ -337,17 +390,21 @@ def parse_particle_mass(val, default_unit):
     'u', 'da'). Raises ValueError with the reason."""
     s = str(val).strip().lower()
     if s in NEGATIVE_PARTICLES:
-        raise ValueError(f"'{val}' is a negatively charged particle: pyscf_neo_cc only treats positive "
-                         f"particles next to the electrons (positrons, antimuons, H isotopes). For mu+ use "
-                         f"'antimuon'; a negative muon exists here only inside muonic helium "
-                         f"(PROTON sector, %nuc_mass muonic_helium)")
+        raise ValueError(
+            f"'{val}' is a negatively charged particle: pyscf_neo_cc only treats positive "
+            f"particles next to the electrons (positrons, antimuons, H isotopes). For mu+ use "
+            f"'antimuon'; a negative muon exists here only inside muonic helium "
+            f"(PROTON sector, %nuc_mass muonic_helium)"
+        )
     if s in PARTICLE_ALIASES:
         name = PARTICLE_ALIASES[s]
         return PARTICLE_MASS_AMU[name], name
-    m = re.match(r'^([0-9.eE+-]+)\s*(me|m_e|amu|u|da)?$', s)
+    m = re.match(r"^([0-9.eE+-]+)\s*(me|m_e|amu|u|da)?$", s)
     if not m:
-        raise ValueError(f"expected a particle name ({', '.join(sorted(PARTICLE_MASS_AMU))}) or a mass, "
-                         f"got {val!r}")
+        raise ValueError(
+            f"expected a particle name ({', '.join(sorted(PARTICLE_MASS_AMU))}) or a mass, "
+            f"got {val!r}"
+        )
     try:
         x = float(m.group(1))
     except ValueError:
@@ -361,6 +418,7 @@ def parse_particle_mass(val, default_unit):
 def nuclear_basis_dir():
     try:
         import pyscf_neo_cc._neo as _neo_pkg
+
         return os.path.join(os.path.dirname(_neo_pkg.__file__), "basis")
     except ImportError:
         return None
@@ -372,8 +430,12 @@ def nuclear_basis_file(name):
     d = nuclear_basis_dir()
     if d is None or not isinstance(name, str):
         return None
-    for cand in (name, name.lower(), name.replace("-", "").replace("_", ""),
-                 name.lower().replace("-", "").replace("_", "")):
+    for cand in (
+        name,
+        name.lower(),
+        name.replace("-", "").replace("_", ""),
+        name.lower().replace("-", "").replace("_", ""),
+    ):
         path = os.path.join(d, f"{cand}.dat")
         if cand and os.path.isfile(path):
             return path
@@ -401,12 +463,13 @@ def nuclear_basis_scale(mass_amu):
     return math.sqrt(mass_amu / PROTON_REF_AMU)
 
 
-ETB_NAME = re.compile(r'^(\d+)s(\d+)p(\d+)d(?:(\d+)f)?$', re.I)
+ETB_NAME = re.compile(r"^(\d+)s(\d+)p(\d+)d(?:(\d+)f)?$", re.I)
 
 
 def is_nuclear_basis_name(name):
-    return isinstance(name, str) and (nuclear_basis_file(name.strip()) is not None
-                                      or ETB_NAME.match(name.strip()) is not None)
+    return isinstance(name, str) and (
+        nuclear_basis_file(name.strip()) is not None or ETB_NAME.match(name.strip()) is not None
+    )
 
 
 def load_nuclear_basis(name, mass_amu):
@@ -426,39 +489,104 @@ def load_nuclear_basis(name, mass_amu):
     r = nuclear_basis_scale(mass_amu)
     return basis if r == 1.0 else scale_basis(basis, r)
 
+
 RUN_TYPE_ALIASES = {
-    "SP_ENERGY": "SP_ENERGY", "SP": "SP_ENERGY", "ENERGY": "SP_ENERGY",
-    "GRADIENT": "GRADIENT", "GRAD": "GRADIENT", "SP_GRAD": "GRADIENT",
-    "OPT": "OPT", "GEOMOPT": "OPT", "OPTIMIZATION": "OPT",
-    "FREQ": "FREQ", "FREQUENCIES": "FREQ", "HESSIAN": "FREQ",      # v04.05
-    "ANFREQ": "FREQ", "NUMFREQ": "FREQ",                          # v04.05: as ORCA's AnFreq / NumFreq
-    "TS": "TS", "OPTTS": "TS",                                    # v04.05: TS / IRC / NEB, chosen with %ts_mode
+    "SP_ENERGY": "SP_ENERGY",
+    "SP": "SP_ENERGY",
+    "ENERGY": "SP_ENERGY",
+    "GRADIENT": "GRADIENT",
+    "GRAD": "GRADIENT",
+    "SP_GRAD": "GRADIENT",
+    "OPT": "OPT",
+    "GEOMOPT": "OPT",
+    "OPTIMIZATION": "OPT",
+    "FREQ": "FREQ",
+    "FREQUENCIES": "FREQ",
+    "HESSIAN": "FREQ",  # v04.05
+    "ANFREQ": "FREQ",
+    "NUMFREQ": "FREQ",  # v04.05: as ORCA's AnFreq / NumFreq
+    "TS": "TS",
+    "OPTTS": "TS",  # v04.05: TS / IRC / NEB, chosen with %ts_mode
     "SCAN": "SCAN",
 }
 # v04.05 (2026-09-30): '! TS' (or '! OptTS') covers the transition-state family; %ts_mode chooses the calculation
 REMOVED_TS_WORDS = {"IRC": "irc", "NEB": "neb", "CI_NEB": "neb", "SADDLE": "ts", "TS_OPT": "ts"}
-TS_MODES = {"TS": "TS", "PRFO": "TS", "SEARCH": "TS", "SADDLE": "TS", "OPTTS": "TS", "IRC": "IRC", "NEB": "NEB",
-            "CI_NEB": "NEB", "CINEB": "NEB"}
+TS_MODES = {
+    "TS": "TS",
+    "PRFO": "TS",
+    "SEARCH": "TS",
+    "SADDLE": "TS",
+    "OPTTS": "TS",
+    "IRC": "IRC",
+    "NEB": "NEB",
+    "CI_NEB": "NEB",
+    "CINEB": "NEB",
+}
 # v04.05 (2026-09-30): the fit of a scan is chosen with %scan_fit, not with its own '!' word
-REMOVED_SCAN_WORDS = {"MORSE_SCAN": "morse", "MORSESCAN": "morse", "HARMONIC_SCAN": "harmonic",
-                      "HARM_SCAN": "harmonic", "HARMONICSCAN": "harmonic"}
-SCAN_FIT_VALUES = {"MORSE": "morse", "HARMONIC": "harmonic", "HARM": "harmonic", "NONE": None, "FALSE": None,
-                   "OFF": None, "NO": None}
+REMOVED_SCAN_WORDS = {
+    "MORSE_SCAN": "morse",
+    "MORSESCAN": "morse",
+    "HARMONIC_SCAN": "harmonic",
+    "HARM_SCAN": "harmonic",
+    "HARMONICSCAN": "harmonic",
+}
+SCAN_FIT_VALUES = {
+    "MORSE": "morse",
+    "HARMONIC": "harmonic",
+    "HARM": "harmonic",
+    "NONE": None,
+    "FALSE": None,
+    "OFF": None,
+    "NO": None,
+}
 MIN_FIT_POINTS = {"morse": 4, "harmonic": 3}
 # ! FREQ = analytic Hessian where one exists, else numerical; ! ANFREQ = analytic only; ! NUMFREQ = numerical always
-FREQ_MODE = {"FREQ": "auto", "FREQUENCIES": "auto", "HESSIAN": "auto", "ANFREQ": "analytic", "NUMFREQ": "numerical"}
+FREQ_MODE = {
+    "FREQ": "auto",
+    "FREQUENCIES": "auto",
+    "HESSIAN": "auto",
+    "ANFREQ": "analytic",
+    "NUMFREQ": "numerical",
+}
 # v04.05: units of the coordinates in the geometry blocks ('! Bohrs' / '! Angs' or '%coords bohr|angstrom', as ORCA)
-UNIT_ALIASES = {"ANGS": "ANGSTROM", "ANGSTROM": "ANGSTROM", "ANGSTROMS": "ANGSTROM", "ANG": "ANGSTROM", "A": "ANGSTROM",
-                "BOHR": "BOHR", "BOHRS": "BOHR", "AU": "BOHR", "A.U.": "BOHR"}
-SECTOR_ALIASES = {"POSITRON": "POSITRON", "POS": "POSITRON",
-                  "PROTON": "PROTON", "NEO": "PROTON",
-                  "ELECTRONIC": "ELECTRONIC", "ELEC": "ELECTRONIC"}
+UNIT_ALIASES = {
+    "ANGS": "ANGSTROM",
+    "ANGSTROM": "ANGSTROM",
+    "ANGSTROMS": "ANGSTROM",
+    "ANG": "ANGSTROM",
+    "A": "ANGSTROM",
+    "BOHR": "BOHR",
+    "BOHRS": "BOHR",
+    "AU": "BOHR",
+    "A.U.": "BOHR",
+}
+SECTOR_ALIASES = {
+    "POSITRON": "POSITRON",
+    "POS": "POSITRON",
+    "PROTON": "PROTON",
+    "NEO": "PROTON",
+    "ELECTRONIC": "ELECTRONIC",
+    "ELEC": "ELECTRONIC",
+}
 METHODS = {"HF", "DFT", "MP2", "CCSD", "CCSD(T)"}
-ENGINE_ALIASES = {"AUTO": "AUTO", "WRAPPER": "WRAPPER", "WOPT": "WRAPPER", "BFGS": "WRAPPER",
-                  "INTRINSIC": "INTRINSIC", "GEOMETRIC": "INTRINSIC", "ZOPT": "ZOPT", "ZMAT": "ZOPT"}
+ENGINE_ALIASES = {
+    "AUTO": "AUTO",
+    "WRAPPER": "WRAPPER",
+    "WOPT": "WRAPPER",
+    "BFGS": "WRAPPER",
+    "INTRINSIC": "INTRINSIC",
+    "GEOMETRIC": "INTRINSIC",
+    "ZOPT": "ZOPT",
+    "ZMAT": "ZOPT",
+}
 # v04.05: the optimizer is chosen with %opt_engine, not with its own '!' word (director's request, 2026-09-30)
-REMOVED_OPT_WORDS = {"WOPT": "wopt", "WRAPPER_OPT": "wopt", "INTRINSIC_OPT": "geometric", "ZOPT": "zopt",
-                     "ZMAT_OPT": "zopt"}
+REMOVED_OPT_WORDS = {
+    "WOPT": "wopt",
+    "WRAPPER_OPT": "wopt",
+    "INTRINSIC_OPT": "geometric",
+    "ZOPT": "zopt",
+    "ZMAT_OPT": "zopt",
+}
 AXIS_INDEX = {"x": 0, "y": 1, "z": 2, "0": 0, "1": 1, "2": 2}
 
 
@@ -470,15 +598,15 @@ def is_ghost_label(sym):
 
 def get_core_electrons(sym):
     if is_ghost_label(sym):
-        return 0                                  # a ghost atom has no electrons, so no core
+        return 0  # a ghost atom has no electrons, so no core
     sym_up = element_of(sym).upper()
-    if sym_up in ['H', 'HE']:
+    if sym_up in ["H", "HE"]:
         return 0
-    elif sym_up in ['LI', 'BE', 'B', 'C', 'N', 'O', 'F', 'NE']:
+    elif sym_up in ["LI", "BE", "B", "C", "N", "O", "F", "NE"]:
         return 2
-    elif sym_up in ['NA', 'MG', 'AL', 'SI', 'P', 'S', 'CL', 'AR']:
+    elif sym_up in ["NA", "MG", "AL", "SI", "P", "S", "CL", "AR"]:
         return 10
-    elif sym_up in ['K', 'CA', 'GA', 'GE', 'AS', 'SE', 'BR', 'KR']:
+    elif sym_up in ["K", "CA", "GA", "GE", "AS", "SE", "BR", "KR"]:
         return 18
     return 0
 
@@ -500,7 +628,7 @@ def normalize_symbol(sym):
     s = str(sym).strip()
     if s.isalpha():
         return s[0].upper() + s[1:].lower()
-    m = re.match(r'^([A-Za-z]{1,2})(\d+)$', s)
+    m = re.match(r"^([A-Za-z]{1,2})(\d+)$", s)
     if m:
         return m.group(1)[0].upper() + m.group(1)[1:].lower() + m.group(2)
     return s
@@ -510,11 +638,11 @@ def element_of(sym):
     """Pure element symbol of a geometry label ('C1' -> 'C', 'ghost-H' / 'ghost_H' / 'X-H' -> 'H')."""
     s = str(sym).strip()
     low = s.lower()
-    if low.startswith('ghost'):
-        s = s[5:].lstrip('-_')
-    elif low.startswith('x-'):
+    if low.startswith("ghost"):
+        s = s[5:].lstrip("-_")
+    elif low.startswith("x-"):
         s = s[2:]
-    s = re.sub(r'[\d+*#]+', '', s)                # digits; NEO isotope marks H+ / H* / H#
+    s = re.sub(r"[\d+*#]+", "", s)  # digits; NEO isotope marks H+ / H* / H#
     return s[:1].upper() + s[1:].lower() if s else s
 
 
@@ -560,16 +688,20 @@ class JobStage:
         self.job_name = f"Stage_{stage_id}"
         self.run_type = "SP_ENERGY"
         self.run_type_explicit = False
-        self.system_type = "ELECTRONIC"     # v04.05 default (was POSITRON, as in twoposBrorsen)
-        self.sector_explicit = False       # POSITRON / PROTON / ELECTRONIC / CNEO / CDFT written on the '!' line
-        self._keys_seen = set()            # directives written in this stage (sector check)
-        self.method = "HF"                 # v04.05 default (was CCSD(T))
+        self.system_type = "ELECTRONIC"  # v04.05 default (was POSITRON, as in twoposBrorsen)
+        self.sector_explicit = (
+            False  # POSITRON / PROTON / ELECTRONIC / CNEO / CDFT written on the '!' line
+        )
+        self._keys_seen = set()  # directives written in this stage (sector check)
+        self.method = "HF"  # v04.05 default (was CCSD(T))
         self.use_df = True
         self.opt_engine = "AUTO"
         self.charge = 0
         self.multiplicity = 1
-        self.elec_basis = "cc-pvdz"         # v04.05 default (was aug-cc-pvtz)
-        self.elec_basis_groups = None       # v04.08: [(basis, [selectors])] from '%basis B1 H B2 {1 2} B3'
+        self.elec_basis = "cc-pvdz"  # v04.05 default (was aug-cc-pvtz)
+        self.elec_basis_groups = (
+            None  # v04.08: [(basis, [selectors])] from '%basis B1 H B2 {1 2} B3'
+        )
         self.frozen_core = 0
         self.cpu_cores = 4
         self.memory_mb = 4000
@@ -577,49 +709,69 @@ class JobStage:
         self.verbose_explicit = False
         self.atoms = []
         self.has_explicit_xyz = False
-        self.geometry_kind = None          # 'xyz' | 'zmat' | None (inherited)
-        self.coord_units = "ANGSTROM"      # units of the geometry blocks as written (v04.05); stored in Angstrom
+        self.geometry_kind = None  # 'xyz' | 'zmat' | None (inherited)
+        self.coord_units = (
+            "ANGSTROM"  # units of the geometry blocks as written (v04.05); stored in Angstrom
+        )
         self._unit_sources = {}
         self.zmat_rows = []
         self.zmat_vars = {}
 
         # optimizer controls
-        self.constraints = []              # {'type','indices'(1-based),'target_value'}
-        self.pinnings = []                 # whole atoms, 1-based   (%pin 1,2)
-        self.equivalences = []             # bond pairs, 1-based    (%equivalence a,b,c,d)
-        self.pinnings_xyz = []             # (atom0, axis, value)   (%pinnings block)
-        self.equivalences_xyz = []         # (target0, source0, sx, sy, sz) (%equivalences block)
+        self.constraints = []  # {'type','indices'(1-based),'target_value'}
+        self.pinnings = []  # whole atoms, 1-based   (%pin 1,2)
+        self.equivalences = []  # bond pairs, 1-based    (%equivalence a,b,c,d)
+        self.pinnings_xyz = []  # (atom0, axis, value)   (%pinnings block)
+        self.equivalences_xyz = []  # (target0, source0, sx, sy, sz) (%equivalences block)
         self.opt_max_cycles = None
         self.conv_check = None
-        self.molden = False            # v04.05: Molden files (HF orbitals, CC natural orbitals)
-        self.cube = False              # v04.05: cube files of the HF and CC densities
+        self.molden = False  # v04.05: Molden files (HF orbitals, CC natural orbitals)
+        self.cube = False  # v04.05: cube files of the HF and CC densities
         self.cube_points = 80
-        self.chelpg = False            # v04.05: CHELPG charges at the final geometry (in the .out)
-        self.density_maps = []         # v04.05: one map request per %density_map line (see parse_density_map)
+        self.chelpg = False  # v04.05: CHELPG charges at the final geometry (in the .out)
+        self.density_maps = []  # v04.05: one map request per %density_map line (see parse_density_map)
         self.density_map_plane = "AUTO"
-        self.density_map_combine = None  # v04.07: {'entries': [(job, species|None)], 'level', 'scale'} (one figure)
-        self._keep_density = False     # v04.07: a later %density_map_combine needs this stage's densities
-        self.freq_step = None          # v04.05 FREQ: finite-difference step (bohr); None = the route's default
-        self.freq_mode = "auto"        # 'auto' (! FREQ) | 'analytic' (! ANFREQ) | 'numerical' (! NUMFREQ)
-        self.ts_mode = "TS"            # v04.05 '! TS': TS (P-RFO search) | IRC | NEB (%ts_mode)
-        self.ts_hessian = "auto"       # v04.05 TS / IRC: auto | first | each | never | stride:N | file:<path>
-        self.ts_freq = True            # v04.05 TS: FREQ check at the transition state
-        self.irc_direction = "both"    # v04.05 IRC: both | forward | backward
-        self.neb_product = []          # v04.05 NEB: product geometry (%neb_product block), same atom order
-        self.neb_images = 11           # v04.05 NEB: number of images (geomeTRIC's default)
-        self.neb_optimize_ends = False # v04.05 NEB: optimize the two end points too (geomeTRIC's optep)
+        self.density_map_combine = (
+            None  # v04.07: {'entries': [(job, species|None)], 'level', 'scale'} (one figure)
+        )
+        self._keep_density = (
+            False  # v04.07: a later %density_map_combine needs this stage's densities
+        )
+        self.freq_step = (
+            None  # v04.05 FREQ: finite-difference step (bohr); None = the route's default
+        )
+        self.freq_mode = "auto"  # 'auto' (! FREQ) | 'analytic' (! ANFREQ) | 'numerical' (! NUMFREQ)
+        self.ts_mode = "TS"  # v04.05 '! TS': TS (P-RFO search) | IRC | NEB (%ts_mode)
+        self.ts_hessian = (
+            "auto"  # v04.05 TS / IRC: auto | first | each | never | stride:N | file:<path>
+        )
+        self.ts_freq = True  # v04.05 TS: FREQ check at the transition state
+        self.irc_direction = "both"  # v04.05 IRC: both | forward | backward
+        self.neb_product = []  # v04.05 NEB: product geometry (%neb_product block), same atom order
+        self.neb_images = 11  # v04.05 NEB: number of images (geomeTRIC's default)
+        self.neb_optimize_ends = (
+            False  # v04.05 NEB: optimize the two end points too (geomeTRIC's optep)
+        )
         # ZOPT (gradient-free Z-matrix optimizer)
-        self.zopt = {"max_evals": 60, "etol": 1e-6, "step_bond": 0.02, "step_angle": 2.0,
-                     "tol_bond": 1e-3, "tol_angle": 0.1}
-        self.zopt_gradient_every = 0       # hybrid ZOPT: analytic gradient every N model steps (0 = off)
-        self.zopt_final_gradient = False   # analytic gradient at the ZOPT result (convergence check)
+        self.zopt = {
+            "max_evals": 60,
+            "etol": 1e-6,
+            "step_bond": 0.02,
+            "step_angle": 2.0,
+            "tol_bond": 1e-3,
+            "tol_angle": 0.1,
+        }
+        self.zopt_gradient_every = 0  # hybrid ZOPT: analytic gradient every N model steps (0 = off)
+        self.zopt_final_gradient = False  # analytic gradient at the ZOPT result (convergence check)
         self.zopt_restart = True
 
         # positron sector
         self.pos_basis_name = "PSX-TZ"
-        self.pos_basis_spec = {}           # element -> basis (from %pos_basis_map or dict literal)
-        self.pos_atom_spec = None          # raw selectors; resolved against atoms at run time
-        self.pos_basis_groups = None       # v04.08: [(basis, [selectors])] from '%pos_basis B1 H B2 {1 2}'
+        self.pos_basis_spec = {}  # element -> basis (from %pos_basis_map or dict literal)
+        self.pos_atom_spec = None  # raw selectors; resolved against atoms at run time
+        self.pos_basis_groups = (
+            None  # v04.08: [(basis, [selectors])] from '%pos_basis B1 H B2 {1 2}'
+        )
         self.n_pos = 1
         self.pos_mult = 1
         self.pos_spin = 0
@@ -627,33 +779,39 @@ class JobStage:
         self.compute_t2e1p = True
         # particle mass (POSITRON sector): the "positron" may be any positive particle (antimuon,
         # proton, deuteron, triton); %quantum_site puts it in place of an H nucleus (1-based atom)
-        self.pos_mass_amu = None           # None = a real positron
-        self.pos_particle = None           # name when given by name
+        self.pos_mass_amu = None  # None = a real positron
+        self.pos_particle = None  # name when given by name
         self.quantum_site = None
         self.pos_aux = "etb"
-        self.jkfit_aux_e = None            # None = the JK-fit set matched to %basis (resolved per molecule)
+        self.jkfit_aux_e = None  # None = the JK-fit set matched to %basis (resolved per molecule)
         self.df_aux = None
-        self.auxbasis_e = None             # one-positron DF correlation aux (None = library default)
+        self.auxbasis_e = None  # one-positron DF correlation aux (None = library default)
         self.df_mem_cap_gb = None
         self.block_size_a = None
 
         # scans
         self.scan = None
-        self.scan_fit = None               # None (plain SCAN) | 'morse' | 'harmonic'
-        self.scan_range = None             # legacy (r_min, r_max, n) of the one-line %scan
+        self.scan_fit = None  # None (plain SCAN) | 'morse' | 'harmonic'
+        self.scan_range = None  # legacy (r_min, r_max, n) of the one-line %scan
 
         # proton sector
         self.nuc_basis = "pb4f1"
         self.quantum_nuc = [0]
-        self.nuc_mass = None               # [(amu or None = library default, name), ...] per %quantum_nuc
-        self.cneo = False                  # constrained NEO (%cneo true, or CNEO / CDFT on the ! line)
-        self.cneo_variant = "ccd"          # correlated CNEO: ccd (constraint on the correlated density) or ucd
+        self.nuc_mass = None  # [(amu or None = library default, name), ...] per %quantum_nuc
+        self.cneo = False  # constrained NEO (%cneo true, or CNEO / CDFT on the ! line)
+        self.cneo_variant = (
+            "ccd"  # correlated CNEO: ccd (constraint on the correlated density) or ucd
+        )
         self.xc = "b3lyp"
         self.epc = "17-2"
 
-        self.zmat_from = None              # v04.05: stage whose Z-matrix a continuing stage uses (ZOPT chains)
-        self.zmat_consistent = True        # its variables describe the inherited geometry (not after geomeTRIC/WOPT)
-        self.inherited_from = None         # v04.05: stage whose settings this stage continues (no geometry block)
+        self.zmat_from = None  # v04.05: stage whose Z-matrix a continuing stage uses (ZOPT chains)
+        self.zmat_consistent = (
+            True  # its variables describe the inherited geometry (not after geomeTRIC/WOPT)
+        )
+        self.inherited_from = (
+            None  # v04.05: stage whose settings this stage continues (no geometry block)
+        )
         self.warnings = []
         self.errors = []
         self._charge_sources = {}
@@ -687,8 +845,9 @@ def sanitize_epc(epc_str):
 # Geometry math
 # ----------------------------------------------------------------------------
 
+
 def compute_distance(c1, c2):
-    return math.sqrt(sum((a - b)**2 for a, b in zip(c1, c2)))
+    return math.sqrt(sum((a - b) ** 2 for a, b in zip(c1, c2)))
 
 
 def compute_angle(c1, c2, c3):
@@ -871,12 +1030,12 @@ def apply_xyz_pinnings_and_equivalences(coords, vec, stage):
     Either argument may be None."""
     c = None if coords is None else np.array(coords, dtype=float)
     v = None if vec is None else np.array(vec, dtype=float)
-    for (at, ax, val) in stage.pinnings_xyz:
+    for at, ax, val in stage.pinnings_xyz:
         if c is not None:
             c[at, ax] = val
         if v is not None:
             v[at, ax] = 0.0
-    for (t, s, sx, sy, sz) in stage.equivalences_xyz:
+    for t, s, sx, sy, sz in stage.equivalences_xyz:
         signs = np.array([sx, sy, sz])
         if c is not None:
             c[t] = c[s] * signs
@@ -908,32 +1067,36 @@ def zmatrix_to_cartesian(rows, variables=None):
         try:
             return float(t)
         except ValueError:
-            neg = t.startswith('-')
+            neg = t.startswith("-")
             name = t[1:] if neg else t
             if name not in variables:
-                raise ValueError(f"Z-matrix variable '{name}' has no value "
-                                 f"(define it as '{name} = <value>' inside the zmat block, "
-                                 f"or scan it with %scan sym_zmat)")
+                raise ValueError(
+                    f"Z-matrix variable '{name}' has no value "
+                    f"(define it as '{name} = <value>' inside the zmat block, "
+                    f"or scan it with %scan sym_zmat)"
+                )
             return -float(variables[name]) if neg else float(variables[name])
 
     def ref(tok, i):
         t = str(tok)
-        if t.lstrip('-').isdigit():
+        if t.lstrip("-").isdigit():
             k = int(t) - 1
         elif t in labels:
             k = labels.index(t)
         else:
-            raise ValueError(f"Z-matrix row {i+1}: unknown reference '{t}'")
+            raise ValueError(f"Z-matrix row {i + 1}: unknown reference '{t}'")
         if not 0 <= k < i:
-            raise ValueError(f"Z-matrix row {i+1}: reference '{t}' must be an earlier row")
+            raise ValueError(f"Z-matrix row {i + 1}: reference '{t}' must be an earlier row")
         return k
 
     for i, row in enumerate(rows):
         need = {0: 1, 1: 3, 2: 5}.get(i, 7)
         if len(row) < need:
-            raise ValueError(f"Z-matrix row {i+1} ({' '.join(row)}) needs {need} fields, got {len(row)}")
+            raise ValueError(
+                f"Z-matrix row {i + 1} ({' '.join(row)}) needs {need} fields, got {len(row)}"
+            )
         labels.append(row[0])
-        symbols.append(normalize_symbol(re.sub(r'\d+$', '', row[0]) or row[0]))
+        symbols.append(normalize_symbol(re.sub(r"\d+$", "", row[0]) or row[0]))
         if i == 0:
             coords[0] = 0.0
             continue
@@ -964,7 +1127,9 @@ def zmatrix_to_cartesian(rows, variables=None):
             n = np.cross(trial, bc)
         n = n / np.linalg.norm(n)
         m = np.cross(n, bc)
-        d2 = np.array([-r * np.cos(theta), r * np.sin(theta) * np.cos(phi), r * np.sin(theta) * np.sin(phi)])
+        d2 = np.array(
+            [-r * np.cos(theta), r * np.sin(theta) * np.cos(phi), r * np.sin(theta) * np.sin(phi)]
+        )
         coords[i] = coords[a] + d2[0] * bc + d2[1] * m + d2[2] * n
     # dummy atoms (X, X1, Du...) only serve as references: drop them from the result
     keep = [k for k, lab in enumerate(labels) if not is_dummy_label(lab)]
@@ -974,7 +1139,7 @@ def zmatrix_to_cartesian(rows, variables=None):
 def is_dummy_label(label):
     """Z-matrix dummy atom: X, XX, Du, Dum, Dummy, optionally with digits (X1).
     'Xe' (xenon) and ghost labels such as 'X-H' are real atoms."""
-    return re.sub(r'\d+$', '', str(label)).upper() in ("X", "XX", "DU", "DUM", "DUMMY")
+    return re.sub(r"\d+$", "", str(label)).upper() in ("X", "XX", "DU", "DUM", "DUMMY")
 
 
 # --decimal-comma: write numbers in the report/table files with a decimal
@@ -997,14 +1162,16 @@ def get_internal_coordinates_lines(atoms, for_file=False):
             sym1, c1 = atoms[i]
             sym2, c2 = atoms[j]
             r = compute_distance(c1, c2)
-            lines.append(f"  Distance R({sym1}{i+1} - {sym2}{j+1}) : {fmt(r, '.6f')} A")
+            lines.append(f"  Distance R({sym1}{i + 1} - {sym2}{j + 1}) : {fmt(r, '.6f')} A")
 
     for j in range(natm):
         for i in range(natm):
             for k in range(j + 1, natm):
                 if i != j and i != k:
                     ang = compute_angle(atoms[j][1], atoms[i][1], atoms[k][1])
-                    lines.append(f"  Angle A({atoms[j][0]}{j+1} - {atoms[i][0]}{i+1} - {atoms[k][0]}{k+1}) : {fmt(ang, '.4f')} deg")
+                    lines.append(
+                        f"  Angle A({atoms[j][0]}{j + 1} - {atoms[i][0]}{i + 1} - {atoms[k][0]}{k + 1}) : {fmt(ang, '.4f')} deg"
+                    )
     return lines
 
 
@@ -1056,8 +1223,10 @@ def write_stage_artifacts(stage, final_atoms, e_df, e_conv=None, comps_df=None, 
                 f.write(f"Particle:         {describe_particle(stage)}\n")
             f.write(f"Frozen orbitals:  {resolve_frozen_core(stage.frozen_core, final_atoms)}\n")
         elif stage.system_type == "PROTON":
-            f.write(f"Nuclear Basis:    {stage.nuc_basis} | Centers: {stage.quantum_nuc}"
-                    f"{' | CNEO (' + stage.cneo_variant + ')' if stage.cneo else ' | plain NEO'}\n")
+            f.write(
+                f"Nuclear Basis:    {stage.nuc_basis} | Centers: {stage.quantum_nuc}"
+                f"{' | CNEO (' + stage.cneo_variant + ')' if stage.cneo else ' | plain NEO'}\n"
+            )
             if describe_nuc_masses(stage):
                 f.write(f"Nuclear Masses:   {describe_nuc_masses(stage)}\n")
             f.write(f"XC Functional:    {stage.xc} | EPC: {stage.epc}\n")
@@ -1080,7 +1249,9 @@ def write_stage_artifacts(stage, final_atoms, e_df, e_conv=None, comps_df=None, 
                     f.write(f"    {key + ':':<31}{num(comps[key], '18.10f')} Ha\n")
             if comps.get("(T)") is not None:
                 f.write(f"    (T) correction:                {num(comps['(T)'], '18.10f')} Ha\n")
-                f.write(f"    CCSD(T):                       {num(comps['CCSD(T)'], '18.10f')} Ha\n")
+                f.write(
+                    f"    CCSD(T):                       {num(comps['CCSD(T)'], '18.10f')} Ha\n"
+                )
         f.write("-" * 80 + "\n")
         f.write("Final Cartesian Coordinates (Angstrom):\n")
         for sym, c in final_atoms:
@@ -1093,8 +1264,8 @@ def write_stage_artifacts(stage, final_atoms, e_df, e_conv=None, comps_df=None, 
 # Input parsing (both syntaxes)
 # ----------------------------------------------------------------------------
 
-_DIRECTIVE_RE = re.compile(r'^([A-Za-z_][A-Za-z0-9_]*)\s*(?:=\s*|\s+|$)(.*)$')
-_BLOCK_SPLIT_RE = re.compile(r'^\s*%(next|newjob)\b', re.IGNORECASE)
+_DIRECTIVE_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)\s*(?:=\s*|\s+|$)(.*)$")
+_BLOCK_SPLIT_RE = re.compile(r"^\s*%(next|newjob)\b", re.IGNORECASE)
 _TRUE = {"true", "yes", "1", "on", "t", "y"}
 _FALSE = {"false", "no", "0", "off", "f", "n"}
 
@@ -1107,7 +1278,7 @@ def strip_inline_comment(line):
                 quote = None
         elif ch in ("'", '"'):
             quote = ch
-        elif ch == '#':
+        elif ch == "#":
             break
         out.append(ch)
     return "".join(out)
@@ -1117,8 +1288,14 @@ def new_map_request():
     """One %density_map line: what ('electron' | 'positron' | 'both' | 'esp' | 'default'), its colour ranges as
     given, the limits per map resolved in validation, the colour scale and the vertical label spacing."""
     import types
-    return types.SimpleNamespace(density_map=None, density_map_ranges=[], density_map_limits={},
-                                 density_map_colors="rainbow_bw", density_map_ystep=None)
+
+    return types.SimpleNamespace(
+        density_map=None,
+        density_map_ranges=[],
+        density_map_limits={},
+        density_map_colors="rainbow_bw",
+        density_map_ystep=None,
+    )
 
 
 def map_request_view(stage, req):
@@ -1147,13 +1324,17 @@ def parse_density_map(val, stage):
         stage.density_maps = []
         return
     elif what in _TRUE:
-        req.density_map = "default"      # electron (ELECTRONIC) or both (POSITRON), set in validation
+        req.density_map = "default"  # electron (ELECTRONIC) or both (POSITRON), set in validation
     else:
-        stage.error(f"%density_map must start with electron, positron, both, esp, true or false, got {val!r}")
+        stage.error(
+            f"%density_map must start with electron, positron, both, esp, true or false, got {val!r}"
+        )
         return
     ranges, colors, ystep = _parse_map_options(toks[1:], stage, "density_map")
     req.density_map_ranges = ranges
-    req.density_map_colors = colors or ("blue_white_red" if req.density_map == "esp" else "rainbow_bw")
+    req.density_map_colors = colors or (
+        "blue_white_red" if req.density_map == "esp" else "rainbow_bw"
+    )
     req.density_map_ystep = ystep
     stage.density_maps.append(req)
 
@@ -1179,17 +1360,23 @@ def parse_density_map_combine(val, stage):
             elif k == "scale" and v in ("shared", "own"):
                 req["scale"] = v
             else:
-                stage.error(f"%density_map_combine: unknown option {t!r} (level=hf|ccsd, scale=shared|own)")
+                stage.error(
+                    f"%density_map_combine: unknown option {t!r} (level=hf|ccsd, scale=shared|own)"
+                )
             continue
         job, _, sp = t.partition(":")
         sp = sp.lower().rstrip("s") or None
         if not job or sp not in (None, "electron", "positron"):
-            stage.error(f"%density_map_combine: {t!r} must be a %jobname, optionally :electron or :positron")
+            stage.error(
+                f"%density_map_combine: {t!r} must be a %jobname, optionally :electron or :positron"
+            )
             continue
         req["entries"].append((job, sp))
     if len(req["entries"]) < 2:
-        stage.error("%density_map_combine: name at least two stages (their %jobname), e.g. "
-                    "%density_map_combine X_0pos X_1pos X_2pos")
+        stage.error(
+            "%density_map_combine: name at least two stages (their %jobname), e.g. "
+            "%density_map_combine X_0pos X_1pos X_2pos"
+        )
     stage.density_map_combine = req
 
 
@@ -1201,24 +1388,32 @@ def _validate_map_combine(stages):
         if not req:
             continue
         earlier = {}
-        for t in stages[:i + 1]:
+        for t in stages[: i + 1]:
             if not getattr(t, "freq_of_opt", None):
                 earlier[t.job_name] = t
         resolved = []
         for job, sp in req["entries"]:
             t = earlier.get(job)
             if t is None:
-                later = any(u.job_name == job for u in stages[i + 1:])
-                s.error(f"%density_map_combine: no stage named {job!r} {'before' if later else 'in the input up to'} "
-                        f"this one{' (it runs later: put the line in the last stage)' if later else ''}")
+                later = any(u.job_name == job for u in stages[i + 1 :])
+                s.error(
+                    f"%density_map_combine: no stage named {job!r} {'before' if later else 'in the input up to'} "
+                    f"this one{' (it runs later: put the line in the last stage)' if later else ''}"
+                )
                 continue
             sp = sp or ("positron" if t.system_type == "POSITRON" else "electron")
             if t.system_type not in ("ELECTRONIC", "POSITRON"):
-                s.error(f"%density_map_combine: stage {job!r} is {t.system_type} (ELECTRONIC and POSITRON only)")
+                s.error(
+                    f"%density_map_combine: stage {job!r} is {t.system_type} (ELECTRONIC and POSITRON only)"
+                )
             elif sp == "positron" and t.system_type != "POSITRON":
-                s.error(f"%density_map_combine: stage {job!r} is ELECTRONIC and has no positron density")
+                s.error(
+                    f"%density_map_combine: stage {job!r} is ELECTRONIC and has no positron density"
+                )
             elif t.run_type not in ("SP_ENERGY", "GRADIENT", "OPT", "ZOPT", "FREQ", "TS"):
-                s.error(f"%density_map_combine: stage {job!r} is a {t.run_type} stage (no single final geometry)")
+                s.error(
+                    f"%density_map_combine: stage {job!r} is a {t.run_type} stage (no single final geometry)"
+                )
             t._keep_density = True
             resolved.append((job, sp))
         req["entries"] = resolved
@@ -1237,8 +1432,10 @@ def _parse_map_options(toks, stage, key):
                     raise ValueError
             except ValueError:
                 ystep = None
-                stage.error(f"%{key}: ystep is the spacing of the vertical-axis labels, a positive number of "
-                            f"bohr (e.g. ystep=2), got {t!r}")
+                stage.error(
+                    f"%{key}: ystep is the spacing of the vertical-axis labels, a positive number of "
+                    f"bohr (e.g. ystep=2), got {t!r}"
+                )
             continue
         if colors is not None and (low == "auto" or "," in t):
             stage.error(f"%{key}: put the colour scale last, after the ranges")
@@ -1249,16 +1446,22 @@ def _parse_map_options(toks, stage, key):
             try:
                 lo, hi = (float(x) for x in t.split(","))
             except ValueError:
-                stage.error(f"%{key}: a colour range is two numbers, lower,upper (e.g. 0,0.5), got {t!r}")
+                stage.error(
+                    f"%{key}: a colour range is two numbers, lower,upper (e.g. 0,0.5), got {t!r}"
+                )
                 continue
             if not hi > lo:
                 stage.error(f"%{key}: the upper limit must be above the lower one, got {t!r}")
             ranges.append((lo, hi))
-        elif colors is None and (low in _MAP_SCALES or (low.isdigit() and int(low) < len(_MAP_SCALES))):
+        elif colors is None and (
+            low in _MAP_SCALES or (low.isdigit() and int(low) < len(_MAP_SCALES))
+        ):
             colors = list(_MAP_SCALES)[int(low)] if low.isdigit() else low
         else:
-            stage.error(f"%{key}: {t!r} is neither a colour range (lower,upper or auto) nor a colour scale "
-                        f"(0-19 or one of: {', '.join(_MAP_SCALES)})")
+            stage.error(
+                f"%{key}: {t!r} is neither a colour range (lower,upper or auto) nor a colour scale "
+                f"(0-19 or one of: {', '.join(_MAP_SCALES)})"
+            )
     return ranges, colors, ystep
 
 
@@ -1312,7 +1515,12 @@ def _set_mult(stage, value, source):
 
 
 def _bang_group(up):
-    if up in RUN_TYPE_ALIASES or up in REMOVED_OPT_WORDS or up in REMOVED_SCAN_WORDS or up in REMOVED_TS_WORDS:
+    if (
+        up in RUN_TYPE_ALIASES
+        or up in REMOVED_OPT_WORDS
+        or up in REMOVED_SCAN_WORDS
+        or up in REMOVED_TS_WORDS
+    ):
         return "run type"
     if up in SECTOR_ALIASES or up in ("CNEO", "CDFT"):
         return "sector"
@@ -1330,7 +1538,11 @@ def _parse_bang(stage, line):
     for t in line[1:].split():
         up = t.upper()
         group = _bang_group(up)
-        pair = {RUN_TYPE_ALIASES.get(seen.get(group, ""), ""), RUN_TYPE_ALIASES.get(up, "")} if group == "run type" else set()
+        pair = (
+            {RUN_TYPE_ALIASES.get(seen.get(group, ""), ""), RUN_TYPE_ALIASES.get(up, "")}
+            if group == "run type"
+            else set()
+        )
         if pair in ({"OPT", "FREQ"}, {"TS", "FREQ"}):
             # ORCA's '! Opt Freq': the optimization, then frequencies at its result (a second stage, made in
             # parse_input_file). '! OptTS Freq': the TS stage's own frequency check (%ts_freq, on by default).
@@ -1344,11 +1556,15 @@ def _parse_bang(stage, line):
             continue
         if group and group in seen and seen[group] != up:
             if group == "run type":
-                stage.error(f"'! {seen[group]} {t}': one run type per stage. For one calculation after the other use "
-                            f"stages, e.g. '! {seen[group]}', then '%next' and '! {t}' (a stage without a geometry "
-                            f"block continues the one before)")
+                stage.error(
+                    f"'! {seen[group]} {t}': one run type per stage. For one calculation after the other use "
+                    f"stages, e.g. '! {seen[group]}', then '%next' and '! {t}' (a stage without a geometry "
+                    f"block continues the one before)"
+                )
             else:
-                stage.error(f"two {group} words on the '!' line ('{seen[group]}' and '{t}'): write one")
+                stage.error(
+                    f"two {group} words on the '!' line ('{seen[group]}' and '{t}'): write one"
+                )
         if group:
             seen.setdefault(group, up)
         if up in RUN_TYPE_ALIASES:
@@ -1358,23 +1574,34 @@ def _parse_bang(stage, line):
                 stage.freq_mode = FREQ_MODE[up]
         elif up in REMOVED_TS_WORDS:
             stage.run_type, stage.run_type_explicit = "TS", True
-            stage.error(f"'! {t}' was removed in v04.05: write '! TS' (or '! OptTS') and choose the calculation with "
-                        f"'%ts_mode {REMOVED_TS_WORDS[up]}'")
+            stage.error(
+                f"'! {t}' was removed in v04.05: write '! TS' (or '! OptTS') and choose the calculation with "
+                f"'%ts_mode {REMOVED_TS_WORDS[up]}'"
+            )
         elif up in REMOVED_SCAN_WORDS:
             stage.run_type, stage.run_type_explicit = "SCAN", True
-            stage.error(f"'! {t}' was removed in v04.05: write '! SCAN' and choose the fit with "
-                        f"'%scan_fit {REMOVED_SCAN_WORDS[up]}'")
+            stage.error(
+                f"'! {t}' was removed in v04.05: write '! SCAN' and choose the fit with "
+                f"'%scan_fit {REMOVED_SCAN_WORDS[up]}'"
+            )
         elif up in REMOVED_OPT_WORDS:
             stage.run_type, stage.run_type_explicit = "OPT", True
-            stage.error(f"'! {t}' was removed in v04.05: write '! OPT' and choose the optimizer with "
-                        f"'%opt_engine {REMOVED_OPT_WORDS[up]}'")
+            stage.error(
+                f"'! {t}' was removed in v04.05: write '! OPT' and choose the optimizer with "
+                f"'%opt_engine {REMOVED_OPT_WORDS[up]}'"
+            )
         elif up in SECTOR_ALIASES:
             stage.system_type = SECTOR_ALIASES[up]
             stage.sector_explicit = True
-        elif up == "CNEO":                 # constrained NEO: the PROTON sector with %cneo true
+        elif up == "CNEO":  # constrained NEO: the PROTON sector with %cneo true
             stage.system_type, stage.cneo, stage.sector_explicit = "PROTON", True, True
-        elif up == "CDFT":                 # constrained NEO-DFT (the library's class name)
-            stage.system_type, stage.cneo, stage.method, stage.sector_explicit = "PROTON", True, "DFT", True
+        elif up == "CDFT":  # constrained NEO-DFT (the library's class name)
+            stage.system_type, stage.cneo, stage.method, stage.sector_explicit = (
+                "PROTON",
+                True,
+                "DFT",
+                True,
+            )
         elif up in UNIT_ALIASES and up != "A":
             stage.coord_units = UNIT_ALIASES[up]
             stage._unit_sources["! " + t] = stage.coord_units
@@ -1385,29 +1612,55 @@ def _parse_bang(stage, line):
         elif up in METHODS:
             stage.method = up
         else:
-            stage.error(f"unrecognized word '{t}' on the '!' line: check its spelling in MANUAL.md section 4 (v04.05: an "
-                        f"error, so a misspelled method or sector never silently falls back to the default)")
+            stage.error(
+                f"unrecognized word '{t}' on the '!' line: check its spelling in MANUAL.md section 4 (v04.05: an "
+                f"error, so a misspelled method or sector never silently falls back to the default)"
+            )
 
 
 def _parse_scan_row(stage, toks):
     head = toks[0].lower()
     try:
         if head == "sym_zmat" and len(toks) >= 5:
-            cfg = {"mode": "sym_zmat", "var": toks[1], "start": float(toks[2]),
-                   "end": float(toks[3]), "steps": int(toks[4])}
+            cfg = {
+                "mode": "sym_zmat",
+                "var": toks[1],
+                "start": float(toks[2]),
+                "end": float(toks[3]),
+                "steps": int(toks[4]),
+            }
         elif head in ("bond", "distance") and len(toks) >= 6:
-            cfg = {"mode": "bond", "atoms": (int(toks[1]), int(toks[2])),
-                   "start": float(toks[3]), "end": float(toks[4]), "steps": int(toks[5])}
-        elif head.lstrip('-').isdigit() and len(toks) >= 5:
-            cfg = {"mode": "bond", "atoms": (int(toks[0]), int(toks[1])),
-                   "start": float(toks[2]), "end": float(toks[3]), "steps": int(toks[4])}
+            cfg = {
+                "mode": "bond",
+                "atoms": (int(toks[1]), int(toks[2])),
+                "start": float(toks[3]),
+                "end": float(toks[4]),
+                "steps": int(toks[5]),
+            }
+        elif head.lstrip("-").isdigit() and len(toks) >= 5:
+            cfg = {
+                "mode": "bond",
+                "atoms": (int(toks[0]), int(toks[1])),
+                "start": float(toks[2]),
+                "end": float(toks[3]),
+                "steps": int(toks[4]),
+            }
         elif head == "translate" and len(toks) >= 6:
-            cfg = {"mode": "translate", "range": (int(toks[1]), int(toks[2])),
-                   "axis": toks[3].lower(), "start": float(toks[4]), "end": float(toks[5]),
-                   "steps": int(toks[6]) if len(toks) >= 7 else 5}
+            cfg = {
+                "mode": "translate",
+                "range": (int(toks[1]), int(toks[2])),
+                "axis": toks[3].lower(),
+                "start": float(toks[4]),
+                "end": float(toks[5]),
+                "steps": int(toks[6]) if len(toks) >= 7 else 5,
+            }
         elif head == "fragment" and len(toks) >= 4:
-            cfg = {"mode": "fragment", "start": float(toks[1]), "end": float(toks[2]),
-                   "steps": int(toks[3])}
+            cfg = {
+                "mode": "fragment",
+                "start": float(toks[1]),
+                "end": float(toks[2]),
+                "steps": int(toks[3]),
+            }
         else:
             stage.error(f"%scan: cannot read line '{' '.join(toks)}'")
             return
@@ -1424,7 +1677,7 @@ def _atom_tokens_have_zero(mode, toks):
     try:
         if mode == "constraints":
             n = {"bond": 2, "distance": 2, "angle": 3, "dihedral": 4}.get(toks[0].lower(), 0)
-            return any(int(x) == 0 for x in toks[1:1 + n])
+            return any(int(x) == 0 for x in toks[1 : 1 + n])
         if mode == "pinnings":
             return int(toks[0]) == 0
         if mode == "equivalences":
@@ -1446,14 +1699,21 @@ def _close_block(stage, mode, start):
     elif mode == "pinnings":
         stage.pinnings_xyz[start:] = [(a + 1, ax, v) for a, ax, v in stage.pinnings_xyz[start:]]
     else:
-        stage.equivalences_xyz[start:] = [(t + 1, s + 1, *rest) for t, s, *rest in stage.equivalences_xyz[start:]]
-    stage.warn(f"%{mode} block uses atom 0, so its atom numbers were read as 0-based "
-               f"(early twoposBrorsen convention); write 1-based numbers in new inputs")
+        stage.equivalences_xyz[start:] = [
+            (t + 1, s + 1, *rest) for t, s, *rest in stage.equivalences_xyz[start:]
+        ]
+    stage.warn(
+        f"%{mode} block uses atom 0, so its atom numbers were read as 0-based "
+        f"(early twoposBrorsen convention); write 1-based numbers in new inputs"
+    )
 
 
 def _block_length(stage, mode):
-    return {"constraints": len(stage.constraints), "pinnings": len(stage.pinnings_xyz),
-            "equivalences": len(stage.equivalences_xyz)}.get(mode, 0)
+    return {
+        "constraints": len(stage.constraints),
+        "pinnings": len(stage.pinnings_xyz),
+        "equivalences": len(stage.equivalences_xyz),
+    }.get(mode, 0)
 
 
 def _parse_block_row(stage, mode, line):
@@ -1464,22 +1724,31 @@ def _parse_block_row(stage, mode, line):
         ctype = toks[0].lower()
         n = {"bond": 2, "distance": 2, "angle": 3, "dihedral": 4}.get(ctype)
         if n is None or len(toks) < 1 + n:
-            stage.error(f"%constraints: cannot read '{line}' (bond i j [value] | angle i j k [value] | dihedral i j k l [value])")
+            stage.error(
+                f"%constraints: cannot read '{line}' (bond i j [value] | angle i j k [value] | dihedral i j k l [value])"
+            )
             return
         try:
-            idx = [int(x) for x in toks[1:1 + n]]
+            idx = [int(x) for x in toks[1 : 1 + n]]
             target = float(toks[1 + n]) if len(toks) > 1 + n else None
         except ValueError:
             stage.error(f"%constraints: bad number in '{line}'")
             return
-        stage.constraints.append({"type": "bond" if ctype == "distance" else ctype,
-                                  "indices": idx, "target_value": target})
+        stage.constraints.append(
+            {
+                "type": "bond" if ctype == "distance" else ctype,
+                "indices": idx,
+                "target_value": target,
+            }
+        )
     elif mode == "pinnings":
         if len(toks) < 3 or toks[1].lower() not in AXIS_INDEX:
             stage.error(f"%pinnings: cannot read '{line}' (atom axis value; axis = 0/1/2 or x/y/z)")
             return
         try:
-            stage.pinnings_xyz.append((int(toks[0]) - 1, AXIS_INDEX[toks[1].lower()], float(toks[2])))
+            stage.pinnings_xyz.append(
+                (int(toks[0]) - 1, AXIS_INDEX[toks[1].lower()], float(toks[2]))
+            )
         except ValueError:
             stage.error(f"%pinnings: bad number in '{line}'")
     elif mode == "equivalences":
@@ -1487,15 +1756,18 @@ def _parse_block_row(stage, mode, line):
             stage.error(f"%equivalences: cannot read '{line}' (target source sx sy sz)")
             return
         try:
-            stage.equivalences_xyz.append((int(toks[0]) - 1, int(toks[1]) - 1,
-                                           float(toks[2]), float(toks[3]), float(toks[4])))
+            stage.equivalences_xyz.append(
+                (int(toks[0]) - 1, int(toks[1]) - 1, float(toks[2]), float(toks[3]), float(toks[4]))
+            )
         except ValueError:
             stage.error(f"%equivalences: bad number in '{line}'")
     elif mode == "scan":
         _parse_scan_row(stage, toks)
     elif mode == "neb_product":
         try:
-            stage.neb_product.append((normalize_symbol(toks[0]), (float(toks[1]), float(toks[2]), float(toks[3]))))
+            stage.neb_product.append(
+                (normalize_symbol(toks[0]), (float(toks[1]), float(toks[2]), float(toks[3])))
+            )
         except (ValueError, IndexError):
             stage.error(f"%neb_product: cannot read '{line}' (symbol x y z, Angstrom)")
     elif mode == "pos_basis_map":
@@ -1512,19 +1784,22 @@ def _parse_geometry_row(stage, kind, line):
             stage.error(f"* xyz: cannot read atom line '{line}'")
             return
         try:
-            stage.atoms.append((normalize_symbol(toks[0]),
-                                (float(toks[1]), float(toks[2]), float(toks[3]))))
+            stage.atoms.append(
+                (normalize_symbol(toks[0]), (float(toks[1]), float(toks[2]), float(toks[3])))
+            )
         except ValueError:
             if any(re.fullmatch(r"-?\d+,\d+", t) for t in toks[1:4]):
-                stage.error(f"* xyz: decimal comma in the coordinates of '{line}': input numbers use a decimal "
-                            f"point (a geometry copied from a --decimal-comma report file needs its commas "
-                            f"turned into points; the _final.xyz files always use points)")
+                stage.error(
+                    f"* xyz: decimal comma in the coordinates of '{line}': input numbers use a decimal "
+                    f"point (a geometry copied from a --decimal-comma report file needs its commas "
+                    f"turned into points; the _final.xyz files always use points)"
+                )
             else:
                 stage.error(f"* xyz: bad coordinate in '{line}'")
     else:
         if line.rstrip(":").lower() in ("variables", "constants"):
             return
-        m = re.match(r'^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(\S+)$', line)
+        m = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(\S+)$", line)
         if m:
             try:
                 stage.zmat_vars[m.group(1)] = float(m.group(2))
@@ -1534,10 +1809,17 @@ def _parse_geometry_row(stage, kind, line):
         stage.zmat_rows.append([x for x in re.split(r"[\s,]+", line.strip()) if x])
 
 
-_LIST_KEYS = {"constraints": ("constraints",), "pin": ("pinnings",), "pinning": ("pinnings",),
-              "equivalence": ("equivalences",), "equiv": ("equivalences",), "pinnings": ("pinnings_xyz",),
-              "equivalences": ("equivalences_xyz",), "pos_basis_map": ("pos_basis_spec",),
-              "density_map": ("density_maps",)}
+_LIST_KEYS = {
+    "constraints": ("constraints",),
+    "pin": ("pinnings",),
+    "pinning": ("pinnings",),
+    "equivalence": ("equivalences",),
+    "equiv": ("equivalences",),
+    "pinnings": ("pinnings_xyz",),
+    "equivalences": ("equivalences_xyz",),
+    "pos_basis_map": ("pos_basis_spec",),
+    "density_map": ("density_maps",),
+}
 
 BLOCK_DIRECTIVES = {"constraints", "pinnings", "equivalences", "pos_basis_map", "neb_product"}
 
@@ -1545,19 +1827,25 @@ BLOCK_DIRECTIVES = {"constraints", "pinnings", "equivalences", "pos_basis_map", 
 def _parse_directive(stage, line):
     m = _DIRECTIVE_RE.match(line[1:].strip())
     if not m:
-        stage.error(f"unrecognized directive line {line!r}: fix or remove it (v04.05: an error, so a misspelled "
-                    f"setting is never silently skipped)")
+        stage.error(
+            f"unrecognized directive line {line!r}: fix or remove it (v04.05: an error, so a misspelled "
+            f"setting is never silently skipped)"
+        )
         return None
     key, val = m.group(1).lower(), m.group(2).strip()
     # v04.05: list-type settings written in a stage that continues another REPLACE the inherited ones (the first
     # time they appear in this stage); later lines in the same stage add to them, as before
     if key == "jobname" and "jobname" in stage._keys_seen:
-        stage.error(f"a second %jobname in one stage ({stage.job_name!r}, then {val!r}): is a '%next' missing "
-                    f"before it? Without it the two calculations are merged into one stage and the first is lost")
+        stage.error(
+            f"a second %jobname in one stage ({stage.job_name!r}, then {val!r}): is a '%next' missing "
+            f"before it? Without it the two calculations are merged into one stage and the first is lost"
+        )
     if key == "pos_basis_map" and val:
-        stage.error(f"%pos_basis_map is a block: write '%pos_basis_map' alone, then one 'element basis' line per "
-                    f"element (e.g. 'H PSX-TZ'), then 'end'. To choose the atoms that carry positron functions "
-                    f"use %pos_atom (e.g. %pos_atom {val}); got {line!r}")
+        stage.error(
+            f"%pos_basis_map is a block: write '%pos_basis_map' alone, then one 'element basis' line per "
+            f"element (e.g. 'H PSX-TZ'), then 'end'. To choose the atoms that carry positron functions "
+            f"use %pos_atom (e.g. %pos_atom {val}); got {line!r}"
+        )
         return None
     if stage.inherited_from and key in _LIST_KEYS and key not in stage._keys_seen:
         for attr in _LIST_KEYS[key]:
@@ -1620,14 +1908,18 @@ def _parse_directive(stage, line):
         words = [w for w in re.split(r"[\s=]+", val) if w and w.lower() not in ("units", "end")]
         unit = UNIT_ALIASES.get(words[0].upper()) if len(words) == 1 else None
         if unit is None:
-            stage.error(f"%coords sets the units of the geometry blocks: '%coords bohr' or '%coords angstrom' "
-                        f"(also: bohrs, au, angs), got {val!r}")
+            stage.error(
+                f"%coords sets the units of the geometry blocks: '%coords bohr' or '%coords angstrom' "
+                f"(also: bohrs, au, angs), got {val!r}"
+            )
         else:
             stage.coord_units = unit
             stage._unit_sources["%" + key] = unit
     elif key in ("ts_mode", "ts_type", "ts_search"):
         if val.upper() not in TS_MODES:
-            stage.error(f"%ts_mode must be ts (transition-state search, the default), irc or neb, got {val!r}")
+            stage.error(
+                f"%ts_mode must be ts (transition-state search, the default), irc or neb, got {val!r}"
+            )
         else:
             stage.ts_mode = TS_MODES[val.upper()]
             stage._ts_mode_written = True
@@ -1640,14 +1932,22 @@ def _parse_directive(stage, line):
     elif key in ("opt_engine", "optimizer"):
         eng = ENGINE_ALIASES.get(val.upper())
         if eng is None:
-            stage.error(f"%opt_engine must be GEOMETRIC (AUTO, INTRINSIC; the default), WOPT (WRAPPER, BFGS) or ZOPT "
-                        f"(Z-matrix, energy-only), got {val!r}")
+            stage.error(
+                f"%opt_engine must be GEOMETRIC (AUTO, INTRINSIC; the default), WOPT (WRAPPER, BFGS) or ZOPT "
+                f"(Z-matrix, energy-only), got {val!r}"
+            )
         else:
             stage.opt_engine = eng
     elif key in ("opt_max_cycles", "max_opt_cycles", "max_steps"):
         stage.opt_max_cycles = parse_int(val, key, stage)
-    elif key in ("zopt_max_evals", "zopt_etol", "zopt_step_bond", "zopt_step_angle",
-                 "zopt_tol_bond", "zopt_tol_angle"):
+    elif key in (
+        "zopt_max_evals",
+        "zopt_etol",
+        "zopt_step_bond",
+        "zopt_step_angle",
+        "zopt_tol_bond",
+        "zopt_tol_angle",
+    ):
         name = key[5:]
         try:
             v = int(val) if name == "max_evals" else float(val)
@@ -1662,7 +1962,9 @@ def _parse_directive(stage, line):
         v = parse_int(val, key, stage)
         if v is not None:
             if v < 0:
-                stage.error(f"%zopt_gradient_every must be 0 (off) or a positive number of steps, got {val!r}")
+                stage.error(
+                    f"%zopt_gradient_every must be 0 (off) or a positive number of steps, got {val!r}"
+                )
             else:
                 stage.zopt_gradient_every = v
     elif key == "zopt_final_gradient":
@@ -1685,7 +1987,9 @@ def _parse_directive(stage, line):
             if not 10 <= stage.cube_points <= 400:
                 raise ValueError
         except ValueError:
-            stage.error(f"%cube_points must be a whole number of grid points per axis (10-400), got {val!r}")
+            stage.error(
+                f"%cube_points must be a whole number of grid points per axis (10-400), got {val!r}"
+            )
     elif key == "chelpg":
         stage.chelpg = parse_bool(val, key, stage)
     elif key == "density_map":
@@ -1715,8 +2019,10 @@ def _parse_directive(stage, line):
             if not 1e-4 <= stage.freq_step <= 0.05:
                 raise ValueError
         except ValueError:
-            stage.error(f"%freq_step is the finite-difference step in bohr (1e-4 to 0.05; default 0.005 with "
-                        f"gradients, 0.01 with energies), got {val!r}")
+            stage.error(
+                f"%freq_step is the finite-difference step in bohr (1e-4 to 0.05; default 0.005 with "
+                f"gradients, 0.01 with energies), got {val!r}"
+            )
     elif key == "density_map_plane":
         v = val.strip().upper()
         if v not in ("AUTO", "XY", "XZ", "YZ"):
@@ -1727,22 +2033,26 @@ def _parse_directive(stage, line):
         stage.error("%constraints is a block: put its lines on the next lines and close with 'end'")
     elif key in ("pin", "pinning", "pinnings"):
         try:
-            stage.pinnings.extend(int(x) for x in re.split(r'[,\s]+', val.strip("[]() ")) if x)
+            stage.pinnings.extend(int(x) for x in re.split(r"[,\s]+", val.strip("[]() ")) if x)
         except ValueError:
             stage.error(f"%{key} expects atom numbers (e.g. %pin 1,2), got {val!r}")
     elif key in ("equivalence", "equiv", "equivalences"):
         try:
-            nums = [int(x) for x in re.split(r'[,\s]+', val.strip("[]() ")) if x]
+            nums = [int(x) for x in re.split(r"[,\s]+", val.strip("[]() ")) if x]
         except ValueError:
             nums = []
         if len(nums) == 4:
             stage.equivalences.append(((nums[0], nums[1]), (nums[2], nums[3])))
         else:
-            stage.error(f"%{key} expects 4 atom numbers a1,a2,b1,b2 (bond a1-a2 equivalent to b1-b2), got {val!r}")
+            stage.error(
+                f"%{key} expects 4 atom numbers a1,a2,b1,b2 (bond a1-a2 equivalent to b1-b2), got {val!r}"
+            )
     elif key == "scan":
         parts = val.replace(",", " ").split()
         if len(parts) != 3:
-            stage.error(f"%scan needs 3 values (r_min r_max n_points) or a %scan ... end block, got {val!r}")
+            stage.error(
+                f"%scan needs 3 values (r_min r_max n_points) or a %scan ... end block, got {val!r}"
+            )
         else:
             try:
                 rng = (float(parts[0]), float(parts[1]), int(parts[2]))
@@ -1753,15 +2063,26 @@ def _parse_directive(stage, line):
             if stage.scan is not None:
                 stage.error("%scan: only one scan per stage")
             else:
-                stage.scan = {"mode": "fragment", "start": rng[0], "end": rng[1],
-                              "steps": rng[2], "one_line": True}
+                stage.scan = {
+                    "mode": "fragment",
+                    "start": rng[0],
+                    "end": rng[1],
+                    "steps": rng[2],
+                    "one_line": True,
+                }
     # positron sector
-    elif key in ("pos_basis", "positron_basis") and not (val[:1] == "[" or (val[:1] == "{" and ":" in val)):
+    elif key in ("pos_basis", "positron_basis") and not (
+        val[:1] == "[" or (val[:1] == "{" and ":" in val)
+    ):
         groups = parse_basis_groups(val, stage, key)
         if groups is None:
             pass
         elif len(groups) == 1 and not groups[0][1]:
-            stage.pos_basis_name, stage.pos_basis_groups, stage.pos_basis_spec = groups[0][0], None, {}
+            stage.pos_basis_name, stage.pos_basis_groups, stage.pos_basis_spec = (
+                groups[0][0],
+                None,
+                {},
+            )
         else:
             stage.pos_basis_groups, stage.pos_basis_spec = groups, {}
             stage.pos_basis_name = " ".join(val.split())
@@ -1772,14 +2093,20 @@ def _parse_directive(stage, line):
             for k, v in lit.items():
                 stage.pos_basis_spec[str(k)] = v
             stage.pos_basis_name = "per-atom"
-        elif isinstance(lit, (list, tuple)) and lit and all(isinstance(x, (list, tuple)) for x in lit):
+        elif (
+            isinstance(lit, (list, tuple))
+            and lit
+            and all(isinstance(x, (list, tuple)) for x in lit)
+        ):
             stage.pos_basis_name = [list(x) for x in lit]
         elif isinstance(lit, (list, tuple)):
             stage.pos_atom_spec = [str(x) for x in lit]
         else:
             stage.pos_basis_name = str(lit)
     elif key == "psx_set":
-        stage.warn("%psx_set was removed: PSX-DZ / PSX-TZ / PSX-QZ are always the openLOWDIN sets -- ignored.")
+        stage.warn(
+            "%psx_set was removed: PSX-DZ / PSX-TZ / PSX-QZ are always the openLOWDIN sets -- ignored."
+        )
     elif key == "pos_atom":
         lit = parse_literal(val) if val[:1] in "[(" else None
         if isinstance(lit, (list, tuple)):
@@ -1801,8 +2128,8 @@ def _parse_directive(stage, line):
             stage.quantum_site = v
     elif key == "nuc_mass":
         masses = []
-        joined = re.sub(r'(\d)\s+(me|m_e|amu|u|da)\b', r'\1\2', val.strip("[]() "), flags=re.I)
-        for tok in re.split(r'[,\s]+', joined):
+        joined = re.sub(r"(\d)\s+(me|m_e|amu|u|da)\b", r"\1\2", val.strip("[]() "), flags=re.I)
+        for tok in re.split(r"[,\s]+", joined):
             if not tok:
                 continue
             if tok.lower() in ("default", "-", "table"):
@@ -1858,7 +2185,7 @@ def _parse_directive(stage, line):
         stage.nuc_basis = val
     elif key == "quantum_nuc":
         try:
-            stage.quantum_nuc = [int(x) for x in re.split(r'[,\s]+', val.strip("[]() ")) if x]
+            stage.quantum_nuc = [int(x) for x in re.split(r"[,\s]+", val.strip("[]() ")) if x]
         except ValueError:
             stage.error(f"%quantum_nuc expects atom indices, got {val!r}")
     elif key == "xc":
@@ -1880,9 +2207,11 @@ def _parse_directive(stage, line):
         else:
             stage.cneo_variant = v
     else:
-        stage.error(f"unrecognized directive '%{key}' (line: {line!r}): check its spelling in MANUAL.md section 5, "
-                    f"or remove it (v04.05: an error; up to v04.04 it was ignored with a warning, so a misspelled "
-                    f"setting such as '%conv_chek' was silently skipped)")
+        stage.error(
+            f"unrecognized directive '%{key}' (line: {line!r}): check its spelling in MANUAL.md section 5, "
+            f"or remove it (v04.05: an error; up to v04.04 it was ignored with a warning, so a misspelled "
+            f"setting such as '%conv_chek' was silently skipped)"
+        )
     return None
 
 
@@ -1893,15 +2222,21 @@ def _looks_cartesian(rows):
             return True
         except ValueError:
             return False
-    return len(rows) >= 2 and all(len(r) == 4 and all(num(t) for t in r[1:]) for r in rows) \
-        and not rows[1][1].lstrip('-').isdigit()
+
+    return (
+        len(rows) >= 2
+        and all(len(r) == 4 and all(num(t) for t in r[1:]) for r in rows)
+        and not rows[1][1].lstrip("-").isdigit()
+    )
 
 
 def is_ri_set_name(auxbasis):
     """Same rule as pyscf_neo_cc 2026-09-23 (df/auxbasis.py): a fitting-set
     name ending in 'ri' once dashes/underscores are removed (aug-cc-pvtz-ri,
     cc-pvdz-ri, def2-tzvp-ri) is an RI (correlation-fitting) set."""
-    return isinstance(auxbasis, str) and auxbasis.lower().replace('-', '').replace('_', '').endswith('ri')
+    return isinstance(auxbasis, str) and auxbasis.lower().replace("-", "").replace(
+        "_", ""
+    ).endswith("ri")
 
 
 DEFAULT_JKFIT = "def2-universal-jkfit"
@@ -1925,9 +2260,14 @@ def single_positron_correlation_label(stage, syms):
         return str(name), []
     default = name is None
     if default:
-        base = (stage.elec_basis.lower() if isinstance(stage.elec_basis, str) and not stage.elec_basis_groups
-                else None)                     # several bases: the library's dict-basis default, aug-cc-pvtz-ri
-        name = "aug-cc-pvtz-ri" if base is None else (base if base.endswith("-ri") else f"{base}-ri")
+        base = (
+            stage.elec_basis.lower()
+            if isinstance(stage.elec_basis, str) and not stage.elec_basis_groups
+            else None
+        )  # several bases: the library's dict-basis default, aug-cc-pvtz-ri
+        name = (
+            "aug-cc-pvtz-ri" if base is None else (base if base.endswith("-ri") else f"{base}-ri")
+        )
     elements = []
     for sym in syms:
         el = element_of(sym)
@@ -1936,13 +2276,16 @@ def single_positron_correlation_label(stage, syms):
     missing = [el for el in elements if not _basis_has(name, el)]
     label = f"{name} (library default, <basis>-ri)" if default else name
     if missing:
-        label += (f"; {', '.join(missing)}: even-tempered set from the orbital basis (PySCF has no {name} for "
-                  f"{', '.join(missing)})")
+        label += (
+            f"; {', '.join(missing)}: even-tempered set from the orbital basis (PySCF has no {name} for "
+            f"{', '.join(missing)})"
+        )
     return label, missing
 
 
 def _basis_has(name, symbol):
     import warnings
+
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         try:
@@ -1960,8 +2303,9 @@ def matched_fitting_set(elec_basis, symbols, suffix, fallback):
     0.25-0.8 mHa on Cl/Br systems and 2.4 mHa on H-."""
     elements = sorted({element_of(s) for s in symbols if not is_dummy_label(s)})
 
-    def fb(e):                                 # fallback may itself be per-element
+    def fb(e):  # fallback may itself be per-element
         return fallback.get(e, DEFAULT_JKFIT) if isinstance(fallback, dict) else fallback
+
     if not isinstance(elec_basis, str):
         return fallback
     name = f"{elec_basis}{suffix}"
@@ -1974,7 +2318,7 @@ def matched_fitting_set(elec_basis, symbols, suffix, fallback):
 
 
 BROKEN_DZ_JKFIT = ("cc-pvdz-jkfit", "aug-cc-pvdz-jkfit")
-BROKEN_DZ_JKFIT_Z = range(31, 37)            # Ga-Kr
+BROKEN_DZ_JKFIT_Z = range(31, 37)  # Ga-Kr
 DZ_JKFIT_REPLACEMENT = "aug-cc-pvtz-jkfit"
 
 
@@ -1986,8 +2330,12 @@ def fix_broken_dz_jkfit(choice, symbols):
     when no element is affected, else an element-keyed dict."""
     elements = sorted({element_of(s) for s in symbols if not is_dummy_label(s)})
     mapping = _element_map(choice, elements)
-    fixed = [e for e in elements if pyscf_elements.charge(e) in BROKEN_DZ_JKFIT_Z
-             and str(mapping.get(e) or "").lower() in BROKEN_DZ_JKFIT]
+    fixed = [
+        e
+        for e in elements
+        if pyscf_elements.charge(e) in BROKEN_DZ_JKFIT_Z
+        and str(mapping.get(e) or "").lower() in BROKEN_DZ_JKFIT
+    ]
     if not fixed:
         return choice, []
     for e in fixed:
@@ -2028,15 +2376,17 @@ def _resolve_fitting_roles(stage):
     '<basis>-ri': Br2 2e+ 4.9 Ha too low, Cl2 2e+ 4.9 mHa)."""
     ri = stage.jkfit_aux_e
     if is_ri_set_name(ri):
-        stage.jkfit_aux_e = None                  # matched JK-fit set, resolved per molecule
+        stage.jkfit_aux_e = None  # matched JK-fit set, resolved per molecule
         moved = ""
         if stage.auxbasis_e is None and stage.n_pos == 1:
             stage.auxbasis_e = ri
             moved = " and used as %auxbasis_e (one-positron correlation, where it belongs)"
-        stage.warn(f"%jkfit_aux_e {ri} is an RI (correlation-fitting) set; in the mean-field role it misfits the "
-                   f"core density (measured: 2.8 mHa per Cl, 2.4 Ha per Br). Mean field: the JK-fit set matched "
-                   f"to %basis; {ri} moved out of the mean field{moved}. Set %jkfit_aux_e to a JK-fit set (e.g. "
-                   f"aug-cc-pvtz-jkfit) to silence this warning.")
+        stage.warn(
+            f"%jkfit_aux_e {ri} is an RI (correlation-fitting) set; in the mean-field role it misfits the "
+            f"core density (measured: 2.8 mHa per Cl, 2.4 Ha per Br). Mean field: the JK-fit set matched "
+            f"to %basis; {ri} moved out of the mean field{moved}. Set %jkfit_aux_e to a JK-fit set (e.g. "
+            f"aug-cc-pvtz-jkfit) to silence this warning."
+        )
 
 
 def _coords_in_bohr(stage):
@@ -2067,16 +2417,22 @@ def _finish_geometry(stage):
         if stage.has_explicit_xyz or stage.neb_product:
             _coords_in_bohr(stage)
         else:
-            stage.warn("Bohr units requested but this stage has no geometry block: the inherited geometry is used "
-                       "as it is (units only apply to coordinates written in the stage)")
+            stage.warn(
+                "Bohr units requested but this stage has no geometry block: the inherited geometry is used "
+                "as it is (units only apply to coordinates written in the stage)"
+            )
         if stage.scan is not None or stage.constraints:
-            stage.warn("Bohr units apply to the geometry blocks only: %scan and %constraints values are still read "
-                       "in Angstrom")
+            stage.warn(
+                "Bohr units apply to the geometry blocks only: %scan and %constraints values are still read "
+                "in Angstrom"
+            )
     if stage.geometry_kind == "zmat" and _looks_cartesian(stage.zmat_rows):
         stage.warn("'* zmat' block contains Cartesian coordinates (symbol x y z); read as '* xyz'")
         stage.geometry_kind = "xyz"
-        stage.atoms = [(normalize_symbol(r[0]), (float(r[1]), float(r[2]), float(r[3])))
-                       for r in stage.zmat_rows]
+        stage.atoms = [
+            (normalize_symbol(r[0]), (float(r[1]), float(r[2]), float(r[3])))
+            for r in stage.zmat_rows
+        ]
         stage.zmat_rows = []
         return
     if stage.geometry_kind == "zmat":
@@ -2091,12 +2447,16 @@ def _finish_geometry(stage):
 
 
 # v04.05: settings a stage without a geometry block does NOT take from the stage before (everything else is taken)
-_NOT_INHERITED_RUN_TYPES = ("SCAN", "NEB")     # they need their own %scan / %neb_product block
+_NOT_INHERITED_RUN_TYPES = ("SCAN", "NEB")  # they need their own %scan / %neb_product block
 
 
 def _block_has_geometry(lines):
     for raw in lines:
-        parts = strip_inline_comment(raw).strip()[1:].split() if strip_inline_comment(raw).strip().startswith("*") else []
+        parts = (
+            strip_inline_comment(raw).strip()[1:].split()
+            if strip_inline_comment(raw).strip().startswith("*")
+            else []
+        )
         if parts and parts[0].lower() in ("xyz", "zmat", "int", "internal"):
             return True
     return False
@@ -2112,13 +2472,39 @@ def _inherit_stage(prev, stage_id):
     calculation and starts from the defaults."""
     st = copy.deepcopy(prev)
     fresh = JobStage(stage_id)
-    for attr in ("stage_id", "job_name", "warnings", "errors", "_charge_sources", "_mult_sources", "_unit_sources",
-                 "_keys_seen", "zmat_from", "zmat_consistent",
-                 "coord_units", "atoms", "has_explicit_xyz", "geometry_kind", "zmat_rows", "zmat_vars", "scan",
-                 "scan_range", "neb_product", "density_map_combine", "_keep_density"):
+    for attr in (
+        "stage_id",
+        "job_name",
+        "warnings",
+        "errors",
+        "_charge_sources",
+        "_mult_sources",
+        "_unit_sources",
+        "_keys_seen",
+        "zmat_from",
+        "zmat_consistent",
+        "coord_units",
+        "atoms",
+        "has_explicit_xyz",
+        "geometry_kind",
+        "zmat_rows",
+        "zmat_vars",
+        "scan",
+        "scan_range",
+        "neb_product",
+        "density_map_combine",
+        "_keep_density",
+    ):
         setattr(st, attr, copy.deepcopy(getattr(fresh, attr)))
-    for attr in ("block_text", "_block_zero", "_scan_fit_written", "_bang_seen", "then_freq", "freq_of_opt",
-                 "_ts_mode_written"):
+    for attr in (
+        "block_text",
+        "_block_zero",
+        "_scan_fit_written",
+        "_bang_seen",
+        "then_freq",
+        "freq_of_opt",
+        "_ts_mode_written",
+    ):
         if hasattr(st, attr):
             delattr(st, attr)
     # the Z-matrix goes on too (rows and variables), so a continuing ZOPT stage (e.g. ZOPT CCSD after ZOPT HF)
@@ -2127,25 +2513,31 @@ def _inherit_stage(prev, stage_id):
         st.zmat_rows, st.zmat_vars = copy.deepcopy(prev.zmat_rows), copy.deepcopy(prev.zmat_vars)
         st.zmat_from = prev.stage_id
         st.zmat_consistent = prev.run_type in ("ZOPT", "SP_ENERGY", "GRADIENT", "FREQ")
-    if st.run_type == "ZOPT":                  # the Z-matrix optimizer is OPT + %opt_engine zopt
+    if st.run_type == "ZOPT":  # the Z-matrix optimizer is OPT + %opt_engine zopt
         st.run_type, st.opt_engine = "OPT", "ZOPT"
-    if st.run_type in ("IRC", "NEB"):          # internally distinct; in the input both are '! TS' + %ts_mode
+    if st.run_type in (
+        "IRC",
+        "NEB",
+    ):  # internally distinct; in the input both are '! TS' + %ts_mode
         st.run_type = "TS"
-    if st.ts_mode == "NEB":                    # a NEB needs its own %neb_product: the next stage searches the TS
+    if st.ts_mode == "NEB":  # a NEB needs its own %neb_product: the next stage searches the TS
         st.ts_mode = "TS"
     if st.run_type in _NOT_INHERITED_RUN_TYPES:
         st.run_type = "SP_ENERGY"
-    st.run_type_explicit = False               # a %scan block written here may still turn the stage into a SCAN
+    st.run_type_explicit = False  # a %scan block written here may still turn the stage into a SCAN
     st.inherited_from = prev.stage_id
     return st
 
 
 def parse_block(lines, stage_id, prev=None):
-    stage = _inherit_stage(prev, stage_id) if prev is not None and not _block_has_geometry(lines) \
+    stage = (
+        _inherit_stage(prev, stage_id)
+        if prev is not None and not _block_has_geometry(lines)
         else JobStage(stage_id)
+    )
     stage._block_zero = False
     block_start = 0
-    mode = None            # geometry kind or block directive being read
+    mode = None  # geometry kind or block directive being read
     for raw in lines:
         line = strip_inline_comment(raw).strip()
         if not line:
@@ -2180,13 +2572,17 @@ def parse_block(lines, stage_id, prev=None):
             parts = line[1:].split()
             kind = parts[0].lower() if parts else ""
             if kind not in ("xyz", "zmat", "int", "internal"):
-                stage.error(f"Unknown geometry block {line!r} (use '* xyz <charge> <mult>' or '* zmat <charge> <mult>')")
+                stage.error(
+                    f"Unknown geometry block {line!r} (use '* xyz <charge> <mult>' or '* zmat <charge> <mult>')"
+                )
                 continue
             kind = "zmat" if kind in ("zmat", "int", "internal") else "xyz"
             if stage.has_explicit_xyz:
-                stage.error(f"a second geometry block in one stage ({line!r}): is a '%next' missing before this "
-                            f"calculation? Without it the second geometry replaces the first and the first "
-                            f"calculation is lost")
+                stage.error(
+                    f"a second geometry block in one stage ({line!r}): is a '%next' missing before this "
+                    f"calculation? Without it the second geometry replaces the first and the first "
+                    f"calculation is lost"
+                )
             try:
                 if len(parts) >= 2:
                     _set_charge(stage, int(parts[1]), "* " + kind)
@@ -2214,20 +2610,30 @@ def parse_block(lines, stage_id, prev=None):
     _finish_geometry(stage)
     _resolve_fitting_roles(stage)
 
-    for label, sources in (("charge", stage._charge_sources), ("multiplicity", stage._mult_sources),
-                           ("coordinate units", stage._unit_sources)):
+    for label, sources in (
+        ("charge", stage._charge_sources),
+        ("multiplicity", stage._mult_sources),
+        ("coordinate units", stage._unit_sources),
+    ):
         if len(set(sources.values())) > 1:
             detail = ", ".join(f"{k}={v}" for k, v in sources.items())
-            stage.warn(f"Conflicting {label} values ({detail}); the one written last is used: "
-                       f"{ {'charge': stage.charge, 'multiplicity': stage.multiplicity}.get(label, stage.coord_units)}")
+            stage.warn(
+                f"Conflicting {label} values ({detail}); the one written last is used: "
+                f"{ {'charge': stage.charge, 'multiplicity': stage.multiplicity}.get(label, stage.coord_units) }"
+            )
 
     if stage.scan is not None:
         if stage.scan.get("one_line"):
             if stage.run_type != "SCAN":
-                stage.warn("One-line '%scan r_min r_max n' only runs with '! SCAN' -- ignored for this "
-                           f"{stage.run_type} stage.")
+                stage.warn(
+                    "One-line '%scan r_min r_max n' only runs with '! SCAN' -- ignored for this "
+                    f"{stage.run_type} stage."
+                )
                 stage.scan = None
-        elif stage.run_type in ("OPT", "GRADIENT", "FREQ", "TS", "IRC", "NEB") and stage.run_type_explicit:
+        elif (
+            stage.run_type in ("OPT", "GRADIENT", "FREQ", "TS", "IRC", "NEB")
+            and stage.run_type_explicit
+        ):
             stage.warn(f"%scan block ignored: the '!' line asks for {stage.run_type}.")
             stage.scan = None
         else:
@@ -2235,7 +2641,9 @@ def parse_block(lines, stage_id, prev=None):
     if getattr(stage, "_scan_fit_written", False) and stage.scan_fit and stage.run_type != "SCAN":
         stage.warn(f"%scan_fit only acts in SCAN stages -- ignored for this {stage.run_type} stage")
     if stage.run_type == "SCAN" and stage.scan is None:
-        stage.error("SCAN run type needs a scan definition: '%scan r_min r_max n' or a %scan ... end block")
+        stage.error(
+            "SCAN run type needs a scan definition: '%scan r_min r_max n' or a %scan ... end block"
+        )
     # v04.05: no run type means a single point (SP_ENERGY), silently; %opt_engine zopt turns OPT into the Z-matrix
     # optimizer (internally the ZOPT run type)
     if stage.opt_engine == "ZOPT":
@@ -2243,23 +2651,44 @@ def parse_block(lines, stage_id, prev=None):
             stage.run_type = "ZOPT"
             stage.opt_engine = "AUTO"
         else:
-            stage.warn(f"%opt_engine zopt only acts in OPT stages -- ignored for this {stage.run_type} stage")
+            stage.warn(
+                f"%opt_engine zopt only acts in OPT stages -- ignored for this {stage.run_type} stage"
+            )
             stage.opt_engine = "AUTO"
     # v04.05: '! TS' + %ts_mode irc / neb run the IRC / NEB (internally their own run types). A '! TS' / '! OptTS'
     # written in this stage without a %ts_mode line means the TS search, whatever an earlier stage used.
-    if (stage.run_type == "TS" and getattr(stage, "_bang_seen", {}).get("run type") in ("TS", "OPTTS")
-            and not getattr(stage, "_ts_mode_written", False)):
+    if (
+        stage.run_type == "TS"
+        and getattr(stage, "_bang_seen", {}).get("run type") in ("TS", "OPTTS")
+        and not getattr(stage, "_ts_mode_written", False)
+    ):
         stage.ts_mode = "TS"
     if stage.run_type == "TS" and stage.ts_mode in ("IRC", "NEB"):
         stage.run_type = stage.ts_mode
-    elif getattr(stage, "_ts_mode_written", False) and stage.ts_mode != "TS" and stage.run_type != "TS":
-        stage.warn(f"%ts_mode only acts in '! TS' stages -- ignored for this {stage.run_type} stage")
+    elif (
+        getattr(stage, "_ts_mode_written", False)
+        and stage.ts_mode != "TS"
+        and stage.run_type != "TS"
+    ):
+        stage.warn(
+            f"%ts_mode only acts in '! TS' stages -- ignored for this {stage.run_type} stage"
+        )
     _check_sector_words(stage)
     return stage
 
 
-POSITRON_KEYS = {"pos_basis", "n_pos", "pos_atom", "pos_aux", "pos_mass", "quantum_site", "pos_spin", "pos_mult",
-                 "pos_basis_map", "pos_charge"}
+POSITRON_KEYS = {
+    "pos_basis",
+    "n_pos",
+    "pos_atom",
+    "pos_aux",
+    "pos_mass",
+    "quantum_site",
+    "pos_spin",
+    "pos_mult",
+    "pos_basis_map",
+    "pos_charge",
+}
 PROTON_KEYS = {"nuc_basis", "quantum_nuc", "nuc_mass", "cneo"}
 
 
@@ -2272,11 +2701,15 @@ def _check_sector_words(stage):
     pos = sorted(k for k in stage._keys_seen if k in POSITRON_KEYS)
     nuc = sorted(k for k in stage._keys_seen if k in PROTON_KEYS)
     if pos:
-        stage.error(f"this stage sets positron directives ({', '.join('%' + k for k in pos)}) but has no sector on "
-                    f"the '!' line; since v04.05 the default is ELECTRONIC: add POSITRON to the '!' line")
+        stage.error(
+            f"this stage sets positron directives ({', '.join('%' + k for k in pos)}) but has no sector on "
+            f"the '!' line; since v04.05 the default is ELECTRONIC: add POSITRON to the '!' line"
+        )
     elif nuc:
-        stage.error(f"this stage sets quantum-proton directives ({', '.join('%' + k for k in nuc)}) but has no sector "
-                    f"on the '!' line; since v04.05 the default is ELECTRONIC: add PROTON (or CNEO) to the '!' line")
+        stage.error(
+            f"this stage sets quantum-proton directives ({', '.join('%' + k for k in nuc)}) but has no sector "
+            f"on the '!' line; since v04.05 the default is ELECTRONIC: add PROTON (or CNEO) to the '!' line"
+        )
 
 
 def parse_input_file(filepath):
@@ -2305,10 +2738,15 @@ def parse_input_text(text, source="<text>"):
         if not stage.has_explicit_xyz:
             if last_atoms:
                 stage.atoms = copy.deepcopy(last_atoms)
-                stage.geometry_kind = "zmat" if (stage.zmat_from and stage.run_type == "ZOPT"
-                                                 and stage.zmat_consistent) else None
-                print(f"[Block {idx}] No geometry block: continuing stage {stage.inherited_from} "
-                      f"(its geometry result and all its settings, except those written here).")
+                stage.geometry_kind = (
+                    "zmat"
+                    if (stage.zmat_from and stage.run_type == "ZOPT" and stage.zmat_consistent)
+                    else None
+                )
+                print(
+                    f"[Block {idx}] No geometry block: continuing stage {stage.inherited_from} "
+                    f"(its geometry result and all its settings, except those written here)."
+                )
             else:
                 stage.error("no geometry defined and no previous stage to inherit from")
         else:
@@ -2327,8 +2765,10 @@ def parse_input_text(text, source="<text>"):
             fq.freq_of_opt = stage.stage_id
             stage.then_freq = None
             stages.append(fq)
-            print(f"[Block {stage.stage_id}] '! OPT FREQ': stage {idx} computes the frequencies at the optimized "
-                  f"geometry.")
+            print(
+                f"[Block {stage.stage_id}] '! OPT FREQ': stage {idx} computes the frequencies at the optimized "
+                f"geometry."
+            )
     if not stages:
         raise ValueError(f"No calculation blocks found in {source}")
     _warn_repeated_job_names(stages)
@@ -2344,9 +2784,11 @@ def _warn_repeated_job_names(stages):
         if getattr(s, "freq_of_opt", None):
             continue
         if s.job_name in first:
-            s.warn(f"%jobname {s.job_name} is also the job name of stage {first[s.job_name]}: this stage's output "
-                   f"files ({s.job_name}_final.xyz, {s.job_name}_summary.txt, ...) will OVERWRITE that stage's "
-                   f"results. Give this stage its own %jobname to keep both.")
+            s.warn(
+                f"%jobname {s.job_name} is also the job name of stage {first[s.job_name]}: this stage's output "
+                f"files ({s.job_name}_final.xyz, {s.job_name}_summary.txt, ...) will OVERWRITE that stage's "
+                f"results. Give this stage its own %jobname to keep both."
+            )
         else:
             first[s.job_name] = s.stage_id
 
@@ -2354,6 +2796,7 @@ def _warn_repeated_job_names(stages):
 # ----------------------------------------------------------------------------
 # Validation
 # ----------------------------------------------------------------------------
+
 
 def _check_basis_groups(stage):
     """v04.08 '%basis' / '%pos_basis' with atoms: every named atom and element exists, no atom gets two bases
@@ -2367,15 +2810,21 @@ def _check_basis_groups(stage):
         for msg in problems:
             stage.error(f"%{key}: {msg}")
         if key == "basis":
-            bare = [f"{a}{i + 1}" for i, ((a, _), b) in enumerate(zip(stage.atoms, per)) if b is None]
+            bare = [
+                f"{a}{i + 1}" for i, ((a, _), b) in enumerate(zip(stage.atoms, per)) if b is None
+            ]
             if bare:
-                stage.error(f"%basis: {'atoms' if len(bare) > 1 else 'atom'} {', '.join(bare)} "
-                            f"{'have' if len(bare) > 1 else 'has'} no electron basis; add a basis without atoms "
-                            f"for all the others (e.g. %basis {' '.join(t for b, sel in groups for t in [b, *sel])} "
-                            f"cc-pvdz)")
+                stage.error(
+                    f"%basis: {'atoms' if len(bare) > 1 else 'atom'} {', '.join(bare)} "
+                    f"{'have' if len(bare) > 1 else 'has'} no electron basis; add a basis without atoms "
+                    f"for all the others (e.g. %basis {' '.join(t for b, sel in groups for t in [b, *sel])} "
+                    f"cc-pvdz)"
+                )
             if stage.use_df:
-                stage.warn("%basis with several basis sets: the fitting sets are matched element by element "
-                           "(an element with two bases uses its most common one's); check 'Fitting sets' below")
+                stage.warn(
+                    "%basis with several basis sets: the fitting sets are matched element by element "
+                    "(an element with two bases uses its most common one's); check 'Fitting sets' below"
+                )
         elif stage.system_type != "POSITRON":
             stage.warn("%pos_basis only acts in POSITRON stages -- ignored")
         if key == "pos_basis" and stage.pos_basis_spec:
@@ -2389,7 +2838,9 @@ def _check_basis_names(stage):
     if stage.elec_basis_groups:
         per, _ = assign_basis_groups(stage.elec_basis_groups, stage.atoms)
         for b in {b for b in per if b is not None}:
-            _check_one_basis_name(stage, b, {element_of(sym) for (sym, _), x in zip(stage.atoms, per) if x == b})
+            _check_one_basis_name(
+                stage, b, {element_of(sym) for (sym, _), x in zip(stage.atoms, per) if x == b}
+            )
     else:
         _check_one_basis_name(stage, stage.elec_basis, {element_of(sym) for sym, _ in real})
 
@@ -2398,6 +2849,7 @@ def _check_one_basis_name(stage, name, elements):
     if not isinstance(name, str) or not name.strip() or not elements:
         return
     from pyscf.gto import basis as _basis
+
     missing, unknown = [], False
     for el in sorted(elements):
         try:
@@ -2409,7 +2861,9 @@ def _check_one_basis_name(stage, name, elements):
                 break
             missing.append(el)
     if unknown:
-        stage.error(f"%basis {name}: PySCF has no basis set of this name (a typo? e.g. aug-cc-pvtz, cc-pvdz, def2-tzvp)")
+        stage.error(
+            f"%basis {name}: PySCF has no basis set of this name (a typo? e.g. aug-cc-pvtz, cc-pvdz, def2-tzvp)"
+        )
     elif missing:
         stage.error(f"%basis {name} has no functions for {', '.join(missing)}")
 
@@ -2447,8 +2901,10 @@ def parse_basis_groups(val, stage, key):
     for t in toks:
         if t.isdigit() or _is_element_token(t):
             if not groups:
-                stage.error(f"%{key} {val}: start with a basis name, then the atoms it goes on (e.g. %{key} "
-                            f"PSX-TZ H)")
+                stage.error(
+                    f"%{key} {val}: start with a basis name, then the atoms it goes on (e.g. %{key} "
+                    f"PSX-TZ H)"
+                )
                 return None
             groups[-1][1].append(t if t.isdigit() else t.capitalize())
         else:
@@ -2457,7 +2913,9 @@ def parse_basis_groups(val, stage, key):
         stage.error(f"%{key} needs a basis name")
         return None
     if sum(1 for _, sel in groups if not sel) > 1:
-        stage.error(f"%{key} {val}: at most one basis without atoms (the one for all the atoms not named)")
+        stage.error(
+            f"%{key} {val}: at most one basis without atoms (the one for all the atoms not named)"
+        )
         return None
     return groups
 
@@ -2499,7 +2957,9 @@ def electron_basis_layout(stage, atoms):
     if not stage.elec_basis_groups:
         return stage.elec_basis, {}
     per, _ = assign_basis_groups(stage.elec_basis_groups, atoms)
-    numbered = {max(int(t), 1) - 1 for _, sel in stage.elec_basis_groups for t in sel if t.isdigit()}
+    numbered = {
+        max(int(t), 1) - 1 for _, sel in stage.elec_basis_groups for t in sel if t.isdigit()
+    }
     by_el = {}
     for i, ((sym, _), b) in enumerate(zip(atoms, per)):
         by_el.setdefault(element_of(sym), []).append((i in numbered, b))
@@ -2535,7 +2995,10 @@ def element_fit_basis(stage, symbols):
     if not stage.elec_basis_groups:
         return stage.elec_basis
     basis, _ = electron_basis_layout(stage, stage.atoms)
-    return {e: basis.get(e, stage.elec_basis) for e in {element_of(s) for s in symbols if not is_dummy_label(s)}}
+    return {
+        e: basis.get(e, stage.elec_basis)
+        for e in {element_of(s) for s in symbols if not is_dummy_label(s)}
+    }
 
 
 def matched_fit(stage, symbols, suffix, fallback):
@@ -2572,7 +3035,7 @@ def resolve_pos_atom(pos_atom_spec, atoms):
     indices = set()
     for tok in pos_atom_spec:
         t = str(tok).strip()
-        if t.lstrip('-').isdigit():
+        if t.lstrip("-").isdigit():
             k = int(t)
             k = 0 if k == 0 else k - 1
             if 0 <= k < len(atoms):
@@ -2585,7 +3048,7 @@ def resolve_pos_atom(pos_atom_spec, atoms):
     return sorted(indices)
 
 
-MIN_ATOM_DISTANCE = 0.5     # Angstrom; closer atoms mean a broken geometry (e.g. a Z-matrix dihedral)
+MIN_ATOM_DISTANCE = 0.5  # Angstrom; closer atoms mean a broken geometry (e.g. a Z-matrix dihedral)
 
 
 def _check_electron_count(stage):
@@ -2595,20 +3058,27 @@ def _check_electron_count(stage):
     try:
         z = sum(0 if is_ghost_label(sym) else gto.charge(element_of(sym)) for sym, _ in stage.atoms)
     except Exception:
-        return                                            # an unknown symbol is reported elsewhere
+        return  # an unknown symbol is reported elsewhere
     nelec = z - stage.charge
     if stage.multiplicity < 1:
-        stage.error(f"multiplicity {stage.multiplicity} is not a spin state (it is 2S+1 >= 1: 1 singlet, "
-                    f"2 doublet, ...; these atoms with charge {stage.charge} have {nelec} electrons)")
+        stage.error(
+            f"multiplicity {stage.multiplicity} is not a spin state (it is 2S+1 >= 1: 1 singlet, "
+            f"2 doublet, ...; these atoms with charge {stage.charge} have {nelec} electrons)"
+        )
         return
     unpaired = stage.multiplicity - 1
     if nelec < 0 or unpaired > nelec or (nelec - unpaired) % 2:
-        hint = ("" if stage.has_explicit_xyz else
-                " This stage has no geometry block: it continues the stage before, with its geometry, charge "
-                "and multiplicity unless it sets them.")
-        stage.error(f"charge {stage.charge} and multiplicity {stage.multiplicity} do not fit these atoms "
-                    f"({nelec} electrons: an {'odd' if nelec % 2 else 'even'} count needs an "
-                    f"{'even' if nelec % 2 else 'odd'} multiplicity).{hint}")
+        hint = (
+            ""
+            if stage.has_explicit_xyz
+            else " This stage has no geometry block: it continues the stage before, with its geometry, charge "
+            "and multiplicity unless it sets them."
+        )
+        stage.error(
+            f"charge {stage.charge} and multiplicity {stage.multiplicity} do not fit these atoms "
+            f"({nelec} electrons: an {'odd' if nelec % 2 else 'even'} count needs an "
+            f"{'even' if nelec % 2 else 'odd'} multiplicity).{hint}"
+        )
         return
     _check_frozen_core(stage, nelec, unpaired)
 
@@ -2624,18 +3094,26 @@ def _check_frozen_core(stage, nelec, unpaired):
         return
     n_b = (nelec - unpaired) // 2
     n_a = n_b + unpaired
-    what = "%frozen auto (the core orbitals)" if isinstance(stage.frozen_core, str) else f"%frozen {frozen}"
+    what = (
+        "%frozen auto (the core orbitals)"
+        if isinstance(stage.frozen_core, str)
+        else f"%frozen {frozen}"
+    )
     if frozen < min(n_a, n_b if n_b else n_a):
         return
     keep = max(min(n_a, n_b if n_b else n_a) - 1, 0)
-    msg = (f"{what} freezes {frozen} orbitals per spin, but there are {n_a} alpha and {n_b} beta electrons "
-           f"(multiplicity {stage.multiplicity}): no occupied {'beta' if n_b < n_a else 'electron'} orbital is "
-           f"left to correlate, which crashes PySCF's DF-UCCSD (h5py 'chunk dimensions must be positive'). "
-           f"Use %frozen {keep} or less.")
+    msg = (
+        f"{what} freezes {frozen} orbitals per spin, but there are {n_a} alpha and {n_b} beta electrons "
+        f"(multiplicity {stage.multiplicity}): no occupied {'beta' if n_b < n_a else 'electron'} orbital is "
+        f"left to correlate, which crashes PySCF's DF-UCCSD (h5py 'chunk dimensions must be positive'). "
+        f"Use %frozen {keep} or less."
+    )
     if stage.system_type == "ELECTRONIC" or frozen > n_b:
         stage.error(msg)
     else:
-        stage.warn(msg + " Kept for this sector, where the electron-positron/nuclear correlation remains.")
+        stage.warn(
+            msg + " Kept for this sector, where the electron-positron/nuclear correlation remains."
+        )
 
 
 def validate_stage(stage):
@@ -2646,31 +3124,49 @@ def validate_stage(stage):
         dist[np.diag_indices(n)] = np.inf
         i, j = np.unravel_index(np.argmin(dist), dist.shape)
         if dist[i, j] < MIN_ATOM_DISTANCE:
-            hint = (" -- check the Z-matrix angles and dihedrals (a ring needs dihedral 0 between ring atoms)"
-                    if stage.geometry_kind == "zmat" else "")
-            stage.error(f"atoms {min(i, j) + 1} ({stage.atoms[min(i, j)][0]}) and {max(i, j) + 1} "
-                        f"({stage.atoms[max(i, j)][0]}) are {dist[i, j]:.3f} A apart{hint}")
+            hint = (
+                " -- check the Z-matrix angles and dihedrals (a ring needs dihedral 0 between ring atoms)"
+                if stage.geometry_kind == "zmat"
+                else ""
+            )
+            stage.error(
+                f"atoms {min(i, j) + 1} ({stage.atoms[min(i, j)][0]}) and {max(i, j) + 1} "
+                f"({stage.atoms[max(i, j)][0]}) are {dist[i, j]:.3f} A apart{hint}"
+            )
     if n:
         _check_electron_count(stage)
     if n and stage.system_type == "POSITRON" and stage.n_pos == 1 and stage.use_df:
         label, missing = single_positron_correlation_label(stage, [a for a, _ in stage.atoms])
         if missing:
             name = label.split(";")[0].split(" (")[0]
-            stage.warn(f"correlation fitting set: PySCF has no {name} for {', '.join(missing)}; pyscf_neo_cc uses an "
-                       f"even-tempered set built from the orbital basis for {'it' if len(missing) == 1 else 'them'} "
-                       f"(a named set with those elements, e.g. %auxbasis_e def2-qzvpp-ri, avoids the substitution)")
-    if (stage.system_type == "POSITRON" and stage.method == "HF" and stage.run_type == "OPT"
-            and stage.opt_engine in ("AUTO", "INTRINSIC")):
+            stage.warn(
+                f"correlation fitting set: PySCF has no {name} for {', '.join(missing)}; pyscf_neo_cc uses an "
+                f"even-tempered set built from the orbital basis for {'it' if len(missing) == 1 else 'them'} "
+                f"(a named set with those elements, e.g. %auxbasis_e def2-qzvpp-ri, avoids the substitution)"
+            )
+    if (
+        stage.system_type == "POSITRON"
+        and stage.method == "HF"
+        and stage.run_type == "OPT"
+        and stage.opt_engine in ("AUTO", "INTRINSIC")
+    ):
         asked = " (geomeTRIC was asked for)" if stage.opt_engine == "INTRINSIC" else ""
         stage.opt_engine = "WRAPPER"
-        stage.warn(f"POSITRON HF has no analytic gradient in pyscf_neo_cc (only CCSD, CCSD(T) and MP2 have one): "
-                   f"this OPT runs WOPT with numerical gradients{asked}, 6 energies per atom per step")
-    if (stage.system_type == "ELECTRONIC" and stage.run_type == "OPT"
-            and stage.opt_engine in ("AUTO", "INTRINSIC")):
+        stage.warn(
+            f"POSITRON HF has no analytic gradient in pyscf_neo_cc (only CCSD, CCSD(T) and MP2 have one): "
+            f"this OPT runs WOPT with numerical gradients{asked}, 6 energies per atom per step"
+        )
+    if (
+        stage.system_type == "ELECTRONIC"
+        and stage.run_type == "OPT"
+        and stage.opt_engine in ("AUTO", "INTRINSIC")
+    ):
         ok, why = analytic_gradient_available(stage)
         if not ok:
-            stage.warn(f"ELECTRONIC {stage.method} OPT runs geomeTRIC with numerical gradients ({why}): "
-                       f"6 energies per atom per step")
+            stage.warn(
+                f"ELECTRONIC {stage.method} OPT runs geomeTRIC with numerical gradients ({why}): "
+                f"6 energies per atom per step"
+            )
     _check_basis_names(stage)
     _check_basis_groups(stage)
     if stage.system_type == "POSITRON":
@@ -2680,35 +3176,58 @@ def validate_stage(stage):
         sel = resolve_pos_atom(stage.pos_atom_spec, stage.atoms)
         if stage.pos_atom_spec and not sel:
             stage.error(f"%pos_atom {stage.pos_atom_spec} matches no atom")
-        for tok in (stage.pos_atom_spec or []):
+        for tok in stage.pos_atom_spec or []:
             if str(tok).isdigit() and int(tok) > n:
                 stage.error(f"%pos_atom: atom {tok} does not exist ({n} atoms)")
         dummies = [k + 1 for k, r in enumerate(stage.zmat_rows or []) if r and is_dummy_label(r[0])]
-        if stage.geometry_kind == "zmat" and dummies and any(str(t).isdigit() for t in (stage.pos_atom_spec or [])):
+        if (
+            stage.geometry_kind == "zmat"
+            and dummies
+            and any(str(t).isdigit() for t in (stage.pos_atom_spec or []))
+        ):
             sel_txt = ", ".join(f"{stage.atoms[i][0]}{i + 1}" for i in (sel or []))
-            stage.warn(f"%pos_atom {' '.join(map(str, stage.pos_atom_spec))}: atom numbers count the real atoms "
-                       f"only, not the Z-matrix rows, and this Z-matrix has dummy atoms (row{'s' * (len(dummies) > 1)} "
-                       f"{', '.join(map(str, dummies))}); the selection is {sel_txt}. Check it, or select by element "
-                       f"(e.g. %pos_atom H)")
+            stage.warn(
+                f"%pos_atom {' '.join(map(str, stage.pos_atom_spec))}: atom numbers count the real atoms "
+                f"only, not the Z-matrix rows, and this Z-matrix has dummy atoms (row{'s' * (len(dummies) > 1)} "
+                f"{', '.join(map(str, dummies))}); the selection is {sel_txt}. Check it, or select by element "
+                f"(e.g. %pos_atom H)"
+            )
         if stage.n_pos == 1 and stage.pos_spin:
             stage.warn("%pos_mult/%pos_spin ignored: a single positron has no pair spin")
         if stage.n_pos >= 2 and stage.pos_spin and POSSOCCSD is None:
             stage.error("%pos_mult > 1 needs POSSOCCSD, which this pyscf_neo_cc does not provide")
         if stage.df_aux is not None and (stage.n_pos == 1 or not stage.use_df):
-            stage.warn("%df_aux only affects two-positron (n_pos >= 2) DF calculations -- ignored here")
+            stage.warn(
+                "%df_aux only affects two-positron (n_pos >= 2) DF calculations -- ignored here"
+            )
         given = (stage.df_aux or {}).get("auxbasis_e") if isinstance(stage.df_aux, dict) else None
-        heavy = sorted({element_of(a) for a, _ in stage.atoms
-                        if not is_dummy_label(a) and pyscf_elements.charge(element_of(a)) > PAIR_LIGHT_Z_MAX})
+        heavy = sorted(
+            {
+                element_of(a)
+                for a, _ in stage.atoms
+                if not is_dummy_label(a) and pyscf_elements.charge(element_of(a)) > PAIR_LIGHT_Z_MAX
+            }
+        )
         if stage.n_pos >= 2 and stage.use_df and is_ri_set_name(given) and heavy:
-            stage.warn(f"%df_aux auxbasis_e {given} is an RI set; with two positrons the library also builds the "
-                       f"pair CC's Fock matrix from it, where an RI set misfits heavy-atom cores (Br2 2e+ 4.9 Ha, "
-                       f"Cl2 4.9 mHa). Kept for H-Ne, replaced by the JK-fit set for {', '.join(heavy)}.")
+            stage.warn(
+                f"%df_aux auxbasis_e {given} is an RI set; with two positrons the library also builds the "
+                f"pair CC's Fock matrix from it, where an RI set misfits heavy-atom cores (Br2 2e+ 4.9 Ha, "
+                f"Cl2 4.9 mHa). Kept for H-Ne, replaced by the JK-fit set for {', '.join(heavy)}."
+            )
         frozen = resolve_frozen_core(stage.frozen_core, stage.atoms)
-        if (not NEO_CC_0923 and stage.n_pos >= 2 and frozen > 0 and stage.run_type == "OPT"
-                and stage.opt_engine in ("AUTO", "INTRINSIC") and stage.method in ("CCSD", "CCSD(T)")):
-            stage.warn(f"n_pos={stage.n_pos} OPT with {frozen} frozen orbitals on the geomeTRIC engine hits "
-                       "pyscf_neo_cc bug #2 (frozen-core warm start: crashes on the 2nd geometry). "
-                       "Use '%opt_engine wopt' or '%frozen 0'.")
+        if (
+            not NEO_CC_0923
+            and stage.n_pos >= 2
+            and frozen > 0
+            and stage.run_type == "OPT"
+            and stage.opt_engine in ("AUTO", "INTRINSIC")
+            and stage.method in ("CCSD", "CCSD(T)")
+        ):
+            stage.warn(
+                f"n_pos={stage.n_pos} OPT with {frozen} frozen orbitals on the geomeTRIC engine hits "
+                "pyscf_neo_cc bug #2 (frozen-core warm start: crashes on the 2nd geometry). "
+                "Use '%opt_engine wopt' or '%frozen 0'."
+            )
     _validate_particles(stage)
     _validate_cneo(stage)
     _validate_wavefunction_export(stage)
@@ -2728,30 +3247,45 @@ def validate_stage(stage):
     for (a, b), (c, d) in stage.equivalences:
         if any(not 1 <= i <= n for i in (a, b, c, d)):
             stage.error(f"%equivalence {a},{b},{c},{d}: atom numbers must be 1..{n}")
-    for (at, ax, _) in stage.pinnings_xyz:
+    for at, ax, _ in stage.pinnings_xyz:
         if not 0 <= at < n:
-            stage.error(f"%pinnings: atom {at+1} does not exist ({n} atoms)")
-    for (t, s, *_rest) in stage.equivalences_xyz:
+            stage.error(f"%pinnings: atom {at + 1} does not exist ({n} atoms)")
+    for t, s, *_rest in stage.equivalences_xyz:
         if not (0 <= t < n and 0 <= s < n):
-            stage.error(f"%equivalences: atoms {t+1}/{s+1} must be 1..{n}")
-    if (stage.pinnings or stage.equivalences or stage.pinnings_xyz or stage.equivalences_xyz
-            or stage.constraints) and stage.run_type != "OPT":
+            stage.error(f"%equivalences: atoms {t + 1}/{s + 1} must be 1..{n}")
+    if (
+        stage.pinnings
+        or stage.equivalences
+        or stage.pinnings_xyz
+        or stage.equivalences_xyz
+        or stage.constraints
+    ) and stage.run_type != "OPT":
         if stage.run_type == "ZOPT":
-            stage.warn("ZOPT ignores %constraints / %pin / %pinnings / %equivalence(s): it only changes the "
-                       "named Z-matrix variables. Hold a value fixed by writing it as a number; make two "
-                       "values equal by giving them the same variable name.")
+            stage.warn(
+                "ZOPT ignores %constraints / %pin / %pinnings / %equivalence(s): it only changes the "
+                "named Z-matrix variables. Hold a value fixed by writing it as a number; make two "
+                "values equal by giving them the same variable name."
+            )
         else:
-            stage.warn("Constraints / pinnings / equivalences only act during OPT -- ignored for this stage")
+            stage.warn(
+                "Constraints / pinnings / equivalences only act during OPT -- ignored for this stage"
+            )
     if stage.run_type != "ZOPT" and (stage.zopt_gradient_every or stage.zopt_final_gradient):
-        stage.warn("%zopt_gradient_every / %zopt_final_gradient only act with %opt_engine zopt -- ignored")
+        stage.warn(
+            "%zopt_gradient_every / %zopt_final_gradient only act with %opt_engine zopt -- ignored"
+        )
     if stage.run_type == "ZOPT":
         if stage.geometry_kind != "zmat" and stage.zmat_from and not stage.zmat_consistent:
-            stage.error(f"ZOPT (%opt_engine zopt) continues stage {stage.zmat_from}, which moved the atoms with another "
-                        f"optimizer: its Z-matrix variables no longer describe the geometry. Give this stage its own "
-                        f"'* zmat' block (e.g. from that stage's results), or use %opt_engine zopt in that stage too")
+            stage.error(
+                f"ZOPT (%opt_engine zopt) continues stage {stage.zmat_from}, which moved the atoms with another "
+                f"optimizer: its Z-matrix variables no longer describe the geometry. Give this stage its own "
+                f"'* zmat' block (e.g. from that stage's results), or use %opt_engine zopt in that stage too"
+            )
         elif stage.geometry_kind != "zmat":
-            stage.error("ZOPT (%opt_engine zopt) needs a '* zmat' geometry block in the same stage (it optimizes the "
-                        "named Z-matrix variables)")
+            stage.error(
+                "ZOPT (%opt_engine zopt) needs a '* zmat' geometry block in the same stage (it optimizes the "
+                "named Z-matrix variables)"
+            )
         else:
             try:
                 kinds = zmat_variable_kinds(stage.zmat_rows)
@@ -2761,19 +3295,27 @@ def validate_stage(stage):
             if not kinds and stage.zmat_rows:
                 kinds = _auto_zmat_bond_variables(stage)
                 if not kinds:
-                    stage.error("ZOPT: the Z-matrix has no named variables and no bond length to optimize -- "
-                                "every value is a number, so there is nothing to optimize")
+                    stage.error(
+                        "ZOPT: the Z-matrix has no named variables and no bond length to optimize -- "
+                        "every value is a number, so there is nothing to optimize"
+                    )
             for nm in kinds:
                 if nm not in stage.zmat_vars:
-                    stage.error(f"ZOPT: variable '{nm}' has no value (add '{nm} = <value>' to the block)")
+                    stage.error(
+                        f"ZOPT: variable '{nm}' has no value (add '{nm} = <value>' to the block)"
+                    )
             if len(kinds) > 12:
-                stage.warn(f"ZOPT with {len(kinds)} variables needs many energies "
-                           f"(>= {(len(kinds) + 1) * (len(kinds) + 2) // 2} before the first model step); "
-                           "consider '! OPT' or tying variables together")
+                stage.warn(
+                    f"ZOPT with {len(kinds)} variables needs many energies "
+                    f"(>= {(len(kinds) + 1) * (len(kinds) + 2) // 2} before the first model step); "
+                    "consider '! OPT' or tying variables together"
+                )
             need = (len(kinds) + 1) * (len(kinds) + 2) // 2
             if kinds and stage.zopt["max_evals"] < need + 1:
-                stage.error(f"%zopt_max_evals {stage.zopt['max_evals']} is too small for {len(kinds)} "
-                            f"variables (needs more than {need})")
+                stage.error(
+                    f"%zopt_max_evals {stage.zopt['max_evals']} is too small for {len(kinds)} "
+                    f"variables (needs more than {need})"
+                )
         if stage.scan:
             stage.warn("%scan is ignored by ZOPT")
         if stage.zopt_gradient_every or stage.zopt_final_gradient:
@@ -2783,19 +3325,30 @@ def validate_stage(stage):
                 # carried over from a stage whose method has an analytic gradient (e.g. HF, then DF-CCSD):
                 # this stage runs plain, energy-only ZOPT instead of refusing the input
                 stage.zopt_gradient_every, stage.zopt_final_gradient = 0, False
-                stage.warn(f"%zopt_gradient_every / %zopt_final_gradient (carried over from stage "
-                           f"{stage.inherited_from}) are switched off here: {why}. This stage runs energy-only ZOPT")
+                stage.warn(
+                    f"%zopt_gradient_every / %zopt_final_gradient (carried over from stage "
+                    f"{stage.inherited_from}) are switched off here: {why}. This stage runs energy-only ZOPT"
+                )
             elif not ok_g:
-                stage.error(f"%zopt_gradient_every / %zopt_final_gradient need an analytic gradient: {why}. A "
-                            f"numerical one costs 6 energies per atom, more than ZOPT's energies")
+                stage.error(
+                    f"%zopt_gradient_every / %zopt_final_gradient need an analytic gradient: {why}. A "
+                    f"numerical one costs 6 energies per atom, more than ZOPT's energies"
+                )
             nvar = len(zmat_variable_kinds(stage.zmat_rows)) if stage.geometry_kind == "zmat" else 0
             if stage.zopt_gradient_every and 0 < nvar < 3:
-                stage.warn(f"%zopt_gradient_every with {nvar} variable(s): gradients do not pay below 3 "
-                           f"variables (measured: 9-38 % more work with 2); plain ZOPT is cheaper")
-    if stage.run_type == "OPT" and stage.opt_engine in ("AUTO", "INTRINSIC") \
-            and (stage.equivalences or stage.equivalences_xyz):
-        stage.warn("The geomeTRIC engine does not enforce equivalences during the optimization "
-                   "(the start geometry is symmetrized); use '%opt_engine wopt' to enforce them every step")
+                stage.warn(
+                    f"%zopt_gradient_every with {nvar} variable(s): gradients do not pay below 3 "
+                    f"variables (measured: 9-38 % more work with 2); plain ZOPT is cheaper"
+                )
+    if (
+        stage.run_type == "OPT"
+        and stage.opt_engine in ("AUTO", "INTRINSIC")
+        and (stage.equivalences or stage.equivalences_xyz)
+    ):
+        stage.warn(
+            "The geomeTRIC engine does not enforce equivalences during the optimization "
+            "(the start geometry is symmetrized); use '%opt_engine wopt' to enforce them every step"
+        )
     sc = stage.scan
     if sc:
         steps = sc.get("steps", 0)
@@ -2807,7 +3360,9 @@ def validate_stage(stage):
         if sc["mode"] == "bond":
             a, b = sc["atoms"]
             if not (1 <= a <= n and 1 <= b <= n and a != b):
-                stage.error(f"%scan bond {a} {b}: atom numbers must be two different atoms in 1..{n}")
+                stage.error(
+                    f"%scan bond {a} {b}: atom numbers must be two different atoms in 1..{n}"
+                )
         elif sc["mode"] == "translate":
             i0, i1 = sc["range"]
             if not (1 <= i0 <= i1 <= n):
@@ -2817,7 +3372,7 @@ def validate_stage(stage):
         elif sc["mode"] == "sym_zmat":
             if stage.geometry_kind != "zmat":
                 stage.error("%scan sym_zmat needs a '* zmat' geometry in the same stage")
-            elif not any(sc["var"] in (t.lstrip('-') for t in row[1:]) for row in stage.zmat_rows):
+            elif not any(sc["var"] in (t.lstrip("-") for t in row[1:]) for row in stage.zmat_rows):
                 stage.error(f"%scan sym_zmat: variable '{sc['var']}' is not used in the Z-matrix")
         elif sc["mode"] == "fragment" and n < 2:
             stage.error("%scan (fragment scan) needs at least 2 atoms")
@@ -2832,53 +3387,79 @@ def _validate_cneo(stage):
             stage.warn("%cneo_variant only acts with %cneo true -- ignored")
         return
     if stage.system_type != "PROTON":
-        stage.warn(f"%cneo only acts in the PROTON sector (quantum nuclei) -- ignored in {stage.system_type}")
+        stage.warn(
+            f"%cneo only acts in the PROTON sector (quantum nuclei) -- ignored in {stage.system_type}"
+        )
         stage.cneo = False
         return
     if not HAS_CNEO:
         stage.error("%cneo needs pyscf_neo_cc.cneo, which this pyscf_neo_cc does not provide")
     elif not NEO_CC_0923:
-        stage.error("%cneo needs pyscf_neo_cc 2026-09-23 on stock PySCF (environment MCCC_0923_stock): with the "
-                    "older library on the PySCF 2.13 fork the CNEO mean field aborts the whole process inside "
-                    "libxc (xc='HF' in dft/libxc.py _rsh_coeff, measured 2026-09-26)")
+        stage.error(
+            "%cneo needs pyscf_neo_cc 2026-09-23 on stock PySCF (environment MCCC_0923_stock): with the "
+            "older library on the PySCF 2.13 fork the CNEO mean field aborts the whole process inside "
+            "libxc (xc='HF' in dft/libxc.py _rsh_coeff, measured 2026-09-26)"
+        )
     if not stage.quantum_nuc:
         stage.error("%cneo needs at least one quantum nucleus (%quantum_nuc)")
     if stage.method in ("HF", "DFT") and stage.cneo_variant != "ccd":
-        stage.warn(f"%cneo_variant {stage.cneo_variant} only affects correlated CNEO (MP2, CCSD, CCSD(T)); "
-                   f"CNEO-{stage.method} has one form -- ignored")
-    if stage.method in ("CCSD", "CCSD(T)", "MP2") and stage.cneo_variant == "ucd" and stage.run_type in ("OPT", "ZOPT"):
-        stage.warn("CNEO ucd keeps the constraint only on the HF reference; its optimized geometries fall back "
-                   "towards plain NEO's (measured, HF molecule: CNEO-CCSD(T) 0.8957 A with ucd, 0.9677 A with "
-                   "ccd, CNEO-MP2 0.966 A). ccd is the default for that reason")
+        stage.warn(
+            f"%cneo_variant {stage.cneo_variant} only affects correlated CNEO (MP2, CCSD, CCSD(T)); "
+            f"CNEO-{stage.method} has one form -- ignored"
+        )
+    if (
+        stage.method in ("CCSD", "CCSD(T)", "MP2")
+        and stage.cneo_variant == "ucd"
+        and stage.run_type in ("OPT", "ZOPT")
+    ):
+        stage.warn(
+            "CNEO ucd keeps the constraint only on the HF reference; its optimized geometries fall back "
+            "towards plain NEO's (measured, HF molecule: CNEO-CCSD(T) 0.8957 A with ucd, 0.9677 A with "
+            "ccd, CNEO-MP2 0.966 A). ccd is the default for that reason"
+        )
 
 
 def _validate_mp2(stage):
     """What each sector's MP2 route supports (see build_mp2)."""
     sector = stage.system_type
     if sector == "PROTON" and stage.cneo:
-        return                           # CNEO-MP2 exists with and without DF (checked in _validate_cneo)
+        return  # CNEO-MP2 exists with and without DF (checked in _validate_cneo)
     if sector in ("POSITRON", "PROTON"):
         if not HAS_NEO_MP2 or (sector == "POSITRON" and not POSHF_TAKES_DF_AUX):
-            stage.error(f"MP2 in the {sector} sector needs pyscf_neo_cc 2026-09-23 (DFMP2 / POSDFMP2 and POSHF "
-                        f"with a DF recipe); this pyscf_neo_cc does not have it (the ELECTRONIC sector's MP2 works)")
+            stage.error(
+                f"MP2 in the {sector} sector needs pyscf_neo_cc 2026-09-23 (DFMP2 / POSDFMP2 and POSHF "
+                f"with a DF recipe); this pyscf_neo_cc does not have it (the ELECTRONIC sector's MP2 works)"
+            )
         if not stage.use_df:
-            stage.error(f"MP2 in the {sector} sector exists only with density fitting in pyscf_neo_cc: write DF "
-                        f"(there is no conventional positron or NEO MP2)")
+            stage.error(
+                f"MP2 in the {sector} sector exists only with density fitting in pyscf_neo_cc: write DF "
+                f"(there is no conventional positron or NEO MP2)"
+            )
         if stage.conv_check:
-            stage.warn(f"%conv_check skipped for MP2 in the {sector} sector: there is no conventional "
-                       f"(exact-integral) positron / NEO MP2 to compare with")
+            stage.warn(
+                f"%conv_check skipped for MP2 in the {sector} sector: there is no conventional "
+                f"(exact-integral) positron / NEO MP2 to compare with"
+            )
     if sector == "POSITRON" and stage.n_pos >= 2:
         if stage.pos_spin:
-            stage.error("MP2 with two positrons is the closed-shell pair only (POSDFMP2): %pos_mult 3 / "
-                        "%pos_spin is not available")
+            stage.error(
+                "MP2 with two positrons is the closed-shell pair only (POSDFMP2): %pos_mult 3 / "
+                "%pos_spin is not available"
+            )
         if stage.n_pos % 2:
-            stage.error(f"MP2 with {stage.n_pos} positrons: POSDFMP2 needs an even (closed-shell) number")
+            stage.error(
+                f"MP2 with {stage.n_pos} positrons: POSDFMP2 needs an even (closed-shell) number"
+            )
     if sector == "ELECTRONIC" and stage.use_df and stage.run_type in ("OPT", "GRADIENT"):
-        stage.warn("electronic DF-MP2 has no analytic gradient in PySCF: numerical gradients (6 energies per "
-                   "atom per step). CONV gives analytic MP2 gradients")
+        stage.warn(
+            "electronic DF-MP2 has no analytic gradient in PySCF: numerical gradients (6 energies per "
+            "atom per step). CONV gives analytic MP2 gradients"
+        )
 
 
-HEAVY_PARTICLE_ME = 10.0      # above this mass (electron masses) a positron/electron basis is far too diffuse
+HEAVY_PARTICLE_ME = (
+    10.0  # above this mass (electron masses) a positron/electron basis is far too diffuse
+)
 
 
 def _is_nuclear_basis_spec(stage):
@@ -2890,17 +3471,21 @@ def _validate_particles(stage):
     """Particle masses: %pos_mass / %quantum_site (POSITRON) and %nuc_mass (PROTON)."""
     n = len(stage.atoms)
     labels = [sym for sym, _ in stage.atoms]
-    iso = sorted({lab for lab in labels if re.search(r'[+*]', str(lab))})
+    iso = sorted({lab for lab in labels if re.search(r"[+*]", str(lab))})
     quantum = set(stage.quantum_nuc) if stage.system_type == "PROTON" else set()
     classical_iso = [lab for i, lab in enumerate(labels) if lab in iso and i not in quantum]
     if classical_iso:
-        stage.warn(f"isotope symbols {sorted(set(classical_iso))} act as plain H here: the H+ (deuteron) / "
-                   f"H* (antimuon) marks only change quantum nuclei of the PROTON sector. In the POSITRON "
-                   f"sector use %pos_mass with %quantum_site.")
+        stage.warn(
+            f"isotope symbols {sorted(set(classical_iso))} act as plain H here: the H+ (deuteron) / "
+            f"H* (antimuon) marks only change quantum nuclei of the PROTON sector. In the POSITRON "
+            f"sector use %pos_mass with %quantum_site."
+        )
     if stage.system_type != "POSITRON":
         if stage.pos_mass_amu is not None or stage.quantum_site is not None:
-            stage.warn("%pos_mass / %quantum_site only act in the POSITRON sector -- ignored "
-                       "(PROTON sector: %nuc_mass)")
+            stage.warn(
+                "%pos_mass / %quantum_site only act in the POSITRON sector -- ignored "
+                "(PROTON sector: %nuc_mass)"
+            )
     else:
         m_me = pos_mass_me(stage)
         site = stage.quantum_site
@@ -2908,40 +3493,56 @@ def _validate_particles(stage):
             if not 1 <= site <= n:
                 stage.error(f"%quantum_site {site}: atom numbers must be 1..{n}")
             elif element_of(labels[site - 1]) != "H":
-                stage.error(f"%quantum_site {site} is {labels[site - 1]}: the particle has charge +1, so it "
-                            f"can only replace a hydrogen nucleus")
+                stage.error(
+                    f"%quantum_site {site} is {labels[site - 1]}: the particle has charge +1, so it "
+                    f"can only replace a hydrogen nucleus"
+                )
             if stage.n_pos != 1:
                 stage.error("%quantum_site needs %n_pos 1 (one particle replaces one H nucleus)")
         nuclear = _is_nuclear_basis_spec(stage)
         if m_me > HEAVY_PARTICLE_ME:
             if not nuclear:
-                stage.warn(f"particle mass {m_me:.4g} m_e with the positron basis "
-                           f"{stage.pos_basis_name if not stage.pos_basis_spec else 'map'}: a positron or "
-                           f"electron basis is far too diffuse for a heavy particle. Use a protonic nuclear set "
-                           f"(%pos_basis pb4d ... pb6h), which the wrapper scales to the mass.")
+                stage.warn(
+                    f"particle mass {m_me:.4g} m_e with the positron basis "
+                    f"{stage.pos_basis_name if not stage.pos_basis_spec else 'map'}: a positron or "
+                    f"electron basis is far too diffuse for a heavy particle. Use a protonic nuclear set "
+                    f"(%pos_basis pb4d ... pb6h), which the wrapper scales to the mass."
+                )
             if site is None:
-                stage.warn(f"a particle of {m_me:.4g} m_e stays where its basis functions are: without "
-                           f"%quantum_site it is described only by functions centred on the atoms in "
-                           f"%pos_atom. To put it in place of an H nucleus use %quantum_site <H atom>.")
+                stage.warn(
+                    f"a particle of {m_me:.4g} m_e stays where its basis functions are: without "
+                    f"%quantum_site it is described only by functions centred on the atoms in "
+                    f"%pos_atom. To put it in place of an H nucleus use %quantum_site <H atom>."
+                )
         elif nuclear:
-            stage.warn(f"{stage.pos_basis_name} is a protonic nuclear basis; for a particle of {m_me:.4g} m_e "
-                       f"its exponents are scaled by {nuclear_basis_scale(m_me / AMU_TO_ME):.4f}. Positron "
-                       f"bases (PSX-DZ/TZ/QZ) are the tested choice for a positron.")
+            stage.warn(
+                f"{stage.pos_basis_name} is a protonic nuclear basis; for a particle of {m_me:.4g} m_e "
+                f"its exponents are scaled by {nuclear_basis_scale(m_me / AMU_TO_ME):.4f}. Positron "
+                f"bases (PSX-DZ/TZ/QZ) are the tested choice for a positron."
+            )
         if stage.pos_mass_amu is not None and stage.pos_aux != "etb" and stage.use_df:
-            stage.warn(f"%pos_aux {stage.pos_aux} with a particle of {m_me:.4g} m_e: the fitting set must "
-                       f"follow the particle basis; 'etb' (built from it) is the safe choice.")
+            stage.warn(
+                f"%pos_aux {stage.pos_aux} with a particle of {m_me:.4g} m_e: the fitting set must "
+                f"follow the particle basis; 'etb' (built from it) is the safe choice."
+            )
     if stage.nuc_mass is not None:
         if stage.system_type != "PROTON":
-            stage.warn("%nuc_mass only acts in the PROTON sector -- ignored (POSITRON sector: %pos_mass)")
+            stage.warn(
+                "%nuc_mass only acts in the PROTON sector -- ignored (POSITRON sector: %pos_mass)"
+            )
             return
         if not NEO_TAKES_MASS:
-            stage.error("%nuc_mass needs a pyscf_neo_cc whose NEO Mole takes a mass list (2026-09-15 or "
-                        "later); this one does not. The H+ (deuteron) and H* (antimuon) symbols, or the "
-                        "POSITRON sector with %pos_mass and %quantum_site, work on it.")
+            stage.error(
+                "%nuc_mass needs a pyscf_neo_cc whose NEO Mole takes a mass list (2026-09-15 or "
+                "later); this one does not. The H+ (deuteron) and H* (antimuon) symbols, or the "
+                "POSITRON sector with %pos_mass and %quantum_site, work on it."
+            )
         if len(stage.nuc_mass) != len(stage.quantum_nuc):
-            stage.error(f"%nuc_mass has {len(stage.nuc_mass)} value(s) but %quantum_nuc lists "
-                        f"{len(stage.quantum_nuc)} nucleus/nuclei: give one mass per quantum nucleus, in the "
-                        f"order of %quantum_nuc ('default' keeps the library's value)")
+            stage.error(
+                f"%nuc_mass has {len(stage.nuc_mass)} value(s) but %quantum_nuc lists "
+                f"{len(stage.quantum_nuc)} nucleus/nuclei: give one mass per quantum nucleus, in the "
+                f"order of %quantum_nuc ('default' keeps the library's value)"
+            )
             return
         for idx, (m, _name) in zip(stage.quantum_nuc, stage.nuc_mass):
             if not 0 <= idx < n:
@@ -2951,11 +3552,15 @@ def _validate_particles(stage):
                 continue
             lab = labels[idx]
             if element_of(lab) != "H":
-                stage.error(f"%nuc_mass for atom {idx} ({lab}): masses can be set for hydrogen-like "
-                            f"(charge +1) quantum nuclei only")
-            elif re.search(r'[+*]', str(lab)):
-                stage.error(f"%nuc_mass for atom {idx} ({lab}): the {lab} symbol already fixes the mass; "
-                            f"write plain H with %nuc_mass, or keep {lab} without it")
+                stage.error(
+                    f"%nuc_mass for atom {idx} ({lab}): masses can be set for hydrogen-like "
+                    f"(charge +1) quantum nuclei only"
+                )
+            elif re.search(r"[+*]", str(lab)):
+                stage.error(
+                    f"%nuc_mass for atom {idx} ({lab}): the {lab} symbol already fixes the mass; "
+                    f"write plain H with %nuc_mass, or keep {lab} without it"
+                )
     if stage.system_type == "PROTON":
         for idx in stage.quantum_nuc:
             if not 0 <= idx < n:
@@ -2963,11 +3568,16 @@ def _validate_particles(stage):
                     stage.error(f"%quantum_nuc {idx} does not exist (0-based, {n} atoms)")
         h_quantum = any(0 <= i < n and element_of(labels[i]) == "H" for i in stage.quantum_nuc)
         nb = str(stage.nuc_basis)
-        if h_quantum and nuclear_basis_dir() and not (nuclear_basis_file(nb)
-                                                      or re.search(r'\d+s\d+p\d+d', nb, re.I)):
-            stage.error(f"%nuc_basis {nb}: not a pyscf_neo_cc nuclear basis. Available: "
-                        f"{', '.join(available_nuclear_bases())}, or an even-tempered 'NsNpNd' / "
-                        f"'NsNpNdNf' name (manual section 7.4)")
+        if (
+            h_quantum
+            and nuclear_basis_dir()
+            and not (nuclear_basis_file(nb) or re.search(r"\d+s\d+p\d+d", nb, re.I))
+        ):
+            stage.error(
+                f"%nuc_basis {nb}: not a pyscf_neo_cc nuclear basis. Available: "
+                f"{', '.join(available_nuclear_bases())}, or an even-tempered 'NsNpNd' / "
+                f"'NsNpNdNf' name (manual section 7.4)"
+            )
 
 
 def describe_particle(stage):
@@ -2978,7 +3588,11 @@ def describe_particle(stage):
     name = stage.pos_particle or ("positron" if stage.pos_mass_amu is None else "custom mass")
     txt = f"{name}, mass {m_amu * AMU_TO_ME:.6f} m_e = {m_amu:.10f} amu, charge +1"
     if stage.quantum_site is not None:
-        lab = stage.atoms[stage.quantum_site - 1][0] if 0 < stage.quantum_site <= len(stage.atoms) else "?"
+        lab = (
+            stage.atoms[stage.quantum_site - 1][0]
+            if 0 < stage.quantum_site <= len(stage.atoms)
+            else "?"
+        )
         txt += f"; replaces the nucleus of atom {stage.quantum_site} ({lab})"
     return txt
 
@@ -2991,7 +3605,9 @@ def describe_nuc_masses(stage):
         if m is None:
             parts.append(f"atom {idx}: library default")
         else:
-            parts.append(f"atom {idx}: {name or 'custom'} {m:.10f} amu (basis x {nuclear_basis_scale(m):.6f})")
+            parts.append(
+                f"atom {idx}: {name or 'custom'} {m:.10f} amu (basis x {nuclear_basis_scale(m):.6f})"
+            )
     return "; ".join(parts)
 
 
@@ -3000,15 +3616,26 @@ def _warn_broken_dz_jkfit(stage):
     the default, and that aug-cc-pvtz-jkfit is used there instead."""
     symbols = [a for a, _ in stage.atoms if not is_dummy_label(a)]
     asked = []
-    mean = (stage.jkfit_aux_e if stage.jkfit_aux_e is not None
-            else matched_fit(stage, symbols, "-jkfit", DEFAULT_JKFIT))
-    asked += [f"{e} (mean field, {_element_map(mean, [e])[e]})" for e in fix_broken_dz_jkfit(mean, symbols)[1]]
+    mean = (
+        stage.jkfit_aux_e
+        if stage.jkfit_aux_e is not None
+        else matched_fit(stage, symbols, "-jkfit", DEFAULT_JKFIT)
+    )
+    asked += [
+        f"{e} (mean field, {_element_map(mean, [e])[e]})"
+        for e in fix_broken_dz_jkfit(mean, symbols)[1]
+    ]
     given = (stage.df_aux or {}).get("auxbasis_e") if isinstance(stage.df_aux, dict) else None
     if given and stage.system_type == "POSITRON" and stage.n_pos >= 2:
-        asked += [f"{e} (pair set, {_element_map(given, [e])[e]})" for e in fix_broken_dz_jkfit(given, symbols)[1]]
+        asked += [
+            f"{e} (pair set, {_element_map(given, [e])[e]})"
+            for e in fix_broken_dz_jkfit(given, symbols)[1]
+        ]
     if asked:
-        stage.warn(f"PySCF's DZ JK-fit sets have no g functions for Ga-Kr and cannot fit the filled 3d shell "
-                   f"(Br- RHF 674 mHa off): {DZ_JKFIT_REPLACEMENT} is used instead for {', '.join(asked)}.")
+        stage.warn(
+            f"PySCF's DZ JK-fit sets have no g functions for Ga-Kr and cannot fit the filled 3d shell "
+            f"(Br- RHF 674 mHa off): {DZ_JKFIT_REPLACEMENT} is used instead for {', '.join(asked)}."
+        )
 
 
 def analytic_gradient_available(stage):
@@ -3023,15 +3650,20 @@ def analytic_gradient_available(stage):
         if m == "MP2" and stage.use_df:
             return False, "PySCF has no DF-MP2 gradient (use CONV)"
         if m in ("CCSD", "CCSD(T)") and stage.use_df:
-            return False, ("PySCF has no gradient of the density-fitted CC energy (its CC gradient on DF "
-                           "amplitudes is 3-5e-5 Ha/Bohr off at aug-cc-pVTZ; use CONV for analytic gradients)")
+            return False, (
+                "PySCF has no gradient of the density-fitted CC energy (its CC gradient on DF "
+                "amplitudes is 3-5e-5 Ha/Bohr off at aug-cc-pVTZ; use CONV for analytic gradients)"
+            )
         if m == "CCSD(T)" and stage.multiplicity != 1:
             return False, "PySCF has no open-shell CCSD(T) gradient"
         return True, ""
     if sec == "PROTON":
         if stage.cneo or m in ("HF", "DFT", "MP2") or not stage.use_df:
             return True, ""
-        return False, "the DF NEO-CC gradient needs the library's DF-NEO mean-field setup (not in the wrapper yet)"
+        return (
+            False,
+            "the DF NEO-CC gradient needs the library's DF-NEO mean-field setup (not in the wrapper yet)",
+        )
     return False, f"unknown sector {sec}"
 
 
@@ -3094,15 +3726,28 @@ def parse_text(text):
                 run_pre_validation(stages)
             except InputValidationError:
                 pass
-    except Exception as err:          # parse failures that are not stage messages
-        return [{"stage": None, "line": None, "severity": "error", "msg": f"{type(err).__name__}: {err}"}]
+    except Exception as err:  # parse failures that are not stage messages
+        return [
+            {
+                "stage": None,
+                "line": None,
+                "severity": "error",
+                "msg": f"{type(err).__name__}: {err}",
+            }
+        ]
     spans = _block_line_spans(text)
     for s in stages:
         block = spans[s.stage_id - 1] if 0 < s.stage_id <= len(spans) else []
         for sev, msgs in (("error", s.errors), ("warning", s.warnings)):
             for m in msgs:
-                diags.append({"stage": s.stage_id, "line": _locate_message(m, block),
-                              "severity": sev, "msg": m})
+                diags.append(
+                    {
+                        "stage": s.stage_id,
+                        "line": _locate_message(m, block),
+                        "severity": sev,
+                        "msg": m,
+                    }
+                )
     return diags
 
 
@@ -3124,43 +3769,62 @@ def _validate_wavefunction_export(stage):
         if req.density_map == "default":
             req.density_map = "both" if stage.system_type == "POSITRON" else "electron"
         if req.density_map in ("positron", "both") and stage.system_type == "ELECTRONIC":
-            stage.error(f"%density_map {req.density_map}: an ELECTRONIC stage has no positron density "
-                        f"(use %density_map electron)")
-        species = ["electron", "positron"] if req.density_map == "both" else [req.density_map]    # or ['esp']
+            stage.error(
+                f"%density_map {req.density_map}: an ELECTRONIC stage has no positron density "
+                f"(use %density_map electron)"
+            )
+        species = (
+            ["electron", "positron"] if req.density_map == "both" else [req.density_map]
+        )  # or ['esp']
         if len(req.density_map_ranges) > len(species):
-            stage.error(f"%density_map {req.density_map}: {len(req.density_map_ranges)} colour ranges given, at "
-                        f"most {len(species)} ({' then '.join(species)})")
+            stage.error(
+                f"%density_map {req.density_map}: {len(req.density_map_ranges)} colour ranges given, at "
+                f"most {len(species)} ({' then '.join(species)})"
+            )
         elif req.density_map == "both" and len(req.density_map_ranges) == 1:
-            stage.error("%density_map both: give two colour ranges, electrons then positrons (auto keeps the "
-                        "default), e.g. %density_map both 0,0.5 auto")
+            stage.error(
+                "%density_map both: give two colour ranges, electrons then positrons (auto keeps the "
+                "default), e.g. %density_map both 0,0.5 auto"
+            )
         else:
             req.density_map_limits = {sp: r for sp, r in zip(species, req.density_map_ranges) if r}
-        for sp in species:               # the same map twice would overwrite its files
+        for sp in species:  # the same map twice would overwrite its files
             if sp in maps_made:
-                stage.error(f"%density_map: the {sp} map is requested twice (by '{maps_made[sp]}' and "
-                            f"'{req.density_map}'); use one line per map, e.g. %density_map both ... and "
-                            f"%density_map esp ...")
+                stage.error(
+                    f"%density_map: the {sp} map is requested twice (by '{maps_made[sp]}' and "
+                    f"'{req.density_map}'); use one line per map, e.g. %density_map both ... and "
+                    f"%density_map esp ..."
+                )
             maps_made.setdefault(sp, req.density_map)
     if not wants_final_analysis(stage):
         return
-    which = " / ".join(f"%{k.rstrip('s') if k == 'density_maps' else k}" for k in _FINAL_ANALYSIS_KEYS
-                       if getattr(stage, k))
+    which = " / ".join(
+        f"%{k.rstrip('s') if k == 'density_maps' else k}"
+        for k in _FINAL_ANALYSIS_KEYS
+        if getattr(stage, k)
+    )
     if stage.system_type not in ("ELECTRONIC", "POSITRON"):
         stage.error(f"{which}: the ELECTRONIC and POSITRON sectors only (not {stage.system_type})")
     if stage.run_type not in ("SP_ENERGY", "GRADIENT", "OPT", "ZOPT", "FREQ", "TS"):
-        stage.error(f"{which}: SP_ENERGY, GRADIENT, OPT (any %opt_engine), FREQ and TS stages only (a {stage.run_type} stage has no "
-                    f"single final geometry)")
+        stage.error(
+            f"{which}: SP_ENERGY, GRADIENT, OPT (any %opt_engine), FREQ and TS stages only (a {stage.run_type} stage has no "
+            f"single final geometry)"
+        )
     if stage.method == "MP2":
         stage.warn(f"{which}: MP2 stages write the HF level only (no MP2 density)")
     elif stage.method in ("CCSD", "CCSD(T)"):
         if stage.system_type == "POSITRON" and not NEO_CC_0923:
-            stage.warn(f"{which}: HF level only with this pyscf_neo_cc: the older library's CCSD densities of "
-                       f"positron systems are not reproducible (e+ LiH CHELPG q(Li) 0.796-0.846 between identical "
-                       f"runs, 2026-09-28); use pyscf_neo_cc 2026-09-23 (MCCC_0923_stock)")
+            stage.warn(
+                f"{which}: HF level only with this pyscf_neo_cc: the older library's CCSD densities of "
+                f"positron systems are not reproducible (e+ LiH CHELPG q(Li) 0.796-0.846 between identical "
+                f"runs, 2026-09-28); use pyscf_neo_cc 2026-09-23 (MCCC_0923_stock)"
+            )
         elif stage.system_type == "POSITRON" and stage.n_pos >= 2 and stage.pos_spin:
             stage.warn(f"{which}: triplet positron pairs write the HF level only")
-        stage.warn(f"{which}: an extra single point with the Lambda equations at the final geometry "
-                   f"(the CC density is the unrelaxed CCSD one-particle density{'; (T) is not included' if stage.method == 'CCSD(T)' else ''})")
+        stage.warn(
+            f"{which}: an extra single point with the Lambda equations at the final geometry "
+            f"(the CC density is the unrelaxed CCSD one-particle density{'; (T) is not included' if stage.method == 'CCSD(T)' else ''})"
+        )
 
 
 def _is_cholesky(low):
@@ -3170,10 +3834,19 @@ def _is_cholesky(low):
 
 def pair_gradient_needed(stage):
     """Two-positron DF stages that will call the analytic DF gradient."""
-    return (stage.system_type == "POSITRON" and stage.n_pos >= 2 and stage.use_df
-            and stage.method in ("CCSD", "CCSD(T)", "MP2")
-            and (stage.run_type in ("OPT", "GRADIENT", "FREQ")
-                 or (stage.run_type == "ZOPT" and bool(stage.zopt_gradient_every or stage.zopt_final_gradient))))
+    return (
+        stage.system_type == "POSITRON"
+        and stage.n_pos >= 2
+        and stage.use_df
+        and stage.method in ("CCSD", "CCSD(T)", "MP2")
+        and (
+            stage.run_type in ("OPT", "GRADIENT", "FREQ")
+            or (
+                stage.run_type == "ZOPT"
+                and bool(stage.zopt_gradient_every or stage.zopt_final_gradient)
+            )
+        )
+    )
 
 
 def pair_gradient_preflight(stage, mf):
@@ -3184,12 +3857,17 @@ def pair_gradient_preflight(stage, mf):
     factors exist right after the SCF, so this check costs nothing and stops the stage before the CC."""
     cd = getattr(mf, "cd_integrals", None)
     if cd is None:
-        return                                     # older library / fits built later: nothing to check
-    blocks = (("electron correlation fit", getattr(cd, "low_e", None)),
-              ("positron correlation fit", (getattr(cd, "low_n_dict", None) or {}).get("n0")),
-              ("unified electron-positron fit", getattr(cd, "low_ep_unif", None)))
-    bad = [f"{name} (factor {np.asarray(low).shape})" for name, low in blocks
-           if low is not None and not _is_cholesky(low)]
+        return  # older library / fits built later: nothing to check
+    blocks = (
+        ("electron correlation fit", getattr(cd, "low_e", None)),
+        ("positron correlation fit", (getattr(cd, "low_n_dict", None) or {}).get("n0")),
+        ("unified electron-positron fit", getattr(cd, "low_ep_unif", None)),
+    )
+    bad = [
+        f"{name} (factor {np.asarray(low).shape})"
+        for name, low in blocks
+        if low is not None and not _is_cholesky(low)
+    ]
     aux = pair_df_aux(stage).get("auxbasis_e")
     if bad:
         raise PreflightError(
@@ -3197,14 +3875,19 @@ def pair_gradient_preflight(stage, mf):
             f"{', '.join(bad)} is near-singular (the library fell back to an eigen-decomposition), and the job "
             f"would stop at the first gradient after the full CC. Leave %df_aux auxbasis_e out (per-element "
             f"default: RI for H-Ne, JK-fit for heavier atoms), or use def2-universal-jkfit, or run SP_ENERGY / "
-            f"SCAN (energies only; they tolerate it).")
-    print(f"  [Pre-flight] two-positron DF gradient: every fitting metric has a Cholesky factor "
-          f"(pair set {aux}).")
+            f"SCAN (energies only; they tolerate it)."
+        )
+    print(
+        f"  [Pre-flight] two-positron DF gradient: every fitting metric has a Cholesky factor "
+        f"(pair set {aux})."
+    )
 
 
 def _standalone_pair_preflight(stage):
     """Pre-flight for engines that build their own objects (WOPT, hybrid ZOPT): one SCF, then the check."""
-    print("  [Pre-flight] building the two-positron DF reference to check the gradient's fitting metrics...")
+    print(
+        "  [Pre-flight] building the two-positron DF reference to check the gradient's fitting metrics..."
+    )
     atoms = stage.atoms
     system = safe_build_system(stage, atoms_to_string(atoms))
     mf = make_poshf(system, stage)
@@ -3229,19 +3912,30 @@ def run_pre_validation(stages):
         validate_stage(s)
         resolved_frozen = resolve_frozen_core(s.frozen_core, s.atoms)
         print(f"### [Stage {s.stage_id}]: {s.job_name}")
-        engine = (engine_label(s) if s.run_type == "OPT" else
-                  "ZOPT (Z-matrix, energy-only; %opt_engine zopt)" if s.run_type == "ZOPT" else "-")
+        engine = (
+            engine_label(s)
+            if s.run_type == "OPT"
+            else "ZOPT (Z-matrix, energy-only; %opt_engine zopt)"
+            if s.run_type == "ZOPT"
+            else "-"
+        )
         mode = "OPT" if s.run_type == "ZOPT" else s.run_type
-        print(f"  Mode:           {mode} (Engine: {engine}) | Method: {s.method} | Sector: {s.system_type}")
+        print(
+            f"  Mode:           {mode} (Engine: {engine}) | Method: {s.method} | Sector: {s.system_type}"
+        )
         if s.run_type in ("TS", "IRC") and s.system_type in ("ELECTRONIC", "POSITRON") and s.atoms:
             print(f"  Hessian:        {ts_hessian_label(s)}")
         if s.run_type == "FREQ" and s.system_type in ("ELECTRONIC", "POSITRON") and s.atoms:
             if s.freq_mode == "analytic" and not analytic_hessian_available(s):
-                print("  Hessian:        ANFREQ: no analytic Hessian for this method (see the error below)")
+                print(
+                    "  Hessian:        ANFREQ: no analytic Hessian for this method (see the error below)"
+                )
             else:
                 print(f"  Hessian:        {freq_route_label(s)}")
         print(f"  Integrals:      {'Density Fitted (RI)' if s.use_df else 'Conventional (Exact)'}")
-        print(f"  Electronic:     Charge={s.charge}, Mult={s.multiplicity}, Basis={basis_groups_label(s.elec_basis_groups, s.atoms) or s.elec_basis}, Frozen={resolved_frozen}")
+        print(
+            f"  Electronic:     Charge={s.charge}, Mult={s.multiplicity}, Basis={basis_groups_label(s.elec_basis_groups, s.atoms) or s.elec_basis}, Frozen={resolved_frozen}"
+        )
         if s.use_df and s.atoms:
             syms = [a for a, _ in s.atoms]
             jk = jkfit_set(s, syms)
@@ -3271,33 +3965,68 @@ def run_pre_validation(stages):
             else:
                 desc = f"Z-matrix variable '{sc['var']}'"
             fit = {None: "no fit", "morse": "Morse fit", "harmonic": "harmonic fit"}[s.scan_fit]
-            print(f"  Scan:           {desc}: {sc['start']:.4f} -> {sc['end']:.4f}, {sc['steps']} points; {fit}")
+            print(
+                f"  Scan:           {desc}: {sc['start']:.4f} -> {sc['end']:.4f}, {sc['steps']} points; {fit}"
+            )
         if s.system_type == "POSITRON":
-            pb = ("per-atom map" if s.pos_basis_spec else basis_groups_label(s.pos_basis_groups, s.atoms)
-                  or describe_pos_basis(s.pos_basis_name, s.elec_basis, s.pos_mass_amu))
+            pb = (
+                "per-atom map"
+                if s.pos_basis_spec
+                else basis_groups_label(s.pos_basis_groups, s.atoms)
+                or describe_pos_basis(s.pos_basis_name, s.elec_basis, s.pos_mass_amu)
+            )
             print(f"  Positron:       Basis={pb}, Positrons={s.n_pos}, Aux={s.pos_aux}")
             part = describe_particle(s)
             if part:
                 print(f"  Particle:       {part}")
             if s.pos_basis_spec:
                 for k, v in s.pos_basis_spec.items():
-                    print(f"  Pos Basis Map:  {k}: {describe_pos_basis(v, s.elec_basis, s.pos_mass_amu)}")
-            sel = resolve_pos_atom(s.pos_atom_spec, s.atoms) if s.pos_atom_spec else ([
-                i for i, b in enumerate(assign_basis_groups(s.pos_basis_groups, s.atoms)[0]) if b is not None]
-                if s.pos_basis_groups else None) if s.pos_basis_groups else (
-                sorted(i for i, (sym, _) in enumerate(s.atoms)
-                       if element_of(sym) in {_pos_map_element(s, k) for k in s.pos_basis_spec}) if s.pos_basis_spec else None)
+                    print(
+                        f"  Pos Basis Map:  {k}: {describe_pos_basis(v, s.elec_basis, s.pos_mass_amu)}"
+                    )
+            sel = (
+                resolve_pos_atom(s.pos_atom_spec, s.atoms)
+                if s.pos_atom_spec
+                else (
+                    [
+                        i
+                        for i, b in enumerate(assign_basis_groups(s.pos_basis_groups, s.atoms)[0])
+                        if b is not None
+                    ]
+                    if s.pos_basis_groups
+                    else None
+                )
+                if s.pos_basis_groups
+                else (
+                    sorted(
+                        i
+                        for i, (sym, _) in enumerate(s.atoms)
+                        if element_of(sym) in {_pos_map_element(s, k) for k in s.pos_basis_spec}
+                    )
+                    if s.pos_basis_spec
+                    else None
+                )
+            )
             if sel is not None:
-                print(f"  Pos Atoms:      " + ", ".join(f"{s.atoms[i][0]}{i+1}" for i in sel))
+                print(f"  Pos Atoms:      " + ", ".join(f"{s.atoms[i][0]}{i + 1}" for i in sel))
             if s.n_pos >= 2:
-                spin = "singlet pair" if not s.pos_spin else f"pos_spin={s.pos_spin} (spin-orbital POSSO CCSD)"
+                spin = (
+                    "singlet pair"
+                    if not s.pos_spin
+                    else f"pos_spin={s.pos_spin} (spin-orbital POSSO CCSD)"
+                )
                 dfa = pair_df_aux(s)
                 print(f"  Pair / DF aux:  {spin}; df_aux={dfa if s.use_df else 'n/a (CONV)'}")
-            print(f"  Triples:        compute_eee={s.compute_eee}, compute_t2e1p={s.compute_t2e1p}"
-                  + (f", block_size_A={s.block_size_a}" if s.block_size_a else ""))
+            print(
+                f"  Triples:        compute_eee={s.compute_eee}, compute_t2e1p={s.compute_t2e1p}"
+                + (f", block_size_A={s.block_size_a}" if s.block_size_a else "")
+            )
         elif s.system_type == "PROTON":
-            cn = (f", CNEO ({'variant ' + s.cneo_variant if s.method in ('MP2', 'CCSD', 'CCSD(T)') else 'constrained'})"
-                  if s.cneo else ", plain NEO")
+            cn = (
+                f", CNEO ({'variant ' + s.cneo_variant if s.method in ('MP2', 'CCSD', 'CCSD(T)') else 'constrained'})"
+                if s.cneo
+                else ", plain NEO"
+            )
             print(f"  Quantum Nuc:    Basis={s.nuc_basis}, Centers={s.quantum_nuc}{cn}")
             nm = describe_nuc_masses(s)
             if nm:
@@ -3308,16 +4037,28 @@ def run_pre_validation(stages):
             print(f"  Electronic DFT: XC={s.xc}")
         cap = f", DF cap={s.df_mem_cap_gb:g} GB" if s.df_mem_cap_gb else ""
         print(f"  Resources:      Threads={s.cpu_cores}, MaxMemory={s.memory_mb} MB{cap}")
-        print(f"  Atoms:          {len(s.atoms)} | Constraints: {len(s.constraints)} | "
-              f"Pinned atoms: {len(s.pinnings)} | Pinned coords: {len(s.pinnings_xyz)} | "
-              f"Equivalences: {len(s.equivalences) + len(s.equivalences_xyz)}")
+        print(
+            f"  Atoms:          {len(s.atoms)} | Constraints: {len(s.constraints)} | "
+            f"Pinned atoms: {len(s.pinnings)} | Pinned coords: {len(s.pinnings_xyz)} | "
+            f"Equivalences: {len(s.equivalences) + len(s.equivalences_xyz)}"
+        )
         if getattr(s, "freq_of_opt", None):
-            print(f"  Settings:       the frequencies of stage {s.freq_of_opt}'s '! OPT FREQ', at its optimized geometry")
+            print(
+                f"  Settings:       the frequencies of stage {s.freq_of_opt}'s '! OPT FREQ', at its optimized geometry"
+            )
         elif s.inherited_from:
-            print(f"  Settings:       continued from stage {s.inherited_from} (no geometry block), with this stage's "
-                  f"own lines on top")
-        print(f"  Geometry:       {s.geometry_kind or 'inherited from the previous stage'}"
-              + (" (written in Bohr, converted to Angstrom)" if s.coord_units == "BOHR" and s.has_explicit_xyz else ""))
+            print(
+                f"  Settings:       continued from stage {s.inherited_from} (no geometry block), with this stage's "
+                f"own lines on top"
+            )
+        print(
+            f"  Geometry:       {s.geometry_kind or 'inherited from the previous stage'}"
+            + (
+                " (written in Bohr, converted to Angstrom)"
+                if s.coord_units == "BOHR" and s.has_explicit_xyz
+                else ""
+            )
+        )
         for w in s.warnings:
             print(f"  [Warning] {w}")
         for e in s.errors:
@@ -3335,6 +4076,7 @@ def run_pre_validation(stages):
 # ----------------------------------------------------------------------------
 # Building the calculations
 # ----------------------------------------------------------------------------
+
 
 def atoms_to_string(atoms):
     return "; ".join([f"{sym} {c[0]:.10f} {c[1]:.10f} {c[2]:.10f}" for sym, c in atoms])
@@ -3358,10 +4100,14 @@ def _positron_basis_and_atoms(stage):
                 key = element_of(key)
             pos_b[key] = resolve_pos_basis(v, stage.elec_basis, stage.pos_mass_amu)
         if pos_atom is None:
-            pos_atom = sorted(i for i, (sym, _) in enumerate(stage.atoms) if element_of(sym) in pos_b)
+            pos_atom = sorted(
+                i for i, (sym, _) in enumerate(stage.atoms) if element_of(sym) in pos_b
+            )
         missing = sorted({element_of(stage.atoms[i][0]) for i in pos_atom} - set(pos_b))
         if missing:
-            raise ValueError(f"positron basis map has no entry for {missing}; add them or restrict %pos_atom")
+            raise ValueError(
+                f"positron basis map has no entry for {missing}; add them or restrict %pos_atom"
+            )
         return pos_b, pos_atom
     return resolve_pos_basis(stage.pos_basis_name, stage.elec_basis, stage.pos_mass_amu), pos_atom
 
@@ -3382,8 +4128,11 @@ def _positron_basis_from_groups(stage, pos_atom):
             raise ValueError(f"%pos_atom selects atoms {lacking}, which %pos_basis gives no basis")
         have = sorted(pos_atom)
     eb, _ = electron_basis_layout(stage, atoms)
-    e_name = (lambda i: eb if isinstance(eb, str)
-              else eb.get(f"{atoms[i][0]}@{i + 1}", eb.get(element_of(atoms[i][0]))))
+    e_name = lambda i: (
+        eb
+        if isinstance(eb, str)
+        else eb.get(f"{atoms[i][0]}@{i + 1}", eb.get(element_of(atoms[i][0])))
+    )
     by_el = {}
     for i in have:
         by_el.setdefault(element_of(atoms[i][0]), set()).add(per[i])
@@ -3403,8 +4152,14 @@ def pos_mass_me(stage):
 def safe_build_system(stage, atom_str):
     pos_b, pos_atom = _positron_basis_and_atoms(stage)
     atom_str, ebasis = electron_mol_input(stage, atom_str)
-    kwargs = dict(basis=ebasis, pos_basis=pos_b, charge=stage.charge,
-                  spin=stage.multiplicity - 1, n_pos=stage.n_pos, pos_atom=pos_atom)
+    kwargs = dict(
+        basis=ebasis,
+        pos_basis=pos_b,
+        charge=stage.charge,
+        spin=stage.multiplicity - 1,
+        n_pos=stage.n_pos,
+        pos_atom=pos_atom,
+    )
     if stage.pos_spin and stage.n_pos >= 2:
         kwargs["pos_spin"] = stage.pos_spin
     if stage.pos_mass_amu is not None:
@@ -3433,7 +4188,7 @@ def _df_recipe(stage):
     return pair_df_aux(stage)
 
 
-PAIR_LIGHT_Z_MAX = 10          # H-Ne: RI pair set; Na and heavier: JK-fit pair set (per-element standard)
+PAIR_LIGHT_Z_MAX = 10  # H-Ne: RI pair set; Na and heavier: JK-fit pair set (per-element standard)
 
 
 def _element_map(choice, elements):
@@ -3453,8 +4208,9 @@ def pair_correlation_set(stage, symbols):
     heavy = [e for e in elements if pyscf_elements.charge(e) > PAIR_LIGHT_Z_MAX]
     mapping = {}
     if light:
-        mapping.update(_element_map(matched_fit(stage, light, "-ri",
-                                                        jkfit_set(stage, light)), light))
+        mapping.update(
+            _element_map(matched_fit(stage, light, "-ri", jkfit_set(stage, light)), light)
+        )
     if heavy:
         mapping.update(_element_map(jkfit_set(stage, heavy), heavy))
     names = set(mapping.values())
@@ -3476,8 +4232,13 @@ def pair_df_aux(stage):
     if not given:
         recipe["auxbasis_e"] = pair_correlation_set(stage, symbols)
     elif is_ri_set_name(given):
-        heavy = sorted({element_of(sym) for sym in symbols
-                        if pyscf_elements.charge(element_of(sym)) > PAIR_LIGHT_Z_MAX})
+        heavy = sorted(
+            {
+                element_of(sym)
+                for sym in symbols
+                if pyscf_elements.charge(element_of(sym)) > PAIR_LIGHT_Z_MAX
+            }
+        )
         if heavy:
             elements = sorted({element_of(sym) for sym in symbols})
             mapping = {e: given for e in elements}
@@ -3493,7 +4254,7 @@ def make_poshf(system, stage, use_df=None):
     integral) gradients over a JK-fitted reference, and CONV should be exact
     throughout. The spin-orbital (pos_spin != 0) CC classes also require an
     exact-integral reference."""
-    effective_use_df = getattr(stage, 'use_df', True) if use_df is None else use_df
+    effective_use_df = getattr(stage, "use_df", True) if use_df is None else use_df
     if not effective_use_df or (stage.n_pos >= 2 and stage.pos_spin):
         return POSHF(system)
     symbols = [system.mol_e.atom_pure_symbol(i) for i in range(system.mol_e.natm)]
@@ -3512,17 +4273,25 @@ def run_poshf(mf, label="POSHF"):
     mf.kernel()
     if getattr(mf, "converged", True):
         return mf
-    print(f"  [SCF] {label} did not converge with the default solver; retrying with ARH / Newton...")
+    print(
+        f"  [SCF] {label} did not converge with the default solver; retrying with ARH / Newton..."
+    )
     if neo_scf_converge is not None:
         for solver in ("arh", "newton"):
             try:
-                neo_scf_converge(mf, solver=solver, start="warm", conv_tol_grad=1e-10, max_cycle=200)
+                neo_scf_converge(
+                    mf, solver=solver, start="warm", conv_tol_grad=1e-10, max_cycle=200
+                )
             except Exception as err:
                 print(f"  [SCF] {solver}: {err}")
             if getattr(mf, "converged", False):
-                print(f"  [SCF] {label} converged with the {solver.upper()} solver: E = {mf.e_tot:.12f} Ha")
+                print(
+                    f"  [SCF] {label} converged with the {solver.upper()} solver: E = {mf.e_tot:.12f} Ha"
+                )
                 return mf
-    print(f"  [WARNING] {label} is NOT converged (E = {mf.e_tot:.12f} Ha). Results of this stage are unreliable.")
+    print(
+        f"  [WARNING] {label} is NOT converged (E = {mf.e_tot:.12f} Ha). Results of this stage are unreliable."
+    )
     return mf
 
 
@@ -3536,11 +4305,14 @@ def _build_positron_cc(mf, stage, use_df=None):
     (df_aux must be a dict -- None would be the library's exact-RI validation
     mode, not DF) or POSCCSD. n_pos >= 2 with pos_spin != 0: spin-orbital
     POSSODFCCSD / POSSOCCSD."""
-    effective_use_df = getattr(stage, 'use_df', True) if use_df is None else use_df
+    effective_use_df = getattr(stage, "use_df", True) if use_df is None else use_df
     if stage.n_pos == 1:
         if effective_use_df:
-            return single_positron_dfccsd(mf, jkfit_aux_e=getattr(stage, "_jk_resolved", stage.jkfit_aux_e),
-                                          **_df_recipe(stage))
+            return single_positron_dfccsd(
+                mf,
+                jkfit_aux_e=getattr(stage, "_jk_resolved", stage.jkfit_aux_e),
+                **_df_recipe(stage),
+            )
         return single_positron_ccsd(mf)
     df_aux = pair_df_aux(stage)
     if stage.pos_spin:
@@ -3549,13 +4321,15 @@ def _build_positron_cc(mf, stage, use_df=None):
             return POSSODFCCSD(mf, frozen=frozen, df_aux=df_aux)
         return POSSOCCSD(mf, frozen=frozen)
     if effective_use_df:
-        if getattr(mf, "df_aux", None) is None:      # old library, or a mean field built without the recipe
+        if (
+            getattr(mf, "df_aux", None) is None
+        ):  # old library, or a mean field built without the recipe
             apply_df_reference(mf, df_aux=dict(df_aux))
         return POSDFCCSD(mf, df_aux=dict(df_aux))
     return _near_miss_retry(POSCCSD(mf))
 
 
-TCC_RETRY_TOL = 1e-8        # max |residual| accepted on the retry (the library's default is 1e-9)
+TCC_RETRY_TOL = 1e-8  # max |residual| accepted on the retry (the library's default is 1e-9)
 TCC_RETRY_CYCLES = 600
 
 
@@ -3573,13 +4347,18 @@ def _near_miss_retry(cc_obj):
             if "tcc-factored not converged" not in str(err):
                 raise
             tol, cyc = cc_obj.conv_tol, cc_obj.max_cycle
-            print(f"  [Notice] two-positron CONV CCSD stopped short ({err}; limit {tol:.0e} in {cyc} cycles); "
-                  f"solving again to |r| < {TCC_RETRY_TOL:.0e} with up to {TCC_RETRY_CYCLES} cycles (the energy "
-                  f"error of such a residual is far below 1e-10 Ha).")
+            print(
+                f"  [Notice] two-positron CONV CCSD stopped short ({err}; limit {tol:.0e} in {cyc} cycles); "
+                f"solving again to |r| < {TCC_RETRY_TOL:.0e} with up to {TCC_RETRY_CYCLES} cycles (the energy "
+                f"error of such a residual is far below 1e-10 Ha)."
+            )
             cc_obj.conv_tol, cc_obj.max_cycle = max(tol, TCC_RETRY_TOL), max(cyc, TCC_RETRY_CYCLES)
             out = orig(*args, **kwargs)
-            print(f"  [Notice] two-positron CONV CCSD converged on the retry (|r| < {cc_obj.conv_tol:.0e}).")
+            print(
+                f"  [Notice] two-positron CONV CCSD converged on the retry (|r| < {cc_obj.conv_tol:.0e})."
+            )
             return out
+
     cc_obj.kernel = kernel
     return cc_obj
 
@@ -3619,22 +4398,25 @@ def safe_compute_triples(cc_obj, compute_eee=True, compute_t2e1p=True, block_siz
                     raise RuntimeError(f"Error computing ccsd_t: {err}")
 
     if isinstance(res, dict):
-        return float(res.get('et', res.get('e_t', 0.0)))
+        return float(res.get("et", res.get("e_t", 0.0)))
     elif isinstance(res, (tuple, list)):
         return float(res[0])
-    elif hasattr(res, 'e_t'):
+    elif hasattr(res, "e_t"):
         return float(res.e_t)
-    elif hasattr(res, 'et'):
+    elif hasattr(res, "et"):
         return float(res.et)
-    elif res is None and hasattr(cc_obj, 'e_t'):
+    elif res is None and hasattr(cc_obj, "e_t"):
         return float(cc_obj.e_t)
     return float(res)
 
 
 def _triples(cc_obj, stage):
-    return safe_compute_triples(cc_obj, compute_eee=stage.compute_eee,
-                                compute_t2e1p=stage.compute_t2e1p,
-                                block_size_A=stage.block_size_a)
+    return safe_compute_triples(
+        cc_obj,
+        compute_eee=stage.compute_eee,
+        compute_t2e1p=stage.compute_t2e1p,
+        block_size_A=stage.block_size_a,
+    )
 
 
 def _keep_input_label(ref, sym):
@@ -3642,8 +4424,8 @@ def _keep_input_label(ref, sym):
     style the user wrote) or a NEO isotope mark (H+ deuteron, H* antimuon: 'H' would turn it into a
     proton in the final energy and in the next stage)."""
     if element_of(ref) != element_of(sym):
-        return sym                                # order changed; trust the optimizer
-    if is_ghost_label(ref) or re.search(r'[+*]', str(ref)):
+        return sym  # order changed; trust the optimizer
+    if is_ghost_label(ref) or re.search(r"[+*]", str(ref)):
         return ref
     return sym
 
@@ -3664,15 +4446,18 @@ def extract_optimized_atoms(opt_result, reference_atoms):
         for i, (sym, (x, y, z)) in enumerate(opt_result._atom):
             if same:
                 sym = _keep_input_label(reference_atoms[i][0], sym)
-            new_atoms.append((sym, (x * BOHR_TO_ANGSTROM, y * BOHR_TO_ANGSTROM, z * BOHR_TO_ANGSTROM)))
+            new_atoms.append(
+                (sym, (x * BOHR_TO_ANGSTROM, y * BOHR_TO_ANGSTROM, z * BOHR_TO_ANGSTROM))
+            )
         return new_atoms
     return reference_atoms
 
 
 def _electronic_mf(stage, atom_str, use_df):
     atom_str, ebasis = electron_mol_input(stage, atom_str)
-    mol = gto.M(atom=atom_str, basis=ebasis, charge=stage.charge,
-                spin=stage.multiplicity - 1, verbose=0)
+    mol = gto.M(
+        atom=atom_str, basis=ebasis, charge=stage.charge, spin=stage.multiplicity - 1, verbose=0
+    )
     open_shell = stage.multiplicity != 1
     if stage.method == "DFT":
         mf = (dft.UKS if open_shell else dft.RKS)(mol, xc=stage.xc)
@@ -3703,8 +4488,14 @@ def _neo_mol(stage, atom_str, verbose=None):
     mass list; classical atoms keep the library's table value) and their nuclear basis is scaled by
     sqrt(m / m_proton), the library's own rule for the H+ / H* / H# symbols."""
     atom_str, ebasis = electron_mol_input(stage, atom_str)
-    kw = dict(atom=atom_str, basis=ebasis, nuc_basis=stage.nuc_basis,
-              quantum_nuc=stage.quantum_nuc, charge=stage.charge, spin=stage.multiplicity - 1)
+    kw = dict(
+        atom=atom_str,
+        basis=ebasis,
+        nuc_basis=stage.nuc_basis,
+        quantum_nuc=stage.quantum_nuc,
+        charge=stage.charge,
+        spin=stage.multiplicity - 1,
+    )
     if verbose is not None:
         kw["verbose"] = verbose
     if not stage.nuc_mass or all(m is None for m, _ in stage.nuc_mass):
@@ -3741,8 +4532,11 @@ def proton_mean_field(stage, atom_str, use_df=None, verbose=0):
         mf = CNEO_CDFT(mol, **(dft_kw if stage.method == "DFT" else {"xc": "HF"}))
         if use_df and stage.method in ("MP2", "CCSD", "CCSD(T)"):
             symbols = [mol.atom_pure_symbol(i) for i in range(mol.natm)]
-            mf = cd_density_fit_unified(mf, jkfit_aux_e=jkfit_set(stage, symbols),
-                                        auxbasis_e=electronic_correlation_set(stage, symbols))
+            mf = cd_density_fit_unified(
+                mf,
+                jkfit_aux_e=jkfit_set(stage, symbols),
+                auxbasis_e=electronic_correlation_set(stage, symbols),
+            )
         mf.max_memory = stage.memory_mb
         mf.verbose = verbose
         mf.conv_tol = 1e-13 if stage.method != "DFT" else 1e-11
@@ -3752,7 +4546,7 @@ def proton_mean_field(stage, atom_str, use_df=None, verbose=0):
             if not mf.converged:
                 raise RuntimeError("CNEO-DFT did not converge")
         else:
-            mf.conv_tol_grad = 1e-7                       # DIIS warm-up, then ARH (cneo_hf's recipe)
+            mf.conv_tol_grad = 1e-7  # DIIS warm-up, then ARH (cneo_hf's recipe)
             mf.scf()
             mf = _cneo_accept(_cneo_tighten(mf, 1e-12, verbose), "CNEO-HF", 1e-8)
         return mf
@@ -3765,7 +4559,9 @@ def proton_mean_field(stage, atom_str, use_df=None, verbose=0):
     mf.conv_tol = 1e-11
     mf.kernel()
     if not mf.converged:
-        print(f"  [WARNING] NEO mean field is NOT converged (E = {mf.e_tot:.12f} Ha). Results of this stage are unreliable.")
+        print(
+            f"  [WARNING] NEO mean field is NOT converged (E = {mf.e_tot:.12f} Ha). Results of this stage are unreliable."
+        )
     return mf
 
 
@@ -3779,8 +4575,14 @@ def proton_correlated(stage, mf, use_df=None):
     use_df = stage.use_df if use_df is None else use_df
     frozen = resolve_frozen_core(stage.frozen_core, stage.atoms)
     if stage.cneo:
-        kw = {"constraint_level": "ccsd_t"} if (stage.method == "CCSD(T)" and stage.cneo_variant == "ccd") else {}
-        cc_obj = (CNEODFCCSD if use_df else CNEOCCSD)(mf, frozen=frozen, variant=stage.cneo_variant, **kw)
+        kw = (
+            {"constraint_level": "ccsd_t"}
+            if (stage.method == "CCSD(T)" and stage.cneo_variant == "ccd")
+            else {}
+        )
+        cc_obj = (CNEODFCCSD if use_df else CNEOCCSD)(
+            mf, frozen=frozen, variant=stage.cneo_variant, **kw
+        )
     else:
         cc_obj = (NEO_DFCCSD if use_df else NEO_CCSD)(mf)
         cc_obj.frozen = frozen
@@ -3804,8 +4606,11 @@ def proton_gradient(stage, mf, cc_obj=None):
         return np.asarray(NEOGradients(mf).kernel())
     cc_obj.solve_lambda()
     if stage.cneo:
-        kw = dict(compute_eee=stage.compute_eee, compute_t2e1p=stage.compute_t2e1p) \
-            if stage.method == "CCSD(T)" else {}
+        kw = (
+            dict(compute_eee=stage.compute_eee, compute_t2e1p=stage.compute_t2e1p)
+            if stage.method == "CCSD(T)"
+            else {}
+        )
         return np.asarray(cc_obj.Gradients(**kw).kernel())
     grad_obj = cc_obj.Gradients()
     if stage.method == "CCSD(T)":
@@ -3820,6 +4625,7 @@ def electronic_ccsdt_gradient(cc_obj):
     silently uses the CCSD lambdas and is off by ~1e-5 Ha/Bohr."""
     from pyscf.cc import ccsd_t_lambda
     from pyscf.grad import ccsd_t as ccsd_t_grad
+
     eris = cc_obj.ao2mo()
     conv, l1, l2 = ccsd_t_lambda.kernel(cc_obj, eris, cc_obj.t1, cc_obj.t2, verbose=0)
     if not conv:
@@ -3853,6 +4659,7 @@ def build_mp2(stage, atom_str, use_df=None):
     verbose = stage.verbose if stage.verbose_explicit else 0
     if stage.system_type == "ELECTRONIC":
         from pyscf import mp as pyscf_mp
+
         mf, open_shell = _electronic_mf(stage, atom_str, use_df)
         mf.max_memory = stage.memory_mb
         mf.conv_tol = 1e-11
@@ -3861,9 +4668,12 @@ def build_mp2(stage, atom_str, use_df=None):
         if use_df:
             from pyscf.mp.dfmp2 import DFMP2 as _DFMP2
             from pyscf.mp.dfump2 import DFUMP2 as _DFUMP2
+
             mp = (_DFUMP2 if open_shell else _DFMP2)(mf, frozen=frozen)
             mol = mf.mol
-            corr = electronic_correlation_set(stage, [mol.atom_pure_symbol(i) for i in range(mol.natm)])
+            corr = electronic_correlation_set(
+                stage, [mol.atom_pure_symbol(i) for i in range(mol.natm)]
+            )
             mp.with_df = pyscf_df.DF(mol, auxbasis=corr)
         else:
             mp = (pyscf_mp.UMP2 if open_shell else pyscf_mp.MP2)(mf, frozen=frozen)
@@ -3886,13 +4696,17 @@ def build_mp2(stage, atom_str, use_df=None):
         symbols = [mol.atom_pure_symbol(i) for i in range(mol.natm)]
         jk = jkfit_set(stage, symbols)
         corr = electronic_correlation_set(stage, symbols)
-        mf = cd_density_fit_unified(NEOHF(mol), auxbasis_e=corr, jkfit_aux_e=jk, n_recipe="pavosevic")
+        mf = cd_density_fit_unified(
+            NEOHF(mol), auxbasis_e=corr, jkfit_aux_e=jk, n_recipe="pavosevic"
+        )
         mf.max_memory = stage.memory_mb
         mf.conv_tol = 1e-11
         mf.verbose = verbose
         mf.kernel()
         if not mf.converged:
-            print(f"  [WARNING] NEO-HF is NOT converged (E = {mf.e_tot:.12f} Ha). Results of this stage are unreliable.")
+            print(
+                f"  [WARNING] NEO-HF is NOT converged (E = {mf.e_tot:.12f} Ha). Results of this stage are unreliable."
+            )
         mp = NEO_DFMP2(mf, frozen=frozen)
     else:
         raise ValueError(f"Unknown sector {stage.system_type}")
@@ -3920,13 +4734,16 @@ def numerical_gradient(stage, atoms, h=0.0015):
             for sign in (1, -1):
                 c = coords.copy()
                 c[i, j] += sign * h
-                e.append(run_single_point_calculation(stage, list(zip(labels, map(tuple, c))),
-                                                      use_df=stage.use_df))
+                e.append(
+                    run_single_point_calculation(
+                        stage, list(zip(labels, map(tuple, c))), use_df=stage.use_df
+                    )
+                )
             g[i, j] = (e[0] - e[1]) / (2 * h) * BOHR_TO_ANGSTROM
     return g
 
 
-_COMPONENTS = {}          # (use_df, geometry key) -> energy components, for the final-geometry report
+_COMPONENTS = {}  # (use_df, geometry key) -> energy components, for the final-geometry report
 
 
 def _geometry_key(atom_str):
@@ -3944,8 +4761,13 @@ def _record_components(stage, atom_str, use_df, hf, mp2=None, ccsd=None, t=None)
     HF, MP2 or CCSD, (T) and the total even when the optimizer only kept the total."""
     total = ccsd + (t or 0.0) if ccsd is not None else (mp2 if mp2 is not None else hf)
     _COMPONENTS[(bool(use_df), _geometry_key(atom_str))] = {
-        "HF": hf, "MP2": mp2, "CCSD": ccsd, "(T)": t,
-        "CCSD(T)": (ccsd + t) if (ccsd is not None and t is not None) else None, "total": total}
+        "HF": hf,
+        "MP2": mp2,
+        "CCSD": ccsd,
+        "(T)": t,
+        "CCSD(T)": (ccsd + t) if (ccsd is not None and t is not None) else None,
+        "total": total,
+    }
 
 
 def cc_mp2_energy(cc_obj, mf):
@@ -3967,16 +4789,22 @@ def report_components(stage, atoms, use_df):
     label = "DF/RI" if use_df else "CONV/Exact"
     if comps is None:
         if stage.method != "HF":
-            print(f"  [Energy Components] {label}: not available (energy reused from an earlier run)")
+            print(
+                f"  [Energy Components] {label}: not available (energy reused from an earlier run)"
+            )
         return None
     if stage.method == "HF":
         return comps
     print(f"  [Energy Components] {label}, final geometry:")
     print(f"      Mean field (HF)      : {comps['HF']:.12f} Ha")
     if comps["MP2"] is not None:
-        print(f"      MP2                  : {comps['MP2']:.12f} Ha  (E_corr = {comps['MP2'] - comps['HF']:.12f})")
+        print(
+            f"      MP2                  : {comps['MP2']:.12f} Ha  (E_corr = {comps['MP2'] - comps['HF']:.12f})"
+        )
     if comps["CCSD"] is not None:
-        print(f"      CCSD                 : {comps['CCSD']:.12f} Ha  (E_corr = {comps['CCSD'] - comps['HF']:.12f})")
+        print(
+            f"      CCSD                 : {comps['CCSD']:.12f} Ha  (E_corr = {comps['CCSD'] - comps['HF']:.12f})"
+        )
     if comps["(T)"] is not None:
         print(f"      (T) correction       : {comps['(T)']:.12f} Ha")
         print(f"      CCSD(T)              : {comps['CCSD(T)']:.12f} Ha")
@@ -3987,8 +4815,14 @@ def run_single_point_components(stage, atoms, use_df=True):
     """Energies at `atoms`: {'HF', 'MP2', 'CCSD', 'CCSD(T)', 'total'} (missing = None); remembered for the
     final-geometry report."""
     out = _single_point_components(stage, atoms, use_df)
-    t = (out['CCSD(T)'] - out['CCSD']) if (out['CCSD(T)'] is not None and out['CCSD'] is not None) else None
-    _record_components(stage, atoms_to_string(atoms), use_df, out['HF'], mp2=out['MP2'], ccsd=out['CCSD'], t=t)
+    t = (
+        (out["CCSD(T)"] - out["CCSD"])
+        if (out["CCSD(T)"] is not None and out["CCSD"] is not None)
+        else None
+    )
+    _record_components(
+        stage, atoms_to_string(atoms), use_df, out["HF"], mp2=out["MP2"], ccsd=out["CCSD"], t=t
+    )
     return out
 
 
@@ -4049,8 +4883,8 @@ def _single_point_components(stage, atoms, use_df=True):
 # ---------------------------------------------------------------------------------------------------------------
 # v04.05: FREQ -- harmonic frequencies from the nuclear Hessian at the stage geometry
 # ---------------------------------------------------------------------------------------------------------------
-FREQ_STEP_GRADIENT_BOHR = 0.005     # central differences of analytic gradients
-FREQ_STEP_ENERGY_BOHR = 0.01        # second differences of energies (no analytic gradient)
+FREQ_STEP_GRADIENT_BOHR = 0.005  # central differences of analytic gradients
+FREQ_STEP_ENERGY_BOHR = 0.01  # second differences of energies (no analytic gradient)
 
 
 def analytic_hessian_available(stage):
@@ -4071,10 +4905,14 @@ def freq_route(stage):
 
 def freq_route_label(stage, route=None):
     route = route or freq_route(stage)
-    asked = {"analytic": " (ANFREQ)", "numerical": " (NUMFREQ)"}.get(getattr(stage, "freq_mode", "auto"), "")
+    asked = {"analytic": " (ANFREQ)", "numerical": " (NUMFREQ)"}.get(
+        getattr(stage, "freq_mode", "auto"), ""
+    )
     if route == "analytic":
         return "analytic (PySCF)" + asked
-    h = stage.freq_step or (FREQ_STEP_GRADIENT_BOHR if route == "gradient" else FREQ_STEP_ENERGY_BOHR)
+    h = stage.freq_step or (
+        FREQ_STEP_GRADIENT_BOHR if route == "gradient" else FREQ_STEP_ENERGY_BOHR
+    )
     n = 3 * len(stage.atoms)
     runs = 2 * n + 1 if route == "gradient" else 1 + 2 * n + 2 * n * (n - 1)
     what = "analytic-gradient differences" if route == "gradient" else "energy second differences"
@@ -4087,23 +4925,35 @@ def _validate_freq(stage):
             stage.warn("%freq_step only acts in FREQ stages -- ignored")
         return
     if stage.system_type not in ("ELECTRONIC", "POSITRON"):
-        stage.error(f"FREQ: the ELECTRONIC and POSITRON sectors only (not {stage.system_type}): moving a quantum "
-                    f"nucleus' basis centre is not a vibration")
+        stage.error(
+            f"FREQ: the ELECTRONIC and POSITRON sectors only (not {stage.system_type}): moving a quantum "
+            f"nucleus' basis centre is not a vibration"
+        )
     if any(is_ghost_label(sym) for sym, _ in stage.atoms):
         stage.error("FREQ: ghost atoms have no mass; remove them from a FREQ stage")
     if len(stage.atoms) < 2:
         stage.error("FREQ: a single atom has no vibrations")
-    if stage.constraints or stage.pinnings or stage.pinnings_xyz or stage.equivalences or stage.equivalences_xyz:
+    if (
+        stage.constraints
+        or stage.pinnings
+        or stage.pinnings_xyz
+        or stage.equivalences
+        or stage.equivalences_xyz
+    ):
         stage.warn("FREQ: constraints, pins and equivalences are ignored (every atom moves)")
     if stage.freq_mode == "analytic" and not analytic_hessian_available(stage):
-        stage.error(f"ANFREQ: no analytic Hessian for {stage.method} in the {stage.system_type} sector (PySCF has "
-                    f"one for electronic HF and DFT only); use FREQ or NUMFREQ, which build a numerical Hessian")
+        stage.error(
+            f"ANFREQ: no analytic Hessian for {stage.method} in the {stage.system_type} sector (PySCF has "
+            f"one for electronic HF and DFT only); use FREQ or NUMFREQ, which build a numerical Hessian"
+        )
         return
     route = freq_route(stage) if stage.system_type in ("ELECTRONIC", "POSITRON") else None
     if route == "energy":
         why = analytic_gradient_available(stage)[1]
-        stage.warn(f"FREQ: no analytic gradient ({why}), so the Hessian comes from second differences of "
-                   f"energies ({freq_route_label(stage)}); converge the geometry with the same method first")
+        stage.warn(
+            f"FREQ: no analytic gradient ({why}), so the Hessian comes from second differences of "
+            f"energies ({freq_route_label(stage)}); converge the geometry with the same method first"
+        )
     elif route == "gradient" and len(stage.atoms) > 2:
         stage.warn(f"FREQ: {freq_route_label(stage)}")
 
@@ -4122,6 +4972,7 @@ def _freq_cache(stage, route, h):
     """Finished displacements of this FREQ stage (SLURM / --resume / --stage-records only), so a requeued job
     does not repeat them: <job>_freq_points.json, keyed by the stage signature, route and step."""
     import json
+
     path = f"{_stage_prefix(stage)}_freq_points.json"
     key = {"signature": stage_signature(stage), "route": route, "step_bohr": h}
     points = {}
@@ -4143,18 +4994,42 @@ def _freq_cache(stage, route, h):
         with open(tmp, "w") as f:
             json.dump(dict(key, points=points), f)
         os.replace(tmp, path)
+
     return points, save
 
 
-_HESSIANS = {}            # (geometry, settings, route) -> (H, e0, g0, route, stage): reused by later stages
+_HESSIANS = {}  # (geometry, settings, route) -> (H, e0, g0, route, stage): reused by later stages
 
 
 def _hessian_key(stage, route):
     """Everything that defines the surface: a Hessian is reused only when all of it matches."""
-    fields = ("method", "system_type", "use_df", "elec_basis", "elec_basis_groups", "pos_basis_groups", "charge", "multiplicity", "frozen_core", "n_pos",
-              "pos_spin", "pos_basis_name", "pos_basis_spec", "pos_atom_spec", "pos_aux", "jkfit_aux_e", "xc",
-              "compute_eee", "compute_t2e1p", "freq_step")
-    return (_geometry_key(atoms_to_string(stage.atoms)), route, repr([getattr(stage, f, None) for f in fields]))
+    fields = (
+        "method",
+        "system_type",
+        "use_df",
+        "elec_basis",
+        "elec_basis_groups",
+        "pos_basis_groups",
+        "charge",
+        "multiplicity",
+        "frozen_core",
+        "n_pos",
+        "pos_spin",
+        "pos_basis_name",
+        "pos_basis_spec",
+        "pos_atom_spec",
+        "pos_aux",
+        "jkfit_aux_e",
+        "xc",
+        "compute_eee",
+        "compute_t2e1p",
+        "freq_step",
+    )
+    return (
+        _geometry_key(atoms_to_string(stage.atoms)),
+        route,
+        repr([getattr(stage, f, None) for f in fields]),
+    )
 
 
 def freq_hessian(stage):
@@ -4164,8 +5039,11 @@ def freq_hessian(stage):
     key = _hessian_key(stage, freq_route(stage))
     if key in _HESSIANS:
         H, e0, g0, route, where = _HESSIANS[key]
-        how = {"analytic": "analytic", "gradient": "numerical (from analytic gradients)",
-               "energy": "numerical (from energies)"}[route]
+        how = {
+            "analytic": "analytic",
+            "gradient": "numerical (from analytic gradients)",
+            "energy": "numerical (from energies)",
+        }[route]
         print(f"  [Hessian] Reusing the {how} Hessian computed at this geometry in {where}")
         return H.copy(), e0, g0, route
     H, e0, g0, route = _freq_hessian(stage)
@@ -4175,7 +5053,7 @@ def freq_hessian(stage):
 
 def _freq_hessian(stage):
     labels = [a for a, _ in stage.atoms]
-    x0 = np.array([c for _, c in stage.atoms], float) / BOHR_TO_ANGSTROM          # bohr
+    x0 = np.array([c for _, c in stage.atoms], float) / BOHR_TO_ANGSTROM  # bohr
     natm, n = len(labels), 3 * len(labels)
     route = freq_route(stage)
 
@@ -4191,24 +5069,35 @@ def _freq_hessian(stage):
             g = np.asarray(mf.nuc_grad_method().kernel())
             return hess, float(mf.e_tot), g, "analytic"
         except Exception as err:
-            if getattr(stage, "freq_mode", "auto") == "analytic":      # ANFREQ asked for the analytic one only
+            if (
+                getattr(stage, "freq_mode", "auto") == "analytic"
+            ):  # ANFREQ asked for the analytic one only
                 raise
-            print(f"  [Notice] PySCF's analytic Hessian failed ({type(err).__name__}: {err}); using gradient "
-                  f"differences")
+            print(
+                f"  [Notice] PySCF's analytic Hessian failed ({type(err).__name__}: {err}); using gradient "
+                f"differences"
+            )
             route = "gradient"
-    h = stage.freq_step or (FREQ_STEP_GRADIENT_BOHR if route == "gradient" else FREQ_STEP_ENERGY_BOHR)
+    h = stage.freq_step or (
+        FREQ_STEP_GRADIENT_BOHR if route == "gradient" else FREQ_STEP_ENERGY_BOHR
+    )
     points, save = _freq_cache(stage, route, h)
     t0 = time.time()
 
     if route == "gradient":
+
         def grad_at(key, x):
             if key not in points:
                 e, g = energy_and_forces(stage, atoms_to_string(atoms_at(x)))
                 if g is None:
                     raise RuntimeError("the analytic gradient failed at a displaced geometry")
-                points[key] = [float(e), (np.asarray(g) * BOHR_TO_ANGSTROM).ravel().tolist()]    # Ha/bohr
+                points[key] = [
+                    float(e),
+                    (np.asarray(g) * BOHR_TO_ANGSTROM).ravel().tolist(),
+                ]  # Ha/bohr
                 save()
             return points[key][0], np.array(points[key][1])
+
         e0, g0 = grad_at("0", x0)
         H = np.zeros((n, n))
         for a in range(n):
@@ -4221,12 +5110,17 @@ def _freq_hessian(stage):
             print(f"  [Freq] coordinate {a + 1}/{n} done ({time.time() - t0:.0f} s)")
         asym = float(np.abs(H - H.T).max())
         H = 0.5 * (H + H.T)
-        print(f"  [Freq] Hessian from {2 * n + 1} gradients, step {h:g} bohr; largest asymmetry before "
-              f"symmetrizing {asym:.2e} Ha/bohr^2 (numerical noise)")
+        print(
+            f"  [Freq] Hessian from {2 * n + 1} gradients, step {h:g} bohr; largest asymmetry before "
+            f"symmetrizing {asym:.2e} Ha/bohr^2 (numerical noise)"
+        )
     else:
+
         def energy_at(key, x):
             if key not in points:
-                points[key] = float(run_single_point_calculation(stage, atoms_at(x), use_df=stage.use_df))
+                points[key] = float(
+                    run_single_point_calculation(stage, atoms_at(x), use_df=stage.use_df)
+                )
                 save()
             return points[key]
 
@@ -4235,6 +5129,7 @@ def _freq_hessian(stage):
             for a, s in moves:
                 x[a] += s * h
             return x.reshape(natm, 3)
+
         e0 = energy_at("0", x0)
         H = np.zeros((n, n))
         g0 = np.zeros(n)
@@ -4242,27 +5137,40 @@ def _freq_hessian(stage):
         for a in range(n):
             ep[a] = energy_at(f"{a}+", shifted([(a, 1)]))
             em[a] = energy_at(f"{a}-", shifted([(a, -1)]))
-            H[a, a] = (ep[a] - 2 * e0 + em[a]) / h ** 2
+            H[a, a] = (ep[a] - 2 * e0 + em[a]) / h**2
             g0[a] = (ep[a] - em[a]) / (2 * h)
         for a in range(n):
             for b in range(a + 1, n):
-                vals = [energy_at(f"{a}{sa}{b}{sb}", shifted([(a, 1 if sa == "+" else -1), (b, 1 if sb == "+" else -1)]))
-                        for sa, sb in (("+", "+"), ("+", "-"), ("-", "+"), ("-", "-"))]
-                H[a, b] = H[b, a] = (vals[0] - vals[1] - vals[2] + vals[3]) / (4 * h ** 2)
+                vals = [
+                    energy_at(
+                        f"{a}{sa}{b}{sb}",
+                        shifted([(a, 1 if sa == "+" else -1), (b, 1 if sb == "+" else -1)]),
+                    )
+                    for sa, sb in (("+", "+"), ("+", "-"), ("-", "+"), ("-", "-"))
+                ]
+                H[a, b] = H[b, a] = (vals[0] - vals[1] - vals[2] + vals[3]) / (4 * h**2)
             print(f"  [Freq] coordinate {a + 1}/{n} done ({time.time() - t0:.0f} s)")
         print(f"  [Freq] Hessian from {1 + 2 * n + 2 * n * (n - 1)} energies, step {h:g} bohr")
         g0 = g0.reshape(natm, 3)
-    return H.reshape(natm, 3, natm, 3).transpose(0, 2, 1, 3), float(e0), np.asarray(g0).reshape(natm, 3), route
+    return (
+        H.reshape(natm, 3, natm, 3).transpose(0, 2, 1, 3),
+        float(e0),
+        np.asarray(g0).reshape(natm, 3),
+        route,
+    )
 
 
 def freq_masses(stage):
     """Atomic masses (amu) for the frequencies: the most abundant isotope of each element, as Gaussian and
     ORCA do."""
     from pyscf.data import elements
-    return np.array([elements.COMMON_ISOTOPE_MASSES[gto.charge(element_of(sym))] for sym, _ in stage.atoms])
+
+    return np.array(
+        [elements.COMMON_ISOTOPE_MASSES[gto.charge(element_of(sym))] for sym, _ in stage.atoms]
+    )
 
 
-_LAST_FREQ = {}           # frequencies of the last run_freq (the TS check reads them)
+_LAST_FREQ = {}  # frequencies of the last run_freq (the TS check reads them)
 
 
 def run_freq(stage):
@@ -4270,6 +5178,7 @@ def run_freq(stage):
     geometry: an OPT stage before it passes its result on)."""
     from pyscf.hessian import thermo
     from pyscf.data import nist
+
     job = stage.job_name or f"Stage_{stage.stage_id}"
     print(f"[Freq] Hessian: {freq_route_label(stage)}")
     t0 = time.time()
@@ -4277,42 +5186,61 @@ def run_freq(stage):
     gmax = float(np.abs(g0).max()) if g0 is not None else float("nan")
     print(f"[Freq] Reference energy: {e0:.12f} Ha; largest gradient component {gmax:.2e} Ha/bohr")
     if gmax > 1e-3:
-        print("[Freq] WARNING: this is not a stationary point (gradient > 1e-3 Ha/bohr): the frequencies are not "
-              "meaningful. Optimize the geometry with the same method and basis first.")
+        print(
+            "[Freq] WARNING: this is not a stationary point (gradient > 1e-3 Ha/bohr): the frequencies are not "
+            "meaningful. Optimize the geometry with the same method and basis first."
+        )
     labels = [a for a, _ in stage.atoms]
     masses = freq_masses(stage)
-    mol = gto.M(atom=atoms_to_string([(element_of(a), c) for a, c in stage.atoms]), basis="sto-3g",
-                spin=sum(gto.charge(element_of(a)) for a in labels) % 2, verbose=0)
+    mol = gto.M(
+        atom=atoms_to_string([(element_of(a), c) for a, c in stage.atoms]),
+        basis="sto-3g",
+        spin=sum(gto.charge(element_of(a)) for a in labels) % 2,
+        verbose=0,
+    )
     res = thermo.harmonic_analysis(mol, hess, imaginary_freq=False, mass=masses)
     freq = np.asarray(res["freq_wavenumber"]).real
     _LAST_FREQ["freq"] = freq.tolist()
     red = np.asarray(res["reduced_mass"])
-    kf = np.asarray(res["force_const_dyne"])        # PySCF's "force_const_dyne" is in mdyn/A
-    modes = np.asarray(res["norm_mode"])                    # (nmode, natm, 3), Cartesian displacements
+    kf = np.asarray(res["force_const_dyne"])  # PySCF's "force_const_dyne" is in mdyn/A
+    modes = np.asarray(res["norm_mode"])  # (nmode, natm, 3), Cartesian displacements
     zpe = 0.5 * float(freq[freq > 0].sum()) / nist.HARTREE2WAVENUMBER
     n_imag = int((freq < 0).sum())
     print("\n" + "-" * 80)
-    print(f"[Freq] Harmonic frequencies ({stage.method}, {stage.system_type}, "
-          f"{'DF' if stage.use_df else 'CONV'}; {len(freq)} modes; masses: most abundant isotopes)")
-    print(f"  {'Mode':>4} {'Frequency (cm^-1)':>18} {'Reduced mass (amu)':>19} {'Force const. (mdyn/A)':>22}")
+    print(
+        f"[Freq] Harmonic frequencies ({stage.method}, {stage.system_type}, "
+        f"{'DF' if stage.use_df else 'CONV'}; {len(freq)} modes; masses: most abundant isotopes)"
+    )
+    print(
+        f"  {'Mode':>4} {'Frequency (cm^-1)':>18} {'Reduced mass (amu)':>19} {'Force const. (mdyn/A)':>22}"
+    )
     for i, (f, m, k) in enumerate(zip(freq, red, kf)):
         tag = "  imaginary" if f < 0 else ""
         print(f"  {i + 1:>4} {f:>18.2f} {m:>19.4f} {k:>22.4f}{tag}")
-    print(f"  Zero-point energy: {zpe:.8f} Ha = {zpe * 2625.49964:.4f} kJ/mol "
-          f"= {zpe * 627.509474:.4f} kcal/mol")
+    print(
+        f"  Zero-point energy: {zpe:.8f} Ha = {zpe * 2625.49964:.4f} kJ/mol "
+        f"= {zpe * 627.509474:.4f} kcal/mol"
+    )
     print(f"  Energy + ZPE: {e0 + zpe:.12f} Ha")
     if n_imag:
-        print(f"  [Freq] {n_imag} imaginary frequenc{'y' if n_imag == 1 else 'ies'} (printed negative): a "
-              f"saddle point, or a geometry that is not fully optimized")
+        print(
+            f"  [Freq] {n_imag} imaginary frequenc{'y' if n_imag == 1 else 'ies'} (printed negative): a "
+            f"saddle point, or a geometry that is not fully optimized"
+        )
     print("-" * 80)
     # <job>_freq.txt (report file: decimal comma with --decimal-comma) and <job>_freq.molden (normal modes)
     with open(f"{job}_freq.txt", "w") as f:
-        f.write(f"# newBRORSEN v{VERSION} FREQ: {stage.method} {stage.system_type} "
-                f"{'DF' if stage.use_df else 'CONV'}, basis {stage.elec_basis}"
-                f"{', positron basis ' + str(stage.pos_basis_name) if stage.system_type == 'POSITRON' else ''}\n")
+        f.write(
+            f"# newBRORSEN v{VERSION} FREQ: {stage.method} {stage.system_type} "
+            f"{'DF' if stage.use_df else 'CONV'}, basis {stage.elec_basis}"
+            f"{', positron basis ' + str(stage.pos_basis_name) if stage.system_type == 'POSITRON' else ''}\n"
+        )
         f.write(f"# Hessian: {freq_route_label(stage, route)}\n")
-        f.write("# Masses: most abundant isotopes (amu): "
-                + ", ".join(f"{element_of(a)} {num(m, '.6f')}" for a, m in zip(labels, masses)) + "\n")
+        f.write(
+            "# Masses: most abundant isotopes (amu): "
+            + ", ".join(f"{element_of(a)} {num(m, '.6f')}" for a, m in zip(labels, masses))
+            + "\n"
+        )
         f.write(f"Reference energy (Ha)\t{num(e0, '.12f')}\n")
         f.write(f"Largest gradient component (Ha/bohr)\t{num(gmax, '.3e')}\n")
         f.write(f"Zero-point energy (Ha)\t{num(zpe, '.8f')}\n")
@@ -4326,12 +5254,14 @@ def run_freq(stage):
         for i, mode in enumerate(modes):
             f.write(f"Mode {i + 1}\t{num(freq[i], '.2f')} cm-1\n")
             for a, d in zip(labels, mode):
-                f.write(f"{a}\t" + "\t".join(num(v, '.6f') for v in d) + "\n")
-        f.write("\n# Cartesian Hessian (Ha/bohr^2), rows and columns atom-major (atom 1 x, y, z, atom 2 ...)\n")
+                f.write(f"{a}\t" + "\t".join(num(v, ".6f") for v in d) + "\n")
+        f.write(
+            "\n# Cartesian Hessian (Ha/bohr^2), rows and columns atom-major (atom 1 x, y, z, atom 2 ...)\n"
+        )
         hm = hess.transpose(0, 2, 1, 3).reshape(3 * len(labels), -1)
         for row in hm:
-            f.write("\t".join(num(v, '.8e') for v in row) + "\n")
-    with open(f"{job}_freq.molden", "w") as f:            # Molden vibration format: Jmol, Avogadro, Molden
+            f.write("\t".join(num(v, ".8e") for v in row) + "\n")
+    with open(f"{job}_freq.molden", "w") as f:  # Molden vibration format: Jmol, Avogadro, Molden
         f.write("[Molden Format]\n[FREQ]\n")
         for fr in freq:
             f.write(f"{fr:12.4f}\n")
@@ -4353,7 +5283,7 @@ def run_freq(stage):
 # ---------------------------------------------------------------------------------------------------------------
 # v04.05: TS (transition-state search) and IRC with geomeTRIC, on the wrapper's own energies and gradients
 # ---------------------------------------------------------------------------------------------------------------
-TS_HESSIAN_CHOICES = ("auto", "first", "each", "never")      # plus "stride:N" and "file:<path>"
+TS_HESSIAN_CHOICES = ("auto", "first", "each", "never")  # plus "stride:N" and "file:<path>"
 
 
 def _validate_ts(stage):
@@ -4368,31 +5298,49 @@ def _validate_ts(stage):
     if any(is_ghost_label(sym) for sym, _ in stage.atoms):
         stage.error(f"{word}: ghost atoms have no mass; remove them")
     if len(stage.atoms) < 3:
-        stage.error(f"{word}: a transition state needs at least 3 atoms (a diatomic has only the bond length)")
+        stage.error(
+            f"{word}: a transition state needs at least 3 atoms (a diatomic has only the bond length)"
+        )
     h = stage.ts_hessian
     if not (h in TS_HESSIAN_CHOICES or re.fullmatch(r"stride:\d+", h) or h.startswith("file:")):
-        stage.error(f"%ts_hessian must be auto, first, each, never, stride:<N> or file:<path>, got {h!r}")
+        stage.error(
+            f"%ts_hessian must be auto, first, each, never, stride:<N> or file:<path>, got {h!r}"
+        )
     elif h.startswith("file:") and not os.path.exists(h[5:]):
         stage.error(f"%ts_hessian {h}: no such file")
     elif h == "never" and word == "IRC":
         stage.error("IRC needs a Hessian at the transition state: %ts_hessian never is not allowed")
     if stage.irc_direction not in ("both", "forward", "backward"):
-        stage.error(f"%irc_direction must be both, forward or backward, got {stage.irc_direction!r}")
-    if stage.system_type in ("ELECTRONIC", "POSITRON") and not analytic_gradient_available(stage)[0]:
-        stage.warn(f"{word}: no analytic gradient ({analytic_gradient_available(stage)[1]}): every step uses "
-                   f"numerical gradients (6N energies each); slow except for small systems")
+        stage.error(
+            f"%irc_direction must be both, forward or backward, got {stage.irc_direction!r}"
+        )
+    if (
+        stage.system_type in ("ELECTRONIC", "POSITRON")
+        and not analytic_gradient_available(stage)[0]
+    ):
+        stage.warn(
+            f"{word}: no analytic gradient ({analytic_gradient_available(stage)[1]}): every step uses "
+            f"numerical gradients (6N energies each); slow except for small systems"
+        )
 
 
 def ts_hessian_label(stage):
     h = stage.ts_hessian
     if h == "auto":
-        return (f"computed by the wrapper at the start ({freq_route_label(stage)}), then updated by geomeTRIC "
-                f"every step")
-    return {"first": "geomeTRIC's finite differences at the first step, then updated",
-            "each": "geomeTRIC's finite differences at every step (robust, expensive)",
-            "never": "geomeTRIC's guess, updated every step (cheapest, least reliable)"}.get(
-        h, f"geomeTRIC's finite differences every {h[7:]} steps" if h.startswith("stride:")
-        else f"read from {h[5:]}, then updated")
+        return (
+            f"computed by the wrapper at the start ({freq_route_label(stage)}), then updated by geomeTRIC "
+            f"every step"
+        )
+    return {
+        "first": "geomeTRIC's finite differences at the first step, then updated",
+        "each": "geomeTRIC's finite differences at every step (robust, expensive)",
+        "never": "geomeTRIC's guess, updated every step (cheapest, least reliable)",
+    }.get(
+        h,
+        f"geomeTRIC's finite differences every {h[7:]} steps"
+        if h.startswith("stride:")
+        else f"read from {h[5:]}, then updated",
+    )
 
 
 def _geometric_saddle(stage, irc=False):
@@ -4401,18 +5349,28 @@ def _geometric_saddle(stage, irc=False):
     import geometric
     from geometric.errors import GeomOptNotConvergedError
     from pyscf.geomopt import geometric_solver
+
     job = stage.job_name or f"Stage_{stage.stage_id}"
-    mol = gto.M(atom=atoms_to_string([(element_of(a), c) for a, c in stage.atoms]), basis="sto-3g",
-                charge=stage.charge, spin=stage.multiplicity - 1, verbose=0)      # geometry carrier for geomeTRIC
+    mol = gto.M(
+        atom=atoms_to_string([(element_of(a), c) for a, c in stage.atoms]),
+        basis="sto-3g",
+        charge=stage.charge,
+        spin=stage.multiplicity - 1,
+        verbose=0,
+    )  # geometry carrier for geomeTRIC
     scanner = _WrapperGradScanner(stage, mol)
     engine = geometric_solver.PySCFEngine(scanner)
     engine.mol = scanner.mol.copy()
     engine.assert_convergence = True
-    if irc:          # geomeTRIC's IRC reads the fragment list, which a custom engine's molecule does not have yet
+    if irc:  # geomeTRIC's IRC reads the fragment list, which a custom engine's molecule does not have yet
         engine.M.build_topology()
     work = tempfile.mkdtemp(prefix=f".{job}_geometric_", dir=".")
-    kwargs = {"prefix": os.path.join(work, job), "maxiter": stage.opt_max_cycles or (100 if not irc else 300),
-              "transition": not irc, "irc": irc}
+    kwargs = {
+        "prefix": os.path.join(work, job),
+        "maxiter": stage.opt_max_cycles or (100 if not irc else 300),
+        "transition": not irc,
+        "irc": irc,
+    }
     if irc:
         kwargs["irc_direction"] = stage.irc_direction
     if not os.path.exists(os.path.join(os.path.dirname(geometric.optimize.__file__), "log.ini")):
@@ -4422,9 +5380,15 @@ def _geometric_saddle(stage, irc=False):
         H, e0, g0, route = freq_hessian(stage)
         path = f"{job}_initial_hessian.txt"
         np.savetxt(path, H.transpose(0, 2, 1, 3).reshape(3 * len(stage.atoms), -1))
-        how = {"analytic": "analytic", "gradient": "from analytic gradients", "energy": "from energies"}[route]
-        print(f"[{'IRC' if irc else 'TS'}] Initial Hessian ({how}) saved in {path} (Ha/bohr^2, numpy text: "
-              f"reusable with %ts_hessian file:{path})")
+        how = {
+            "analytic": "analytic",
+            "gradient": "from analytic gradients",
+            "energy": "from energies",
+        }[route]
+        print(
+            f"[{'IRC' if irc else 'TS'}] Initial Hessian ({how}) saved in {path} (Ha/bohr^2, numpy text: "
+            f"reusable with %ts_hessian file:{path})"
+        )
         kwargs["hessian"] = f"file:{os.path.abspath(path)}"
     else:
         kwargs["hessian"] = h if not h.startswith("file:") else f"file:{os.path.abspath(h[5:])}"
@@ -4433,7 +5397,9 @@ def _geometric_saddle(stage, irc=False):
         kwargs["constraints"] = constraints_file
     converged = True
     try:
-        geometric.optimize.run_optimizer(customengine=engine, input=os.path.join(work, job), **kwargs)
+        geometric.optimize.run_optimizer(
+            customengine=engine, input=os.path.join(work, job), **kwargs
+        )
     except GeomOptNotConvergedError:
         converged = False
     except Exception:
@@ -4448,6 +5414,7 @@ def _geometric_saddle(stage, irc=False):
 def _keep_geometric_files(work, job, pairs):
     """Copy geomeTRIC's outputs we keep into the job folder, then remove its work folder."""
     import glob, shutil
+
     kept = []
     for pattern, name in pairs:
         found = sorted(glob.glob(os.path.join(work, pattern)))
@@ -4464,18 +5431,26 @@ def run_ts(stage):
     geomeTRIC updates it every step; one gradient per step. Then FREQ at the result checks that it has exactly one
     imaginary frequency (%ts_freq false skips it)."""
     job = stage.job_name or f"Stage_{stage.stage_id}"
-    print(f"\n[TS] Transition-state search: geomeTRIC P-RFO (transition=True) on the {stage.system_type} "
-          f"{stage.method} surface")
+    print(
+        f"\n[TS] Transition-state search: geomeTRIC P-RFO (transition=True) on the {stage.system_type} "
+        f"{stage.method} surface"
+    )
     print(f"[TS] Hessian: {ts_hessian_label(stage)}")
     t_cpu, t_wall = time.process_time(), time.time()
     converged, ts_atoms, work, ncalls = _geometric_saddle(stage)
-    kept = _keep_geometric_files(work, job, [("*_optim.xyz", f"{job}_ts_path.xyz"), ("*.log", f"{job}_geometric.log")])
+    kept = _keep_geometric_files(
+        work, job, [("*_optim.xyz", f"{job}_ts_path.xyz"), ("*.log", f"{job}_geometric.log")]
+    )
     cpu, wall = time.process_time() - t_cpu, time.time() - t_wall
-    print(f"  [geomeTRIC TS Timing] CPU {cpu:.1f} s ({cpu/3600:.3f} h), Wall {wall:.1f} s ({wall/3600:.3f} h), "
-          f"{ncalls} gradient evaluations in the search")
+    print(
+        f"  [geomeTRIC TS Timing] CPU {cpu:.1f} s ({cpu / 3600:.3f} h), Wall {wall:.1f} s ({wall / 3600:.3f} h), "
+        f"{ncalls} gradient evaluations in the search"
+    )
     if not converged:
-        print(f"  [WARNING] the transition-state search did not converge in {stage.opt_max_cycles or 100} steps; the "
-              f"last geometry is reported (raise %opt_max_cycles, or start from a better guess, e.g. a NEB or a scan)")
+        print(
+            f"  [WARNING] the transition-state search did not converge in {stage.opt_max_cycles or 100} steps; the "
+            f"last geometry is reported (raise %opt_max_cycles, or start from a better guess, e.g. a NEB or a scan)"
+        )
     else:
         print("[TS] Transition-state search converged.")
     for name in kept:
@@ -4492,12 +5467,16 @@ def run_ts(stage):
         freqs = _LAST_FREQ.get("freq", [])
         n_imag = int(sum(1 for f in freqs if f < 0))
         if n_imag == 1:
-            print(f"[TS] Exactly one imaginary frequency ({min(freqs):.2f} cm^-1): a first-order saddle point. Its "
-                  f"normal mode (mode 1 in {view.job_name}_freq.molden) is the reaction coordinate; follow it with an "
-                  f"IRC stage ('! TS' with '%ts_mode irc') to see which minima it connects.")
+            print(
+                f"[TS] Exactly one imaginary frequency ({min(freqs):.2f} cm^-1): a first-order saddle point. Its "
+                f"normal mode (mode 1 in {view.job_name}_freq.molden) is the reaction coordinate; follow it with an "
+                f"IRC stage ('! TS' with '%ts_mode irc') to see which minima it connects."
+            )
         else:
-            print(f"[TS] WARNING: {n_imag} imaginary frequencies: {'a minimum, not a transition state' if n_imag == 0 else 'a higher-order saddle point'}. "
-                  f"Start from a better guess or use %ts_hessian each.")
+            print(
+                f"[TS] WARNING: {n_imag} imaginary frequencies: {'a minimum, not a transition state' if n_imag == 0 else 'a higher-order saddle point'}. "
+                f"Start from a better guess or use %ts_hessian each."
+            )
     return ts_atoms
 
 
@@ -4506,25 +5485,37 @@ def run_irc(stage):
     TS stage before it), downhill in both directions (%irc_direction). The path goes to <job>_irc.xyz with the
     energies; the stage passes its input geometry on."""
     job = stage.job_name or f"Stage_{stage.stage_id}"
-    print(f"\n[IRC] Intrinsic reaction coordinate: geomeTRIC (irc=True, direction {stage.irc_direction}) on the "
-          f"{stage.system_type} {stage.method} surface")
+    print(
+        f"\n[IRC] Intrinsic reaction coordinate: geomeTRIC (irc=True, direction {stage.irc_direction}) on the "
+        f"{stage.system_type} {stage.method} surface"
+    )
     print(f"[IRC] Hessian at the start: {ts_hessian_label(stage)}")
     t_cpu, t_wall = time.process_time(), time.time()
     converged, last_atoms, work, ncalls = _geometric_saddle(stage, irc=True)
-    kept = _keep_geometric_files(work, job, [("*_irc.xyz", f"{job}_irc.xyz"), ("*.log", f"{job}_geometric.log")])
+    kept = _keep_geometric_files(
+        work, job, [("*_irc.xyz", f"{job}_irc.xyz"), ("*.log", f"{job}_geometric.log")]
+    )
     cpu, wall = time.process_time() - t_cpu, time.time() - t_wall
-    print(f"  [geomeTRIC IRC Timing] CPU {cpu:.1f} s ({cpu/3600:.3f} h), Wall {wall:.1f} s ({wall/3600:.3f} h), "
-          f"{ncalls} gradient evaluations")
+    print(
+        f"  [geomeTRIC IRC Timing] CPU {cpu:.1f} s ({cpu / 3600:.3f} h), Wall {wall:.1f} s ({wall / 3600:.3f} h), "
+        f"{ncalls} gradient evaluations"
+    )
     if not converged:
-        print("  [WARNING] the IRC did not reach both minima within the step limit (raise %opt_max_cycles)")
+        print(
+            "  [WARNING] the IRC did not reach both minima within the step limit (raise %opt_max_cycles)"
+        )
     path = f"{job}_irc.xyz"
     if os.path.exists(path):
-        energies = [float(m.group(1)) for m in re.finditer(r"[Ee]nergy\s+(-?\d+\.\d+)", open(path).read())]
+        energies = [
+            float(m.group(1)) for m in re.finditer(r"[Ee]nergy\s+(-?\d+\.\d+)", open(path).read())
+        ]
         if energies:
             e_ts = max(energies)
-            print(f"[IRC] {len(energies)} points along the path; energies relative to the highest point "
-                  f"({e_ts:.10f} Ha): first end {(energies[0] - e_ts) * 627.509474:.3f} kcal/mol, last end "
-                  f"{(energies[-1] - e_ts) * 627.509474:.3f} kcal/mol")
+            print(
+                f"[IRC] {len(energies)} points along the path; energies relative to the highest point "
+                f"({e_ts:.10f} Ha): first end {(energies[0] - e_ts) * 627.509474:.3f} kcal/mol, last end "
+                f"{(energies[-1] - e_ts) * 627.509474:.3f} kcal/mol"
+            )
             with open(f"{job}_irc_energies.txt", "w") as f:
                 f.write("Point\tEnergy_Ha\tRelative_kcal/mol\n")
                 for i, e in enumerate(energies):
@@ -4543,21 +5534,29 @@ def _validate_neb(stage):
     if stage.system_type not in ("ELECTRONIC", "POSITRON"):
         stage.error(f"NEB: the ELECTRONIC and POSITRON sectors only (not {stage.system_type})")
     if not stage.neb_product:
-        stage.error("NEB needs the product geometry: a %neb_product block (xyz lines, same atoms in the same order "
-                    "as the stage geometry, which is the reactant) closed with 'end'")
+        stage.error(
+            "NEB needs the product geometry: a %neb_product block (xyz lines, same atoms in the same order "
+            "as the stage geometry, which is the reactant) closed with 'end'"
+        )
         return
     if [element_of(a) for a, _ in stage.neb_product] != [element_of(a) for a, _ in stage.atoms]:
-        stage.error("NEB: %neb_product must list the same atoms in the same order as the reactant geometry")
+        stage.error(
+            "NEB: %neb_product must list the same atoms in the same order as the reactant geometry"
+        )
     if not 5 <= stage.neb_images <= 50:
         stage.error(f"%neb_images must be 5-50 (geomeTRIC's default 11), got {stage.neb_images}")
     if any(is_ghost_label(sym) for sym, _ in stage.atoms):
         stage.error("NEB: ghost atoms are not supported")
     if not analytic_gradient_available(stage)[0]:
-        stage.warn(f"NEB: no analytic gradient ({analytic_gradient_available(stage)[1]}): every image and step uses "
-                   f"numerical gradients; very slow except for tiny systems")
-    stage.warn(f"NEB: {stage.neb_images} images, one gradient per moving image and step (typically 20-60 steps); "
-               f"it gives a guess for a TS stage, not the transition state itself; the end points should be minima "
-               f"(optimize them first, or %neb_optimize_ends true)")
+        stage.warn(
+            f"NEB: no analytic gradient ({analytic_gradient_available(stage)[1]}): every image and step uses "
+            f"numerical gradients; very slow except for tiny systems"
+        )
+    stage.warn(
+        f"NEB: {stage.neb_images} images, one gradient per moving image and step (typically 20-60 steps); "
+        f"it gives a guess for a TS stage, not the transition state itself; the end points should be minima "
+        f"(optimize them first, or %neb_optimize_ends true)"
+    )
 
 
 def _kabsch_align(mobile, ref):
@@ -4580,26 +5579,38 @@ def run_neb(stage):
     from geometric.params import NEBParams
     from geometric.neb import ElasticBand, OptimizeChain
     from pyscf.geomopt import geometric_solver
+
     job = stage.job_name or f"Stage_{stage.stage_id}"
     labels = [a for a, _ in stage.atoms]
     r = np.array([c for _, c in stage.atoms], float)
     p = _kabsch_align(np.array([c for _, c in stage.neb_product], float), r)
     n = stage.neb_images
     frames = [r + (p - r) * t for t in np.linspace(0.0, 1.0, n)]
-    print(f"\n[NEB] Climbing-image nudged elastic band (geomeTRIC), {n} images, reactant -> product "
-          f"(product aligned onto the reactant, RMSD {np.sqrt(((p - r) ** 2).sum(1).mean()):.3f} A)")
+    print(
+        f"\n[NEB] Climbing-image nudged elastic band (geomeTRIC), {n} images, reactant -> product "
+        f"(product aligned onto the reactant, RMSD {np.sqrt(((p - r) ** 2).sum(1).mean()):.3f} A)"
+    )
     M = Molecule()
     M.elem = [element_of(a) for a in labels]
     M.xyzs = [f.copy() for f in frames]
     M.comms = [f"image {i + 1}" for i in range(n)]
-    mol = gto.M(atom=atoms_to_string([(element_of(a), c) for a, c in stage.atoms]), basis="sto-3g",
-                charge=stage.charge, spin=stage.multiplicity - 1, verbose=0)
+    mol = gto.M(
+        atom=atoms_to_string([(element_of(a), c) for a, c in stage.atoms]),
+        basis="sto-3g",
+        charge=stage.charge,
+        spin=stage.multiplicity - 1,
+        verbose=0,
+    )
     scanner = _WrapperGradScanner(stage, mol)
     engine = geometric_solver.PySCFEngine(scanner)
     engine.mol = scanner.mol.copy()
     work = tempfile.mkdtemp(prefix=f".{job}_neb_", dir=".")
-    params = NEBParams(images=n, neb_maxcyc=stage.opt_max_cycles or 100, prefix=os.path.join(work, job),
-                       optep=stage.neb_optimize_ends)
+    params = NEBParams(
+        images=n,
+        neb_maxcyc=stage.opt_max_cycles or 100,
+        prefix=os.path.join(work, job),
+        optep=stage.neb_optimize_ends,
+    )
     t_cpu, t_wall = time.process_time(), time.time()
     try:
         chain = ElasticBand(M, engine=engine, tmpdir=work, params=params, plain=0)
@@ -4610,27 +5621,41 @@ def run_neb(stage):
     cpu, wall = time.process_time() - t_cpu, time.time() - t_wall
     energies = np.array([s.energy for s in chain.Structures])
     converged = chain.maxg < params.maxg and chain.avgg < params.avgg
-    k = 1 + int(np.argmax(energies[1:-1]))       # the highest interior image (the end points are minima)
-    ts_guess = [(lab, tuple(float(x) for x in c))
-                for lab, c in zip(labels, chain.Structures[k].cartesians.reshape(-1, 3) * BOHR_TO_ANGSTROM)]
-    print(f"  [geomeTRIC NEB Timing] CPU {cpu:.1f} s ({cpu/3600:.3f} h), Wall {wall:.1f} s ({wall/3600:.3f} h), "
-          f"{cycles} cycles, {scanner.cycle} gradient evaluations")
+    k = 1 + int(np.argmax(energies[1:-1]))  # the highest interior image (the end points are minima)
+    ts_guess = [
+        (lab, tuple(float(x) for x in c))
+        for lab, c in zip(labels, chain.Structures[k].cartesians.reshape(-1, 3) * BOHR_TO_ANGSTROM)
+    ]
+    print(
+        f"  [geomeTRIC NEB Timing] CPU {cpu:.1f} s ({cpu / 3600:.3f} h), Wall {wall:.1f} s ({wall / 3600:.3f} h), "
+        f"{cycles} cycles, {scanner.cycle} gradient evaluations"
+    )
     if not converged:
-        print(f"  [WARNING] the NEB did not converge in {params.maxcyc} cycles (max gradient {chain.maxg:.4f}, "
-              f"average {chain.avgg:.4f}; thresholds {params.maxg}, {params.avgg}); the highest image is still passed "
-              f"on as a TS guess (raise %opt_max_cycles for a better one)")
+        print(
+            f"  [WARNING] the NEB did not converge in {params.maxcyc} cycles (max gradient {chain.maxg:.4f}, "
+            f"average {chain.avgg:.4f}; thresholds {params.maxg}, {params.avgg}); the highest image is still passed "
+            f"on as a TS guess (raise %opt_max_cycles for a better one)"
+        )
     else:
         print(f"[NEB] Converged in {cycles} cycles.")
     e0 = energies[0]
     print(f"  {'Image':>5} {'Energy (Ha)':>18} {'Relative to image 1 (kcal/mol)':>32}")
     for i, e in enumerate(energies):
-        print(f"  {i + 1:>5} {e:>18.10f} {(e - e0) * 627.509474:>32.3f}{'   <- highest: TS guess' if i == k else ''}")
-    ends = "optimized end points" if stage.neb_optimize_ends else "end points as given, not optimized"
-    print(f"[NEB] Barrier estimate from image 1: {(energies[k] - e0) * 627.509474:.3f} kcal/mol; from the last "
-          f"image: {(energies[k] - energies[-1]) * 627.509474:.3f} kcal/mol ({ends})")
+        print(
+            f"  {i + 1:>5} {e:>18.10f} {(e - e0) * 627.509474:>32.3f}{'   <- highest: TS guess' if i == k else ''}"
+        )
+    ends = (
+        "optimized end points" if stage.neb_optimize_ends else "end points as given, not optimized"
+    )
+    print(
+        f"[NEB] Barrier estimate from image 1: {(energies[k] - e0) * 627.509474:.3f} kcal/mol; from the last "
+        f"image: {(energies[k] - energies[-1]) * 627.509474:.3f} kcal/mol ({ends})"
+    )
     if min(energies[0], energies[-1]) > energies[k] - 1e-6:
-        print("[NEB] WARNING: an end point is not below the highest interior image: the end points are probably not "
-              "minima. Optimize them first (OPT stages, or %neb_optimize_ends true).")
+        print(
+            "[NEB] WARNING: an end point is not below the highest interior image: the end points are probably not "
+            "minima. Optimize them first (OPT stages, or %neb_optimize_ends true)."
+        )
     last = sorted(glob.glob(os.path.join(work, "chain_*.xyz")))
     kept = []
     if last:
@@ -4660,6 +5685,7 @@ def run_single_point_calculation(stage, atoms, use_df=True):
 # Scans
 # ----------------------------------------------------------------------------
 
+
 def _fragment_split(stage):
     syms = [s for s, _ in stage.atoms]
     coords0 = np.array([c for _, c in stage.atoms], dtype=float)
@@ -4683,7 +5709,7 @@ def scan_coordinate(stage):
         return f"displacement of atoms {sc['range'][0]}-{sc['range'][1]} along {sc['axis']}", "A"
     for row in stage.zmat_rows:
         for pos, tok in enumerate(row[1:], 1):
-            if tok.lstrip('-') == sc["var"]:
+            if tok.lstrip("-") == sc["var"]:
                 return f"Z-matrix variable {sc['var']}", ("A" if pos == 2 else "deg")
     return f"Z-matrix variable {sc['var']}", "A"
 
@@ -4709,7 +5735,7 @@ def scan_geometry_at(stage, value):
     elif sc["mode"] == "translate":
         i0, i1 = sc["range"][0] - 1, sc["range"][1] - 1
         c = coords0.copy()
-        c[i0:i1 + 1, AXIS_INDEX[sc["axis"]]] += value
+        c[i0 : i1 + 1, AXIS_INDEX[sc["axis"]]] += value
     else:
         variables = dict(stage.zmat_vars)
         variables[sc["var"]] = float(value)
@@ -4720,7 +5746,9 @@ def scan_geometry_at(stage, value):
 def scan_geometries(stage):
     """[(coordinate value, atoms)] for the stage's scan definition."""
     sc = stage.scan
-    return [(v, scan_geometry_at(stage, v)) for v in np.linspace(sc["start"], sc["end"], sc["steps"])]
+    return [
+        (v, scan_geometry_at(stage, v)) for v in np.linspace(sc["start"], sc["end"], sc["steps"])
+    ]
 
 
 # 1 Ha/A^2 in N/m; amu in kg; c in cm/s
@@ -4732,6 +5760,7 @@ _HA_TO_CM1 = 219474.6313632
 
 def atomic_mass(sym):
     from pyscf.data import elements
+
     return float(elements.COMMON_ISOTOPE_MASSES[elements.charge(element_of(sym))])
 
 
@@ -4742,18 +5771,20 @@ def scan_reduced_mass(stage):
     syms = [s for s, _ in stage.atoms]
     if sc["mode"] == "fragment":
         _, _, k, _, _, _ = _fragment_split(stage)
-        ma = sum(atomic_mass(s) for s in syms[:k + 1])
-        mb = sum(atomic_mass(s) for s in syms[k + 1:])
-        return ma * mb / (ma + mb), f"fragments {'-'.join(syms[:k + 1])} / {'-'.join(syms[k + 1:])}"
+        ma = sum(atomic_mass(s) for s in syms[: k + 1])
+        mb = sum(atomic_mass(s) for s in syms[k + 1 :])
+        return ma * mb / (
+            ma + mb
+        ), f"fragments {'-'.join(syms[: k + 1])} / {'-'.join(syms[k + 1 :])}"
     if sc["mode"] == "bond":
         a, b = sc["atoms"][0] - 1, sc["atoms"][1] - 1
         ma, mb = atomic_mass(syms[a]), atomic_mass(syms[b])
         extra = "" if len(syms) == 2 else " (other atoms held fixed)"
-        return ma * mb / (ma + mb), f"atoms {syms[a]}{a+1} / {syms[b]}{b+1}{extra}"
+        return ma * mb / (ma + mb), f"atoms {syms[a]}{a + 1} / {syms[b]}{b + 1}{extra}"
     if sc["mode"] == "translate":
         i0, i1 = sc["range"][0] - 1, sc["range"][1] - 1
-        moving = syms[i0:i1 + 1]
-        rest = syms[:i0] + syms[i1 + 1:]
+        moving = syms[i0 : i1 + 1]
+        rest = syms[:i0] + syms[i1 + 1 :]
         if not rest:
             return None, "the whole molecule moves"
         ma, mb = sum(atomic_mass(s) for s in moving), sum(atomic_mass(s) for s in rest)
@@ -4763,16 +5794,17 @@ def scan_reduced_mass(stage):
 
 def fit_morse(radii, energies):
     def morse(r, De, a, re, E0):
-        return De * (1.0 - np.exp(-a * (r - re)))**2 + E0
+        return De * (1.0 - np.exp(-a * (r - re))) ** 2 + E0
 
     i_min = int(np.argmin(energies))
     p0 = [max(energies.max() - energies[i_min], 1e-4), 2.0, radii[i_min], energies[i_min]]
     from scipy.optimize import curve_fit
+
     popt, _ = curve_fit(morse, radii, energies, p0=p0, maxfev=20000)
     residuals = energies - morse(radii, *popt)
     ss_res = float(np.sum(residuals**2))
-    ss_tot = float(np.sum((energies - energies.mean())**2))
-    r_squared = 1.0 - ss_res / ss_tot if ss_tot > 0 else float('nan')
+    ss_tot = float(np.sum((energies - energies.mean()) ** 2))
+    r_squared = 1.0 - ss_res / ss_tot if ss_tot > 0 else float("nan")
     De_fit, a_fit, re_fit, E0_fit = (float(x) for x in popt)
     return (De_fit, a_fit, re_fit, E0_fit, r_squared), residuals
 
@@ -4784,13 +5816,15 @@ def fit_harmonic(x, energies):
     xm = x.mean()
     a, b, c = np.polyfit(x - xm, energies, 2)
     if a <= 0:
-        raise ValueError(f"the points curve downward (curvature {2*a:.3e}); there is no minimum to fit")
+        raise ValueError(
+            f"the points curve downward (curvature {2 * a:.3e}); there is no minimum to fit"
+        )
     xe = xm - b / (2 * a)
     E0 = c - b * b / (4 * a)
     residuals = energies - np.polyval([a, b, c], x - xm)
     ss_res = float(np.sum(residuals**2))
-    ss_tot = float(np.sum((energies - energies.mean())**2))
-    r2 = 1.0 - ss_res / ss_tot if ss_tot > 0 else float('nan')
+    ss_tot = float(np.sum((energies - energies.mean()) ** 2))
+    r2 = 1.0 - ss_res / ss_tot if ss_tot > 0 else float("nan")
     return (float(2 * a), float(xe), float(E0), r2), residuals
 
 
@@ -4807,12 +5841,14 @@ def cubic_curvature_shift(x, energies, k, xe):
 
 
 def harmonic_frequency_cm1(k_ha_per_a2, mu_amu):
-    return float(np.sqrt(k_ha_per_a2 * _HA_PER_A2_TO_N_PER_M / (mu_amu * _AMU_KG)) / (2 * np.pi * _C_CM_S))
+    return float(
+        np.sqrt(k_ha_per_a2 * _HA_PER_A2_TO_N_PER_M / (mu_amu * _AMU_KG)) / (2 * np.pi * _C_CM_S)
+    )
 
 
 def morse_frequencies_cm1(De, a_per_a, mu_amu):
     """(omega_e, omega_e x_e) in cm-1 of a Morse potential."""
-    k = 2.0 * De * a_per_a**2                      # Ha/A^2: curvature at the minimum
+    k = 2.0 * De * a_per_a**2  # Ha/A^2: curvature at the minimum
     we = harmonic_frequency_cm1(k, mu_amu)
     wexe = we**2 / (4.0 * De * _HA_TO_CM1)
     return we, wexe
@@ -4827,9 +5863,17 @@ def write_scan_points(stage, radii, energies):
     basis, integrals, frozen orbitals), the column header the method."""
     fname = f"{_job_prefix(stage)}_scan_points.txt"
     name, unit = scan_coordinate(stage)
-    frozen = resolve_frozen_core(stage.frozen_core, stage.atoms) if stage.method in ("MP2", "CCSD", "CCSD(T)") else None
-    energy = (f"E = {stage.method} total energy ({stage.system_type}, {stage.elec_basis}, "
-              f"{'DF' if stage.use_df else 'exact integrals'}" + (f", frozen {frozen}" if frozen is not None else "") + ")")
+    frozen = (
+        resolve_frozen_core(stage.frozen_core, stage.atoms)
+        if stage.method in ("MP2", "CCSD", "CCSD(T)")
+        else None
+    )
+    energy = (
+        f"E = {stage.method} total energy ({stage.system_type}, {stage.elec_basis}, "
+        f"{'DF' if stage.use_df else 'exact integrals'}"
+        + (f", frozen {frozen}" if frozen is not None else "")
+        + ")"
+    )
     col = f"E {stage.method} (Hartree)"
     with open(fname, "w") as f:
         if stage.scan["mode"] == "fragment":
@@ -4856,7 +5900,9 @@ def _fit_file_header(f, stage, title, radii, unit):
         if describe_particle(stage):
             f.write(f"Particle:         {describe_particle(stage)}\n")
     f.write(f"Coordinate:       {scan_coordinate(stage)[0]}\n")
-    f.write(f"Scan Points:      {len(radii)} from {num(radii[0], '.6f')} to {num(radii[-1], '.6f')} {unit}\n")
+    f.write(
+        f"Scan Points:      {len(radii)} from {num(radii[0], '.6f')} to {num(radii[-1], '.6f')} {unit}\n"
+    )
     f.write("-" * 80 + "\n")
 
 
@@ -4870,10 +5916,16 @@ def write_morse_summary(stage, radii, fit_result, extra):
         else:
             De_fit, a_fit, re_fit, E0_fit, r_squared = fit_result
             f.write("Fit form: E(r) = De*(1 - exp(-a*(r-re)))^2 + E0\n")
-            f.write(f"re (equilibrium bond length):  {num(re_fit, '.6f')} {'Angstrom' if unit == 'A' else unit}\n")
-            f.write(f"De (well depth above E0):      {num(De_fit, '.10f')} Ha "
-                    f"({num(De_fit*627.5094740631, '.4f')} kcal/mol)\n")
-            f.write(f"a  (Morse width parameter):    {num(a_fit, '.6f')} 1/{'Angstrom' if unit == 'A' else unit}\n")
+            f.write(
+                f"re (equilibrium bond length):  {num(re_fit, '.6f')} {'Angstrom' if unit == 'A' else unit}\n"
+            )
+            f.write(
+                f"De (well depth above E0):      {num(De_fit, '.10f')} Ha "
+                f"({num(De_fit * 627.5094740631, '.4f')} kcal/mol)\n"
+            )
+            f.write(
+                f"a  (Morse width parameter):    {num(a_fit, '.6f')} 1/{'Angstrom' if unit == 'A' else unit}\n"
+            )
             f.write(f"E0 (energy at minimum):        {num(E0_fit, '.12f')} Ha\n")
             f.write(f"Dissociation asymptote (E0+De):{num(E0_fit + De_fit, '.12f')} Ha\n")
             f.write(f"Fit quality R^2:               {num(r_squared, '.8f')}\n")
@@ -4893,14 +5945,20 @@ def write_harmonic_summary(stage, radii, fit_result, extra):
         else:
             k, xe, E0, r2 = fit_result
             f.write("Fit form: E(x) = E0 + k/2 (x - xe)^2\n")
-            f.write(f"xe (minimum):                  {num(xe, '.6f')} {'Angstrom' if unit == 'A' else unit}\n")
+            f.write(
+                f"xe (minimum):                  {num(xe, '.6f')} {'Angstrom' if unit == 'A' else unit}\n"
+            )
             f.write(f"E0 (energy at minimum):        {num(E0, '.12f')} Ha\n")
             if unit == "A":
-                f.write(f"k  (force constant):           {num(k, '.8f')} Ha/Angstrom^2 "
-                        f"({num(k * _HA_PER_A2_TO_N_PER_M / 100.0, '.6f')} mdyn/Angstrom)\n")
+                f.write(
+                    f"k  (force constant):           {num(k, '.8f')} Ha/Angstrom^2 "
+                    f"({num(k * _HA_PER_A2_TO_N_PER_M / 100.0, '.6f')} mdyn/Angstrom)\n"
+                )
             else:
-                f.write(f"k  (force constant):           {num(k, '.10e')} Ha/deg^2 "
-                        f"({num(k * (180.0 / np.pi)**2, '.8f')} Ha/rad^2)\n")
+                f.write(
+                    f"k  (force constant):           {num(k, '.10e')} Ha/deg^2 "
+                    f"({num(k * (180.0 / np.pi) ** 2, '.8f')} Ha/rad^2)\n"
+                )
             f.write(f"Fit quality R^2:               {num(r2, '.10f')}\n")
             for line in extra:
                 f.write(line + "\n")
@@ -4914,11 +5972,14 @@ def write_scan_tsv(stage, rows):
 
     def fmt(x):
         return num(x, ".10f") if x is not None else "nan"
+
     with open(fname, "w", encoding="utf-8") as f:
         f.write("Coordinate\tHF_Ha\tCCSD_Ha\tCCSD(T)_Ha\tTotal_Ha\tIntegral_Type\n")
         for val, comps in rows:
-            f.write(f"{num(val, '.6f')}\t{fmt(comps['HF'])}\t{fmt(comps['CCSD'])}\t{fmt(comps['CCSD(T)'])}\t"
-                    f"{fmt(comps['total'])}\t{label}\n")
+            f.write(
+                f"{num(val, '.6f')}\t{fmt(comps['HF'])}\t{fmt(comps['CCSD'])}\t{fmt(comps['CCSD(T)'])}\t"
+                f"{fmt(comps['total'])}\t{label}\n"
+            )
     print(f"[Artifact Generated] Tab-separated scan table: {fname}")
 
 
@@ -4935,14 +5996,20 @@ def run_scan(stage):
     print("\n" + "=" * 30 + " POTENTIAL ENERGY SCAN " + "=" * 30)
     if sc["mode"] == "fragment":
         syms, coords0, k, axis, r0, gap = _fragment_split(stage)
-        label = f"[{'-'.join(syms[:k + 1])}]...[{'-'.join(syms[k + 1:])}]"
-        print(f"  Scanning {label} inter-fragment distance (split after atom "
-              f"{k + 1} of {len(syms)}, largest gap = {gap:.4f} A in "
-              f"the input geometry): {sc['steps']} points from {sc['start']:.4f} to "
-              f"{sc['end']:.4f} A")
+        label = f"[{'-'.join(syms[: k + 1])}]...[{'-'.join(syms[k + 1 :])}]"
+        print(
+            f"  Scanning {label} inter-fragment distance (split after atom "
+            f"{k + 1} of {len(syms)}, largest gap = {gap:.4f} A in "
+            f"the input geometry): {sc['steps']} points from {sc['start']:.4f} to "
+            f"{sc['end']:.4f} A"
+        )
     else:
-        print(f"  Scanning {name}: {sc['steps']} points from {sc['start']:.4f} to {sc['end']:.4f} {unit}")
-    print(f"  Fit: {({None: 'none (plain SCAN)', 'morse': 'Morse', 'harmonic': 'harmonic'})[stage.scan_fit]}")
+        print(
+            f"  Scanning {name}: {sc['steps']} points from {sc['start']:.4f} to {sc['end']:.4f} {unit}"
+        )
+    print(
+        f"  Fit: {({None: 'none (plain SCAN)', 'morse': 'Morse', 'harmonic': 'harmonic'})[stage.scan_fit]}"
+    )
 
     rows = []
     for i, (val, atoms_i) in enumerate(scan_geometries(stage), 1):
@@ -4951,12 +6018,22 @@ def run_scan(stage):
             print_cartesian(atoms_i)
         comps = run_single_point_components(stage, atoms_i, use_df=stage.use_df)
         rows.append((val, comps, atoms_i))
-        print(f"  Point {i:2d}/{sc['steps']}: R = {val:.6f} {unit}   E = {comps['total']:.12f} Ha"
-              + (f"   (HF {comps['HF']:.10f}"
-                 + (f", MP2 {comps['MP2']:.10f}" if comps['MP2'] is not None else "")
-                 + f", CCSD {comps['CCSD']:.10f}"
-                 + (f", (T) {comps['CCSD(T)'] - comps['CCSD']:.10f}" if comps['CCSD(T)'] is not None else "")
-                 + ")" if comps['CCSD'] is not None else ""))
+        print(
+            f"  Point {i:2d}/{sc['steps']}: R = {val:.6f} {unit}   E = {comps['total']:.12f} Ha"
+            + (
+                f"   (HF {comps['HF']:.10f}"
+                + (f", MP2 {comps['MP2']:.10f}" if comps["MP2"] is not None else "")
+                + f", CCSD {comps['CCSD']:.10f}"
+                + (
+                    f", (T) {comps['CCSD(T)'] - comps['CCSD']:.10f}"
+                    if comps["CCSD(T)"] is not None
+                    else ""
+                )
+                + ")"
+                if comps["CCSD"] is not None
+                else ""
+            )
+        )
 
     radii = np.array([r for r, _, _ in rows], dtype=float)
     energies = np.array([c["total"] for _, c, _ in rows], dtype=float)
@@ -4972,8 +6049,10 @@ def run_scan(stage):
     i_low = int(np.argmin(energies))
     lowest = rows[i_low][2]
     if stage.scan_fit is None:
-        print(f"  [Scan] No fit requested (no %scan_fit). Passing the lowest-energy point "
-              f"({radii[i_low]:.6f} {unit}) to the next stage.")
+        print(
+            f"  [Scan] No fit requested (no %scan_fit). Passing the lowest-energy point "
+            f"({radii[i_low]:.6f} {unit}) to the next stage."
+        )
         return lowest
 
     mu, mu_desc = scan_reduced_mass(stage) if unit == "A" else (None, "the coordinate is an angle")
@@ -4988,9 +6067,15 @@ def run_scan(stage):
     except (RuntimeError, ValueError, TypeError) as e:
         what = "Morse" if stage.scan_fit == "morse" else "Harmonic"
         print(f"\n[{what} Fit] FAILED: {e}")
-        print("  Raw scan points are still reported above; try a different %scan range or more points.")
-        (write_morse_summary if stage.scan_fit == "morse" else write_harmonic_summary)(stage, radii, None, [])
-        print(f"  [Scan] Passing the lowest-energy point ({radii[i_low]:.6f} {unit}) to the next stage.")
+        print(
+            "  Raw scan points are still reported above; try a different %scan range or more points."
+        )
+        (write_morse_summary if stage.scan_fit == "morse" else write_harmonic_summary)(
+            stage, radii, None, []
+        )
+        print(
+            f"  [Scan] Passing the lowest-energy point ({radii[i_low]:.6f} {unit}) to the next stage."
+        )
         return lowest
 
     print("\n" + "-" * 80)
@@ -4998,20 +6083,26 @@ def run_scan(stage):
         De_fit, a_fit, re_fit, E0_fit, r_squared = fit
         print("  [Morse Fit] E(r) = De*(1 - exp(-a*(r-re)))^2 + E0")
         print(f"    re (equilibrium bond length): {re_fit:.6f} {unit}")
-        print(f"    De (well depth above E0):     {De_fit:.10f} Ha "
-              f"({De_fit*627.5094740631:.4f} kcal/mol)")
+        print(
+            f"    De (well depth above E0):     {De_fit:.10f} Ha "
+            f"({De_fit * 627.5094740631:.4f} kcal/mol)"
+        )
         print(f"    a  (Morse width parameter):   {a_fit:.6f} 1/{unit}")
         print(f"    E0 (energy at minimum):       {E0_fit:.12f} Ha")
         print(f"    Fit quality R^2:              {r_squared:.8f}")
         print(f"    Max |residual|:               {np.max(np.abs(residuals)):.3e} Ha")
         if mu is not None and De_fit > 0 and a_fit > 0:
             we, wexe = morse_frequencies_cm1(De_fit, a_fit, mu)
-            extra = [f"Reduced mass:                  {num(mu, '.6f')} amu ({mu_desc})",
-                     f"omega_e (harmonic frequency):  {num(we, '.2f')} cm-1",
-                     f"omega_e x_e (anharmonicity):   {num(wexe, '.4f')} cm-1",
-                     "(1-D estimates along the scanned coordinate)"]
-            print(f"    omega_e:                      {we:.2f} cm-1   omega_e x_e: {wexe:.4f} cm-1 "
-                  f"(mu = {mu:.4f} amu, {mu_desc})")
+            extra = [
+                f"Reduced mass:                  {num(mu, '.6f')} amu ({mu_desc})",
+                f"omega_e (harmonic frequency):  {num(we, '.2f')} cm-1",
+                f"omega_e x_e (anharmonicity):   {num(wexe, '.4f')} cm-1",
+                "(1-D estimates along the scanned coordinate)",
+            ]
+            print(
+                f"    omega_e:                      {we:.2f} cm-1   omega_e x_e: {wexe:.4f} cm-1 "
+                f"(mu = {mu:.4f} amu, {mu_desc})"
+            )
         write_morse_summary(stage, radii, fit, extra)
     else:
         k, xe, E0, r2 = fit
@@ -5019,41 +6110,56 @@ def run_scan(stage):
         print(f"    xe (minimum):                 {xe:.6f} {unit}")
         print(f"    E0 (energy at minimum):       {E0:.12f} Ha")
         if unit == "A":
-            print(f"    k  (force constant):          {k:.8f} Ha/A^2 ({k * _HA_PER_A2_TO_N_PER_M / 100.0:.6f} mdyn/A)")
+            print(
+                f"    k  (force constant):          {k:.8f} Ha/A^2 ({k * _HA_PER_A2_TO_N_PER_M / 100.0:.6f} mdyn/A)"
+            )
         else:
             print(f"    k  (force constant):          {k:.10e} Ha/deg^2")
         print(f"    Fit quality R^2:              {r2:.10f}")
         print(f"    Max |residual|:               {np.max(np.abs(residuals)):.3e} Ha")
         if mu is not None:
             we = harmonic_frequency_cm1(k, mu)
-            extra = [f"Reduced mass:                  {num(mu, '.6f')} amu ({mu_desc})",
-                     f"omega_e (harmonic frequency):  {num(we, '.2f')} cm-1",
-                     "(1-D estimate along the scanned coordinate)"]
+            extra = [
+                f"Reduced mass:                  {num(mu, '.6f')} amu ({mu_desc})",
+                f"omega_e (harmonic frequency):  {num(we, '.2f')} cm-1",
+                "(1-D estimate along the scanned coordinate)",
+            ]
             print(f"    omega_e:                      {we:.2f} cm-1 (mu = {mu:.4f} amu, {mu_desc})")
         else:
             extra = [f"No frequency: {mu_desc}."]
         dk = cubic_curvature_shift(radii, energies, k, xe)
         if dk is not None:
-            print(f"    Anharmonicity check:          k changes by {100*dk:.2f}% when a cubic term is added")
-            extra.append(f"Anharmonicity check:           k changes by {num(100*dk, '.2f')}% with a cubic term")
+            print(
+                f"    Anharmonicity check:          k changes by {100 * dk:.2f}% when a cubic term is added"
+            )
+            extra.append(
+                f"Anharmonicity check:           k changes by {num(100 * dk, '.2f')}% with a cubic term"
+            )
             if dk > 0.02:
-                msg = ("the points reach the anharmonic part of the curve (k changes > 2% with a cubic "
-                       "term); narrow the %scan range around the minimum for a reliable k")
+                msg = (
+                    "the points reach the anharmonic part of the curve (k changes > 2% with a cubic "
+                    "term); narrow the %scan range around the minimum for a reliable k"
+                )
                 print(f"    [Warning] {msg}")
                 extra.append("Warning: " + msg)
         write_harmonic_summary(stage, radii, fit, extra)
     print("-" * 80)
 
     if not radii.min() <= x_min <= radii.max():
-        print(f"  [Warning] The fitted minimum ({x_min:.6f} {unit}) is outside the scanned range (an extrapolation).")
-    print(f"  [Scan] Passing the lowest-energy point ({radii[i_low]:.6f} {unit}) to the next stage "
-          f"(fitted minimum: {x_min:.6f} {unit}).")
+        print(
+            f"  [Warning] The fitted minimum ({x_min:.6f} {unit}) is outside the scanned range (an extrapolation)."
+        )
+    print(
+        f"  [Scan] Passing the lowest-energy point ({radii[i_low]:.6f} {unit}) to the next stage "
+        f"(fitted minimum: {x_min:.6f} {unit})."
+    )
     return lowest
 
 
 # ----------------------------------------------------------------------------
 # ZOPT: gradient-free optimization of Z-matrix variables
 # ----------------------------------------------------------------------------
+
 
 def _trust_region_step(g, H, delta):
     """argmin_s g.s + s.H.s/2 subject to |s| <= delta (small dense n)."""
@@ -5068,6 +6174,7 @@ def _trust_region_step(g, H, delta):
 
     def norm_at(mu):
         return np.linalg.norm(gq / (lam + mu))
+
     while norm_at(hi) > delta:
         hi *= 2.0
     for _ in range(200):
@@ -5079,7 +6186,7 @@ def _trust_region_step(g, H, delta):
         if hi - lo < 1e-12 * max(1.0, hi):
             break
     s = -Q @ (gq / (lam + hi))
-    if np.linalg.norm(s) < 1e-12 * delta:           # g ~ 0 on a saddle: move along negative curvature
+    if np.linalg.norm(s) < 1e-12 * delta:  # g ~ 0 on a saddle: move along negative curvature
         s = Q[:, 0] * delta
     return s
 
@@ -5104,7 +6211,7 @@ def _quadratic_feature_gradients(s):
     for i in range(n):
         for j in range(i, n):
             if i == j:
-                rows[i, col] = s[i]                    # d(s_i^2 / 2)/ds_i
+                rows[i, col] = s[i]  # d(s_i^2 / 2)/ds_i
             else:
                 rows[i, col] = s[j]
                 rows[j, col] = s[i]
@@ -5134,7 +6241,7 @@ def _fit_quadratic(U, E, center, delta, GU=None, G=None):
     p = A.shape[1]
     coef, _, rank, sv = np.linalg.lstsq(A, b, rcond=None)
     ok = rank == p and sv[-1] > 1e-10 * sv[0]
-    g = coef[1:1 + n]
+    g = coef[1 : 1 + n]
     H = np.zeros((n, n))
     k = 1 + n
     for i in range(n):
@@ -5144,8 +6251,21 @@ def _fit_quadratic(U, E, center, delta, GU=None, G=None):
     return coef[0] + E.min(), g, H, ok
 
 
-def zopt_minimize(func, x0, steps, tols, etol=1e-6, max_evals=60, lower=None, upper=None,
-                  cache=None, log=print, grad_func=None, grad_every=0, grad_cache=None):
+def zopt_minimize(
+    func,
+    x0,
+    steps,
+    tols,
+    etol=1e-6,
+    max_evals=60,
+    lower=None,
+    upper=None,
+    cache=None,
+    log=print,
+    grad_func=None,
+    grad_every=0,
+    grad_cache=None,
+):
     """Minimize func(x) (energy only, no gradients) over a few variables.
 
     Quadratic-model trust region (in the spirit of Powell's UOBYQA): every
@@ -5176,9 +6296,9 @@ def zopt_minimize(func, x0, steps, tols, etol=1e-6, max_evals=60, lower=None, up
     cache = {} if cache is None else cache
     grad_cache = {} if grad_cache is None else grad_cache
     hybrid = grad_func is not None and grad_every > 0
-    history = []                      # (x, E, status)
+    history = []  # (x, E, status)
     U, E = [], []
-    GU, G = [], []                    # points with a gradient, dE/du there
+    GU, G = [], []  # points with a gradient, dE/du there
     counts = {"computed": 0, "cached": 0, "grads": 0}
 
     def key(x):
@@ -5226,7 +6346,7 @@ def zopt_minimize(func, x0, steps, tols, etol=1e-6, max_evals=60, lower=None, up
         E.append(e)
         if gx is not None:
             GU.append(u)
-            G.append(np.asarray(gx, float) * steps)          # dE/du
+            G.append(np.asarray(gx, float) * steps)  # dE/du
             label = label + ", +gradient"
         history.append((x.copy(), e, label))
         log(x, e, label, src, len(history))
@@ -5251,7 +6371,7 @@ def zopt_minimize(func, x0, steps, tols, etol=1e-6, max_evals=60, lower=None, up
             e, gx = grad_func(x)
             counts["computed"] += 1
             if gx is None:
-                GU.append(u)            # remember the attempt so it is not repeated; no equations added
+                GU.append(u)  # remember the attempt so it is not repeated; no equations added
                 G.append(None)
                 return
             gx = np.asarray(gx, float)
@@ -5265,7 +6385,7 @@ def zopt_minimize(func, x0, steps, tols, etol=1e-6, max_evals=60, lower=None, up
         log(x, e_known, label + " (gradient only)", src, len(history))
 
     delta_min = float(np.min(tols / steps))
-    delta_check = 3.0 * delta_min            # model radius used to confirm convergence
+    delta_check = 3.0 * delta_min  # model radius used to confirm convergence
     delta, delta_max = 1.0, 8.0
     result = {"converged": False, "reason": ""}
     try:
@@ -5273,7 +6393,7 @@ def zopt_minimize(func, x0, steps, tols, etol=1e-6, max_evals=60, lower=None, up
         # initial pattern: +/- one step along each variable (only + when the
         # start has a gradient), then pair diagonals
         for i in range(n):
-            for sign in ((1.0,) if GU else (1.0, -1.0)):
+            for sign in (1.0,) if GU else (1.0, -1.0):
                 u = np.zeros(n)
                 u[i] = sign
                 u, e = evaluate(u, f"pattern {'+' if sign > 0 else '-'}{i + 1}")
@@ -5293,9 +6413,11 @@ def zopt_minimize(func, x0, steps, tols, etol=1e-6, max_evals=60, lower=None, up
             """The same +/- and pair pattern as the start, scaled to `radius` (only + when the
             centre has a gradient)."""
             pts = []
-            centre_grad = any(np.allclose(gu, center, atol=1e-9) and gv is not None for gu, gv in zip(GU, G))
+            centre_grad = any(
+                np.allclose(gu, center, atol=1e-9) and gv is not None for gu, gv in zip(GU, G)
+            )
             for i in range(n):
-                for sign in ((1.0,) if centre_grad else (1.0, -1.0)):
+                for sign in (1.0,) if centre_grad else (1.0, -1.0):
                     u = center.copy()
                     u[i] += sign * radius
                     pts.append(u)
@@ -5307,7 +6429,7 @@ def zopt_minimize(func, x0, steps, tols, etol=1e-6, max_evals=60, lower=None, up
                     pts.append(u)
             return pts
 
-        anchor = None                   # centre of a local pattern being completed
+        anchor = None  # centre of a local pattern being completed
         model_steps = 0
         while True:
             Ua, Ea = np.array(U), np.array(E)
@@ -5320,13 +6442,16 @@ def zopt_minimize(func, x0, steps, tols, etol=1e-6, max_evals=60, lower=None, up
             ok = False
             GUa = np.array(GU) if GU else np.zeros((0, n))
             gdist = np.linalg.norm(GUa - ref, axis=1) if GU else np.zeros(0)
-            for reach in (2.0, 3.0):        # widen once before computing new points
+            for reach in (2.0, 3.0):  # widen once before computing new points
                 near = dist <= reach * delta + 1e-9
-                gnear = (gdist <= reach * delta + 1e-9) & np.array([gv is not None for gv in G], bool)
+                gnear = (gdist <= reach * delta + 1e-9) & np.array(
+                    [gv is not None for gv in G], bool
+                )
                 if near.sum() + n * gnear.sum() >= n_model and near.sum() >= 1:
                     gi = [i for i in np.flatnonzero(gnear) if G[i] is not None]
-                    c, g, H, ok = _fit_quadratic(Ua[near], Ea[near], u_best, delta,
-                                                 GUa[gi], [G[i] for i in gi])
+                    c, g, H, ok = _fit_quadratic(
+                        Ua[near], Ea[near], u_best, delta, GUa[gi], [G[i] for i in gi]
+                    )
                     if ok:
                         break
             if not ok:
@@ -5336,9 +6461,12 @@ def zopt_minimize(func, x0, steps, tols, etol=1e-6, max_evals=60, lower=None, up
                     continue
                 # compare the points as they will really be evaluated (clipped to the bounds): a design point
                 # beyond a bound lands on (or near) a point already known and must not be asked for again
-                missing = [cu for cu in (clip_u(u) for u in local_design(anchor, delta))
-                           if np.min(np.linalg.norm(Ua - cu, axis=1)) > 0.25 * delta]
-                if not missing:                 # pattern present but degenerate (bounds): shrink
+                missing = [
+                    cu
+                    for cu in (clip_u(u) for u in local_design(anchor, delta))
+                    if np.min(np.linalg.norm(Ua - cu, axis=1)) > 0.25 * delta
+                ]
+                if not missing:  # pattern present but degenerate (bounds): shrink
                     anchor = None
                     delta *= 0.5
                     if delta < delta_min:
@@ -5359,16 +6487,24 @@ def zopt_minimize(func, x0, steps, tols, etol=1e-6, max_evals=60, lower=None, up
                 if hybrid and np.all(np.abs(newton * steps) < tols) and gain < etol:
                     if not has_grad(u_best):
                         add_grad(u_best, "gradient at the best point (convergence check)")
-                        continue                # refit with it, then judge with the exact gradient
-                    gb = next((gv for gu, gv in zip(GU, G) if gv is not None
-                               and np.allclose(gu, u_best, atol=1e-9)), None)
+                        continue  # refit with it, then judge with the exact gradient
+                    gb = next(
+                        (
+                            gv
+                            for gu, gv in zip(GU, G)
+                            if gv is not None and np.allclose(gu, u_best, atol=1e-9)
+                        ),
+                        None,
+                    )
                     if gb is not None:
                         # judge convergence with the exact gradient at the best point, not the fitted one
                         newton = -np.linalg.solve(H, gb)
                         gain = -(gb @ newton + 0.5 * newton @ H @ newton)
                         g = gb
                 if np.all(np.abs(newton * steps) < tols) and gain < etol:
-                    if delta > delta_check and not hybrid:   # confirm with a model built from close points only
+                    if (
+                        delta > delta_check and not hybrid
+                    ):  # confirm with a model built from close points only
                         delta = delta_check
                         anchor = u_best.copy()
                         continue
@@ -5378,7 +6514,9 @@ def zopt_minimize(func, x0, steps, tols, etol=1e-6, max_evals=60, lower=None, up
                         u_fin, e_fin = evaluate(u_best + newton, "model minimum (final)")
                         if e_fin < e_best:
                             u_best, e_best = u_fin, e_fin
-                    result.update(converged=True, reason="model minimum within tolerance of the best point")
+                    result.update(
+                        converged=True, reason="model minimum within tolerance of the best point"
+                    )
                     break
             s = _trust_region_step(g, H, delta)
             pred = -(g @ s + 0.5 * s @ H @ s)
@@ -5389,8 +6527,11 @@ def zopt_minimize(func, x0, steps, tols, etol=1e-6, max_evals=60, lower=None, up
                     break
                 continue
             model_steps += 1
-            u_new, e_new = evaluate(u_best + s, "model step",
-                                    want_grad=bool(grad_every) and model_steps % grad_every == 0)
+            u_new, e_new = evaluate(
+                u_best + s,
+                "model step",
+                want_grad=bool(grad_every) and model_steps % grad_every == 0,
+            )
             rho = (e_best - e_new) / pred
             if e_new < e_best:
                 u_best, e_best = u_new, e_new
@@ -5406,12 +6547,27 @@ def zopt_minimize(func, x0, steps, tols, etol=1e-6, max_evals=60, lower=None, up
     except RuntimeError as err:
         if str(err) != "stalled":
             raise
-        result.update(converged=False, reason="stalled: no new points could be made (a variable at its bound?)")
+        result.update(
+            converged=False,
+            reason="stalled: no new points could be made (a variable at its bound?)",
+        )
     xb = np.clip(x0 + u_best * steps, lower, upper)
-    result["at_bound"] = [i for i in range(n) if np.isfinite(upper[i]) and abs(xb[i] - upper[i]) < 1e-6
-                          or np.isfinite(lower[i]) and abs(xb[i] - lower[i]) < 1e-6]
-    result.update(x=np.clip(x0 + u_best * steps, lower, upper), e=e_best, n_evals=counts["computed"],
-                  n_cached=counts["cached"], n_grads=counts["grads"], history=history)
+    result["at_bound"] = [
+        i
+        for i in range(n)
+        if np.isfinite(upper[i])
+        and abs(xb[i] - upper[i]) < 1e-6
+        or np.isfinite(lower[i])
+        and abs(xb[i] - lower[i]) < 1e-6
+    ]
+    result.update(
+        x=np.clip(x0 + u_best * steps, lower, upper),
+        e=e_best,
+        n_evals=counts["computed"],
+        n_cached=counts["cached"],
+        n_grads=counts["grads"],
+        history=history,
+    )
     return result
 
 
@@ -5420,17 +6576,19 @@ def zmat_variable_kinds(rows):
     kinds = {}
     for row in rows:
         for pos, tok in enumerate(row[1:], 1):
-            name = tok.lstrip('-')
+            name = tok.lstrip("-")
             try:
                 float(name)
                 continue
             except ValueError:
                 pass
             if pos in (1, 3, 5):
-                continue                                  # reference atoms
+                continue  # reference atoms
             kind = {2: "bond", 4: "angle", 6: "dihedral"}[pos]
             if kinds.get(name, kind) != kind:
-                raise ValueError(f"Z-matrix variable '{name}' is used both as a {kinds[name]} and as a {kind}")
+                raise ValueError(
+                    f"Z-matrix variable '{name}' is used both as a {kinds[name]} and as a {kind}"
+                )
             kinds[name] = kind
     return kinds
 
@@ -5448,19 +6606,25 @@ def _auto_zmat_bond_variables(stage):
         e = re.sub(r"\d+$", "", str(label))
         return "X" if is_dummy_label(label) else e[:1].upper() + e[1:].lower()
 
-    groups = {}                                   # (pair, value) -> [row index]
+    groups = {}  # (pair, value) -> [row index]
     for k, row in enumerate(rows[1:], 1):
         if len(row) < 3:
             continue
         ref = row[1]
-        j = int(ref) - 1 if ref.lstrip("-").isdigit() else (labels.index(ref) if ref in labels else None)
+        j = (
+            int(ref) - 1
+            if ref.lstrip("-").isdigit()
+            else (labels.index(ref) if ref in labels else None)
+        )
         try:
             val = float(row[2])
         except ValueError:
             continue
         if j is None or not 0 <= j < len(rows):
             continue
-        pair = "".join(sorted((elem(row[0]), elem(labels[j])), key=lambda e: (e == "H", e == "X", e)))
+        pair = "".join(
+            sorted((elem(row[0]), elem(labels[j])), key=lambda e: (e == "H", e == "X", e))
+        )
         key = next((g for g in groups if g[0] == pair and abs(g[1] - val) < 1e-4), (pair, val))
         groups.setdefault(key, []).append(k)
     per_pair = {}
@@ -5474,23 +6638,51 @@ def _auto_zmat_bond_variables(stage):
             stage.zmat_rows[k][2] = name
         stage.zmat_vars[name] = val
         kinds[name] = "bond"
-        lines.append(f"{name} = {val:g} A ({len(ks)} bond{'s' * (len(ks) != 1)}, rows {', '.join(str(k + 1) for k in ks)})")
+        lines.append(
+            f"{name} = {val:g} A ({len(ks)} bond{'s' * (len(ks) != 1)}, rows {', '.join(str(k + 1) for k in ks)})"
+        )
     if kinds:
-        stage.warn("ZOPT: the Z-matrix has no named variables, so equal bond lengths between the same elements "
-                   "were made variables (angles and dihedrals stay fixed): " + "; ".join(lines) + ". Check that "
-                   "bonds sharing a variable are really equivalent; name the variables yourself to choose.")
+        stage.warn(
+            "ZOPT: the Z-matrix has no named variables, so equal bond lengths between the same elements "
+            "were made variables (angles and dihedrals stay fixed): "
+            + "; ".join(lines)
+            + ". Check that "
+            "bonds sharing a variable are really equivalent; name the variables yourself to choose."
+        )
     return kinds
 
 
 def _zopt_signature(stage):
     import hashlib
-    items = [VERSION, stage.system_type, stage.method, stage.use_df, stage.elec_basis, stage.charge,
-             stage.multiplicity, resolve_frozen_core(stage.frozen_core, stage.atoms), stage.n_pos,
-             stage.pos_spin, repr(stage.pos_basis_name), repr(sorted(map(str, stage.pos_basis_spec.items()))),
-             repr(stage.elec_basis_groups), repr(stage.pos_basis_groups),
-             repr(stage.pos_atom_spec), stage.jkfit_aux_e, stage.pos_aux, repr(stage.df_aux), stage.auxbasis_e,
-             stage.compute_eee, stage.compute_t2e1p, stage.nuc_basis, repr(stage.quantum_nuc), stage.xc, stage.epc,
-             repr(stage.zmat_rows)]
+
+    items = [
+        VERSION,
+        stage.system_type,
+        stage.method,
+        stage.use_df,
+        stage.elec_basis,
+        stage.charge,
+        stage.multiplicity,
+        resolve_frozen_core(stage.frozen_core, stage.atoms),
+        stage.n_pos,
+        stage.pos_spin,
+        repr(stage.pos_basis_name),
+        repr(sorted(map(str, stage.pos_basis_spec.items()))),
+        repr(stage.elec_basis_groups),
+        repr(stage.pos_basis_groups),
+        repr(stage.pos_atom_spec),
+        stage.jkfit_aux_e,
+        stage.pos_aux,
+        repr(stage.df_aux),
+        stage.auxbasis_e,
+        stage.compute_eee,
+        stage.compute_t2e1p,
+        stage.nuc_basis,
+        repr(stage.quantum_nuc),
+        stage.xc,
+        stage.epc,
+        repr(stage.zmat_rows),
+    ]
     if stage.pos_mass_amu is not None or stage.quantum_site is not None or stage.nuc_mass:
         items += [stage.pos_mass_amu, stage.quantum_site, repr(stage.nuc_mass)]
     if stage.cneo:
@@ -5520,8 +6712,10 @@ def _continue_zmat(stage, prev):
     stage.zmat_vars.update(vals)
     syms, coords = zmatrix_to_cartesian(stage.zmat_rows, stage.zmat_vars)
     stage.atoms = [(sym, tuple(c)) for sym, c in zip(syms, coords)]
-    print(f"[Stage {stage.stage_id}] ZOPT continues stage {prev.stage_id}'s Z-matrix: "
-          + ", ".join(f"{k} = {v:.6f}" for k, v in stage.zmat_vars.items()))
+    print(
+        f"[Stage {stage.stage_id}] ZOPT continues stage {prev.stage_id}'s Z-matrix: "
+        + ", ".join(f"{k} = {v:.6f}" for k, v in stage.zmat_vars.items())
+    )
 
 
 def write_zmat_file(stage, values, fname):
@@ -5558,8 +6752,10 @@ def zmat_energy_and_gradient(stage, names, x, h=1e-4):
         xp, xm = x.copy(), x.copy()
         xp[k] += h
         xm[k] -= h
-        dX = (np.array([c for _, c in zmat_atoms(stage, names, xp)])
-              - np.array([c for _, c in zmat_atoms(stage, names, xm)])) / (2 * h)
+        dX = (
+            np.array([c for _, c in zmat_atoms(stage, names, xp)])
+            - np.array([c for _, c in zmat_atoms(stage, names, xm)])
+        ) / (2 * h)
         gq[k] = float(np.sum(g_cart * dX))
     return e, gq
 
@@ -5570,25 +6766,44 @@ def run_zopt(stage):
     (e.g. CC in benzene) moves all of them together, so the symmetry written
     in the Z-matrix is kept exactly; numbers in the Z-matrix stay fixed."""
     import json
+
     print("\n" + "=" * 30 + " ZOPT: Z-MATRIX ENERGY-ONLY OPTIMIZER " + "=" * 30)
     kinds = zmat_variable_kinds(stage.zmat_rows)
-    names = [nm for nm in dict.fromkeys(t.lstrip('-') for row in stage.zmat_rows for t in row[1:])
-             if nm in kinds]
+    names = [
+        nm
+        for nm in dict.fromkeys(t.lstrip("-") for row in stage.zmat_rows for t in row[1:])
+        if nm in kinds
+    ]
     x0 = np.array([stage.zmat_vars[nm] for nm in names], float)
     z = stage.zopt
     steps = np.array([z["step_bond"] if kinds[nm] == "bond" else z["step_angle"] for nm in names])
     tols = np.array([z["tol_bond"] if kinds[nm] == "bond" else z["tol_angle"] for nm in names])
-    lower = np.array([0.3 if kinds[nm] == "bond" else (1.0 if kinds[nm] == "angle" else -np.inf) for nm in names])
-    upper = np.array([np.inf if kinds[nm] == "bond" else (179.0 if kinds[nm] == "angle" else np.inf) for nm in names])
+    lower = np.array(
+        [0.3 if kinds[nm] == "bond" else (1.0 if kinds[nm] == "angle" else -np.inf) for nm in names]
+    )
+    upper = np.array(
+        [
+            np.inf if kinds[nm] == "bond" else (179.0 if kinds[nm] == "angle" else np.inf)
+            for nm in names
+        ]
+    )
     units = {"bond": "A", "angle": "deg", "dihedral": "deg"}
-    print(f"  Variables ({len(names)}): " + ", ".join(
-        f"{nm} = {v:.6f} {units[kinds[nm]]} ({kinds[nm]}, used {sum(t.lstrip('-') == nm for r in stage.zmat_rows for t in r[1:])}x)"
-        for nm, v in zip(names, x0)))
-    print(f"  Fixed values: every number written in the Z-matrix. Atoms: {len(stage.atoms)} "
-          f"(Cartesian coordinates: {3 * len(stage.atoms)}; optimized variables: {len(names)})")
-    print(f"  First step: {z['step_bond']} A (bonds), {z['step_angle']} deg (angles/dihedrals); "
-          f"tolerances: dE < {z['etol']:.1e} Ha, {z['tol_bond']} A, {z['tol_angle']} deg; "
-          f"max {z['max_evals']} energy evaluations")
+    print(
+        f"  Variables ({len(names)}): "
+        + ", ".join(
+            f"{nm} = {v:.6f} {units[kinds[nm]]} ({kinds[nm]}, used {sum(t.lstrip('-') == nm for r in stage.zmat_rows for t in r[1:])}x)"
+            for nm, v in zip(names, x0)
+        )
+    )
+    print(
+        f"  Fixed values: every number written in the Z-matrix. Atoms: {len(stage.atoms)} "
+        f"(Cartesian coordinates: {3 * len(stage.atoms)}; optimized variables: {len(names)})"
+    )
+    print(
+        f"  First step: {z['step_bond']} A (bonds), {z['step_angle']} deg (angles/dihedrals); "
+        f"tolerances: dE < {z['etol']:.1e} Ha, {z['tol_bond']} A, {z['tol_angle']} deg; "
+        f"max {z['max_evals']} energy evaluations"
+    )
 
     job = stage.job_name if stage.job_name else f"Stage_{stage.stage_id}"
     hist_file = f"{job}_zopt_history.json"
@@ -5601,7 +6816,9 @@ def run_zopt(stage):
                 cache = {tuple(k): v for k, v in saved["energies"]}
                 print(f"  [Restart] {len(cache)} energies reused from {hist_file}.")
             else:
-                print(f"  [Restart] {hist_file} belongs to a different calculation (settings or Z-matrix differ); ignored.")
+                print(
+                    f"  [Restart] {hist_file} belongs to a different calculation (settings or Z-matrix differ); ignored."
+                )
         except (ValueError, KeyError, TypeError) as err:
             print(f"  [Restart] could not read {hist_file} ({err}); ignored.")
 
@@ -5614,7 +6831,7 @@ def run_zopt(stage):
     def energy(x):
         e = run_single_point_calculation(stage, atoms_for(x), use_df=stage.use_df)
         cache[tuple(round(float(v), 8) for v in x)] = e
-        save_all()                      # energies and any gradients (defined below, before use)
+        save_all()  # energies and any gradients (defined below, before use)
         gc.collect()
         return e
 
@@ -5643,15 +6860,23 @@ def run_zopt(stage):
 
     def save_all():
         with open(hist_file, "w") as f:
-            json.dump({"signature": signature, "variables": names,
-                       "energies": [[list(k), v] for k, v in cache.items()],
-                       "gradients": [[list(k), list(map(float, v))] for k, v in grad_cache.items()]}, f)
+            json.dump(
+                {
+                    "signature": signature,
+                    "variables": names,
+                    "energies": [[list(k), v] for k, v in cache.items()],
+                    "gradients": [[list(k), list(map(float, v))] for k, v in grad_cache.items()],
+                },
+                f,
+            )
 
     def variable_gradient(x):
         e, gq = zmat_energy_and_gradient(stage, names, x)
         cache[tuple(round(float(v), 8) for v in x)] = float(e)
         if gq is None:
-            print("  [ZOPT] analytic gradient failed at this geometry; the point is kept as an energy only")
+            print(
+                "  [ZOPT] analytic gradient failed at this geometry; the point is kept as an energy only"
+            )
         else:
             grad_cache[tuple(round(float(v), 8) for v in x)] = gq
         save_all()
@@ -5660,12 +6885,25 @@ def run_zopt(stage):
 
     hybrid_every = int(stage.zopt_gradient_every)
     if hybrid_every:
-        print(f"  Hybrid: analytic gradients at the start, at each rebuilt model centre, to confirm "
-              f"convergence and every {hybrid_every} model step(s) (%zopt_gradient_every)")
-    res = zopt_minimize(energy, x0, steps, tols, etol=z["etol"], max_evals=z["max_evals"],
-                        lower=lower, upper=upper, cache=cache, log=log,
-                        grad_func=variable_gradient if hybrid_every else None, grad_every=hybrid_every,
-                        grad_cache=grad_cache)
+        print(
+            f"  Hybrid: analytic gradients at the start, at each rebuilt model centre, to confirm "
+            f"convergence and every {hybrid_every} model step(s) (%zopt_gradient_every)"
+        )
+    res = zopt_minimize(
+        energy,
+        x0,
+        steps,
+        tols,
+        etol=z["etol"],
+        max_evals=z["max_evals"],
+        lower=lower,
+        upper=upper,
+        cache=cache,
+        log=log,
+        grad_func=variable_gradient if hybrid_every else None,
+        grad_every=hybrid_every,
+        grad_cache=grad_cache,
+    )
     save_all()
     x_opt, e_opt = res["x"], res["e"]
     values = dict(zip(names, (float(v) for v in x_opt)))
@@ -5673,10 +6911,17 @@ def run_zopt(stage):
 
     tsv = f"{job}_zopt.txt"
     with open(tsv, "w", encoding="utf-8") as f:
-        f.write("Eval\tSource\tStep\t" + "\t".join(f"{nm}_{units[kinds[nm]]}" for nm in names) + "\tE_Ha\n")
+        f.write(
+            "Eval\tSource\tStep\t"
+            + "\t".join(f"{nm}_{units[kinds[nm]]}" for nm in names)
+            + "\tE_Ha\n"
+        )
         for row in table:
-            f.write(f"{row[0]}\t{row[1]}\t{row[2]}\t" + "\t".join(num(v, '.8f') for v in row[3:-1])
-                    + f"\t{num(row[-1], '.12f')}\n")
+            f.write(
+                f"{row[0]}\t{row[1]}\t{row[2]}\t"
+                + "\t".join(num(v, ".8f") for v in row[3:-1])
+                + f"\t{num(row[-1], '.12f')}\n"
+            )
     print(f"[Artifact Generated] ZOPT history table: {tsv}")
 
     print("\n" + "-" * 80)
@@ -5684,13 +6929,17 @@ def run_zopt(stage):
     print(f"  [ZOPT] {status}: {res['reason']}")
     for i in res.get("at_bound", []):
         nm = names[i]
-        print(f"  [WARNING] ZOPT: {nm} ended at its limit ({values[nm]:.1f} {units[kinds[nm]]}). The energy still goes "
-              f"down past it, so the true minimum lies outside what this Z-matrix can describe (an angle of 180 deg "
-              f"makes the next dihedral undefined). Rewrite the Z-matrix (e.g. with a dummy atom on the axis, or the "
-              f"other atom as the angle's vertex) or optimize with %opt_engine geometric.")
+        print(
+            f"  [WARNING] ZOPT: {nm} ended at its limit ({values[nm]:.1f} {units[kinds[nm]]}). The energy still goes "
+            f"down past it, so the true minimum lies outside what this Z-matrix can describe (an angle of 180 deg "
+            f"makes the next dihedral undefined). Rewrite the Z-matrix (e.g. with a dummy atom on the axis, or the "
+            f"other atom as the angle's vertex) or optimize with %opt_engine geometric."
+        )
     n_g = res.get("n_grads", 0)
-    print(f"  [ZOPT] Evaluations: {res['n_evals']} computed ({res['n_evals'] - n_g} energies, {n_g} "
-          f"energies with an analytic gradient), {res['n_cached']} reused")
+    print(
+        f"  [ZOPT] Evaluations: {res['n_evals']} computed ({res['n_evals'] - n_g} energies, {n_g} "
+        f"energies with an analytic gradient), {res['n_cached']} reused"
+    )
     final_grad = None
     if stage.zopt_final_gradient:
         k_opt = tuple(round(float(v), 8) for v in x_opt)
@@ -5701,18 +6950,26 @@ def run_zopt(stage):
             worst = max(abs(gv) * tl for gv, tl in zip(final_grad, tols))
             print("  [ZOPT] Analytic gradient at the result (convergence check):")
             for nm, gv, tl in zip(names, final_grad, tols):
-                print(f"    dE/d{nm:<8s} = {gv:+.3e} Ha/{units[kinds[nm]]}   (energy change for a {tl:g} "
-                      f"{units[kinds[nm]]} move: {abs(gv) * tl:.1e} Ha)")
+                print(
+                    f"    dE/d{nm:<8s} = {gv:+.3e} Ha/{units[kinds[nm]]}   (energy change for a {tl:g} "
+                    f"{units[kinds[nm]]} move: {abs(gv) * tl:.1e} Ha)"
+                )
             verdict = "stationary within the tolerances" if worst < z["etol"] else "NOT stationary"
-            print(f"  [ZOPT] Largest energy change for a tolerance-sized move: {worst:.1e} Ha "
-                  f"(etol {z['etol']:.0e}): {verdict}")
+            print(
+                f"  [ZOPT] Largest energy change for a tolerance-sized move: {worst:.1e} Ha "
+                f"(etol {z['etol']:.0e}): {verdict}"
+            )
     for nm in names:
-        print(f"    {nm:>10s} = {values[nm]:.6f} {units[kinds[nm]]}   (start {stage.zmat_vars[nm]:.6f})")
+        print(
+            f"    {nm:>10s} = {values[nm]:.6f} {units[kinds[nm]]}   (start {stage.zmat_vars[nm]:.6f})"
+        )
     print(f"    Energy     = {e_opt:.12f} Ha")
     print("-" * 80)
     if not res["converged"]:
-        print("  [Warning] ZOPT stopped before converging; the geometry passed on is the lowest-energy one found. "
-              "Rerun the same input to continue (energies are reused from the history file).")
+        print(
+            "  [Warning] ZOPT stopped before converging; the geometry passed on is the lowest-energy one found. "
+            "Rerun the same input to continue (energies are reused from the history file)."
+        )
     write_zmat_file(stage, values, f"{job}_final.zmat")
 
     stage.zmat_vars.update(values)
@@ -5730,17 +6987,27 @@ def run_zopt(stage):
         print(f"  [Energy Report] Density Fitting (DF/RI) Energy : {e_opt:.12f} Ha")
         comps_df = report_components(stage, opt_atoms, True)
         comps_conv = report_components(stage, opt_atoms, False) if e_conv is not None else None
-        write_stage_artifacts(stage, opt_atoms, e_df=e_opt, e_conv=e_conv, comps_df=comps_df, comps_conv=comps_conv)
+        write_stage_artifacts(
+            stage, opt_atoms, e_df=e_opt, e_conv=e_conv, comps_df=comps_df, comps_conv=comps_conv
+        )
     else:
         print(f"  [Energy Report] Conventional (CONV/Exact) Energy: {e_opt:.12f} Ha")
         comps_conv = report_components(stage, opt_atoms, False)
         write_stage_artifacts(stage, opt_atoms, e_df=None, e_conv=e_opt, comps_conv=comps_conv)
     with open(f"{job}_summary.txt", "a") as f:
-        f.write(f"ZOPT: {status} ({res['reason']}); {res['n_evals']} evaluations computed "
-                f"({res.get('n_grads', 0)} with analytic gradients), {res['n_cached']} reused\n")
+        f.write(
+            f"ZOPT: {status} ({res['reason']}); {res['n_evals']} evaluations computed "
+            f"({res.get('n_grads', 0)} with analytic gradients), {res['n_cached']} reused\n"
+        )
         if final_grad is not None:
-            f.write("ZOPT final gradient: " + ", ".join(
-                f"dE/d{nm} = {num(gv, '+.3e')} Ha/{units[kinds[nm]]}" for nm, gv in zip(names, final_grad)) + "\n")
+            f.write(
+                "ZOPT final gradient: "
+                + ", ".join(
+                    f"dE/d{nm} = {num(gv, '+.3e')} Ha/{units[kinds[nm]]}"
+                    for nm, gv in zip(names, final_grad)
+                )
+                + "\n"
+            )
         for nm in names:
             f.write(f"  {nm} = {num(values[nm], '.6f')} {units[kinds[nm]]}\n")
     return opt_atoms
@@ -5749,6 +7016,7 @@ def run_zopt(stage):
 # ----------------------------------------------------------------------------
 # Optimizers
 # ----------------------------------------------------------------------------
+
 
 def apply_start_geometry_constraints(stage):
     """Set %pinnings values and rebuild %equivalences targets in the start
@@ -5759,9 +7027,11 @@ def apply_start_geometry_constraints(stage):
     new, _ = apply_xyz_pinnings_and_equivalences(coords, None, stage)
     for i, (old_c, new_c) in enumerate(zip(coords, new)):
         if np.max(np.abs(old_c - new_c)) > 1e-8:
-            print(f"  [Pinnings/Equivalences] Atom {i+1} ({stage.atoms[i][0]}) moved from "
-                  f"({old_c[0]:.6f}, {old_c[1]:.6f}, {old_c[2]:.6f}) to "
-                  f"({new_c[0]:.6f}, {new_c[1]:.6f}, {new_c[2]:.6f})")
+            print(
+                f"  [Pinnings/Equivalences] Atom {i + 1} ({stage.atoms[i][0]}) moved from "
+                f"({old_c[0]:.6f}, {old_c[1]:.6f}, {old_c[2]:.6f}) to "
+                f"({new_c[0]:.6f}, {new_c[1]:.6f}, {new_c[2]:.6f})"
+            )
     stage.atoms = [(s, tuple(c)) for (s, _), c in zip(stage.atoms, new)]
 
 
@@ -5777,7 +7047,7 @@ def write_geometric_constraints(stage):
             set_lines.append(f"{name} {idx} {c['target_value']}")
     for p in stage.pinnings:
         freeze.append(f"xyz {p}")
-    for (at, ax, _) in stage.pinnings_xyz:
+    for at, ax, _ in stage.pinnings_xyz:
         freeze.append(f"{'xyz'[ax]} {at + 1}")
     if not freeze and not set_lines:
         return None
@@ -5811,7 +7081,9 @@ def energy_and_forces(stage, atom_str):
         try:
             return energy, proton_gradient(stage, mf, cc_obj) * ANGSTROM_TO_BOHR
         except Exception as err:
-            print(f"  [Notice] PROTON analytic gradient failed ({type(err).__name__}: {err}); numerical gradient")
+            print(
+                f"  [Notice] PROTON analytic gradient failed ({type(err).__name__}: {err}); numerical gradient"
+            )
             return energy, None
 
     if stage.system_type == "POSITRON":
@@ -5827,7 +7099,9 @@ def energy_and_forces(stage, atom_str):
             energy = float(cc_obj.e_tot)
             e_t = _triples(cc_obj, stage) if stage.method == "CCSD(T)" else None
             energy += e_t or 0.0
-            _record_components(stage, atom_str, stage.use_df, float(mf.e_tot), ccsd=float(cc_obj.e_tot), t=e_t)
+            _record_components(
+                stage, atom_str, stage.use_df, float(mf.e_tot), ccsd=float(cc_obj.e_tot), t=e_t
+            )
             try:
                 cc_obj.solve_lambda()
                 grad_obj = cc_obj.Gradients()
@@ -5855,8 +7129,15 @@ def energy_and_forces(stage, atom_str):
             energy = float(cc_obj.e_tot)
             e_t = _triples(cc_obj, stage) if stage.method == "CCSD(T)" else None
             energy += e_t or 0.0
-            _record_components(stage, atom_str, stage.use_df, float(mf.e_tot), mp2=cc_mp2_energy(cc_obj, mf),
-                               ccsd=float(cc_obj.e_tot), t=e_t)
+            _record_components(
+                stage,
+                atom_str,
+                stage.use_df,
+                float(mf.e_tot),
+                mp2=cc_mp2_energy(cc_obj, mf),
+                ccsd=float(cc_obj.e_tot),
+                t=e_t,
+            )
             try:
                 g = electronic_cc_gradient(stage, cc_obj, open_shell)
             except Exception:
@@ -5891,9 +7172,9 @@ def run_wrapper_gradient_optimizer(stage):
     frozen = np.zeros_like(coords, dtype=bool)
     for p in stage.pinnings:
         frozen[p - 1, :] = True
-    for (at, ax, _) in stage.pinnings_xyz:
+    for at, ax, _ in stage.pinnings_xyz:
         frozen[at, ax] = True
-    for (t_at, *_rest) in stage.equivalences_xyz:
+    for t_at, *_rest in stage.equivalences_xyz:
         frozen[t_at, :] = True
     mask = frozen if frozen.any() else None
 
@@ -5916,20 +7197,28 @@ def run_wrapper_gradient_optimizer(stage):
         target = c["target_value"] if c["target_value"] is not None else val0
         active_constraints.append({"type": c["type"], "indices": indices0, "target_value": target})
     for (a1, a2), (b1, b2) in stage.equivalences:
-        active_constraints.append({"type": "bond_equal", "indices": [a1 - 1, a2 - 1, b1 - 1, b2 - 1],
-                                   "target_value": 0.0})
+        active_constraints.append(
+            {"type": "bond_equal", "indices": [a1 - 1, a2 - 1, b1 - 1, b2 - 1], "target_value": 0.0}
+        )
         print(f"  [Equivalence Active] Bond {a1}-{a2} held equal to bond {b1}-{b2}.")
     if active_constraints:
         start = coords.copy()
         coords = restore_constraints(coords, active_constraints, mask=mask)
-        print(f"  [Constraints Active] {len(active_constraints)} internal-coordinate constraint(s) enforced"
-              + (f" (start geometry adjusted by up to {np.max(np.abs(coords - start)):.4f} A)."
-                 if np.max(np.abs(coords - start)) > 1e-8 else "."))
+        print(
+            f"  [Constraints Active] {len(active_constraints)} internal-coordinate constraint(s) enforced"
+            + (
+                f" (start geometry adjusted by up to {np.max(np.abs(coords - start)):.4f} A)."
+                if np.max(np.abs(coords - start)) > 1e-8
+                else "."
+            )
+        )
     if stage.pinnings:
         print(f"  [Pinning Active] Atoms {stage.pinnings} fixed in space.")
     if stage.pinnings_xyz or stage.equivalences_xyz:
-        print(f"  [Pinnings/Equivalences Active] {len(stage.pinnings_xyz)} pinned coordinate(s), "
-              f"{len(stage.equivalences_xyz)} equivalence(s).")
+        print(
+            f"  [Pinnings/Equivalences Active] {len(stage.pinnings_xyz)} pinned coordinate(s), "
+            f"{len(stage.equivalences_xyz)} equivalence(s)."
+        )
 
     e_curr, grad_curr = compute_energy_and_forces(coords)
     if grad_curr is not None:
@@ -5953,7 +7242,9 @@ def run_wrapper_gradient_optimizer(stage):
             print(f"  [Engine Notice] Cycle {cycle}: Using exact analytical nuclear gradients.")
             grad = grad_curr.copy()
         else:
-            print(f"  [Engine Notice] Cycle {cycle}: Analytical forces unavailable. Evaluating symmetric numerical gradients.")
+            print(
+                f"  [Engine Notice] Cycle {cycle}: Analytical forces unavailable. Evaluating symmetric numerical gradients."
+            )
             grad = np.zeros_like(coords)
             for i in range(len(coords)):
                 for j in range(3):
@@ -5980,7 +7271,9 @@ def run_wrapper_gradient_optimizer(stage):
                 A = I - rho * np.outer(s, y)
                 H_inv = A @ H_inv @ A.T + rho * np.outer(s, s)
             else:
-                print(f"  [BFGS] Skipping Hessian update this cycle (curvature s.y = {sy:.3e} <= 0).")
+                print(
+                    f"  [BFGS] Skipping Hessian update this cycle (curvature s.y = {sy:.3e} <= 0)."
+                )
 
         direction = -(H_inv @ grad_flat)
         if stage.pinnings or stage.pinnings_xyz or stage.equivalences_xyz:
@@ -5988,7 +7281,9 @@ def run_wrapper_gradient_optimizer(stage):
             _, d = apply_xyz_pinnings_and_equivalences(None, d, stage)
             direction = d.flatten()
         if active_constraints:
-            direction = project_vector_null_space(coords, direction, active_constraints, mask).flatten()
+            direction = project_vector_null_space(
+                coords, direction, active_constraints, mask
+            ).flatten()
 
         alpha = 1.0
         backtrack = 0
@@ -6004,9 +7299,15 @@ def run_wrapper_gradient_optimizer(stage):
                 break
             alpha *= 0.5
             backtrack += 1
-            print(f"  [Line Search] Step raised energy (Delta-E = {e_next - e_curr:.3e} Ha); "
-                  f"shrinking alpha to {alpha:.5f} (backtrack {backtrack}/8)")
-        step = trial_coords - coords if (stage.pinnings_xyz or stage.equivalences_xyz) else step_flat.reshape(natoms, 3)
+            print(
+                f"  [Line Search] Step raised energy (Delta-E = {e_next - e_curr:.3e} Ha); "
+                f"shrinking alpha to {alpha:.5f} (backtrack {backtrack}/8)"
+            )
+        step = (
+            trial_coords - coords
+            if (stage.pinnings_xyz or stage.equivalences_xyz)
+            else step_flat.reshape(natoms, 3)
+        )
 
         delta_e = e_next - e_curr
         rms_grad = np.sqrt(np.mean(grad**2))
@@ -6023,27 +7324,40 @@ def run_wrapper_gradient_optimizer(stage):
         checkpoint_atoms = [(s, tuple(c)) for s, c in zip(symbols, coords)]
         with open(f"{stage.job_name}_checkpoint.xyz", "w") as f:
             f.write(f"{len(checkpoint_atoms)}\n")
-            f.write(f"cycle {cycle}  E = {e_curr:.10f} Ha  RMS-Grad = {rms_grad:.3e}  Max-Grad = {max_grad:.3e}\n")
+            f.write(
+                f"cycle {cycle}  E = {e_curr:.10f} Ha  RMS-Grad = {rms_grad:.3e}  Max-Grad = {max_grad:.3e}\n"
+            )
             for sym, c in checkpoint_atoms:
                 f.write(f"{sym:<3} {c[0]:15.8f} {c[1]:15.8f} {c[2]:15.8f}\n")
 
-        print(f"  Cycle  {cycle:2d} : Energy = {e_curr:.12f} Ha (Delta-E = {delta_e:.3e} Ha, "
-              f"RMS-Grad = {rms_grad:.3e}, Max-Grad = {max_grad:.3e})")
+        print(
+            f"  Cycle  {cycle:2d} : Energy = {e_curr:.12f} Ha (Delta-E = {delta_e:.3e} Ha, "
+            f"RMS-Grad = {rms_grad:.3e}, Max-Grad = {max_grad:.3e})"
+        )
         _now_cpu = time.process_time()
         _now_wall = time.time()
-        print(f"  CPU Time (this cycle)        = {_now_cpu - _cycle_cpu_t0:.1f} s   (wall: {_now_wall - _cycle_wall_t0:.1f} s)")
+        print(
+            f"  CPU Time (this cycle)        = {_now_cpu - _cycle_cpu_t0:.1f} s   (wall: {_now_wall - _cycle_wall_t0:.1f} s)"
+        )
         _cycle_cpu_t0 = _now_cpu
         _cycle_wall_t0 = _now_wall
 
-        if (abs(delta_e) < 1e-6 and rms_grad < 3.0e-4 and max_grad < 4.5e-4
-                and rms_disp < 1.2e-3 and max_disp < 1.8e-3):
+        if (
+            abs(delta_e) < 1e-6
+            and rms_grad < 3.0e-4
+            and max_grad < 4.5e-4
+            and rms_disp < 1.2e-3
+            and max_disp < 1.8e-3
+        ):
             converged = True
             print(f"  [Wrapper Optimizer] Converged in {cycle} cycle(s).")
             break
 
     if not converged:
-        print(f"  [Wrapper Optimizer] WARNING: did not meet all convergence criteria "
-              f"within {max_cycles} cycles; using the last geometry reached.")
+        print(
+            f"  [Wrapper Optimizer] WARNING: did not meet all convergence criteria "
+            f"within {max_cycles} cycles; using the last geometry reached."
+        )
     print("[Wrapper Optimizer] Optimization step completed successfully.\n")
     opt_atoms = [(s, tuple(c)) for s, c in zip(symbols, coords)]
 
@@ -6051,12 +7365,18 @@ def run_wrapper_gradient_optimizer(stage):
     if stage.use_df:
         if _conv_check_enabled(stage):
             write_stage_artifacts(stage, opt_atoms, e_df=e_curr, e_conv=None)
-            print("  [Saved] final geometry and DF energy written before the CONV check (memory-safe).")
-            print("\n[Auto-Cleanup] Executing final conventional energy check at relaxed geometry...")
+            print(
+                "  [Saved] final geometry and DF energy written before the CONV check (memory-safe)."
+            )
+            print(
+                "\n[Auto-Cleanup] Executing final conventional energy check at relaxed geometry..."
+            )
             try:
                 e_conv = run_single_point_calculation(stage, opt_atoms, use_df=False)
             except Exception as err:
-                print(f"  [Notice] CONV cross-check failed ({err}); continuing with DF result only.")
+                print(
+                    f"  [Notice] CONV cross-check failed ({err}); continuing with DF result only."
+                )
                 e_conv = None
         print("=" * 60)
         print(f"  [Energy Report] Density Fitting (DF/RI) Energy : {e_curr:.12f} Ha")
@@ -6065,7 +7385,9 @@ def run_wrapper_gradient_optimizer(stage):
         comps_df = report_components(stage, opt_atoms, True)
         comps_conv = report_components(stage, opt_atoms, False) if e_conv is not None else None
         print("=" * 60)
-        write_stage_artifacts(stage, opt_atoms, e_df=e_curr, e_conv=e_conv, comps_df=comps_df, comps_conv=comps_conv)
+        write_stage_artifacts(
+            stage, opt_atoms, e_df=e_curr, e_conv=e_conv, comps_df=comps_df, comps_conv=comps_conv
+        )
     else:
         print("=" * 60)
         print(f"  [Energy Report] Conventional (CONV/Exact) Energy: {e_curr:.12f} Ha")
@@ -6077,7 +7399,7 @@ def run_wrapper_gradient_optimizer(stage):
 
 def _conv_check_enabled(stage):
     if stage.method == "MP2" and stage.system_type != "ELECTRONIC" and not stage.cneo:
-        return False                 # no conventional positron / NEO MP2 in pyscf_neo_cc (validation warns)
+        return False  # no conventional positron / NEO MP2 in pyscf_neo_cc (validation warns)
     return RUN_CONV_CROSSCHECK if stage.conv_check is None else stage.conv_check
 
 
@@ -6101,8 +7423,10 @@ def _geometric_opt(stage, target_obj):
         if constraints_file and os.path.exists(constraints_file):
             os.remove(constraints_file)
     cpu, wall = time.process_time() - t_cpu, time.time() - t_wall
-    print(f"  [geomeTRIC Optimizer Timing] CPU {cpu:.1f} s ({cpu/3600:.3f} h), "
-          f"Wall {wall:.1f} s ({wall/3600:.3f} h)")
+    print(
+        f"  [geomeTRIC Optimizer Timing] CPU {cpu:.1f} s ({cpu / 3600:.3f} h), "
+        f"Wall {wall:.1f} s ({wall / 3600:.3f} h)"
+    )
     return opt_mol
 
 
@@ -6111,6 +7435,7 @@ def _pyscf_geometric_opt(stage, mf):
     analytic gradient (NEO-HF, NEO-KS, CNEO-HF, CNEO-DFT); constraints, pins, trajectory, step cap as in
     _geometric_opt."""
     from pyscf.geomopt.geometric_solver import optimize as pyscf_geometric_optimize
+
     constraints_file = write_geometric_constraints(stage)
     kwargs = {"maxsteps": stage.opt_max_cycles or 100}
     if constraints_file:
@@ -6122,8 +7447,10 @@ def _pyscf_geometric_opt(stage, mf):
         if constraints_file and os.path.exists(constraints_file):
             os.remove(constraints_file)
     cpu, wall = time.process_time() - t_cpu, time.time() - t_wall
-    print(f"  [geomeTRIC Optimizer Timing] CPU {cpu:.1f} s ({cpu/3600:.3f} h), "
-          f"Wall {wall:.1f} s ({wall/3600:.3f} h)")
+    print(
+        f"  [geomeTRIC Optimizer Timing] CPU {cpu:.1f} s ({cpu / 3600:.3f} h), "
+        f"Wall {wall:.1f} s ({wall / 3600:.3f} h)"
+    )
     return opt_mol
 
 
@@ -6132,7 +7459,8 @@ class _WrapperGradScanner(lib.GradScanner):
     PySCF's geomeTRIC driver can optimize any ELECTRONIC stage (v04.05): the exact analytic gradient where
     PySCF has one, else the central-difference gradient WOPT uses. Every cycle writes <job>_checkpoint.xyz
     (the latest geometry, with the input's atom labels), which --resume restarts from."""
-    e_tot = None            # plain attributes, shadowing GradScanner's properties that read self.base
+
+    e_tot = None  # plain attributes, shadowing GradScanner's properties that read self.base
     converged = True
 
     def __init__(self, stage, mol):
@@ -6159,7 +7487,9 @@ class _WrapperGradScanner(lib.GradScanner):
         self.mol, self.e_tot = mol, energy
         with open(f"{stage.job_name}_checkpoint.xyz", "w") as f:
             f.write(f"{len(atoms)}\n")
-            f.write(f"geomeTRIC cycle {self.cycle}  E = {energy:.10f} Ha  |grad| = {np.linalg.norm(g_bohr):.3e}\n")
+            f.write(
+                f"geomeTRIC cycle {self.cycle}  E = {energy:.10f} Ha  |grad| = {np.linalg.norm(g_bohr):.3e}\n"
+            )
             for sym, c in atoms:
                 f.write(f"{sym:<3} {c[0]:15.8f} {c[1]:15.8f} {c[2]:15.8f}\n")
         return energy, g_bohr
@@ -6170,12 +7500,16 @@ def run_electronic_geometric(stage):
     WOPT, a rule inherited from v03.17 when geomeTRIC had only been checked with pyscf_neo_cc objects).
     Constraints, pins, step cap and final energies as in the other sectors; WOPT if geomeTRIC fails."""
     from pyscf.geomopt.geometric_solver import kernel as geometric_kernel
+
     analytic, why = analytic_gradient_available(stage)
     kind = "analytic gradients" if analytic else f"numerical gradients ({why})"
-    print(f"\n[Geometry Optimization] geomeTRIC on the electronic {stage.method} surface, {kind}...")
+    print(
+        f"\n[Geometry Optimization] geomeTRIC on the electronic {stage.method} surface, {kind}..."
+    )
     atom_str, ebasis = electron_mol_input(stage, atoms_to_string(stage.atoms))
-    mol = gto.M(atom=atom_str, basis=ebasis, charge=stage.charge,
-                spin=stage.multiplicity - 1, verbose=0)
+    mol = gto.M(
+        atom=atom_str, basis=ebasis, charge=stage.charge, spin=stage.multiplicity - 1, verbose=0
+    )
     scanner = _WrapperGradScanner(stage, mol)
     constraints_file = write_geometric_constraints(stage)
     kwargs = {"maxsteps": stage.opt_max_cycles or 100}
@@ -6185,18 +7519,24 @@ def run_electronic_geometric(stage):
     try:
         converged, opt_mol = geometric_kernel(scanner, **kwargs)
     except Exception as err:
-        print(f"[Notice] geomeTRIC on the electronic surface failed ({type(err).__name__}: {err}). "
-              f"Switching to WOPT...")
+        print(
+            f"[Notice] geomeTRIC on the electronic surface failed ({type(err).__name__}: {err}). "
+            f"Switching to WOPT..."
+        )
         return run_wrapper_gradient_optimizer(stage)
     finally:
         if constraints_file and os.path.exists(constraints_file):
             os.remove(constraints_file)
     cpu, wall = time.process_time() - t_cpu, time.time() - t_wall
-    print(f"  [geomeTRIC Optimizer Timing] CPU {cpu:.1f} s ({cpu/3600:.3f} h), "
-          f"Wall {wall:.1f} s ({wall/3600:.3f} h), {scanner.cycle} gradient evaluations")
+    print(
+        f"  [geomeTRIC Optimizer Timing] CPU {cpu:.1f} s ({cpu / 3600:.3f} h), "
+        f"Wall {wall:.1f} s ({wall / 3600:.3f} h), {scanner.cycle} gradient evaluations"
+    )
     if not converged:
-        print(f"  [WARNING] geomeTRIC did not converge in {kwargs['maxsteps']} steps; the last geometry is "
-              f"reported (raise %opt_max_cycles, or restart from {stage.job_name}_checkpoint.xyz).")
+        print(
+            f"  [WARNING] geomeTRIC did not converge in {kwargs['maxsteps']} steps; the last geometry is "
+            f"reported (raise %opt_max_cycles, or restart from {stage.job_name}_checkpoint.xyz)."
+        )
     print("Optimization Complete.")
     opt_atoms = extract_optimized_atoms(opt_mol, stage.atoms)
     del scanner, opt_mol, mol
@@ -6210,28 +7550,44 @@ def _report_final_energies(stage, opt_atoms):
     to neo_optimize keeps its seed-geometry energy)."""
     if stage.use_df:
         e_df_final = run_single_point_calculation(stage, opt_atoms, use_df=True)
-        print(f"  [Energy Report] Density Fitting (DF/RI) Energy (from final opt step): {e_df_final:.12f} Ha")
+        print(
+            f"  [Energy Report] Density Fitting (DF/RI) Energy (from final opt step): {e_df_final:.12f} Ha"
+        )
         comps_df = report_components(stage, opt_atoms, True)
         e_conv = comps_conv = None
         write_stage_artifacts(stage, opt_atoms, e_df=e_df_final, e_conv=None, comps_df=comps_df)
         if _conv_check_enabled(stage):
-            print("  [Saved] final geometry and DF energy written before the CONV check (memory-safe).")
-            print("  [Energy Evaluation] Running final single-point calculation using conventional integrals (CONV) at relaxed geometry...")
+            print(
+                "  [Saved] final geometry and DF energy written before the CONV check (memory-safe)."
+            )
+            print(
+                "  [Energy Evaluation] Running final single-point calculation using conventional integrals (CONV) at relaxed geometry..."
+            )
             try:
                 e_conv = run_single_point_calculation(stage, opt_atoms, use_df=False)
                 print(f"  [Energy Report] Conventional (CONV/Exact) Energy: {e_conv:.12f} Ha")
                 comps_conv = report_components(stage, opt_atoms, False)
             except Exception as err:
-                print(f"  [Notice] CONV cross-check failed ({err}); continuing with DF result only.")
+                print(
+                    f"  [Notice] CONV cross-check failed ({err}); continuing with DF result only."
+                )
                 e_conv = None
-        write_stage_artifacts(stage, opt_atoms, e_df=e_df_final, e_conv=e_conv, comps_df=comps_df,
-                              comps_conv=comps_conv)
+        write_stage_artifacts(
+            stage,
+            opt_atoms,
+            e_df=e_df_final,
+            e_conv=e_conv,
+            comps_df=comps_df,
+            comps_conv=comps_conv,
+        )
     else:
         try:
             e_conv = run_single_point_calculation(stage, opt_atoms, use_df=False)
             print(f"  [Energy Report] Conventional (CONV/Exact) Energy: {e_conv:.12f} Ha")
         except Exception as err:
-            print(f"  [Notice] CONV single-point failed ({err}); no verified final energy for this stage.")
+            print(
+                f"  [Notice] CONV single-point failed ({err}); no verified final energy for this stage."
+            )
             e_conv = None
         comps_conv = report_components(stage, opt_atoms, False) if e_conv is not None else None
         write_stage_artifacts(stage, opt_atoms, e_df=None, e_conv=e_conv, comps_conv=comps_conv)
@@ -6245,8 +7601,9 @@ def execute_stage(stage):
     lib.num_threads(stage.cpu_cores)
     print_internal_profile(stage.atoms)
 
-    if pair_gradient_needed(stage) and (stage.run_type == "ZOPT"
-                                        or (stage.run_type == "OPT" and stage.opt_engine == "WRAPPER")):
+    if pair_gradient_needed(stage) and (
+        stage.run_type == "ZOPT" or (stage.run_type == "OPT" and stage.opt_engine == "WRAPPER")
+    ):
         _standalone_pair_preflight(stage)
     if stage.run_type == "SCAN":
         return run_scan(stage)
@@ -6294,8 +7651,10 @@ def execute_stage(stage):
                     g = mf.Gradients().kernel()
                     print("POSHF Nuclear Gradients (Hartree/Bohr):")
                 except Exception as e:
-                    print(f"Analytical gradient unavailable ({e}); computing a numerical gradient "
-                          f"(6 POSHF energies per atom).")
+                    print(
+                        f"Analytical gradient unavailable ({e}); computing a numerical gradient "
+                        f"(6 POSHF energies per atom)."
+                    )
                     g = numerical_gradient(stage, stage.atoms)
                     print("POSHF Numerical Nuclear Gradients (Hartree/Bohr):")
                 print(g)
@@ -6309,7 +7668,9 @@ def execute_stage(stage):
         if stage.verbose_explicit:
             cc_obj.verbose = stage.verbose
         cc_obj.kernel()
-        print(f"Converged POS-CCSD Total Energy: {cc_obj.e_tot:.12f} Ha (E_corr = {cc_obj.e_corr:.12f} Ha)")
+        print(
+            f"Converged POS-CCSD Total Energy: {cc_obj.e_tot:.12f} Ha (E_corr = {cc_obj.e_corr:.12f} Ha)"
+        )
 
         e_tot = float(cc_obj.e_tot)
         if stage.method == "CCSD(T)":
@@ -6345,7 +7706,9 @@ def execute_stage(stage):
         if NEOMole is None:
             raise RuntimeError("Module pyscf_neo_cc._neo is required for PROTON sector.")
         tag = f"CNEO ({stage.cneo_variant})" if stage.cneo else "NEO"
-        mf = proton_mean_field(stage, atom_str, verbose=stage.verbose if stage.verbose_explicit else 0)
+        mf = proton_mean_field(
+            stage, atom_str, verbose=stage.verbose if stage.verbose_explicit else 0
+        )
         print(f"Converged {'CNEO' if stage.cneo else 'NEO'}-MeanField Energy: {mf.e_tot:.12f} Ha")
         cc_obj = None
         e_tot = float(mf.e_tot)
@@ -6363,8 +7726,10 @@ def execute_stage(stage):
                 g = proton_gradient(stage, mf, cc_obj)
                 print(f"{tag} Nuclear Gradients, analytic (Hartree/Bohr):")
             except Exception as err:
-                print(f"Analytic gradient failed ({type(err).__name__}: {err}): central finite differences, "
-                      f"6 energies per atom.")
+                print(
+                    f"Analytic gradient failed ({type(err).__name__}: {err}): central finite differences, "
+                    f"6 energies per atom."
+                )
                 del cc_obj, mf
                 gc.collect()
                 g = numerical_gradient(stage, stage.atoms)
@@ -6374,10 +7739,16 @@ def execute_stage(stage):
 
         if stage.run_type == "OPT":
             try:
-                opt_mol = _geometric_opt(stage, cc_obj) if cc_obj is not None else _pyscf_geometric_opt(stage, mf)
+                opt_mol = (
+                    _geometric_opt(stage, cc_obj)
+                    if cc_obj is not None
+                    else _pyscf_geometric_opt(stage, mf)
+                )
             except Exception as err:
-                print(f"[Notice] geomeTRIC on the {tag} surface failed ({type(err).__name__}: {err}). "
-                      f"Switching to WOPT...")
+                print(
+                    f"[Notice] geomeTRIC on the {tag} surface failed ({type(err).__name__}: {err}). "
+                    f"Switching to WOPT..."
+                )
                 return run_wrapper_gradient_optimizer(stage)
             print(f"{tag} Optimization Complete.")
             opt_atoms = extract_optimized_atoms(opt_mol, stage.atoms)
@@ -6400,8 +7771,10 @@ def execute_stage(stage):
                     g = mf.Gradients().kernel()
                     print("HF/DFT Nuclear Gradients (Hartree/Bohr):")
                 except Exception as e:
-                    print(f"Analytical gradient unavailable ({e}); computing a numerical gradient "
-                          f"(6 energies per atom).")
+                    print(
+                        f"Analytical gradient unavailable ({e}); computing a numerical gradient "
+                        f"(6 energies per atom)."
+                    )
                     g = numerical_gradient(stage, stage.atoms)
                     print("HF/DFT Numerical Nuclear Gradients (Hartree/Bohr):")
                 print(g)
@@ -6413,8 +7786,12 @@ def execute_stage(stage):
         e_mp2 = cc_mp2_energy(cc_obj, mf)
         if e_mp2 is not None:
             print(f"Mean field (HF) Total Energy: {mf.e_tot:.12f} Ha")
-            print(f"MP2 Total Energy (CC first guess): {e_mp2:.12f} Ha (E_corr = {e_mp2 - mf.e_tot:.12f} Ha)")
-        print(f"Converged Electronic CCSD Total Energy: {cc_obj.e_tot:.12f} Ha (E_corr = {cc_obj.e_corr:.12f} Ha)")
+            print(
+                f"MP2 Total Energy (CC first guess): {e_mp2:.12f} Ha (E_corr = {e_mp2 - mf.e_tot:.12f} Ha)"
+            )
+        print(
+            f"Converged Electronic CCSD Total Energy: {cc_obj.e_tot:.12f} Ha (E_corr = {cc_obj.e_corr:.12f} Ha)"
+        )
 
         e_tot = float(cc_obj.e_tot)
         if stage.method == "CCSD(T)":
@@ -6434,8 +7811,10 @@ def execute_stage(stage):
             if g is not None:
                 print(f"Electronic {stage.method} Nuclear Gradients (Hartree/Bohr):")
             else:
-                print(f"Analytical gradient unavailable ({why}); computing a numerical gradient "
-                      f"(6 energies per atom).")
+                print(
+                    f"Analytical gradient unavailable ({why}); computing a numerical gradient "
+                    f"(6 energies per atom)."
+                )
                 g = numerical_gradient(stage, stage.atoms)
                 print(f"Electronic {stage.method} Numerical Nuclear Gradients (Hartree/Bohr):")
             print(g)
@@ -6452,14 +7831,18 @@ def _execute_mp2(stage, atom_str):
         pair_gradient_preflight(stage, mf)
     ref = {"POSITRON": "POSHF", "PROTON": "NEO-HF (DF)", "ELECTRONIC": "SCF"}[stage.system_type]
     print(f"Converged {ref} Energy: {mf.e_tot:.12f} Ha")
-    print(f"Final {stage.system_type.capitalize()} MP2 Total Energy: {mp.e_tot:.12f} Ha "
-          f"(E_corr = {float(mp.e_tot - mf.e_tot):.12f} Ha)")
+    print(
+        f"Final {stage.system_type.capitalize()} MP2 Total Energy: {mp.e_tot:.12f} Ha "
+        f"(E_corr = {float(mp.e_tot - mf.e_tot):.12f} Ha)"
+    )
     e_tot = float(mp.e_tot)
     if stage.run_type == "GRADIENT":
         g = mp2_gradient(stage, mp)
         if g is None:
-            print("No analytic MP2 gradient on this route (PySCF has no DF-MP2 gradient): "
-                  "central finite differences, 6 energies per atom.")
+            print(
+                "No analytic MP2 gradient on this route (PySCF has no DF-MP2 gradient): "
+                "central finite differences, 6 energies per atom."
+            )
             del mp, mf
             gc.collect()
             g = numerical_gradient(stage, stage.atoms)
@@ -6493,15 +7876,26 @@ def _apply_df_mem_cap(stage):
 
 
 RESUME = False
-STAGE_RECORDS = False       # write <job>_stage<N>_{started,done}.json: in a SLURM job, with --resume or --stage-records
+STAGE_RECORDS = False  # write <job>_stage<N>_{started,done}.json: in a SLURM job, with --resume or --stage-records
 
 
 def _stage_prefix(stage):
     return stage.job_name if stage.job_name else f"Stage_{stage.stage_id}"
 
 
-_SIGNATURE_SKIP = {"warnings", "errors", "_charge_sources", "_mult_sources", "_unit_sources", "_keys_seen",
-                   "inherited_from", "atoms", "has_explicit_xyz", "geometry_kind", "coord_units"}
+_SIGNATURE_SKIP = {
+    "warnings",
+    "errors",
+    "_charge_sources",
+    "_mult_sources",
+    "_unit_sources",
+    "_keys_seen",
+    "inherited_from",
+    "atoms",
+    "has_explicit_xyz",
+    "geometry_kind",
+    "coord_units",
+}
 
 
 def _canon(v):
@@ -6523,6 +7917,7 @@ def stage_signature(stage):
     edited earlier stage, or a changed start geometry is never mistaken for a finished stage. Comments and layout
     of the input do not count."""
     import hashlib
+
     geo = ";".join(f"{sym} {c[0]:.8f} {c[1]:.8f} {c[2]:.8f}" for sym, c in stage.atoms)
     keys = [k for k in vars(JobStage(0)) if k not in _SIGNATURE_SKIP]
     settings = ";".join(f"{k}={_canon(getattr(stage, k, None))}" for k in keys)
@@ -6535,7 +7930,11 @@ def _stage_record_path(stage, kind):
 
 
 def encode_stage_result(res):
-    if isinstance(res, list) and res and all(isinstance(a, (tuple, list)) and len(a) == 2 for a in res):
+    if (
+        isinstance(res, list)
+        and res
+        and all(isinstance(a, (tuple, list)) and len(a) == 2 for a in res)
+    ):
         return {"type": "atoms", "atoms": [[str(sym), [float(x) for x in c]] for sym, c in res]}
     if isinstance(res, (float, int, np.floating)) and not isinstance(res, bool):
         return {"type": "energy", "value": float(res)}
@@ -6560,8 +7959,15 @@ def write_stage_record(stage, kind, signature, result=None):
     its result, for chaining on --resume). Written atomically. Only in a SLURM job, with --resume or with
     --stage-records (STAGE_RECORDS): a local run leaves no JSON files."""
     import json
-    rec = {"stage": stage.stage_id, "job_name": stage.job_name, "run_type": stage.run_type,
-           "version": VERSION, "signature": signature, time_key(kind): time.strftime("%Y-%m-%d %H:%M:%S")}
+
+    rec = {
+        "stage": stage.stage_id,
+        "job_name": stage.job_name,
+        "run_type": stage.run_type,
+        "version": VERSION,
+        "signature": signature,
+        time_key(kind): time.strftime("%Y-%m-%d %H:%M:%S"),
+    }
     if kind == "done":
         rec["result"] = encode_stage_result(result)
     path = _stage_record_path(stage, kind)
@@ -6578,6 +7984,7 @@ def time_key(kind):
 def read_stage_record(stage, kind, signature):
     """The record if it exists and belongs to this very stage (same signature), else None."""
     import json
+
     try:
         with open(_stage_record_path(stage, kind)) as f:
             rec = json.load(f)
@@ -6599,7 +8006,7 @@ def _last_xyz_frame(path):
         except (ValueError, IndexError):
             i += 1
             continue
-        block = lines[i + 2:i + 2 + n]
+        block = lines[i + 2 : i + 2 + n]
         try:
             frames.append([tuple(float(x) for x in l.split()[1:4]) for l in block])
         except (ValueError, IndexError):
@@ -6616,8 +8023,10 @@ def restart_from_checkpoint(stage):
     if not coords or len(coords) != len(stage.atoms):
         return
     stage.atoms = [(sym, c) for (sym, _), c in zip(stage.atoms, coords)]
-    print(f"[Resume] Stage {stage.stage_id} ('{stage.job_name}') was interrupted: the optimization restarts "
-          f"from the last geometry in {path}.")
+    print(
+        f"[Resume] Stage {stage.stage_id} ('{stage.job_name}') was interrupted: the optimization restarts "
+        f"from the last geometry in {path}."
+    )
 
 
 # Cube boxes (bohr beyond the outermost atoms), measured 2026-09-28 at 80^3 points with the HF densities of e+ LiH,
@@ -6631,6 +8040,7 @@ def _natural_orbitals(mol, dm_ao):
     """Natural orbitals (AO coefficients, occupations, largest first) of a one-particle density matrix. The
     unrelaxed CC density is not symmetric; its symmetric part is the physical density."""
     from scipy.linalg import eigh
+
     dm = 0.5 * (dm_ao + dm_ao.T)
     s = mol.intor("int1e_ovlp")
     occ, coeff = eigh(s @ dm @ s, s)
@@ -6641,18 +8051,32 @@ def _natural_orbitals(mol, dm_ao):
 # v04.05: CHELPG charges and plane density maps, in-house (numpy, PySCF and the standard library; no Multiwfn,
 # no plotting library). Both use the HF / CC densities that export_wavefunction builds at the final geometry.
 # ---------------------------------------------------------------------------------------------------------------
-CHELPG_SPACING_A = 0.3          # Breneman & Wiberg (1990), as Multiwfn
+CHELPG_SPACING_A = 0.3  # Breneman & Wiberg (1990), as Multiwfn
 CHELPG_EXTENSION_A = 2.8
 # Multiwfn's CHELPG radii (Angstrom) for H-Ar; heavier elements: UFF radii / 1.2, Multiwfn's default for them
 # (checked against Multiwfn 2026.9.20: identical fitting points for K-Xe).
-_CHELPG_RADII_A = {1: 1.45, 2: 1.45, 3: 1.50, 4: 1.50, 5: 1.50, 6: 1.50, 7: 1.70, 8: 1.70, 9: 1.70, 10: 1.70,
-                   **{z: 2.00 for z in range(11, 19)}}
+_CHELPG_RADII_A = {
+    1: 1.45,
+    2: 1.45,
+    3: 1.50,
+    4: 1.50,
+    5: 1.50,
+    6: 1.50,
+    7: 1.70,
+    8: 1.70,
+    9: 1.70,
+    10: 1.70,
+    **{z: 2.00 for z in range(11, 19)},
+}
 
 
 def chelpg_radius_bohr(z):
     from pyscf.data import radii
+
     z = int(z)
-    return _CHELPG_RADII_A[z] / BOHR_TO_ANGSTROM if z in _CHELPG_RADII_A else float(radii.UFF[z]) / 1.2
+    return (
+        _CHELPG_RADII_A[z] / BOHR_TO_ANGSTROM if z in _CHELPG_RADII_A else float(radii.UFF[z]) / 1.2
+    )
 
 
 def chelpg_points(mol):
@@ -6662,14 +8086,18 @@ def chelpg_points(mol):
     znuc = [gto.charge(mol.atom_pure_symbol(i)) for i in range(mol.natm)]
     ext, step = CHELPG_EXTENSION_A / BOHR_TO_ANGSTROM, CHELPG_SPACING_A / BOHR_TO_ANGSTROM
     lo, hi = xyz.min(0) - ext, xyz.max(0) + ext
-    axes = [lo[k] + step * np.arange(int(np.floor((hi[k] - lo[k]) / step + 1e-9)) + 1) for k in range(3)]
+    axes = [
+        lo[k] + step * np.arange(int(np.floor((hi[k] - lo[k]) / step + 1e-9)) + 1) for k in range(3)
+    ]
     rad = np.array([chelpg_radius_bohr(z) for z in znuc])
     keep = []
-    for x in axes[0]:                                   # one slab at a time: small memory for large molecules
+    for x in axes[0]:  # one slab at a time: small memory for large molecules
         g = np.stack(np.meshgrid([x], axes[1], axes[2], indexing="ij"), -1).reshape(-1, 3)
         d = np.linalg.norm(g[:, None, :] - xyz[None], axis=2)
         keep.append(g[np.all(d > rad, axis=1) & np.any(d <= ext, axis=1)])
-    return np.concatenate(keep), {mol.atom_pure_symbol(i): rad[i] * BOHR_TO_ANGSTROM for i in range(mol.natm)}
+    return np.concatenate(keep), {
+        mol.atom_pure_symbol(i): rad[i] * BOHR_TO_ANGSTROM for i in range(mol.natm)
+    }
 
 
 def density_potential(mol, dm, pts, memory_mb=4000):
@@ -6679,8 +8107,8 @@ def density_potential(mol, dm, pts, memory_mb=4000):
     chunk = max(1, min(len(pts), int(min(500.0, 0.1 * memory_mb) * 1e6 / (8.0 * nao * nao))))
     v = np.empty(len(pts))
     for i in range(0, len(pts), chunk):
-        ints = mol.intor("int1e_grids", grids=pts[i:i + chunk])
-        v[i:i + chunk] = np.einsum("gij,ij->g", ints, dm)
+        ints = mol.intor("int1e_grids", grids=pts[i : i + chunk])
+        v[i : i + chunk] = np.einsum("gij,ij->g", ints, dm)
     return v
 
 
@@ -6695,7 +8123,9 @@ def chelpg_fit(xyz, pts, v, total):
 
 
 def _print_chelpg(tag, stage, level, mol, q, rmse, head):
-    lab = {"hf": "HF" if stage.system_type == "ELECTRONIC" else "POSHF", "ccsd": "CCSD"}.get(level, level)
+    lab = {"hf": "HF" if stage.system_type == "ELECTRONIC" else "POSHF", "ccsd": "CCSD"}.get(
+        level, level
+    )
     print(f"\n{tag} {lab} charges at the final geometry: {head}")
     print(f"  {'#':>3}  {'Atom':<4}{'q':>14}")
     for i in range(mol.natm):
@@ -6703,9 +8133,11 @@ def _print_chelpg(tag, stage, level, mol, q, rmse, head):
     print(f"  {'Sum':<9}{q.sum():>14.6f}")
     print(f"  RMSE (a.u.){rmse:>12.6f}")
     if stage.system_type == "POSITRON":
-        print(f"  {tag} Fitted to the potential of the nuclei and the electrons; the positron density is not "
-              f"included (charges of a positronic system are not defined with it). The charges sum to the "
-              f"charge plus the number of positrons.")
+        print(
+            f"  {tag} Fitted to the potential of the nuclei and the electrons; the positron density is not "
+            f"included (charges of a positronic system are not defined with it). The charges sum to the "
+            f"charge plus the number of positrons."
+        )
 
 
 def report_chelpg(stage, level, species):
@@ -6721,18 +8153,25 @@ def report_chelpg(stage, level, species):
     v = (zeff[None] / r).sum(1) - density_potential(mol_e, dm_e, pts, stage.memory_mb)
     q, rmse = chelpg_fit(xyz, pts, v, float(zeff.sum() - mol_e.nelectron))
     radii_txt = ", ".join(f"{s} {rv:.2f}" for s, rv in radii_used.items())
-    _print_chelpg("[CHELPG]", stage, level, mol_e, q, rmse,
-                  f"{len(pts)} fitting points ({CHELPG_SPACING_A} A grid, {CHELPG_EXTENSION_A} A box; "
-                  f"radii {radii_txt} A)")
+    _print_chelpg(
+        "[CHELPG]",
+        stage,
+        level,
+        mol_e,
+        q,
+        rmse,
+        f"{len(pts)} fitting points ({CHELPG_SPACING_A} A grid, {CHELPG_EXTENSION_A} A box; "
+        f"radii {radii_txt} A)",
+    )
     print(f"  [CHELPG] {time.time() - t0:.1f} s")
     return q.tolist()
 
 
 # ------------------------------------------------------------------------------------------ plane density maps
-_MAP_AXES = {"XY": (0, 1, 2), "XZ": (0, 2, 1), "YZ": (1, 2, 0)}   # (horizontal, vertical, normal)
+_MAP_AXES = {"XY": (0, 1, 2), "XZ": (0, 2, 1), "YZ": (1, 2, 0)}  # (horizontal, vertical, normal)
 _MAP_MARGIN_BOHR = {"electron": 4.5, "positron": 10.0}
-_MAP_SCALES = {    # Multiwfn's colour transitions 0-19 (plane map option 19), 17 stops each, low to high,
-                   # sampled from its colour bars (Multiwfn 2026.9.20)
+_MAP_SCALES = {  # Multiwfn's colour transitions 0-19 (plane map option 19), 17 stops each, low to high,
+    # sampled from its colour bars (Multiwfn 2026.9.20)
     "rainbow_bw": "220044 2500c5 000cff 0048ff 0084ff 00c0ff 00ffff 00ffbf 00ff52 33ff00 77ff00 bbff00 fbff00 ffbf00 ff8400 ff4100 ff0000",
     "rainbow": "220044 2500c5 000cff 0048ff 0084ff 00c0ff 00ffff 00ffbf 00ff52 33ff00 77ff00 bbff00 fbff00 ffbf00 ff8400 ff4100 ff0000",
     "reversed_rainbow": "ff0000 ff4100 ff8400 ffc300 fbff00 bbff00 77ff00 2bff00 00ff58 00ffc3 00ffff 00c0ff 0084ff 0044ff 000cff 2500c5 220044",
@@ -6758,10 +8197,12 @@ _MAP_SCALES = {    # Multiwfn's colour transitions 0-19 (plane map option 19), 1
 
 def map_scale(name):
     """(n, 3) colour stops in 0-1 of a _MAP_SCALES entry."""
-    return np.array([[int(h[k:k + 2], 16) / 255.0 for k in (0, 2, 4)] for h in _MAP_SCALES[name].split()])
+    return np.array(
+        [[int(h[k : k + 2], 16) / 255.0 for k in (0, 2, 4)] for h in _MAP_SCALES[name].split()]
+    )
 
 
-_MAP_ELECTRON_MAX = 0.65                                           # a.u.; larger values are drawn white
+_MAP_ELECTRON_MAX = 0.65  # a.u.; larger values are drawn white
 _MAP_ELECTRON_CONTOURS = [0.01, 0.02, 0.05, 0.1, 0.2, 0.4]
 
 
@@ -6790,13 +8231,15 @@ class CubeGrid:
         self.shape = tuple(abs(int(a[0])) for a in axes)
         self.axes = np.array([[float(x) for x in a[1:4]] for a in axes])
         if any(int(a[0]) < 0 for a in axes):
-            self.axes = self.axes * ANGSTROM_TO_BOHR        # negative counts: Angstrom units (cube convention)
+            self.axes = (
+                self.axes * ANGSTROM_TO_BOHR
+            )  # negative counts: Angstrom units (cube convention)
             self.origin = self.origin * ANGSTROM_TO_BOHR
         self.atoms = []
         for k in range(abs(nat)):
             t = lines[6 + k].split()
             self.atoms.append((int(float(t[0])), np.array([float(x) for x in t[2:5]])))
-        start = 6 + abs(nat) + (1 if nat < 0 else 0)          # an orbital cube has one more header line
+        start = 6 + abs(nat) + (1 if nat < 0 else 0)  # an orbital cube has one more header line
         vals = np.array(" ".join(lines[start:]).split(), float)
         n = int(np.prod(self.shape))
         if vals.size < n:
@@ -6806,7 +8249,10 @@ class CubeGrid:
     def values_at(self, pts):
         """Trilinear interpolation at points (bohr); 0 outside the box."""
         from scipy.ndimage import map_coordinates
-        frac = np.linalg.solve(self.axes.T, (np.asarray(pts) - self.origin).T)      # grid index coordinates
+
+        frac = np.linalg.solve(
+            self.axes.T, (np.asarray(pts) - self.origin).T
+        )  # grid index coordinates
         return map_coordinates(self.values, frac, order=1, mode="constant", cval=0.0)
 
     def integral(self):
@@ -6816,7 +8262,10 @@ class CubeGrid:
 def _plot_mol(atoms_z_xyz, basis=None):
     """A PySCF Mole holding the atoms of a loaded file (positions in bohr), for the map geometry and labels."""
     sym = [gto.mole._symbol(int(z)) if z > 0 else "X" for z, _ in atoms_z_xyz]
-    atom = [(f"ghost-H" if s == "X" else s, tuple(float(c) for c in x)) for s, (_, x) in zip(sym, atoms_z_xyz)]
+    atom = [
+        (f"ghost-H" if s == "X" else s, tuple(float(c) for c in x))
+        for s, (_, x) in zip(sym, atoms_z_xyz)
+    ]
     nelec = sum(int(z) for z, _ in atoms_z_xyz)
     return gto.M(atom=atom, unit="Bohr", basis=basis or "sto-3g", spin=nelec % 2, verbose=0)
 
@@ -6829,10 +8278,11 @@ def load_plot_file(path):
         cube = CubeGrid(path)
         return _plot_mol(cube.atoms), cube
     from pyscf.tools import molden
+
     with contextlib.redirect_stdout(io.StringIO()):
         res = molden.load(path)
     mol, mo_coeff, mo_occ = res[0], np.asarray(res[2]), np.asarray(res[3], float)
-    if mo_coeff.ndim == 3:                     # spin-unrestricted files: both spins
+    if mo_coeff.ndim == 3:  # spin-unrestricted files: both spins
         dm = sum(c @ np.diag(o) @ c.T for c, o in zip(mo_coeff, mo_occ))
     else:
         dm = mo_coeff @ np.diag(mo_occ) @ mo_coeff.T
@@ -6873,7 +8323,11 @@ def _view_stage(files, settings):
     st.density_map_plane = settings["plane"]
     st.density_maps = []
     line = settings["what"]
-    rng = {"electron": settings["range_electron"], "positron": settings["range_positron"], "esp": settings["range_esp"]}
+    rng = {
+        "electron": settings["range_electron"],
+        "positron": settings["range_positron"],
+        "esp": settings["range_esp"],
+    }
     if line == "both":
         line += f" {rng['electron'] or 'auto'} {rng['positron'] or 'auto'}"
     elif rng[line]:
@@ -6899,8 +8353,15 @@ def run_viewer(paths):
             return
         sp = _plot_species(path)
         if sp in files:
-            a = _ask(f"  {path}: an {sp} file is already loaded ({files[sp]}). Load it as the electron or positron "
-                     f"file? [{sp}] ", sp).lower().rstrip("s")
+            a = (
+                _ask(
+                    f"  {path}: an {sp} file is already loaded ({files[sp]}). Load it as the electron or positron "
+                    f"file? [{sp}] ",
+                    sp,
+                )
+                .lower()
+                .rstrip("s")
+            )
             sp = a if a in ("electron", "positron") else sp
         else:
             a = _ask(f"  {path}: electron or positron density? [{sp}] ", sp).lower().rstrip("s")
@@ -6912,22 +8373,36 @@ def run_viewer(paths):
             return
         files[sp], species[sp] = path, (mol, d)
         if isinstance(d, CubeGrid):
-            print(f"  Loaded {path} as the {sp} density: cube {d.shape[0]}x{d.shape[1]}x{d.shape[2]}, {len(d.atoms)} "
-                  f"atoms, integral {d.integral():.4f}")
+            print(
+                f"  Loaded {path} as the {sp} density: cube {d.shape[0]}x{d.shape[1]}x{d.shape[2]}, {len(d.atoms)} "
+                f"atoms, integral {d.integral():.4f}"
+            )
         else:
             n = float(np.einsum("ij,ji", d, mol.intor("int1e_ovlp")))
-            print(f"  Loaded {path} as the {sp} density: {mol.natm} atoms, {mol.nao} basis functions, {n:.4f} "
-                  f"particles")
+            print(
+                f"  Loaded {path} as the {sp} density: {mol.natm} atoms, {mol.nao} basis functions, {n:.4f} "
+                f"particles"
+            )
 
-    print(f"newBRORSEN v{VERSION} | file viewer (maps and charges from Molden / cube files, no calculation)")
+    print(
+        f"newBRORSEN v{VERSION} | file viewer (maps and charges from Molden / cube files, no calculation)"
+    )
     try:
         for p in paths:
             load(p)
         if not files:
             return 1
         stem = os.path.splitext(os.path.basename(next(iter(files.values()))))[0]
-        settings = {"what": "both" if len(files) == 2 else next(iter(files)), "plane": "AUTO", "colors": "",
-                    "range_electron": "", "range_positron": "", "range_esp": "", "ystep": "", "prefix": stem}
+        settings = {
+            "what": "both" if len(files) == 2 else next(iter(files)),
+            "plane": "AUTO",
+            "colors": "",
+            "range_electron": "",
+            "range_positron": "",
+            "range_esp": "",
+            "ystep": "",
+            "prefix": stem,
+        }
         while True:
             have_molden_e = "electron" in files and not isinstance(species["electron"][1], CubeGrid)
             print("\n" + " " * 20 + "------------ Main function menu ------------")
@@ -6935,25 +8410,39 @@ def run_viewer(paths):
             print("  1 Load another file (electron or positron)")
             print(f"  2 Map: {settings['what']}   (electron / positron / both / esp)")
             print(f"  3 Plane: {settings['plane']}   (AUTO, XY, XZ, YZ)")
-            print(f"  4 Colour range, electrons: {settings['range_electron'] or 'auto (0 to 0.65 a.u.)'}")
-            print(f"  5 Colour range, positron: {settings['range_positron'] or 'auto (0 to the maximum)'}")
+            print(
+                f"  4 Colour range, electrons: {settings['range_electron'] or 'auto (0 to 0.65 a.u.)'}"
+            )
+            print(
+                f"  5 Colour range, positron: {settings['range_positron'] or 'auto (0 to the maximum)'}"
+            )
             print(f"  6 Colour range, ESP: {settings['range_esp'] or 'auto (-0.1 to 0.1 a.u.)'}")
-            print(f"  7 Colour scheme: {settings['colors'] or 'default (rainbow_bw; blue_white_red for ESP)'}")
+            print(
+                f"  7 Colour scheme: {settings['colors'] or 'default (rainbow_bw; blue_white_red for ESP)'}"
+            )
             print(f"  8 Labels on the vertical axis every (bohr): {settings['ystep'] or 'auto'}")
             print(f"  9 Output file prefix: {settings['prefix']}")
-            print(f" 10 CHELPG charges{'' if have_molden_e else '   (needs an electron .molden file)'}")
+            print(
+                f" 10 CHELPG charges{'' if have_molden_e else '   (needs an electron .molden file)'}"
+            )
             print(" 11 Information on the loaded files")
             print(" 12 Combined figure from several files (e.g. 0, 1 and 2 positrons side by side)")
             print("  q Quit")
             c = _ask("  Choice: ")
             if c == "0":
-                need = {"both": ["electron", "positron"], "esp": ["electron"]}.get(settings["what"], [settings["what"]])
+                need = {"both": ["electron", "positron"], "esp": ["electron"]}.get(
+                    settings["what"], [settings["what"]]
+                )
                 missing = [sp for sp in need if sp not in files]
                 if missing:
-                    print(f"  The {settings['what']} map needs a loaded {' and '.join(missing)} file (option 1)")
+                    print(
+                        f"  The {settings['what']} map needs a loaded {' and '.join(missing)} file (option 1)"
+                    )
                     continue
                 if settings["what"] == "esp" and not have_molden_e:
-                    print("  The ESP map needs the electron .molden file (a density cube is not enough)")
+                    print(
+                        "  The ESP map needs the electron .molden file (a density cube is not enough)"
+                    )
                     continue
                 st = _view_stage(files, settings)
                 if st.errors:
@@ -6983,7 +8472,14 @@ def run_viewer(paths):
             elif c == "7":
                 names = list(_MAP_SCALES)
                 for k in range(0, len(names), 4):
-                    print("    " + "   ".join(f"{k + i:2d} {names[k + i]:<20s}" for i in range(4) if k + i < len(names)))
+                    print(
+                        "    "
+                        + "   ".join(
+                            f"{k + i:2d} {names[k + i]:<20s}"
+                            for i in range(4)
+                            if k + i < len(names)
+                        )
+                    )
                 v = _ask("  Number or name (Enter: default): ")
                 settings["colors"] = names[int(v)] if v.isdigit() and int(v) < len(names) else v
             elif c == "8":
@@ -7005,16 +8501,22 @@ def run_viewer(paths):
                     print(f"  {sp}: {f}")
                     for i in range(mol.natm):
                         x = mol.atom_coord(i) * BOHR_TO_ANGSTROM
-                        print(f"     {i + 1:3d} {mol.atom_symbol(i):<3s} {x[0]:12.6f} {x[1]:12.6f} {x[2]:12.6f}  A")
+                        print(
+                            f"     {i + 1:3d} {mol.atom_symbol(i):<3s} {x[0]:12.6f} {x[1]:12.6f} {x[2]:12.6f}  A"
+                        )
             elif c == "12":
-                print("  Files in figure order, separated by spaces; the species comes from the name (positron in it"
-                      "\n  or not); add :electron or :positron to a file to choose")
+                print(
+                    "  Files in figure order, separated by spaces; the species comes from the name (positron in it"
+                    "\n  or not); add :electron or :positron to a file to choose"
+                )
                 entries = []
                 for tok in _ask("  Files: ").split():
                     path, _, sp = tok.partition(":")
                     sp = sp.lower().rstrip("s") if sp else _plot_species(path)
                     if sp not in ("electron", "positron") or not os.path.exists(path):
-                        print(f"  Skipped {tok}: {'no such file' if not os.path.exists(path) else 'unknown species'}")
+                        print(
+                            f"  Skipped {tok}: {'no such file' if not os.path.exists(path) else 'unknown species'}"
+                        )
                         continue
                     try:
                         mol, d = load_plot_file(path)
@@ -7025,15 +8527,24 @@ def run_viewer(paths):
                 if len(entries) < 2:
                     print("  A combined figure needs at least two readable files")
                     continue
-                shared = _ask("  One colour scale per species over the figure? [Y/n] ", "y").lower() != "n"
+                shared = (
+                    _ask("  One colour scale per species over the figure? [Y/n] ", "y").lower()
+                    != "n"
+                )
                 try:
                     ystep = float(settings["ystep"]) if settings["ystep"] else None
                 except ValueError:
                     ystep = None
-                for f in combined_density_map(f"{settings['prefix']}_combined_density_map", entries,
-                                              settings["plane"], shared, "Densities: combined",
-                                              "from " + ", ".join(e[0] for e in entries),
-                                              settings["colors"] or "rainbow_bw", ystep):
+                for f in combined_density_map(
+                    f"{settings['prefix']}_combined_density_map",
+                    entries,
+                    settings["plane"],
+                    shared,
+                    "Densities: combined",
+                    "from " + ", ".join(e[0] for e in entries),
+                    settings["colors"] or "rainbow_bw",
+                    ystep,
+                ):
                     print(f"  Written: {f}")
             else:
                 print("  Unknown choice")
@@ -7061,6 +8572,7 @@ def plane_density(mol, dm, plane, offset, margin, n=300):
     """Density on a plane (bohr): rows from the top (largest vertical coordinate) down; extent (h0, h1, v0, v1).
     dm may also be a CubeGrid (v04.06 ! PLOT of a .cube file): the plane is interpolated from the grid."""
     from pyscf.dft import numint
+
     pts, (nv, nh), extent = plane_points(mol, plane, offset, margin, n)
     if isinstance(dm, CubeGrid):
         return dm.values_at(pts).reshape(nv, nh), extent
@@ -7068,8 +8580,8 @@ def plane_density(mol, dm, plane, offset, margin, n=300):
     rho = np.empty(len(pts))
     blk = max(100, int(1e8 / (8 * mol.nao)))
     for i in range(0, len(pts), blk):
-        ao = numint.eval_ao(mol, pts[i:i + blk])
-        rho[i:i + blk] = np.einsum("pi,ij,pj->p", ao, dm, ao)
+        ao = numint.eval_ao(mol, pts[i : i + blk])
+        rho[i : i + blk] = np.einsum("pi,ij,pj->p", ao, dm, ao)
     return rho.reshape(nv, nh), extent
 
 
@@ -7080,7 +8592,9 @@ def _map_colourize(data, vmin, vmax, colors="rainbow_bw"):
     i = np.minimum(s.astype(int), len(scale) - 2)
     f = (s - i)[..., None]
     rgb = scale[i] * (1 - f) + scale[i + 1] * f
-    if colors == "rainbow_bw":         # Multiwfn's default: white above the scale, black below; the others clip
+    if (
+        colors == "rainbow_bw"
+    ):  # Multiwfn's default: white above the scale, black below; the others clip
         rgb[t > 1] = 1.0
         rgb[t < 0] = 0.0
     return rgb
@@ -7089,46 +8603,76 @@ def _map_colourize(data, vmin, vmax, colors="rainbow_bw"):
 def _map_png(rgb):
     """Minimal RGB PNG (zlib + struct)."""
     import struct, zlib
+
     h, w, _ = rgb.shape
-    raw = b"".join(b"\x00" + (np.clip(rgb[r], 0, 1) * 255).round().astype(np.uint8).tobytes() for r in range(h))
+    raw = b"".join(
+        b"\x00" + (np.clip(rgb[r], 0, 1) * 255).round().astype(np.uint8).tobytes() for r in range(h)
+    )
 
     def chunk(tag, data):
-        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xffffffff)
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
-            + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+        return (
+            struct.pack(">I", len(data))
+            + tag
+            + data
+            + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+        )
+
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(raw, 9))
+        + chunk(b"IEND", b"")
+    )
 
 
 def _map_ticks(lo, hi, target=6):
     raw = (hi - lo) / target
     mag = 10 ** np.floor(np.log10(raw))
-    step = min((m * mag for m in (1, 2, 2.5, 5, 10) if m * mag >= raw * (1 - 1e-9)), default=10 * mag)
+    step = min(
+        (m * mag for m in (1, 2, 2.5, 5, 10) if m * mag >= raw * (1 - 1e-9)), default=10 * mag
+    )
     first = np.ceil(lo / step - 1e-9) * step
     return [round(float(t), 10) for t in np.arange(first, hi + step * 1e-6, step)], float(step)
 
 
 def _map_fmt(x, step):
     """Tick label with as many decimals as the step needs (2.5 -> 1 decimal, 0.25 -> 2)."""
-    decimals = next((d for d in range(8) if abs(step * 10 ** d - round(step * 10 ** d)) < 1e-6), 8)
+    decimals = next((d for d in range(8) if abs(step * 10**d - round(step * 10**d)) < 1e-6), 8)
     s = f"{x:.{decimals}f}"
     return "0" if float(s) == 0 else s
 
 
 def _map_contours(data, level):
     """Marching squares: segments (fractional pixel coordinates) where data crosses `level`."""
-    a, b, c, d = data[:-1, :-1], data[:-1, 1:], data[1:, 1:], data[1:, :-1]     # tl, tr, br, bl
+    a, b, c, d = data[:-1, :-1], data[:-1, 1:], data[1:, 1:], data[1:, :-1]  # tl, tr, br, bl
     idx = (a > level) * 8 + (b > level) * 4 + (c > level) * 2 + (d > level) * 1
     segs = []
 
     def frac(v1, v2):
         return (level - v1) / (v2 - v1) if v2 != v1 else 0.5
+
     for r, q in zip(*np.nonzero((idx > 0) & (idx < 15))):
         tl, tr, br, bl = data[r, q], data[r, q + 1], data[r + 1, q + 1], data[r + 1, q]
         top, right = (q + frac(tl, tr), r), (q + 1, r + frac(tr, br))
         bottom, left = (q + frac(bl, br), r + 1), (q, r + frac(tl, bl))
-        segs.extend({1: [(left, bottom)], 2: [(bottom, right)], 3: [(left, right)], 4: [(top, right)],
-                     5: [(left, top), (bottom, right)], 6: [(top, bottom)], 7: [(left, top)], 8: [(left, top)],
-                     9: [(top, bottom)], 10: [(left, bottom), (top, right)], 11: [(top, right)],
-                     12: [(left, right)], 13: [(bottom, right)], 14: [(left, bottom)]}[idx[r, q]])
+        segs.extend(
+            {
+                1: [(left, bottom)],
+                2: [(bottom, right)],
+                3: [(left, right)],
+                4: [(top, right)],
+                5: [(left, top), (bottom, right)],
+                6: [(top, bottom)],
+                7: [(left, top)],
+                8: [(left, top)],
+                9: [(top, bottom)],
+                10: [(left, bottom), (top, right)],
+                11: [(top, right)],
+                12: [(left, right)],
+                13: [(bottom, right)],
+                14: [(left, bottom)],
+            }[idx[r, q]]
+        )
     return segs
 
 
@@ -7164,8 +8708,10 @@ def _map_chain(segs):
 
 
 def _map_path(segs, L, T, sx, sy):
-    return " ".join("M" + "L".join(f"{L + q[0] * sx:.1f},{T + q[1] * sy:.1f}" for q in line)
-                    for line in _map_chain(segs))
+    return " ".join(
+        "M" + "L".join(f"{L + q[0] * sx:.1f},{T + q[1] * sy:.1f}" for q in line)
+        for line in _map_chain(segs)
+    )
 
 
 def _map_panel(p, x0, y0, size=620):
@@ -7173,6 +8719,7 @@ def _map_panel(p, x0, y0, size=620):
     vmin, vmax, contours, unit, label, axis names."""
     import base64
     from html import escape
+
     data, (h0, h1, v0, v1) = p["data"], p["extent"]
     nv, nh = data.shape
     scale = size / max(h1 - h0, v1 - v0)
@@ -7184,10 +8731,14 @@ def _map_panel(p, x0, y0, size=620):
     img = base64.b64encode(_map_png(_map_colourize(data, vmin, vmax, p["colors"]))).decode()
     out = []
     if p.get("label"):
-        out.append(f'<text x="{L + wp / 2:.1f}" y="{y0 + 24}" font-size="21" font-weight="bold" '
-                   f'text-anchor="middle">{escape(p["label"])}</text>')
-    out.append(f'<image x="{L:.1f}" y="{T:.1f}" width="{wp:.1f}" height="{hp:.1f}" preserveAspectRatio="none" '
-               f'href="data:image/png;base64,{img}"/>')
+        out.append(
+            f'<text x="{L + wp / 2:.1f}" y="{y0 + 24}" font-size="21" font-weight="bold" '
+            f'text-anchor="middle">{escape(p["label"])}</text>'
+        )
+    out.append(
+        f'<image x="{L:.1f}" y="{T:.1f}" width="{wp:.1f}" height="{hp:.1f}" preserveAspectRatio="none" '
+        f'href="data:image/png;base64,{img}"/>'
+    )
     sx, sy = wp / (nh - 1), hp / (nv - 1)
     for lev in p.get("contours") or []:
         segs = _map_contours(data, lev)
@@ -7195,50 +8746,81 @@ def _map_panel(p, x0, y0, size=620):
             d = _map_path(segs, L, T, sx, sy)
             dash = ' stroke-dasharray="5,4"' if lev < 0 else ""
             out.append(f'<path d="{d}" stroke="black" stroke-width="0.8" fill="none"{dash}/>')
-    if p.get("vdw") is not None:        # %density_map esp: the rho = 0.001 a.u. line (Multiwfn's plane-map option 15)
+    if (
+        p.get("vdw") is not None
+    ):  # %density_map esp: the rho = 0.001 a.u. line (Multiwfn's plane-map option 15)
         segs = _map_contours(p["vdw"], 0.001)
         if segs:
             d = _map_path(segs, L, T, sx, sy)
             out.append(f'<path d="{d}" stroke="#303030" stroke-width="2.4" fill="none"/>')
-    out.append(f'<rect x="{L:.1f}" y="{T:.1f}" width="{wp:.1f}" height="{hp:.1f}" fill="none" stroke="black" '
-               f'stroke-width="1.5"/>')
+    out.append(
+        f'<rect x="{L:.1f}" y="{T:.1f}" width="{wp:.1f}" height="{hp:.1f}" fill="none" stroke="black" '
+        f'stroke-width="1.5"/>'
+    )
     ticks, step = _map_ticks(h0, h1)
     for t in ticks:
-        out.append(f'<line x1="{X(t):.1f}" y1="{T + hp:.1f}" x2="{X(t):.1f}" y2="{T + hp + 7:.1f}" stroke="black"/>')
-        out.append(f'<text x="{X(t):.1f}" y="{T + hp + 28:.1f}" font-size="17" text-anchor="middle">'
-                   f'{_map_fmt(t, step)}</text>')
+        out.append(
+            f'<line x1="{X(t):.1f}" y1="{T + hp:.1f}" x2="{X(t):.1f}" y2="{T + hp + 7:.1f}" stroke="black"/>'
+        )
+        out.append(
+            f'<text x="{X(t):.1f}" y="{T + hp + 28:.1f}" font-size="17" text-anchor="middle">'
+            f"{_map_fmt(t, step)}</text>"
+        )
     step = p.get("ystep")
-    if step and (v1 - v0) / step <= 60:        # %density_map ystep=<bohr>; more than 60 labels: automatic
-        ticks = [round(float(t), 10) for t in np.arange(np.ceil(v0 / step - 1e-9) * step, v1 + step * 1e-6, step)]
+    if step and (v1 - v0) / step <= 60:  # %density_map ystep=<bohr>; more than 60 labels: automatic
+        ticks = [
+            round(float(t), 10)
+            for t in np.arange(np.ceil(v0 / step - 1e-9) * step, v1 + step * 1e-6, step)
+        ]
     else:
         ticks, step = _map_ticks(v0, v1)
     for t in ticks:
-        out.append(f'<line x1="{L - 7:.1f}" y1="{Y(t):.1f}" x2="{L:.1f}" y2="{Y(t):.1f}" stroke="black"/>')
-        out.append(f'<text x="{L - 12:.1f}" y="{Y(t) + 6:.1f}" font-size="17" text-anchor="end">'
-                   f'{_map_fmt(t, step)}</text>')
+        out.append(
+            f'<line x1="{L - 7:.1f}" y1="{Y(t):.1f}" x2="{L:.1f}" y2="{Y(t):.1f}" stroke="black"/>'
+        )
+        out.append(
+            f'<text x="{L - 12:.1f}" y="{Y(t) + 6:.1f}" font-size="17" text-anchor="end">'
+            f"{_map_fmt(t, step)}</text>"
+        )
     hname, vname = p["axes"]
-    out.append(f'<text x="{L + wp / 2:.1f}" y="{T + hp + 58:.1f}" font-size="17" text-anchor="middle">'
-               f'{hname} (bohr)</text>')
-    out.append(f'<text x="{x0 + 22}" y="{T + hp / 2:.1f}" font-size="17" text-anchor="middle" '
-               f'transform="rotate(-90 {x0 + 22} {T + hp / 2:.1f})">{vname} (bohr)</text>')
+    out.append(
+        f'<text x="{L + wp / 2:.1f}" y="{T + hp + 58:.1f}" font-size="17" text-anchor="middle">'
+        f"{hname} (bohr)</text>"
+    )
+    out.append(
+        f'<text x="{x0 + 22}" y="{T + hp / 2:.1f}" font-size="17" text-anchor="middle" '
+        f'transform="rotate(-90 {x0 + 22} {T + hp / 2:.1f})">{vname} (bohr)</text>'
+    )
     for sym, h, v in p["atoms"]:
         if h0 <= h <= h1 and v0 <= v <= v1:
-            out.append(f'<text x="{X(h):.1f}" y="{Y(v) + 8:.1f}" font-size="22" font-weight="bold" fill="white" '
-                       f'stroke="black" stroke-width="4" paint-order="stroke" stroke-linejoin="round" '
-                       f'text-anchor="middle">{escape(sym)}</text>')
+            out.append(
+                f'<text x="{X(h):.1f}" y="{Y(v) + 8:.1f}" font-size="22" font-weight="bold" fill="white" '
+                f'stroke="black" stroke-width="4" paint-order="stroke" stroke-linejoin="round" '
+                f'text-anchor="middle">{escape(sym)}</text>'
+            )
     bar = np.linspace(vmax, vmin, 256)[:, None] * np.ones((1, 4))
     bimg = base64.b64encode(_map_png(_map_colourize(bar, vmin, vmax, p["colors"]))).decode()
     cx = L + wp + gap
-    out.append(f'<image x="{cx:.1f}" y="{T:.1f}" width="{cbw}" height="{hp:.1f}" preserveAspectRatio="none" '
-               f'href="data:image/png;base64,{bimg}"/>')
-    out.append(f'<rect x="{cx:.1f}" y="{T:.1f}" width="{cbw}" height="{hp:.1f}" fill="none" stroke="black"/>')
+    out.append(
+        f'<image x="{cx:.1f}" y="{T:.1f}" width="{cbw}" height="{hp:.1f}" preserveAspectRatio="none" '
+        f'href="data:image/png;base64,{bimg}"/>'
+    )
+    out.append(
+        f'<rect x="{cx:.1f}" y="{T:.1f}" width="{cbw}" height="{hp:.1f}" fill="none" stroke="black"/>'
+    )
     ticks, step = _map_ticks(vmin, vmax)
     for t in ticks:
         y = T + (vmax - t) / (vmax - vmin) * hp
-        out.append(f'<line x1="{cx + cbw:.1f}" y1="{y:.1f}" x2="{cx + cbw + 6:.1f}" y2="{y:.1f}" stroke="black"/>')
-        out.append(f'<text x="{cx + cbw + 10:.1f}" y="{y + 6:.1f}" font-size="16">{_map_fmt(t, step)}</text>')
-    out.append(f'<text x="{cx + cbw / 2:.1f}" y="{T - 10:.1f}" font-size="15" text-anchor="middle">'
-               f'{escape(p["unit"])}</text>')
+        out.append(
+            f'<line x1="{cx + cbw:.1f}" y1="{y:.1f}" x2="{cx + cbw + 6:.1f}" y2="{y:.1f}" stroke="black"/>'
+        )
+        out.append(
+            f'<text x="{cx + cbw + 10:.1f}" y="{y + 6:.1f}" font-size="16">{_map_fmt(t, step)}</text>'
+        )
+    out.append(
+        f'<text x="{cx + cbw / 2:.1f}" y="{T - 10:.1f}" font-size="15" text-anchor="middle">'
+        f"{escape(p['unit'])}</text>"
+    )
     return out, (cx + cbw + 70) - x0, (T + hp + 72) - y0
 
 
@@ -7247,6 +8829,7 @@ def write_density_map(stem, panels, title, subtitle):
     SVG converter (rsvg-convert, ImageMagick) is installed. Returns the files written."""
     import shutil, subprocess
     from html import escape
+
     top = 100
     body, x, height = [], 10, 0
     for p in panels:
@@ -7255,23 +8838,31 @@ def write_density_map(stem, panels, title, subtitle):
         x += w + 20
         height = max(height, h)
     width, height = x, top + height + 10
-    svg = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width:.0f}" height="{height:.0f}" '
-           f'viewBox="0 0 {width:.0f} {height:.0f}" font-family="Liberation Sans, Arial, Helvetica, sans-serif">',
-           f'<rect width="{width:.0f}" height="{height:.0f}" fill="white"/>',
-           f'<text x="{width / 2:.0f}" y="42" font-size="25" font-weight="bold" text-anchor="middle">'
-           f'{escape(title)}</text>',
-           f'<text x="{width / 2:.0f}" y="76" font-size="{min(16.0, (width - 30) / (0.5 * max(len(subtitle), 1))):.1f}" '
-           f'text-anchor="middle">{escape(subtitle)}</text>',
-           *body, "</svg>"]
+    svg = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width:.0f}" height="{height:.0f}" '
+        f'viewBox="0 0 {width:.0f} {height:.0f}" font-family="Liberation Sans, Arial, Helvetica, sans-serif">',
+        f'<rect width="{width:.0f}" height="{height:.0f}" fill="white"/>',
+        f'<text x="{width / 2:.0f}" y="42" font-size="25" font-weight="bold" text-anchor="middle">'
+        f"{escape(title)}</text>",
+        f'<text x="{width / 2:.0f}" y="76" font-size="{min(16.0, (width - 30) / (0.5 * max(len(subtitle), 1))):.1f}" '
+        f'text-anchor="middle">{escape(subtitle)}</text>',
+        *body,
+        "</svg>",
+    ]
     with open(f"{stem}.svg", "w") as fh:
         fh.write("\n".join(svg))
     made = [f"{stem}.svg"]
     conv = shutil.which("rsvg-convert") or shutil.which("magick") or shutil.which("convert")
     if conv:
-        cmd = ([conv, "-d", "150", "-p", "150", "-o", f"{stem}.png", f"{stem}.svg"] if conv.endswith("rsvg-convert")
-               else [conv, "-density", "150", f"{stem}.svg", f"{stem}.png"])
+        cmd = (
+            [conv, "-d", "150", "-p", "150", "-o", f"{stem}.png", f"{stem}.svg"]
+            if conv.endswith("rsvg-convert")
+            else [conv, "-density", "150", f"{stem}.svg", f"{stem}.png"]
+        )
         try:
-            if subprocess.run(cmd, capture_output=True, timeout=300).returncode == 0 and os.path.exists(f"{stem}.png"):
+            if subprocess.run(
+                cmd, capture_output=True, timeout=300
+            ).returncode == 0 and os.path.exists(f"{stem}.png"):
                 made.append(f"{stem}.png")
         except (OSError, subprocess.SubprocessError):
             pass
@@ -7284,8 +8875,11 @@ def density_map_panel(stage, sp, mol, dm, plane, offset, label=""):
     below 0.01 a.u.) are shown in 1e-3 a.u."""
     rho, extent = plane_density(mol, dm, plane, offset, _MAP_MARGIN_BOHR[sp], n=400)
     h, v, nrm = _MAP_AXES[plane]
-    atoms = [(mol.atom_pure_symbol(i), c[h], c[v]) for i, c in enumerate(mol.atom_coords())
-             if abs(c[nrm] - offset) <= 0.5]
+    atoms = [
+        (mol.atom_pure_symbol(i), c[h], c[v])
+        for i, c in enumerate(mol.atom_coords())
+        if abs(c[nrm] - offset) <= 0.5
+    ]
     lim = stage.density_map_limits.get(sp)
     if lim:
         vmin, vmax = lim
@@ -7301,10 +8895,22 @@ def density_map_panel(stage, sp, mol, dm, plane, offset, label=""):
         contours = [c for c in _MAP_ELECTRON_CONTOURS if vmin < c < vmax]
     else:
         ticks, step = _map_ticks(vmin, vmax)
-        contours = [t for t in ticks if vmin < t < vmax and t > 0] + ([0.5 * step] if vmin < 0.5 * step < vmax else [])
-    return {"data": rho * factor, "extent": extent, "atoms": atoms, "vmin": vmin, "vmax": vmax,
-            "contours": contours, "unit": unit, "label": label, "axes": (plane[0], plane[1]),
-            "colors": stage.density_map_colors, "ystep": stage.density_map_ystep}
+        contours = [t for t in ticks if vmin < t < vmax and t > 0] + (
+            [0.5 * step] if vmin < 0.5 * step < vmax else []
+        )
+    return {
+        "data": rho * factor,
+        "extent": extent,
+        "atoms": atoms,
+        "vmin": vmin,
+        "vmax": vmax,
+        "contours": contours,
+        "unit": unit,
+        "label": label,
+        "axes": (plane[0], plane[1]),
+        "colors": stage.density_map_colors,
+        "ystep": stage.density_map_ystep,
+    }
 
 
 def report_density_maps(stage, level, species):
@@ -7314,43 +8920,68 @@ def report_density_maps(stage, level, species):
         return report_esp_maps(stage, level, species)
     t0 = time.time()
     job = stage.job_name or f"Stage_{stage.stage_id}"
-    lab = {"hf": "HF" if stage.system_type == "ELECTRONIC" else "POSHF", "ccsd": "CCSD"}.get(level, level)
+    lab = {"hf": "HF" if stage.system_type == "ELECTRONIC" else "POSHF", "ccsd": "CCSD"}.get(
+        level, level
+    )
     want = ["electron", "positron"] if stage.density_map == "both" else [stage.density_map]
     plane, offset = density_map_plane(stage, species["electron"][0])
     where = f"{plane} plane at {'XYZ'[_MAP_AXES[plane][2]]} = {offset:.2f} bohr"
-    what = {"hf": "canonical orbitals", "ccsd": "unrelaxed CCSD density"}.get(level, getattr(stage, "_plot_source", level))
+    what = {"hf": "canonical orbitals", "ccsd": "unrelaxed CCSD density"}.get(
+        level, getattr(stage, "_plot_source", level)
+    )
     panels, written = {}, []
     for sp in want:
         mol, dm = species[sp]
         panels[sp] = density_map_panel(stage, sp, mol, dm, plane, offset)
-        written += write_density_map(f"{job}_{level}_{sp}_density_map", [panels[sp]],
-                                     f"{sp.capitalize()} density: {job}, {lab}", f"{where}; {what}")
+        written += write_density_map(
+            f"{job}_{level}_{sp}_density_map",
+            [panels[sp]],
+            f"{sp.capitalize()} density: {job}, {lab}",
+            f"{where}; {what}",
+        )
     if len(want) == 2:
-        both = [dict(panels["electron"], label="Electrons"),
-                dict(panels["positron"], label="Positron" if stage.n_pos == 1 else "Positrons")]
-        written += write_density_map(f"{job}_{level}_electron_positron_density_map", both,
-                                     f"Electron and positron densities: {job}, {lab}", f"{where}; {what}")
+        both = [
+            dict(panels["electron"], label="Electrons"),
+            dict(panels["positron"], label="Positron" if stage.n_pos == 1 else "Positrons"),
+        ]
+        written += write_density_map(
+            f"{job}_{level}_electron_positron_density_map",
+            both,
+            f"Electron and positron densities: {job}, {lab}",
+            f"{where}; {what}",
+        )
     for sp in want:
         p = panels[sp]
-        print(f"  [Density Map] {lab} {sp} density, {where}: maximum on the plane "
-              f"{float(p['data'].max()):.4g} {p['unit']} (scale {p['vmin']:g} to {p['vmax']:g} {p['unit']}"
-              f"{', set in the input' if sp in stage.density_map_limits else ''}; colours {p['colors']})")
+        print(
+            f"  [Density Map] {lab} {sp} density, {where}: maximum on the plane "
+            f"{float(p['data'].max()):.4g} {p['unit']} (scale {p['vmin']:g} to {p['vmax']:g} {p['unit']}"
+            f"{', set in the input' if sp in stage.density_map_limits else ''}; colours {p['colors']})"
+        )
         if p.get("ystep"):
             span = p["extent"][3] - p["extent"][2]
-            print(f"  [Density Map] {sp} map: vertical-axis labels every {p['ystep']:g} bohr" if span / p["ystep"] <= 60
-                  else f"  [Density Map] {sp} map: ystep={p['ystep']:g} would give more than 60 labels over "
-                       f"{span:.1f} bohr: automatic spacing used")
+            print(
+                f"  [Density Map] {sp} map: vertical-axis labels every {p['ystep']:g} bohr"
+                if span / p["ystep"] <= 60
+                else f"  [Density Map] {sp} map: ystep={p['ystep']:g} would give more than 60 labels over "
+                f"{span:.1f} bohr: automatic spacing used"
+            )
     if not any(f.endswith(".png") for f in written):
-        print("  [Density Map] no SVG converter (rsvg-convert, ImageMagick) found: SVG files only (open them in a "
-              "web browser or Inkscape)")
-    print(f"  [Density Map] {len(written)} file{'s' * (len(written) != 1)}, {time.time() - t0:.1f} s")
+        print(
+            "  [Density Map] no SVG converter (rsvg-convert, ImageMagick) found: SVG files only (open them in a "
+            "web browser or Inkscape)"
+        )
+    print(
+        f"  [Density Map] {len(written)} file{'s' * (len(written) != 1)}, {time.time() - t0:.1f} s"
+    )
     return written
 
 
-_STAGE_DENSITIES = {}     # v04.07: job name -> {'levels': {level: {species: (mol, dm)}}, 'n_pos'} (export_wavefunction)
+_STAGE_DENSITIES = {}  # v04.07: job name -> {'levels': {level: {species: (mol, dm)}}, 'n_pos'} (export_wavefunction)
 
 
-def combined_density_map(stem, entries, plane_setting, shared, title, what, colors="rainbow_bw", ystep=None):
+def combined_density_map(
+    stem, entries, plane_setting, shared, title, what, colors="rainbow_bw", ystep=None
+):
     """One figure with several maps side by side (v04.07, %density_map_combine and the file viewer).
     entries: [(label, species, mol, dm, mol_e)], in figure order; mol_e (the electron molecule) fixes the plane.
     The plane (and its offset) is the first entry's for every panel, so the panels are the same slice; a warning
@@ -7362,20 +8993,31 @@ def combined_density_map(stem, entries, plane_setting, shared, title, what, colo
     plane, offset = density_map_plane(view, entries[0][4])
     ref = entries[0][4]
     for label, sp, mol, dm, mol_e in entries[1:]:
-        same = (mol_e.natm == ref.natm and
-                [mol_e.atom_pure_symbol(i) for i in range(mol_e.natm)] == [ref.atom_pure_symbol(i) for i in range(ref.natm)])
+        same = mol_e.natm == ref.natm and [
+            mol_e.atom_pure_symbol(i) for i in range(mol_e.natm)
+        ] == [ref.atom_pure_symbol(i) for i in range(ref.natm)]
         dev = float(np.abs(mol_e.atom_coords() - ref.atom_coords()).max()) if same else None
         if not same:
-            print(f"  [Warning] combined map: {label} has other atoms than {entries[0][0]}; the plane is "
-                  f"{entries[0][0]}'s")
+            print(
+                f"  [Warning] combined map: {label} has other atoms than {entries[0][0]}; the plane is "
+                f"{entries[0][0]}'s"
+            )
         elif dev > 0.1:
-            print(f"  [Warning] combined map: the atoms of {label} are up to {dev:.2f} bohr from those of "
-                  f"{entries[0][0]}; all panels use {entries[0][0]}'s plane")
-    panels = [density_map_panel(view, sp, mol, dm, plane, offset, label) for label, sp, mol, dm, _ in entries]
+            print(
+                f"  [Warning] combined map: the atoms of {label} are up to {dev:.2f} bohr from those of "
+                f"{entries[0][0]}; all panels use {entries[0][0]}'s plane"
+            )
+    panels = [
+        density_map_panel(view, sp, mol, dm, plane, offset, label)
+        for label, sp, mol, dm, _ in entries
+    ]
     if shared:
         for sp in ("electron", "positron"):
             idx = [k for k, e in enumerate(entries) if e[1] == sp]
-            tops = [panels[k]["vmax"] / (1000.0 if panels[k]["unit"].startswith("1e-3") else 1.0) for k in idx]
+            tops = [
+                panels[k]["vmax"] / (1000.0 if panels[k]["unit"].startswith("1e-3") else 1.0)
+                for k in idx
+            ]
             if len(idx) > 1 and len(set(tops)) > 1:
                 view.density_map_limits[sp] = (0.0, max(tops))
                 for k in idx:
@@ -7384,9 +9026,11 @@ def combined_density_map(stem, entries, plane_setting, shared, title, what, colo
     where = f"{plane} plane at {'XYZ'[_MAP_AXES[plane][2]]} = {offset:.2f} bohr"
     written = write_density_map(stem, panels, title, f"{where}; {what}")
     for (label, sp, *_), p in zip(entries, panels):
-        print(f"  [Density Map] combined, {label}: {sp} density, maximum on the plane {float(p['data'].max()):.4g} "
-              f"{p['unit']} (scale {p['vmin']:g} to {p['vmax']:g} {p['unit']}"
-              f"{', shared' if shared and sp in view.density_map_limits else ''})")
+        print(
+            f"  [Density Map] combined, {label}: {sp} density, maximum on the plane {float(p['data'].max()):.4g} "
+            f"{p['unit']} (scale {p['vmin']:g} to {p['vmax']:g} {p['unit']}"
+            f"{', shared' if shared and sp in view.density_map_limits else ''})"
+        )
     return written
 
 
@@ -7396,32 +9040,49 @@ def report_combined_density_map(stage):
     stage skipped by --resume)."""
     req = stage.density_map_combine
     job = stage.job_name or f"Stage_{stage.stage_id}"
-    print(f"\n[Combined Density Map] {', '.join(f'{j}:{sp}' for j, sp in req['entries'])} "
-          f"(level {req['level']}, {req['scale']} scale)")
+    print(
+        f"\n[Combined Density Map] {', '.join(f'{j}:{sp}' for j, sp in req['entries'])} "
+        f"(level {req['level']}, {req['scale']} scale)"
+    )
     entries, levels_used = [], []
     for j, sp in req["entries"]:
         kept = _STAGE_DENSITIES.get(j)
         if kept is None:
-            print(f"  [Warning] combined map skipped: stage {j!r} left no density (its export failed or the stage "
-                  f"was skipped by --resume)")
+            print(
+                f"  [Warning] combined map skipped: stage {j!r} left no density (its export failed or the stage "
+                f"was skipped by --resume)"
+            )
             return []
         level = req["level"] if req["level"] in kept["levels"] else "hf"
         if level != req["level"]:
-            print(f"  [Notice] combined map: {j} has no CCSD density (not a CC stage); its HF density is used")
+            print(
+                f"  [Notice] combined map: {j} has no CCSD density (not a CC stage); its HF density is used"
+            )
         mol, dm = kept["levels"][level][sp]
         n = kept["n_pos"]
         entries.append((f"{j}: {sp}s ({n} e+)", sp, mol, dm, kept["levels"][level]["electron"][0]))
         levels_used.append({"hf": "HF", "ccsd": "CCSD"}[level])
-    what = (f"{levels_used[0]} densities" if len(set(levels_used)) == 1 else "densities at " + " / ".join(levels_used))
+    what = (
+        f"{levels_used[0]} densities"
+        if len(set(levels_used)) == 1
+        else "densities at " + " / ".join(levels_used)
+    )
     t0 = time.time()
-    written = combined_density_map(f"{job}_combined_density_map", entries, stage.density_map_plane,
-                                   req["scale"] == "shared", f"Densities: {', '.join(j for j, _ in req['entries'])}",
-                                   what)
-    print(f"  [Combined Density Map] {len(written)} file{'s' * (len(written) != 1)}, {time.time() - t0:.1f} s")
+    written = combined_density_map(
+        f"{job}_combined_density_map",
+        entries,
+        stage.density_map_plane,
+        req["scale"] == "shared",
+        f"Densities: {', '.join(j for j, _ in req['entries'])}",
+        what,
+    )
+    print(
+        f"  [Combined Density Map] {len(written)} file{'s' * (len(written) != 1)}, {time.time() - t0:.1f} s"
+    )
     return written
 
 
-_ESP_DEFAULT_RANGE = (-0.1, 0.1)     # a.u.
+_ESP_DEFAULT_RANGE = (-0.1, 0.1)  # a.u.
 
 
 def report_esp_maps(stage, level, species):
@@ -7431,34 +9092,63 @@ def report_esp_maps(stage, level, species):
     200 x 200 points (Multiwfn's default), box 4.5 bohr beyond the atoms."""
     t0 = time.time()
     job = stage.job_name or f"Stage_{stage.stage_id}"
-    lab = {"hf": "HF" if stage.system_type == "ELECTRONIC" else "POSHF", "ccsd": "CCSD"}.get(level, level)
+    lab = {"hf": "HF" if stage.system_type == "ELECTRONIC" else "POSHF", "ccsd": "CCSD"}.get(
+        level, level
+    )
     mol, dm = species["electron"]
     plane, offset = density_map_plane(stage, mol)
     pts, shape, extent = plane_points(mol, plane, offset, _MAP_MARGIN_BOHR["electron"], n=200)
     xyz, zeff = mol.atom_coords(), mol.atom_charges().astype(float)
     r = np.maximum(np.linalg.norm(pts[:, None, :] - xyz[None], axis=2), 1e-6)
-    esp = ((zeff[None] / r).sum(1) - density_potential(mol, dm, pts, stage.memory_mb)).reshape(shape)
+    esp = ((zeff[None] / r).sum(1) - density_potential(mol, dm, pts, stage.memory_mb)).reshape(
+        shape
+    )
     rho, _ = plane_density(mol, dm, plane, offset, _MAP_MARGIN_BOHR["electron"], n=200)
     vmin, vmax = stage.density_map_limits.get("esp") or _ESP_DEFAULT_RANGE
     factor, unit = (1000.0, "1e-3 a.u.") if max(abs(vmin), abs(vmax)) < 0.01 else (1.0, "a.u.")
     vmin, vmax = vmin * factor, vmax * factor
     ticks, _ = _map_ticks(vmin, vmax)
     h, v, nrm = _MAP_AXES[plane]
-    atoms = [(mol.atom_pure_symbol(i), c[h], c[v]) for i, c in enumerate(mol.atom_coords())
-             if abs(c[nrm] - offset) <= 0.5]
-    panel = {"data": esp * factor, "extent": extent, "atoms": atoms, "vmin": vmin, "vmax": vmax,
-             "contours": [t for t in ticks if vmin < t < vmax and abs(t) > 1e-12], "unit": unit, "label": "",
-             "axes": (plane[0], plane[1]), "colors": stage.density_map_colors, "ystep": stage.density_map_ystep,
-             "vdw": rho}
+    atoms = [
+        (mol.atom_pure_symbol(i), c[h], c[v])
+        for i, c in enumerate(mol.atom_coords())
+        if abs(c[nrm] - offset) <= 0.5
+    ]
+    panel = {
+        "data": esp * factor,
+        "extent": extent,
+        "atoms": atoms,
+        "vmin": vmin,
+        "vmax": vmax,
+        "contours": [t for t in ticks if vmin < t < vmax and abs(t) > 1e-12],
+        "unit": unit,
+        "label": "",
+        "axes": (plane[0], plane[1]),
+        "colors": stage.density_map_colors,
+        "ystep": stage.density_map_ystep,
+        "vdw": rho,
+    }
     where = f"{plane} plane at {'XYZ'[nrm]} = {offset:.2f} bohr"
-    what = {"hf": "canonical orbitals", "ccsd": "unrelaxed CCSD density"}.get(level, getattr(stage, "_plot_source", level))
-    who = "nuclei + electrons, positron not included" if stage.system_type == "POSITRON" else "nuclei + electrons"
-    written = write_density_map(f"{job}_{level}_esp_map", [panel], f"Electrostatic potential: {job}, {lab}",
-                                f"{where}; {who}; {what}; thick line: rho = 0.001 a.u.")
-    far = rho < 0.001                    # outside the van der Waals surface
-    print(f"  [ESP Map] {lab} electrostatic potential of the {who}, {where}: on the rho = 0.001 a.u. line and beyond "
-          f"{float(esp[far].min()):.4f} to {float(esp[far].max()):.4f} a.u. (scale {vmin:g} to {vmax:g} {unit}"
-          f"{', set in the input' if 'esp' in stage.density_map_limits else ''}; colours {stage.density_map_colors})")
+    what = {"hf": "canonical orbitals", "ccsd": "unrelaxed CCSD density"}.get(
+        level, getattr(stage, "_plot_source", level)
+    )
+    who = (
+        "nuclei + electrons, positron not included"
+        if stage.system_type == "POSITRON"
+        else "nuclei + electrons"
+    )
+    written = write_density_map(
+        f"{job}_{level}_esp_map",
+        [panel],
+        f"Electrostatic potential: {job}, {lab}",
+        f"{where}; {who}; {what}; thick line: rho = 0.001 a.u.",
+    )
+    far = rho < 0.001  # outside the van der Waals surface
+    print(
+        f"  [ESP Map] {lab} electrostatic potential of the {who}, {where}: on the rho = 0.001 a.u. line and beyond "
+        f"{float(esp[far].min()):.4f} to {float(esp[far].max()):.4f} a.u. (scale {vmin:g} to {vmax:g} {unit}"
+        f"{', set in the input' if 'esp' in stage.density_map_limits else ''}; colours {stage.density_map_colors})"
+    )
     if stage.density_map_ystep:
         print(f"  [ESP Map] vertical-axis labels every {stage.density_map_ystep:g} bohr")
     if not any(f.endswith(".png") for f in written):
@@ -7483,14 +9173,23 @@ def export_wavefunction(stage, atoms):
     two positrons, positron.density.ccsd_dm1_ao. It costs one more single point plus the Lambda equations."""
     import importlib
     from pyscf.tools import molden, cubegen
+
     job = stage.job_name or f"Stage_{stage.stage_id}"
     atom_str = atoms_to_string(atoms)
     use_df = stage.use_df
     t0 = time.time()
     written, levels = [], {}
-    which = ", ".join(f"%{k.rstrip('s') if k == 'density_maps' else k}" for k in _FINAL_ANALYSIS_KEYS
-                      if getattr(stage, k)) or "densities kept for %density_map_combine"
-    print(f"\n[Wavefunction Export] {which} at the final geometry ({'DF' if use_df else 'CONV'})...")
+    which = (
+        ", ".join(
+            f"%{k.rstrip('s') if k == 'density_maps' else k}"
+            for k in _FINAL_ANALYSIS_KEYS
+            if getattr(stage, k)
+        )
+        or "densities kept for %density_map_combine"
+    )
+    print(
+        f"\n[Wavefunction Export] {which} at the final geometry ({'DF' if use_df else 'CONV'})..."
+    )
 
     def mo_file(mol, name, coeff, occ, ene=None):
         if np.asarray(coeff).ndim == 3:
@@ -7501,8 +9200,14 @@ def export_wavefunction(stage, atoms):
             with open(name, "w") as fh:
                 molden.header(mol, fh)
                 for s, label in enumerate(("Alpha", "Beta")):
-                    molden.orbital_coeff(mol, fh, coeff[s], spin=label,
-                                         ene=(ene[s] if ene is not None else None), occ=occ[s])
+                    molden.orbital_coeff(
+                        mol,
+                        fh,
+                        coeff[s],
+                        spin=label,
+                        ene=(ene[s] if ene is not None else None),
+                        occ=occ[s],
+                    )
         else:
             molden.from_mo(mol, name, coeff, occ=occ, ene=ene)
         written.append(name)
@@ -7551,11 +9256,25 @@ def export_wavefunction(stage, atoms):
         mol_e, mol_p = system.mol_e, system.mol_p
         lab = next(k for k in mf.mo_coeff if k != "e")
         if stage.molden:
-            mo_file(mol_e, f"{job}_hf_electrons.molden", mf.mo_coeff["e"], mf.mo_occ["e"], mf.mo_energy["e"])
-            mo_file(mol_p, f"{job}_hf_positrons.molden", mf.mo_coeff[lab], mf.mo_occ[lab], mf.mo_energy[lab])
+            mo_file(
+                mol_e,
+                f"{job}_hf_electrons.molden",
+                mf.mo_coeff["e"],
+                mf.mo_occ["e"],
+                mf.mo_energy["e"],
+            )
+            mo_file(
+                mol_p,
+                f"{job}_hf_positrons.molden",
+                mf.mo_coeff[lab],
+                mf.mo_occ[lab],
+                mf.mo_energy[lab],
+            )
         ce, cp = mf.mo_coeff["e"], mf.mo_coeff[lab]
-        levels["hf"] = {"electron": (mol_e, density_from_mo(ce, mf.mo_occ["e"])),
-                        "positron": (mol_p, density_from_mo(cp, mf.mo_occ[lab]))}
+        levels["hf"] = {
+            "electron": (mol_e, density_from_mo(ce, mf.mo_occ["e"])),
+            "positron": (mol_p, density_from_mo(cp, mf.mo_occ[lab])),
+        }
         if cc_wanted and NEO_CC_0923 and not (stage.n_pos >= 2 and stage.pos_spin):
             cc_obj = build_positron_cc(mf, stage)
             cc_obj.frozen = resolve_frozen_core(stage.frozen_core, atoms)
@@ -7567,12 +9286,18 @@ def export_wavefunction(stage, atoms):
                     dms = importlib.import_module("pyscf_neo_cc.dipole")._bare_dm1_df(cc_obj)
                 else:
                     dms = cc_obj.make_rdms()
-                levels["ccsd"] = {"electron": (mol_e, ao(ce, np.asarray(dms[("dm1_e",)]))),
-                                  "positron": (mol_p, ao(cp, np.asarray(dms[("dm1_p", lab)])))}
+                levels["ccsd"] = {
+                    "electron": (mol_e, ao(ce, np.asarray(dms[("dm1_e",)]))),
+                    "positron": (mol_p, ao(cp, np.asarray(dms[("dm1_p", lab)]))),
+                }
             else:
                 from pyscf_neo_cc.positron.density import ccsd_dm1_ao
+
                 d = ccsd_dm1_ao(cc_obj)
-                levels["ccsd"] = {"electron": (mol_e, np.asarray(d["e"])), "positron": (mol_p, np.asarray(d["p"]))}
+                levels["ccsd"] = {
+                    "electron": (mol_e, np.asarray(d["e"])),
+                    "positron": (mol_p, np.asarray(d["p"])),
+                }
 
     for level, species in levels.items():
         for sp, (mol, dm) in species.items():
@@ -7581,27 +9306,38 @@ def export_wavefunction(stage, atoms):
                 coeff, occ = _natural_orbitals(mol, dm)
                 name = f"{job}_{level}_{sp}s_natorb.molden"
                 mo_file(mol, name, coeff, occ)
-                print(f"  [Export] {level.upper()} {sp} natural orbitals: {n:.6f} particles, largest occupations "
-                      f"{', '.join(f'{x:.5f}' for x in occ[:4])}")
+                print(
+                    f"  [Export] {level.upper()} {sp} natural orbitals: {n:.6f} particles, largest occupations "
+                    f"{', '.join(f'{x:.5f}' for x in occ[:4])}"
+                )
             if stage.cube:
                 name = f"{job}_{level}_{sp}_density.cube"
                 pts = stage.cube_points
                 margin = CUBE_MARGIN_BOHR[sp]
-                rho = cubegen.density(mol, name, 0.5 * (dm + dm.T), nx=pts, ny=pts, nz=pts, margin=margin)
+                rho = cubegen.density(
+                    mol, name, 0.5 * (dm + dm.T), nx=pts, ny=pts, nz=pts, margin=margin
+                )
                 box = cubegen.Cube(mol, pts, pts, pts, margin=margin).box
                 held = float(np.sum(rho)) * abs(np.linalg.det(box)) / (pts - 1) ** 3
-                print(f"  [Export] {level.upper()} {sp} density cube: {pts}^3 points, {margin:.0f} bohr beyond the "
-                      f"atoms, holds {held:.4f} of {n:.4f} particles")
+                print(
+                    f"  [Export] {level.upper()} {sp} density cube: {pts}^3 points, {margin:.0f} bohr beyond the "
+                    f"atoms, holds {held:.4f} of {n:.4f} particles"
+                )
                 written.append(name)
-    _STAGE_DENSITIES[job] = {"levels": levels, "n_pos": stage.n_pos if stage.system_type == "POSITRON" else 0}
+    _STAGE_DENSITIES[job] = {
+        "levels": levels,
+        "n_pos": stage.n_pos if stage.system_type == "POSITRON" else 0,
+    }
     analyses = [(stage, report_chelpg, "%chelpg")] if stage.chelpg else []
-    analyses += [(map_request_view(stage, req), report_density_maps, f"%density_map {req.density_map}")
-                 for req in stage.density_maps]
+    analyses += [
+        (map_request_view(stage, req), report_density_maps, f"%density_map {req.density_map}")
+        for req in stage.density_maps
+    ]
     for level, species in levels.items():
         for view, func, key in analyses:
             try:
                 files = func(view, level, species)
-            except Exception as err:            # one failed analysis must not stop the others
+            except Exception as err:  # one failed analysis must not stop the others
                 print(f"  [Notice] {key} ({level.upper()}) failed: {type(err).__name__}: {err}")
                 continue
             if func is report_density_maps:
@@ -7614,40 +9350,55 @@ def export_wavefunction(stage, atoms):
 
 def main(argv=None):
     args_in = sys.argv[1:] if argv is None else list(argv)
-    if args_in and args_in[0] == "--view":           # v04.07: explicit flag (was v04.06's bare file.molden
-        sys.exit(run_viewer(args_in[1:]))            # auto-detection); reached from --ui's "View molden/cube"
-    if args_in == ["--parse-text-json"]:                      # v04.07: stdin -> JSON diagnostics, no files
+    if args_in and args_in[0] == "--view":  # v04.07: explicit flag (was v04.06's bare file.molden
+        sys.exit(run_viewer(args_in[1:]))  # auto-detection); reached from --ui's "View molden/cube"
+    if args_in == ["--parse-text-json"]:  # v04.07: stdin -> JSON diagnostics, no files
         diags = parse_text(sys.stdin.read())
         sys.stdout.write(json.dumps(diags) + "\n")
         sys.exit(2 if any(d["severity"] == "error" for d in diags) else 0)
     parser = argparse.ArgumentParser(description=f"newBRORSEN v{VERSION} multicomponent CC wrapper")
     parser.add_argument("input_file", help="Path to the .inp or .txt job file")
-    parser.add_argument("--dry-run", action="store_true",
-                        help="parse and validate the input, print the stage summary, run nothing")
-    parser.add_argument("--decimal-comma", action="store_true",
-                        help="write numbers in .scan/_scan_points/_morse_fit_summary/_summary/_profile "
-                             "files with a decimal comma (xyz files and the .out log keep dots)")
-    parser.add_argument("--resume", action="store_true",
-                        help="skip the stages that already finished (their <job>_stage<N>_done.json matches the "
-                             "input) and restart an interrupted optimization from its checkpoint geometry; "
-                             "automatic after a SLURM requeue (SLURM_RESTART_COUNT > 0)")
-    parser.add_argument("--stage-records", action="store_true",
-                        help="write the stage records <job>_stage<N>_started/done.json that --resume uses, also "
-                             "outside SLURM (inside a SLURM job, and with --resume, they are always written)")
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="parse and validate the input, print the stage summary, run nothing",
+    )
+    parser.add_argument(
+        "--decimal-comma",
+        action="store_true",
+        help="write numbers in .scan/_scan_points/_morse_fit_summary/_summary/_profile "
+        "files with a decimal comma (xyz files and the .out log keep dots)",
+    )
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="skip the stages that already finished (their <job>_stage<N>_done.json matches the "
+        "input) and restart an interrupted optimization from its checkpoint geometry; "
+        "automatic after a SLURM requeue (SLURM_RESTART_COUNT > 0)",
+    )
+    parser.add_argument(
+        "--stage-records",
+        action="store_true",
+        help="write the stage records <job>_stage<N>_started/done.json that --resume uses, also "
+        "outside SLURM (inside a SLURM job, and with --resume, they are always written)",
+    )
     args = parser.parse_args(argv)
     global DECIMAL_COMMA, RESUME, STAGE_RECORDS
     DECIMAL_COMMA = args.decimal_comma
     restarts = os.environ.get("SLURM_RESTART_COUNT", "0").strip()
     RESUME = bool(args.resume) or (restarts not in ("", "0") and not args.dry_run)
-    STAGE_RECORDS = (RESUME or bool(args.stage_records)
-                     or bool(os.environ.get("SLURM_JOB_ID", "").strip()))
+    STAGE_RECORDS = (
+        RESUME or bool(args.stage_records) or bool(os.environ.get("SLURM_JOB_ID", "").strip())
+    )
 
     out_filename = os.path.splitext(args.input_file)[0] + ".out"
     tee = TeeOutput(out_filename, append=RESUME and os.path.exists(out_filename))
     sys.stdout = tee
     sys.stderr = tee
     if RESUME and not args.resume:
-        print(f"[Resume] SLURM_RESTART_COUNT={restarts}: this job was requeued; finished stages are skipped.")
+        print(
+            f"[Resume] SLURM_RESTART_COUNT={restarts}: this job was requeued; finished stages are skipped."
+        )
     try:
         _run_main(args.input_file, dry_run=args.dry_run)
     except InputValidationError:
@@ -7667,9 +9418,13 @@ def main(argv=None):
 
 
 def _run_main(input_file, dry_run=False):
-    print(f"newBRORSEN v{VERSION} | pyscf {getattr(pyscf, '__version__', '?')} | input: {input_file}")
+    print(
+        f"newBRORSEN v{VERSION} | pyscf {getattr(pyscf, '__version__', '?')} | input: {input_file}"
+    )
     if RELEASED:
-        print(f"Production release v{VERSION} (signed off 2026-10-06; pyscf_neo_cc 2026-09-23 on stock PySCF 2.14).")
+        print(
+            f"Production release v{VERSION} (signed off 2026-10-06; pyscf_neo_cc 2026-09-23 on stock PySCF 2.14)."
+        )
     else:
         print("*" * 80)
         print("* UNRELEASED TEST BUILD: not approved for production calculations.        *")
@@ -7677,12 +9432,21 @@ def _run_main(input_file, dry_run=False):
         print("* Production: v04.06                                                      *")
         print("*" * 80)
     if DECIMAL_COMMA:
-        print("[Output] --decimal-comma: report/table files use a decimal comma; .xyz files and this log keep dots.")
+        print(
+            "[Output] --decimal-comma: report/table files use a decimal comma; .xyz files and this log keep dots."
+        )
     if STAGE_RECORDS and not dry_run:
-        why = (f"SLURM job {os.environ['SLURM_JOB_ID'].strip()}" if os.environ.get("SLURM_JOB_ID", "").strip()
-               else "--resume" if RESUME else "--stage-records")
-        print(f"[Output] Stage records on ({why}): <job>_stage<N>_started/done.json let a requeued or resumed job "
-              f"skip the finished stages.")
+        why = (
+            f"SLURM job {os.environ['SLURM_JOB_ID'].strip()}"
+            if os.environ.get("SLURM_JOB_ID", "").strip()
+            else "--resume"
+            if RESUME
+            else "--stage-records"
+        )
+        print(
+            f"[Output] Stage records on ({why}): <job>_stage<N>_started/done.json let a requeued or resumed job "
+            f"skip the finished stages."
+        )
     stages = parse_input_file(input_file)
     run_pre_validation(stages)
     if dry_run:
@@ -7703,8 +9467,10 @@ def _run_main(input_file, dry_run=False):
             if done is not None:
                 res = decode_stage_result(done.get("result"))
                 print("=" * 80)
-                print(f"[Resume] Stage {s.stage_id} ('{s.job_name}') finished on {done.get('finished', '?')} "
-                      f"(newBRORSEN v{done.get('version', '?')}): skipped, its result is reused.")
+                print(
+                    f"[Resume] Stage {s.stage_id} ('{s.job_name}') finished on {done.get('finished', '?')} "
+                    f"(newBRORSEN v{done.get('version', '?')}): skipped, its result is reused."
+                )
                 if isinstance(res, list) and s.run_type in ("OPT", "SCAN", "ZOPT", "TS", "NEB"):
                     last_optimized_atoms = res
                 continue
@@ -7716,26 +9482,38 @@ def _run_main(input_file, dry_run=False):
         _apply_df_mem_cap(s)
         t_cpu, t_wall = time.process_time(), time.time()
         res = execute_stage(s)
-        if (wants_final_analysis(s) or s._keep_density) and s.run_type in ("SP_ENERGY", "GRADIENT", "OPT", "ZOPT",
-                                                                          "FREQ", "TS"):
+        if (wants_final_analysis(s) or s._keep_density) and s.run_type in (
+            "SP_ENERGY",
+            "GRADIENT",
+            "OPT",
+            "ZOPT",
+            "FREQ",
+            "TS",
+        ):
             final = res if (isinstance(res, list) and s.run_type in ("OPT", "ZOPT")) else s.atoms
             try:
                 export_wavefunction(s, final)
             except Exception as err:
-                print(f"  [Notice] final-geometry analysis failed ({type(err).__name__}: {err}); the stage's "
-                      f"results are unaffected.")
+                print(
+                    f"  [Notice] final-geometry analysis failed ({type(err).__name__}: {err}); the stage's "
+                    f"results are unaffected."
+                )
         if s.density_map_combine:
             try:
                 for name in report_combined_density_map(s):
                     print(f"[Artifact Generated] {name}")
             except Exception as err:
-                print(f"  [Notice] %density_map_combine failed ({type(err).__name__}: {err}); the stage's "
-                      f"results are unaffected.")
+                print(
+                    f"  [Notice] %density_map_combine failed ({type(err).__name__}: {err}); the stage's "
+                    f"results are unaffected."
+                )
         cpu, wall = time.process_time() - t_cpu, time.time() - t_wall
         if STAGE_RECORDS:
             write_stage_record(s, "done", signature, result=res)
-        print(f"  [Stage Timing] '{s.job_name}': CPU {cpu:.1f} s ({cpu/3600:.3f} h), "
-              f"Wall {wall:.1f} s ({wall/3600:.3f} h)")
+        print(
+            f"  [Stage Timing] '{s.job_name}': CPU {cpu:.1f} s ({cpu / 3600:.3f} h), "
+            f"Wall {wall:.1f} s ({wall / 3600:.3f} h)"
+        )
 
         if isinstance(res, list) and s.run_type in ("OPT", "SCAN", "ZOPT", "TS", "NEB"):
             last_optimized_atoms = res

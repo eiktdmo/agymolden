@@ -29,7 +29,9 @@ def test_dag_stage_config_conversion():
 def test_visual_workflow_dag_dialog_init(qapp, tmp_path):
     symbols = ["C", "H", "H", "H", "H"]
     coords = np.zeros((5, 3))
-    dlg = VisualWorkflowDAGDialog(None, code_key="orca", symbols=symbols, coords=coords, work_dir=str(tmp_path))
+    dlg = VisualWorkflowDAGDialog(
+        None, code_key="orca", symbols=symbols, coords=coords, work_dir=str(tmp_path)
+    )
 
     assert len(dlg.stages) == 2  # Opt -> Freq default
     assert dlg.canvas.stages is dlg.stages
@@ -40,7 +42,9 @@ def test_visual_workflow_dag_dialog_init(qapp, tmp_path):
 def test_dag_add_remove_reorder_stages(qapp, tmp_path):
     symbols = ["H", "H"]
     coords = np.zeros((2, 3))
-    dlg = VisualWorkflowDAGDialog(None, code_key="orca", symbols=symbols, coords=coords, work_dir=str(tmp_path))
+    dlg = VisualWorkflowDAGDialog(
+        None, code_key="orca", symbols=symbols, coords=coords, work_dir=str(tmp_path)
+    )
 
     # Add stage
     dlg._on_add_stage()
@@ -74,7 +78,9 @@ def test_dag_add_remove_reorder_stages(qapp, tmp_path):
 def test_dag_recipe_save_and_load(qapp, tmp_path):
     symbols = ["O", "H", "H"]
     coords = np.zeros((3, 3))
-    dlg = VisualWorkflowDAGDialog(None, code_key="orca", symbols=symbols, coords=coords, work_dir=str(tmp_path))
+    dlg = VisualWorkflowDAGDialog(
+        None, code_key="orca", symbols=symbols, coords=coords, work_dir=str(tmp_path)
+    )
 
     # Select TS template
     dlg.combo_presets.setCurrentText("TS Opt → Freq (1 Imag) → IRC (Path)")
@@ -89,8 +95,15 @@ def test_dag_recipe_save_and_load(qapp, tmp_path):
         "recipe_name": "TS Opt → Freq (1 Imag) → IRC (Path)",
         "engine": "ORCA",
         "stages": [
-            {"name": st.name, "job_type": st.job_type, "description": st.description,
-             "method": st.method, "basis": st.basis, "solvent": st.solvent, "extra_keywords": st.extra_keywords}
+            {
+                "name": st.name,
+                "job_type": st.job_type,
+                "description": st.description,
+                "method": st.method,
+                "basis": st.basis,
+                "solvent": st.solvent,
+                "extra_keywords": st.extra_keywords,
+            }
             for st in dlg.stages
         ],
     }
@@ -98,13 +111,21 @@ def test_dag_recipe_save_and_load(qapp, tmp_path):
         json.dump(data, f)
 
     # Load in new dialog
-    dlg2 = VisualWorkflowDAGDialog(None, code_key="orca", symbols=symbols, coords=coords, work_dir=str(tmp_path))
+    dlg2 = VisualWorkflowDAGDialog(
+        None, code_key="orca", symbols=symbols, coords=coords, work_dir=str(tmp_path)
+    )
     assert len(dlg2.stages) == 2  # default
 
     with open(recipe_file, "r", encoding="utf-8") as f:
         loaded = json.load(f)
     dlg2.stages = [
-        DAGStage(s["name"], s["job_type"], s.get("description", ""), s.get("method", ""), s.get("basis", ""))
+        DAGStage(
+            s["name"],
+            s["job_type"],
+            s.get("description", ""),
+            s.get("method", ""),
+            s.get("basis", ""),
+        )
         for s in loaded["stages"]
     ]
     dlg2.canvas.set_stages(dlg2.stages, 0)
@@ -115,7 +136,9 @@ def test_dag_recipe_save_and_load(qapp, tmp_path):
 def test_dag_execution_state_transitions(qapp, tmp_path):
     symbols = ["O", "H", "H"]
     coords = np.zeros((3, 3))
-    dlg = VisualWorkflowDAGDialog(None, code_key="orca", symbols=symbols, coords=coords, work_dir=str(tmp_path))
+    dlg = VisualWorkflowDAGDialog(
+        None, code_key="orca", symbols=symbols, coords=coords, work_dir=str(tmp_path)
+    )
 
     # Simulate stage 0 started
     dlg._on_stage_started(0, "Geometry Optimization")
@@ -143,7 +166,9 @@ def test_dag_execution_state_transitions(qapp, tmp_path):
 def test_dag_adopt_geometry_signal(qapp, tmp_path):
     symbols = ["O", "H", "H"]
     coords = np.zeros((3, 3))
-    dlg = VisualWorkflowDAGDialog(None, code_key="orca", symbols=symbols, coords=coords, work_dir=str(tmp_path))
+    dlg = VisualWorkflowDAGDialog(
+        None, code_key="orca", symbols=symbols, coords=coords, work_dir=str(tmp_path)
+    )
 
     # Mock pipeline with new coords
     class MockPipeline:

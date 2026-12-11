@@ -41,7 +41,10 @@ class ThemeAndShortcutsMixin:
         if theme == "white":
             # Switch icon theme to a light-compatible theme so standard icons (file dialogs, toolbuttons) are visible
             for light_icon_theme in ("breeze", "Breeze_Light", "Adwaita", "Tango", "hicolor"):
-                if QtGui.QIcon.hasThemeIcon("go-previous") or QtGui.QIcon.themeName() != light_icon_theme:
+                if (
+                    QtGui.QIcon.hasThemeIcon("go-previous")
+                    or QtGui.QIcon.themeName() != light_icon_theme
+                ):
                     QtGui.QIcon.setThemeName(light_icon_theme)
                     if not QtGui.QIcon.fromTheme("go-previous").isNull():
                         break
@@ -76,7 +79,10 @@ class ThemeAndShortcutsMixin:
         else:
             # Switch back to dark-compatible icon theme if available
             for dark_icon_theme in ("breeze-dark", "breeze", "Adwaita", "hicolor"):
-                if QtGui.QIcon.hasThemeIcon("go-previous") or QtGui.QIcon.themeName() != dark_icon_theme:
+                if (
+                    QtGui.QIcon.hasThemeIcon("go-previous")
+                    or QtGui.QIcon.themeName() != dark_icon_theme
+                ):
                     QtGui.QIcon.setThemeName(dark_icon_theme)
                     if not QtGui.QIcon.fromTheme("go-previous").isNull():
                         break
@@ -115,7 +121,7 @@ class ThemeAndShortcutsMixin:
             app.setPalette(pal)
             app.setStyleSheet(qss)
 
-        is_white = (theme == "white")
+        is_white = theme == "white"
         # Dynamic theme-sensitive label, welcome banner, and checkable ribbon toggle styles
         if hasattr(self, "welcome_banner"):
             if is_white:
@@ -131,7 +137,9 @@ class ThemeAndShortcutsMixin:
                     "QPushButton:hover { background-color: #0369a1; }"
                 )
         if hasattr(self, "lbl_welcome_banner"):
-            self.lbl_welcome_banner.setStyleSheet(f"color: {'#1e293b' if is_white else '#e2e8f0'}; border: none;")
+            self.lbl_welcome_banner.setStyleSheet(
+                f"color: {'#1e293b' if is_white else '#e2e8f0'}; border: none;"
+            )
 
         # Uniform toggle-button style: one clear OFF color (theme-aware) & one vivid ON color (#059669)
         off_bg, off_fg, off_bd, hov_bg = (
@@ -162,40 +170,64 @@ class ThemeAndShortcutsMixin:
                 btn.setStyleSheet(uniform_toggle_qss)
 
         if hasattr(self, "lbl_measurement"):
-            self.lbl_measurement.setStyleSheet(f"color: {'#0369a1' if is_white else '#38bdf8'}; font-weight: bold;")
+            self.lbl_measurement.setStyleSheet(
+                f"color: {'#0369a1' if is_white else '#38bdf8'}; font-weight: bold;"
+            )
         if hasattr(self, "lbl_live_geom"):
-            self.lbl_live_geom.setStyleSheet(f"color: {'#0f172a' if is_white else '#e2e8f0'}; font-weight: bold;")
+            self.lbl_live_geom.setStyleSheet(
+                f"color: {'#0f172a' if is_white else '#e2e8f0'}; font-weight: bold;"
+            )
         if hasattr(self, "grp_qm_summary"):
             self.grp_qm_summary.setStyleSheet(
                 f"QFrame {{ background-color: {'#e2e8f0' if is_white else '#0f172a'}; "
                 f"border: 1px solid {'#cbd5e1' if is_white else '#334155'}; border-radius: 5px; padding: 3px 6px; }}"
             )
         if hasattr(self, "lbl_qm_summary"):
-            self.lbl_qm_summary.setStyleSheet(f"color: {'#0f172a' if is_white else '#f8fafc'}; font-size: 11px; border: none;")
+            self.lbl_qm_summary.setStyleSheet(
+                f"color: {'#0f172a' if is_white else '#f8fafc'}; font-size: 11px; border: none;"
+            )
         if hasattr(self, "lbl_trajectory_step"):
-            self.lbl_trajectory_step.setStyleSheet(f"font-weight: bold; color: {'#0369a1' if is_white else '#38bdf8'}; min-width: 65px;")
+            self.lbl_trajectory_step.setStyleSheet(
+                f"font-weight: bold; color: {'#0369a1' if is_white else '#38bdf8'}; min-width: 65px;"
+            )
         if hasattr(self, "lbl_trajectory_energy"):
-            self.lbl_trajectory_energy.setStyleSheet(f"color: {'#047857' if is_white else '#a7f3d0'}; font-family: monospace;")
+            self.lbl_trajectory_energy.setStyleSheet(
+                f"color: {'#047857' if is_white else '#a7f3d0'}; font-family: monospace;"
+            )
         if hasattr(self, "lbl_chem_summary"):
-            self.lbl_chem_summary.setStyleSheet(f"color: {'#0369a1' if is_white else '#38bdf8'}; font-weight: bold; padding: 0 10px;")
+            self.lbl_chem_summary.setStyleSheet(
+                f"color: {'#0369a1' if is_white else '#38bdf8'}; font-weight: bold; padding: 0 10px;"
+            )
         if hasattr(self, "lbl_choose_sym"):
-            self.lbl_choose_sym.setStyleSheet(f"font-weight: bold; color: {'#0f172a' if is_white else '#e2e8f0'};")
+            self.lbl_choose_sym.setStyleSheet(
+                f"font-weight: bold; color: {'#0f172a' if is_white else '#e2e8f0'};"
+            )
         if hasattr(self, "lbl_sym_group"):
-            self.lbl_sym_group.setStyleSheet(f"font-size: 15px; font-weight: bold; color: {'#6d28d9' if is_white else '#a78bfa'}; padding: 4px;")
+            self.lbl_sym_group.setStyleSheet(
+                f"font-size: 15px; font-weight: bold; color: {'#6d28d9' if is_white else '#a78bfa'}; padding: 4px;"
+            )
         if hasattr(self, "lbl_sym_details"):
-            self.lbl_sym_details.setStyleSheet(f"color: {'#475569' if is_white else '#cbd5e1'}; font-style: italic;")
+            self.lbl_sym_details.setStyleSheet(
+                f"color: {'#475569' if is_white else '#cbd5e1'}; font-style: italic;"
+            )
         if hasattr(self, "lbl_sym_reps"):
             self.lbl_sym_reps.setStyleSheet(
                 f"font-family: monospace; font-size: 11px; color: {'#0f172a' if is_white else '#e2e8f0'}; "
                 f"background: {'#f1f5f9' if is_white else '#0f172a'}; padding: 6px; border: 1px solid {'#cbd5e1' if is_white else '#334155'}; border-radius: 4px;"
             )
         if hasattr(self, "lbl_vib_info"):
-            self.lbl_vib_info.setStyleSheet(f"color: {'#475569' if is_white else '#94a3b8'}; font-style: italic;")
+            self.lbl_vib_info.setStyleSheet(
+                f"color: {'#475569' if is_white else '#94a3b8'}; font-style: italic;"
+            )
         if hasattr(self, "lbl_mo_status"):
-            self.lbl_mo_status.setStyleSheet(f"color: {'#475569' if is_white else '#64748b'}; font-style: italic; font-size: 11px;")
+            self.lbl_mo_status.setStyleSheet(
+                f"color: {'#475569' if is_white else '#64748b'}; font-style: italic; font-size: 11px;"
+            )
         if hasattr(self, "mo_ladder_widget"):
             self.mo_ladder_widget.update()
-        if hasattr(self, "dock_manager") and "output_viewer" in getattr(self.dock_manager, "docks", {}):
+        if hasattr(self, "dock_manager") and "output_viewer" in getattr(
+            self.dock_manager, "docks", {}
+        ):
             ov_dock = self.dock_manager.docks["output_viewer"]
             if hasattr(ov_dock, "viewer_dlg") and hasattr(ov_dock.viewer_dlg, "refresh_theme"):
                 ov_dock.viewer_dlg.refresh_theme(is_white)
@@ -252,7 +284,7 @@ class ThemeAndShortcutsMixin:
     def apply_journal_preset(self, preset: str):
         """Apply publication-grade visual preset across viewer, theme actions, and status notification."""
         label = self.viewer.apply_journal_preset(preset)
-        is_white = (getattr(self.viewer, "bg_color_mode", "white") == "white")
+        is_white = getattr(self.viewer, "bg_color_mode", "white") == "white"
         current_theme = getattr(self, "current_theme", "dark")
         if (is_white and current_theme != "white") or (not is_white and current_theme != "dark"):
             self.set_color_theme("white" if is_white else "dark")
@@ -286,7 +318,9 @@ class ThemeAndShortcutsMixin:
         self.viewer.show_nci = enabled
         self.viewer.update()
         state_str = "Enabled" if enabled else "Disabled"
-        self.statusBar().showMessage(f"Non-Covalent Interactions (π-π, Halogen Bonds): {state_str}", 3000)
+        self.statusBar().showMessage(
+            f"Non-Covalent Interactions (π-π, Halogen Bonds): {state_str}", 3000
+        )
 
     def _on_toggle_forces(self, enabled: bool):
         self.viewer.show_forces = enabled
@@ -297,13 +331,16 @@ class ThemeAndShortcutsMixin:
         is_ortho = self.viewer.toggle_orthographic()
         if hasattr(self, "btn_camera_proj"):
             self.btn_camera_proj.setText("Ortho" if is_ortho else "Persp")
-            self.btn_camera_proj.setStyleSheet("background-color: #0284c7; color: white; font-weight: bold;" if is_ortho else "")
+            self.btn_camera_proj.setStyleSheet(
+                "background-color: #0284c7; color: white; font-weight: bold;" if is_ortho else ""
+            )
         mode_str = "Orthographic (Parallel)" if is_ortho else "Perspective"
         self.statusBar().showMessage(f"Camera Projection: {mode_str}", 2500)
 
     def _on_open_cluster_script_generator(self):
         """Open HPC cluster batch submission script generator (SLURM / PBS / LSF / SGE)."""
         from .dialog_cluster_script import ClusterScriptDialog
+
         dlg = ClusterScriptDialog(self, input_filename="calculation.inp")
         dlg.exec()
 
@@ -329,14 +366,20 @@ class ThemeAndShortcutsMixin:
             return
 
         from .dialog_qc_doctor import QCDoctorDialog
+
         dlg = QCDoctorDialog(self, log_text=log_text)
         dlg.exec()
 
     def _on_open_workflow_pipeline_dialog(self):
         """Open Workflow Pipeline / Multi-Stage Recipe dialog."""
         from .calc_runner.dialog_pipeline import WorkflowPipelineDialog
+
         symbols = [a.symbol for a in self.zatoms] if self.zatoms else ["O", "H", "H"]
-        coords = np.array(self.coords, dtype=np.float64, copy=True) if (self.coords is not None and len(self.coords) > 0) else np.zeros((3, 3))
+        coords = (
+            np.array(self.coords, dtype=np.float64, copy=True)
+            if (self.coords is not None and len(self.coords) > 0)
+            else np.zeros((3, 3))
+        )
         dlg = WorkflowPipelineDialog(
             parent=self,
             symbols=symbols,
@@ -349,6 +392,7 @@ class ThemeAndShortcutsMixin:
         """Align molecule COM to origin and rotate onto principal inertial axes."""
         from .builtin_plugins.align_principal_axes import PrincipalAxesAlignerPlugin
         from .plugin_api import PluginContext
+
         plugin = PrincipalAxesAlignerPlugin()
         context = PluginContext(self)
         plugin.run(context)
@@ -359,43 +403,235 @@ class ThemeAndShortcutsMixin:
 
         commands = [
             # Calculations & Execution
-            CommandItem("AgyMol QC Doctor (Crash Diagnostician)", "Calculate", "Ctrl+Alt+D", self._on_open_qc_doctor, "doctor diagnostic scf fix repair crash error"),
-            CommandItem("Run ORCA Calculation", "Calculate", "Ctrl+R", self._on_quick_run_orca, "orca dft dft-d opt freq sp"),
-            CommandItem("Open Universal Job Monitor & Convergence", "Calculate", "Ctrl+J", self._on_open_job_monitor, "monitor scf plot live logs"),
-            CommandItem("HPC Batch Script Generator (SLURM / PBS)", "Calculate", "", self._on_open_cluster_script_generator, "cluster slurm pbs sge hpc submit"),
-            CommandItem("Generate Quantum Chemistry Input Deck", "Calculate", "Ctrl+G", self._on_open_qm_dialog, "input deck orca gaussian pyscf psi4"),
-            CommandItem("Optimize Geometry (Force Field / xTB)", "Calculate", "Ctrl+Shift+O", self._on_optimize_geometry, "minimize uff mmff xtb relax"),
-            CommandItem("Workflow Pipeline / Multi-Stage Recipe", "Calculate", "", self._on_open_workflow_pipeline_dialog, "pipeline recipe sequence multistep"),
-            CommandItem("Visual Workflow DAG Studio", "Calculate", "", self._on_open_workflow_dag, "dag graph workflow pipeline stages"),
+            CommandItem(
+                "AgyMol QC Doctor (Crash Diagnostician)",
+                "Calculate",
+                "Ctrl+Alt+D",
+                self._on_open_qc_doctor,
+                "doctor diagnostic scf fix repair crash error",
+            ),
+            CommandItem(
+                "Run ORCA Calculation",
+                "Calculate",
+                "Ctrl+R",
+                self._on_quick_run_orca,
+                "orca dft dft-d opt freq sp",
+            ),
+            CommandItem(
+                "Open Universal Job Monitor & Convergence",
+                "Calculate",
+                "Ctrl+J",
+                self._on_open_job_monitor,
+                "monitor scf plot live logs",
+            ),
+            CommandItem(
+                "HPC Batch Script Generator (SLURM / PBS)",
+                "Calculate",
+                "",
+                self._on_open_cluster_script_generator,
+                "cluster slurm pbs sge hpc submit",
+            ),
+            CommandItem(
+                "Generate Quantum Chemistry Input Deck",
+                "Calculate",
+                "Ctrl+G",
+                self._on_open_qm_dialog,
+                "input deck orca gaussian pyscf psi4",
+            ),
+            CommandItem(
+                "Optimize Geometry (Force Field / xTB)",
+                "Calculate",
+                "Ctrl+Shift+O",
+                self._on_optimize_geometry,
+                "minimize uff mmff xtb relax",
+            ),
+            CommandItem(
+                "Workflow Pipeline / Multi-Stage Recipe",
+                "Calculate",
+                "",
+                self._on_open_workflow_pipeline_dialog,
+                "pipeline recipe sequence multistep",
+            ),
+            CommandItem(
+                "Visual Workflow DAG Studio",
+                "Calculate",
+                "",
+                self._on_open_workflow_dag,
+                "dag graph workflow pipeline stages",
+            ),
             # Wavefunction & Real-Space Surfaces
-            CommandItem("Volumetric Orbitals & Density Studio", "Surfaces", "Ctrl+Alt+O", self._on_open_volumetric_dialog, "orbitals homo lumo density cubes marching"),
-            CommandItem("3D Electrostatic Potential (ESP) Map", "Surfaces", "Ctrl+Alt+P", lambda: self._on_open_volumetric_dialog(target_tab="esp"), "esp potential electrostatic charge surface"),
-            CommandItem("2D Planar ESP Slice & Contours", "Surfaces", "", self._on_open_esp_2d_dialog, "esp 2d contour slice plane"),
-            CommandItem("Multiwfn Real-Space Analysis (NCI / ELF / LOL)", "Surfaces", "", self._on_open_multiwfn_dialog, "multiwfn nci rdg elf lol basin"),
+            CommandItem(
+                "Volumetric Orbitals & Density Studio",
+                "Surfaces",
+                "Ctrl+Alt+O",
+                self._on_open_volumetric_dialog,
+                "orbitals homo lumo density cubes marching",
+            ),
+            CommandItem(
+                "3D Electrostatic Potential (ESP) Map",
+                "Surfaces",
+                "Ctrl+Alt+P",
+                lambda: self._on_open_volumetric_dialog(target_tab="esp"),
+                "esp potential electrostatic charge surface",
+            ),
+            CommandItem(
+                "2D Planar ESP Slice & Contours",
+                "Surfaces",
+                "",
+                self._on_open_esp_2d_dialog,
+                "esp 2d contour slice plane",
+            ),
+            CommandItem(
+                "Multiwfn Real-Space Analysis (NCI / ELF / LOL)",
+                "Surfaces",
+                "",
+                self._on_open_multiwfn_dialog,
+                "multiwfn nci rdg elf lol basin",
+            ),
             # Reaction Paths & Conformers
-            CommandItem("Interactive IRC Reaction Sweeper", "Reactivity", "", self._on_open_irc_sweeper, "irc sweeper reaction barrier mep path ts"),
-            CommandItem("Transition State IDPP Path Interpolator", "Reactivity", "", self._on_open_reaction_path_dialog, "ts idpp transit interpolation saddle"),
-            CommandItem("CREST Conformer Ensemble Explorer", "Conformers", "", self._on_open_crest_explorer, "crest ensemble boltzmann cluster conformers"),
-            CommandItem("1D/2D Conformer PES Scan", "Conformers", "", self._on_conformer_search, "pes scan dihedral rigid relaxed"),
+            CommandItem(
+                "Interactive IRC Reaction Sweeper",
+                "Reactivity",
+                "",
+                self._on_open_irc_sweeper,
+                "irc sweeper reaction barrier mep path ts",
+            ),
+            CommandItem(
+                "Transition State IDPP Path Interpolator",
+                "Reactivity",
+                "",
+                self._on_open_reaction_path_dialog,
+                "ts idpp transit interpolation saddle",
+            ),
+            CommandItem(
+                "CREST Conformer Ensemble Explorer",
+                "Conformers",
+                "",
+                self._on_open_crest_explorer,
+                "crest ensemble boltzmann cluster conformers",
+            ),
+            CommandItem(
+                "1D/2D Conformer PES Scan",
+                "Conformers",
+                "",
+                self._on_conformer_search,
+                "pes scan dihedral rigid relaxed",
+            ),
             # Builder & Structure Tools
-            CommandItem("Cycle Welder & Ring Annulation", "Builder", "Ctrl+W", self._on_open_cycle_welder, "cycle ring welder fuse annulate benzene"),
-            CommandItem("Add Hydrogens (Valence Fill)", "Builder", "Ctrl+H", self._on_add_hydrogens, "hydrogens add valency protonate"),
-            CommandItem("Clean 3D Geometry (UFF / MMFF)", "Builder", "", self._on_optimize_geometry, "clean uff forcefield rough 3d minimize"),
-            CommandItem("Periodic Table Element Picker", "Builder", "", lambda: PeriodicTableDialog(self).exec(), "element periodic table c n o"),
-            CommandItem("Fragment Library Picker", "Builder", "", self._on_open_fragment_library, "fragments amino acid functional group"),
-            CommandItem("Align Principal Axes / Moments of Inertia", "Geometry", "", self._on_align_principal_axes, "align inertia axes center orientation"),
+            CommandItem(
+                "Cycle Welder & Ring Annulation",
+                "Builder",
+                "Ctrl+W",
+                self._on_open_cycle_welder,
+                "cycle ring welder fuse annulate benzene",
+            ),
+            CommandItem(
+                "Add Hydrogens (Valence Fill)",
+                "Builder",
+                "Ctrl+H",
+                self._on_add_hydrogens,
+                "hydrogens add valency protonate",
+            ),
+            CommandItem(
+                "Clean 3D Geometry (UFF / MMFF)",
+                "Builder",
+                "",
+                self._on_optimize_geometry,
+                "clean uff forcefield rough 3d minimize",
+            ),
+            CommandItem(
+                "Periodic Table Element Picker",
+                "Builder",
+                "",
+                lambda: PeriodicTableDialog(self).exec(),
+                "element periodic table c n o",
+            ),
+            CommandItem(
+                "Fragment Library Picker",
+                "Builder",
+                "",
+                self._on_open_fragment_library,
+                "fragments amino acid functional group",
+            ),
+            CommandItem(
+                "Align Principal Axes / Moments of Inertia",
+                "Geometry",
+                "",
+                self._on_align_principal_axes,
+                "align inertia axes center orientation",
+            ),
             # Export & Publishing
-            CommandItem("Export Scalable Vector Graphics (SVG)", "Export", "", self._on_export_svg, "svg vector export publication drawing image png"),
-            CommandItem("Export High-DPI Publication Image", "Export", "Ctrl+Shift+E", self._on_export_image, "dpi png export figure resolution publication"),
-            CommandItem("Export Supporting Information (SI) Bundle", "Export", "", self._on_export_reproducibility_bundle, "si bundle zip reproducibility supporting information"),
-            CommandItem("Copy Image to Clipboard", "Export", "Ctrl+Shift+C", lambda: self.copy_image_to_clipboard(transparent=True, scale=2, clean_only=True), "copy clipboard figure image"),
-            CommandItem("Export Molecular Coordinates (XYZ / PDB / SDF / Mol2 / CIF)", "Export", "", self._on_export_xyz, "export xyz pdb sdf mol2 cif coordinates"),
-            CommandItem("Export Tripos Mol2 File", "Export", "", self._on_export_mol2, "export mol2 tripos docking"),
-            CommandItem("Export Crystallographic CIF File", "Export", "", self._on_export_cif, "export cif crystal solid state"),
+            CommandItem(
+                "Export Scalable Vector Graphics (SVG)",
+                "Export",
+                "",
+                self._on_export_svg,
+                "svg vector export publication drawing image png",
+            ),
+            CommandItem(
+                "Export High-DPI Publication Image",
+                "Export",
+                "Ctrl+Shift+E",
+                self._on_export_image,
+                "dpi png export figure resolution publication",
+            ),
+            CommandItem(
+                "Export Supporting Information (SI) Bundle",
+                "Export",
+                "",
+                self._on_export_reproducibility_bundle,
+                "si bundle zip reproducibility supporting information",
+            ),
+            CommandItem(
+                "Copy Image to Clipboard",
+                "Export",
+                "Ctrl+Shift+C",
+                lambda: self.copy_image_to_clipboard(transparent=True, scale=2, clean_only=True),
+                "copy clipboard figure image",
+            ),
+            CommandItem(
+                "Export Molecular Coordinates (XYZ / PDB / SDF / Mol2 / CIF)",
+                "Export",
+                "",
+                self._on_export_xyz,
+                "export xyz pdb sdf mol2 cif coordinates",
+            ),
+            CommandItem(
+                "Export Tripos Mol2 File",
+                "Export",
+                "",
+                self._on_export_mol2,
+                "export mol2 tripos docking",
+            ),
+            CommandItem(
+                "Export Crystallographic CIF File",
+                "Export",
+                "",
+                self._on_export_cif,
+                "export cif crystal solid state",
+            ),
             # App Settings & Help
-            CommandItem("Application Preferences & Rendering Options", "Settings", "", self._on_open_preferences, "preferences theme background color rendering"),
-            CommandItem("Unit & Energy Converter", "Tools", "", self._open_unit_converter, "convert hartree kcal kj ev cm-1"),
-            CommandItem("Interactive Onboarding Tour", "Help", "", self._on_open_onboarding_tour, "tour guide walkthrough welcome help"),
+            CommandItem(
+                "Application Preferences & Rendering Options",
+                "Settings",
+                "",
+                self._on_open_preferences,
+                "preferences theme background color rendering",
+            ),
+            CommandItem(
+                "Unit & Energy Converter",
+                "Tools",
+                "",
+                self._open_unit_converter,
+                "convert hartree kcal kj ev cm-1",
+            ),
+            CommandItem(
+                "Interactive Onboarding Tour",
+                "Help",
+                "",
+                self._on_open_onboarding_tour,
+                "tour guide walkthrough welcome help",
+            ),
         ]
 
         dlg = CommandPaletteDialog(self, commands=commands)
@@ -406,11 +642,12 @@ class ThemeAndShortcutsMixin:
 
         # Handle 'b', 'a', 'd' partial reorder shortcuts when not typing in text editor or Z-matrix table
         focus_w = QtWidgets.QApplication.focusWidget()
-        in_table = (
-            focus_w is self.table_widget
-            or (focus_w is not None and self.table_widget.isAncestorOf(focus_w))
+        in_table = focus_w is self.table_widget or (
+            focus_w is not None and self.table_widget.isAncestorOf(focus_w)
         )
-        is_typing = isinstance(focus_w, (QtWidgets.QLineEdit, QtWidgets.QTextEdit, QtWidgets.QPlainTextEdit))
+        is_typing = isinstance(
+            focus_w, (QtWidgets.QLineEdit, QtWidgets.QTextEdit, QtWidgets.QPlainTextEdit)
+        )
 
         # If the user clicked a cell in the Z-Matrix table and starts typing a letter/number,
         # let QTableWidget open its inline editor rather than triggering 3D viewport hotkeys!
@@ -573,16 +810,24 @@ class ThemeAndShortcutsMixin:
                         self._push_undo_state()
                         sym_res = self._get_active_imposed_symmetry()
                         if sym_res is not None and len(self.coords) == len(self.zatoms):
-                            atom_frag = {"name": chosen_elem, "symbols": [chosen_elem], "coords": [(0.0, 0.0, 0.0)], "connect_idx": 0}
+                            atom_frag = {
+                                "name": chosen_elem,
+                                "symbols": [chosen_elem],
+                                "coords": [(0.0, 0.0, 0.0)],
+                                "connect_idx": 0,
+                            }
                             n_sites = self._attach_fragment_to_atom_or_orbit(
                                 sel_idx, atom_frag, conn_idx=0, relax_iters=80
                             )
                             self.statusBar().showMessage(
-                                f"Mutated {n_sites} symmetry-equivalent atoms: {old_sym} ➔ {chosen_elem}", 4000
+                                f"Mutated {n_sites} symmetry-equivalent atoms: {old_sym} ➔ {chosen_elem}",
+                                4000,
                             )
                             return
                         # Detect connectivity before mutation to know neighbors
-                        curr_bonds = detect_connectivity([a.symbol for a in self.zatoms], self.coords)
+                        curr_bonds = detect_connectivity(
+                            [a.symbol for a in self.zatoms], self.coords
+                        )
                         neighbors = []
                         for u, v in curr_bonds:
                             if u == sel_idx:
@@ -609,14 +854,20 @@ class ThemeAndShortcutsMixin:
                             and self.chk_auto_h.isChecked()
                         ):
                             targets_to_adjust = [sel_idx] + neighbors
-                            adj_symbols, adj_coords = adjust_hydrogens_to_valence(symbols, coords, target_atom_indices=targets_to_adjust)
-                            new_zatoms = cartesian_to_zmatrix(adj_symbols, adj_coords, existing_zatoms=self.zatoms)
+                            adj_symbols, adj_coords = adjust_hydrogens_to_valence(
+                                symbols, coords, target_atom_indices=targets_to_adjust
+                            )
+                            new_zatoms = cartesian_to_zmatrix(
+                                adj_symbols, adj_coords, existing_zatoms=self.zatoms
+                            )
                             self.set_molecule_from_zatoms(new_zatoms)
                         else:
                             self.coords = coords
                             self.table_widget.load_zatoms(self.zatoms)
                             self.update_geometry_live()
-                        self.statusBar().showMessage(f"Mutated atom #{sel_idx+1}: {old_sym} ➔ {chosen_elem}", 3500)
+                        self.statusBar().showMessage(
+                            f"Mutated atom #{sel_idx + 1}: {old_sym} ➔ {chosen_elem}", 3500
+                        )
                 else:
                     # No atom selected: switch drawing brush element
                     self.last_added_element = chosen_elem
@@ -626,7 +877,9 @@ class ThemeAndShortcutsMixin:
                     self.last_added_fragment = None
                     self._update_viewer_drag_label()
                     self.viewer.update()
-                    self.statusBar().showMessage(f"Active drawing brush switched to: {chosen_elem}", 3000)
+                    self.statusBar().showMessage(
+                        f"Active drawing brush switched to: {chosen_elem}", 3000
+                    )
                 return
 
         if key == QtCore.Qt.Key.Key_Escape:
@@ -663,7 +916,9 @@ class ThemeAndShortcutsMixin:
     def _on_ctrl_arrow_resize(self, direction: str) -> None:
         """Handle Window-wide Ctrl+Arrow pane resizing unless typing in an editable text box."""
         focus_w = QtWidgets.QApplication.focusWidget()
-        if isinstance(focus_w, (QtWidgets.QLineEdit, QtWidgets.QTextEdit, QtWidgets.QPlainTextEdit)):
+        if isinstance(
+            focus_w, (QtWidgets.QLineEdit, QtWidgets.QTextEdit, QtWidgets.QPlainTextEdit)
+        ):
             if not focus_w.isReadOnly():
                 return
         if self._resize_active_pane(direction):
@@ -704,7 +959,8 @@ class ThemeAndShortcutsMixin:
                 idx = p.indexOf(w)
                 sizes = p.sizes()
                 visible_others = [
-                    i for i in range(p.count())
+                    i
+                    for i in range(p.count())
                     if i != idx and not p.widget(i).isHidden() and sizes[i] > 0
                 ]
                 if visible_others:
@@ -720,12 +976,25 @@ class ThemeAndShortcutsMixin:
             w = p
 
         docks = [
-            d for d in self.findChildren(QtWidgets.QDockWidget)
+            d
+            for d in self.findChildren(QtWidgets.QDockWidget)
             if d.isVisible() and not d.isFloating()
         ]
-        right_docks = [d for d in docks if self.dockWidgetArea(d) == QtCore.Qt.DockWidgetArea.RightDockWidgetArea]
-        left_docks = [d for d in docks if self.dockWidgetArea(d) == QtCore.Qt.DockWidgetArea.LeftDockWidgetArea]
-        bottom_docks = [d for d in docks if self.dockWidgetArea(d) == QtCore.Qt.DockWidgetArea.BottomDockWidgetArea]
+        right_docks = [
+            d
+            for d in docks
+            if self.dockWidgetArea(d) == QtCore.Qt.DockWidgetArea.RightDockWidgetArea
+        ]
+        left_docks = [
+            d
+            for d in docks
+            if self.dockWidgetArea(d) == QtCore.Qt.DockWidgetArea.LeftDockWidgetArea
+        ]
+        bottom_docks = [
+            d
+            for d in docks
+            if self.dockWidgetArea(d) == QtCore.Qt.DockWidgetArea.BottomDockWidgetArea
+        ]
 
         def _focused_dock(candidates):
             if focus_w is None:
@@ -741,9 +1010,15 @@ class ThemeAndShortcutsMixin:
             fdock = _focused_dock(right_docks + left_docks)
             if fdock is not None:
                 area = self.dockWidgetArea(fdock)
-                grow = (direction == "left") if area == QtCore.Qt.DockWidgetArea.RightDockWidgetArea else (direction == "right")
+                grow = (
+                    (direction == "left")
+                    if area == QtCore.Qt.DockWidgetArea.RightDockWidgetArea
+                    else (direction == "right")
+                )
                 cur_w = max(240, fdock.width())
-                new_w = max(240, min(max(360, int(self.width() * 0.80)), cur_w + (step if grow else -step)))
+                new_w = max(
+                    240, min(max(360, int(self.width() * 0.80)), cur_w + (step if grow else -step))
+                )
                 self.resizeDocks([fdock], [new_w], QtCore.Qt.Orientation.Horizontal)
                 return True
 
@@ -761,21 +1036,33 @@ class ThemeAndShortcutsMixin:
             if right_docks or left_docks:
                 d = (right_docks or left_docks)[0]
                 area = self.dockWidgetArea(d)
-                grow = (direction == "left") if area == QtCore.Qt.DockWidgetArea.RightDockWidgetArea else (direction == "right")
+                grow = (
+                    (direction == "left")
+                    if area == QtCore.Qt.DockWidgetArea.RightDockWidgetArea
+                    else (direction == "right")
+                )
                 cur_w = max(240, d.width())
-                new_w = max(240, min(max(360, int(self.width() * 0.80)), cur_w + (step if grow else -step)))
+                new_w = max(
+                    240, min(max(360, int(self.width() * 0.80)), cur_w + (step if grow else -step))
+                )
                 self.resizeDocks([d], [new_w], QtCore.Qt.Orientation.Horizontal)
                 return True
             return False
 
         if direction in ("up", "down"):
             fdock = _focused_dock(bottom_docks)
-            in_zmat = zmat_sp is not None and focus_w is not None and (zmat_sp is focus_w or zmat_sp.isAncestorOf(focus_w))
+            in_zmat = (
+                zmat_sp is not None
+                and focus_w is not None
+                and (zmat_sp is focus_w or zmat_sp.isAncestorOf(focus_w))
+            )
             if fdock is not None or (bottom_docks and not in_zmat):
                 d = fdock or bottom_docks[0]
                 grow = direction == "up"
                 cur_h = max(140, d.height())
-                new_h = max(140, min(max(240, int(self.height() * 0.80)), cur_h + (step if grow else -step)))
+                new_h = max(
+                    140, min(max(240, int(self.height() * 0.80)), cur_h + (step if grow else -step))
+                )
                 self.resizeDocks([d], [new_h], QtCore.Qt.Orientation.Vertical)
                 return True
 
@@ -801,14 +1088,21 @@ class ThemeAndShortcutsMixin:
 
             # Do not intercept if user is typing text in an actual text editor / line edit
             focus_w = QtWidgets.QApplication.focusWidget()
-            is_typing = isinstance(focus_w, (QtWidgets.QLineEdit, QtWidgets.QTextEdit, QtWidgets.QPlainTextEdit))
+            is_typing = isinstance(
+                focus_w, (QtWidgets.QLineEdit, QtWidgets.QTextEdit, QtWidgets.QPlainTextEdit)
+            )
             is_editable_typing = is_typing and not focus_w.isReadOnly()
 
-            if is_ctrl and not is_shift and key in (
-                QtCore.Qt.Key.Key_Left,
-                QtCore.Qt.Key.Key_Right,
-                QtCore.Qt.Key.Key_Up,
-                QtCore.Qt.Key.Key_Down,
+            if (
+                is_ctrl
+                and not is_shift
+                and key
+                in (
+                    QtCore.Qt.Key.Key_Left,
+                    QtCore.Qt.Key.Key_Right,
+                    QtCore.Qt.Key.Key_Up,
+                    QtCore.Qt.Key.Key_Down,
+                )
             ):
                 if is_alt or not is_editable_typing:
                     dir_map = {

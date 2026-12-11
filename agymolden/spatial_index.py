@@ -10,6 +10,7 @@ import numpy as np
 
 try:
     from scipy.spatial import cKDTree
+
     _HAS_CKDTREE = True
 except ImportError:
     _HAS_CKDTREE = False

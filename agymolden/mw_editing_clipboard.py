@@ -23,7 +23,6 @@ from .zmatrix import (
 log = logging.getLogger(__name__)
 
 
-
 class EditingClipboardToolsMixin:
     def _copy_selected_fragment(self):
         """
@@ -51,7 +50,9 @@ class EditingClipboardToolsMixin:
         rel_coords = (self.coords[sel] - anchor_coords).tolist()
 
         pos = {old: k for k, old in enumerate(sel)}
-        frag_bonds = [(pos[u], pos[v]) for u, v in self._current_explicit_bonds() if u in pos and v in pos]
+        frag_bonds = [
+            (pos[u], pos[v]) for u, v in self._current_explicit_bonds() if u in pos and v in pos
+        ]
         frag_bo = {}
         for (u, v), o in self._current_bond_orders().items():
             if u in pos and v in pos:
@@ -73,7 +74,10 @@ class EditingClipboardToolsMixin:
         # Also copy XYZ format to system clipboard for seamless pasting across apps or within AgyMol
         try:
             from .chem_identifiers import format_xyz_string
-            xyz_txt = format_xyz_string(symbols, self.coords[sel], comment=f"AgyMol Selection ({len(sel)} atoms)")
+
+            xyz_txt = format_xyz_string(
+                symbols, self.coords[sel], comment=f"AgyMol Selection ({len(sel)} atoms)"
+            )
             QtWidgets.QApplication.clipboard().setText(xyz_txt)
         except Exception as e:
             log.debug("Failed copying selection XYZ to clipboard: %s", e)
@@ -81,7 +85,7 @@ class EditingClipboardToolsMixin:
         first_atom_label = f"{symbols[0]}{first_idx + 1}"
         self.statusBar().showMessage(
             f"Copied {len(sel)} atom(s) into clipboard / memory (Anchor: {first_atom_label}). Press Ctrl+V, double-click canvas, or double-click an atom to attach/paste.",
-            5000
+            5000,
         )
 
     def _on_paste(self):
@@ -102,6 +106,7 @@ class EditingClipboardToolsMixin:
             if clip_text:
                 try:
                     from .zmatrix import parse_xyz
+
                     parsed_syms, parsed_coords = parse_xyz(clip_text)
                     if parsed_syms and len(parsed_coords) == len(parsed_syms):
                         clip_parsed_syms = parsed_syms
@@ -109,6 +114,7 @@ class EditingClipboardToolsMixin:
                         # If active molecule is currently empty, load XYZ directly as full molecule
                         if len(self.zatoms) == 0:
                             from .controllers.import_controller import ImportController
+
                             ImportController(self).load_xyz_data(
                                 clip_parsed_syms, clip_parsed_coords, source_label="Pasted XYZ"
                             )
@@ -129,15 +135,24 @@ class EditingClipboardToolsMixin:
                     frag = None
 
                 # If not standard XYZ, check if clipboard contains a SMILES, InChI, or Chemical Name
-                if not frag and len(clip_text) < 500 and not clip_text.startswith("{") and not clip_text.startswith("<"):
+                if (
+                    not frag
+                    and len(clip_text) < 500
+                    and not clip_text.startswith("{")
+                    and not clip_text.startswith("<")
+                ):
                     try:
                         from .chem_identifiers import parse_smiles_or_inchi_to_3d
+
                         s_syms, s_coords, s_bonds, s_bo = parse_smiles_or_inchi_to_3d(clip_text)
                         if s_syms and len(s_coords) == len(s_syms):
                             if len(self.zatoms) == 0:
                                 from .controllers.import_controller import ImportController
+
                                 ImportController(self).load_xyz_data(
-                                    s_syms, np.array(s_coords, dtype=np.float64), source_label=f"Pasted '{clip_text[:20]}'"
+                                    s_syms,
+                                    np.array(s_coords, dtype=np.float64),
+                                    source_label=f"Pasted '{clip_text[:20]}'",
                                 )
                                 return
                             f_coords = np.array(s_coords, dtype=np.float64)
@@ -152,12 +167,18 @@ class EditingClipboardToolsMixin:
                                 "connect_idx": 0,
                                 "default_bond": estimate_bond_length(s_syms[0], "C"),
                             }
-                            self.statusBar().showMessage(f"Converted '{clip_text}' from clipboard to 3D fragment ({len(s_syms)} atoms)!", 4000)
+                            self.statusBar().showMessage(
+                                f"Converted '{clip_text}' from clipboard to 3D fragment ({len(s_syms)} atoms)!",
+                                4000,
+                            )
                     except Exception:
                         logging.getLogger(__name__).debug("Ignored exception", exc_info=True)
 
         if not frag:
-            self.statusBar().showMessage("Clipboard / fragment memory is empty. Select atoms and press Ctrl+C first, or copy Cartesian XYZ coordinates.", 3500)
+            self.statusBar().showMessage(
+                "Clipboard / fragment memory is empty. Select atoms and press Ctrl+C first, or copy Cartesian XYZ coordinates.",
+                3500,
+            )
             return
 
         w, h = max(1, self.viewer.width()), max(1, self.viewer.height())
@@ -186,6 +207,7 @@ class EditingClipboardToolsMixin:
             syms, coords = parse_xyz(clip_text)
             if syms and len(coords) == len(syms):
                 from .controllers.import_controller import ImportController
+
                 ImportController(self).load_xyz_data(syms, coords, source_label="Clipboard XYZ")
                 return
         except Exception:
@@ -195,11 +217,15 @@ class EditingClipboardToolsMixin:
         if len(clip_text) < 500 and not clip_text.startswith("{") and not clip_text.startswith("<"):
             try:
                 from .chem_identifiers import parse_smiles_or_inchi_to_3d
+
                 s_syms, s_coords, s_bonds, s_bo = parse_smiles_or_inchi_to_3d(clip_text)
                 if s_syms and len(s_coords) == len(s_syms):
                     from .controllers.import_controller import ImportController
+
                     ImportController(self).load_xyz_data(
-                        s_syms, np.array(s_coords, dtype=np.float64), source_label=f"Clipboard '{clip_text[:20]}'"
+                        s_syms,
+                        np.array(s_coords, dtype=np.float64),
+                        source_label=f"Clipboard '{clip_text[:20]}'",
                     )
                     return
             except Exception:
@@ -221,6 +247,7 @@ class EditingClipboardToolsMixin:
             self.statusBar().showMessage("Molecule is empty. Nothing to copy.", 3000)
             return
         from .chem_identifiers import format_xyz_string
+
         symbols = [a.symbol for a in self.zatoms]
         xyz_txt = format_xyz_string(symbols, self.coords, comment="AgyMol structure")
         QtWidgets.QApplication.clipboard().setText(xyz_txt)
@@ -233,10 +260,13 @@ class EditingClipboardToolsMixin:
             self.statusBar().showMessage("Molecule is empty. Nothing to copy.", 3000)
             return
         from .chem_identifiers import format_coords_block_string
+
         symbols = [a.symbol for a in self.zatoms]
         block_txt = format_coords_block_string(symbols, self.coords)
         QtWidgets.QApplication.clipboard().setText(block_txt)
-        QtWidgets.QToolTip.showText(QtGui.QCursor.pos(), "Copied ORCA/Gaussian coordinates block to clipboard!", self)
+        QtWidgets.QToolTip.showText(
+            QtGui.QCursor.pos(), "Copied ORCA/Gaussian coordinates block to clipboard!", self
+        )
         self.statusBar().showMessage(
             f"Copied coordinates block ({len(symbols)} atoms, no header) to clipboard — ready to paste into ORCA/Gaussian!",
             4000,
@@ -249,6 +279,7 @@ class EditingClipboardToolsMixin:
             return
         try:
             from .chem_identifiers import get_smiles
+
             symbols = [a.symbol for a in self.zatoms]
             bonds = self._current_explicit_bonds()
             bo = self._current_bond_orders()
@@ -258,7 +289,9 @@ class EditingClipboardToolsMixin:
             self.statusBar().showMessage(f"Copied SMILES: {smi}", 4500)
         except Exception as e:
             log.exception("Failed to generate SMILES")
-            QtWidgets.QMessageBox.warning(self, "SMILES Generation Error", f"Could not generate SMILES:\n{str(e)}")
+            QtWidgets.QMessageBox.warning(
+                self, "SMILES Generation Error", f"Could not generate SMILES:\n{str(e)}"
+            )
 
     def _on_copy_as_inchi(self):
         """Generate and copy InChI string to clipboard."""
@@ -267,6 +300,7 @@ class EditingClipboardToolsMixin:
             return
         try:
             from .chem_identifiers import get_inchi_and_key
+
             symbols = [a.symbol for a in self.zatoms]
             bonds = self._current_explicit_bonds()
             bo = self._current_bond_orders()
@@ -276,7 +310,9 @@ class EditingClipboardToolsMixin:
             self.statusBar().showMessage(f"Copied InChI: {inchi}", 5000)
         except Exception as e:
             log.exception("Failed to generate InChI")
-            QtWidgets.QMessageBox.warning(self, "InChI Generation Error", f"Could not generate InChI:\n{str(e)}")
+            QtWidgets.QMessageBox.warning(
+                self, "InChI Generation Error", f"Could not generate InChI:\n{str(e)}"
+            )
 
     def _on_copy_as_inchikey(self):
         """Generate and copy InChIKey to clipboard."""
@@ -285,6 +321,7 @@ class EditingClipboardToolsMixin:
             return
         try:
             from .chem_identifiers import get_inchi_and_key
+
             symbols = [a.symbol for a in self.zatoms]
             bonds = self._current_explicit_bonds()
             bo = self._current_bond_orders()
@@ -294,7 +331,9 @@ class EditingClipboardToolsMixin:
             self.statusBar().showMessage(f"Copied InChIKey: {inchikey}", 4500)
         except Exception as e:
             log.exception("Failed to generate InChIKey")
-            QtWidgets.QMessageBox.warning(self, "InChIKey Generation Error", f"Could not generate InChIKey:\n{str(e)}")
+            QtWidgets.QMessageBox.warning(
+                self, "InChIKey Generation Error", f"Could not generate InChIKey:\n{str(e)}"
+            )
 
     def _on_copy_supporting_info(self, style: str = "acs"):
         """Format and copy a publication-ready Supporting Information (SI) entry (ACS, Markdown, or LaTeX) to clipboard."""
@@ -302,6 +341,7 @@ class EditingClipboardToolsMixin:
             self.statusBar().showMessage("Molecule is empty. Nothing to copy.", 3000)
             return
         from .chem_identifiers import format_supporting_information_entry
+
         symbols = [a.symbol for a in self.zatoms]
         pt_grp = getattr(self.viewer, "current_point_group_label", "") or "C1"
         title = getattr(self, "title_override", "") or "Optimized Structure"
@@ -347,24 +387,38 @@ class EditingClipboardToolsMixin:
             style=style,
         )
         QtWidgets.QApplication.clipboard().setText(si_text)
-        style_label = {"acs": "ACS/RSC Plain Text", "markdown": "Markdown", "latex": "LaTeX Table"}.get(style, style)
-        QtWidgets.QToolTip.showText(QtGui.QCursor.pos(), f"Copied Supporting Information ({style_label}) to clipboard!", self)
+        style_label = {
+            "acs": "ACS/RSC Plain Text",
+            "markdown": "Markdown",
+            "latex": "LaTeX Table",
+        }.get(style, style)
+        QtWidgets.QToolTip.showText(
+            QtGui.QCursor.pos(),
+            f"Copied Supporting Information ({style_label}) to clipboard!",
+            self,
+        )
         self.statusBar().showMessage(
-            f"📋 Copied Supporting Information ({style_label}, {len(symbols)} atoms) to clipboard!", 4500
+            f"📋 Copied Supporting Information ({style_label}, {len(symbols)} atoms) to clipboard!",
+            4500,
         )
 
     def _on_open_steric_descriptors_dialog(self):
         """Open the Catalysis & Organometallic Steric Descriptors Inspector (%V_bur, Sterimol, Tolman Cone Angle)."""
         if len(self.zatoms) == 0:
-            QtWidgets.QMessageBox.information(self, "Steric Descriptors", "Please load or build a molecule first.")
+            QtWidgets.QMessageBox.information(
+                self, "Steric Descriptors", "Please load or build a molecule first."
+            )
             return
 
         from .dialog_steric_descriptors import StericDescriptorsDialog
+
         symbols = [a.symbol for a in self.zatoms]
         coords = np.array(self.coords, dtype=np.float64, copy=True)
         sel = self._get_ordered_selection()
         center_idx = sel[0] if len(sel) >= 1 else 0
-        attached_idx = sel[1] if len(sel) >= 2 else (1 if len(symbols) > 1 and center_idx == 0 else 0)
+        attached_idx = (
+            sel[1] if len(sel) >= 2 else (1 if len(symbols) > 1 and center_idx == 0 else 0)
+        )
 
         dlg = StericDescriptorsDialog(
             parent=self,
@@ -378,6 +432,7 @@ class EditingClipboardToolsMixin:
     def _on_open_ring_aromaticity_dialog(self):
         """Open the Ring Aromaticity (HOMA Index) & Planarity Inspector Dialog (Multiwfn / Krygowski style)."""
         from .controllers import RingController
+
         RingController(self).open_ring_aromaticity_dialog()
 
     def _on_open_pbc_dialog(self):
@@ -410,15 +465,21 @@ class EditingClipboardToolsMixin:
             self.unit_cell = new_unit_cell
             detected_bonds = detect_connectivity(new_symbols, new_coords, strict=False)
             detected_bo = detect_bond_orders(new_symbols, new_coords, detected_bonds)
-            zatoms = cartesian_to_zmatrix(new_symbols, new_coords, user_bonds=detected_bonds, strict_bonds=True)
+            zatoms = cartesian_to_zmatrix(
+                new_symbols, new_coords, user_bonds=detected_bonds, strict_bonds=True
+            )
             tree = {norm_bond(a.ref1, i) for i, a in enumerate(zatoms) if a.ref1 is not None}
-            self.cross_bonds = {norm_bond(u, v) for u, v in detected_bonds if norm_bond(u, v) not in tree}
+            self.cross_bonds = {
+                norm_bond(u, v) for u, v in detected_bonds if norm_bond(u, v) not in tree
+            }
             self.strict_topology = True
             self.set_molecule_from_zatoms(zatoms, exact_coords=new_coords)
             if self.viewer:
                 self.viewer.unit_cell = new_unit_cell
                 self.viewer.show_unit_cell = True
-                self.viewer.bond_orders = {norm_bond(u, v): o for (u, v), o in detected_bo.items() if o != 1}
+                self.viewer.bond_orders = {
+                    norm_bond(u, v): o for (u, v), o in detected_bo.items() if o != 1
+                }
                 self.viewer.auto_center()
                 self.viewer.update()
             self.statusBar().showMessage(
@@ -442,7 +503,10 @@ class EditingClipboardToolsMixin:
         self.last_added_fragment = None
         self.last_item_type = None
         self._update_viewer_drag_label()
-        self.statusBar().showMessage("Flushed memory clipboard (Ctrl+K). Double-click canvas to choose new element/fragment.", 4000)
+        self.statusBar().showMessage(
+            "Flushed memory clipboard (Ctrl+K). Double-click canvas to choose new element/fragment.",
+            4000,
+        )
 
     def _get_ordered_selection(self) -> List[int]:
         """Return currently selected atom indices in selection order."""
@@ -462,6 +526,7 @@ class EditingClipboardToolsMixin:
         if symmetry was already detected or if the Symmetry tab is active.
         """
         from .alignment import capture_rigid_frame
+
         self.coords = np.asarray(new_coords, dtype=np.float64)
         self._rigid_frame = capture_rigid_frame(self.zatoms, self.coords)
         user_bonds = self._current_explicit_bonds()
@@ -472,10 +537,15 @@ class EditingClipboardToolsMixin:
 
         # If symmetry analysis is active or Symmetry tab is visible, refresh symmetry matrices in the new frame!
         if getattr(self, "_current_sym_res", None) is not None or (
-            hasattr(self, "tabs") and self.tabs.currentWidget() is getattr(self, "tab_symmetry", None)
+            hasattr(self, "tabs")
+            and self.tabs.currentWidget() is getattr(self, "tab_symmetry", None)
         ):
             try:
-                prev_sym = self._current_sym_res.symbol if getattr(self, "_current_sym_res", None) else None
+                prev_sym = (
+                    self._current_sym_res.symbol
+                    if getattr(self, "_current_sym_res", None)
+                    else None
+                )
                 self._on_detect_symmetry(switch_tab=False, preferred_symbol=prev_sym)
             except Exception:
                 log.warning("Could not refresh symmetry after alignment", exc_info=True)
@@ -514,6 +584,7 @@ class EditingClipboardToolsMixin:
           - mode='atom': Currently selected atom
         """
         from .alignment import center_at_atom, center_at_centroid, center_at_com
+
         if len(self.zatoms) == 0:
             return
         symbols = [a.symbol for a in self.zatoms]
@@ -531,7 +602,7 @@ class EditingClipboardToolsMixin:
             new_coords, _ = center_at_atom(self.coords, idx)
             self._apply_rigid_coords_transform(
                 new_coords,
-                f"Centered atom {symbols[idx]}{idx+1} at origin (0.000, 0.000, 0.000).",
+                f"Centered atom {symbols[idx]}{idx + 1} at origin (0.000, 0.000, 0.000).",
             )
         elif mode == "centroid":
             self._push_undo_state()
@@ -551,17 +622,21 @@ class EditingClipboardToolsMixin:
     def _on_align_to_axis(self, target_axis: str = "+Z"):
         """Align selected 2-atom bond/vector, 1-atom position vector, or principal axis along target_axis."""
         from .alignment import align_atoms_to_axis
+
         if len(self.zatoms) == 0:
             return
         symbols = [a.symbol for a in self.zatoms]
         sel = self._get_ordered_selection()
         self._push_undo_state()
-        rot_coords, _, desc = align_atoms_to_axis(symbols, self.coords, sel, target_axis=target_axis)
+        rot_coords, _, desc = align_atoms_to_axis(
+            symbols, self.coords, sel, target_axis=target_axis
+        )
         self._apply_rigid_coords_transform(rot_coords, desc)
 
     def _on_align_to_plane(self, target_plane: str = "XZ"):
         """Align plane of 3 selected atoms (or whole molecule best-fit plane) into XY, XZ, or YZ."""
         from .alignment import align_plane_to_cartesian
+
         if len(self.zatoms) < 2:
             return
         symbols = [a.symbol for a in self.zatoms]
@@ -575,8 +650,11 @@ class EditingClipboardToolsMixin:
     def _on_open_structure_overlay(self):
         """Open Multi-Structure 3D Superposition & RMSD Alignment Dialog."""
         from .dialog_structure_overlay import StructureOverlayDialog
+
         if len(self.zatoms) == 0:
-            QtWidgets.QMessageBox.information(self, "No Molecule", "Please open or build a molecule first.")
+            QtWidgets.QMessageBox.information(
+                self, "No Molecule", "Please open or build a molecule first."
+            )
             return
 
         symbols = [a.symbol for a in self.zatoms]
@@ -603,10 +681,16 @@ class EditingClipboardToolsMixin:
 
         def _on_adopted(adopted_syms, adopted_coords):
             self._push_undo_state()
-            curr_bonds = self._current_explicit_bonds() if hasattr(self, "_current_explicit_bonds") else None
-            new_zatoms = cartesian_to_zmatrix(adopted_syms, adopted_coords, user_bonds=curr_bonds, strict_bonds=True)
+            curr_bonds = (
+                self._current_explicit_bonds() if hasattr(self, "_current_explicit_bonds") else None
+            )
+            new_zatoms = cartesian_to_zmatrix(
+                adopted_syms, adopted_coords, user_bonds=curr_bonds, strict_bonds=True
+            )
             self.set_molecule_from_zatoms(new_zatoms, exact_coords=adopted_coords)
-            self.statusBar().showMessage("🎯 Adopted IDPP Transition State (TS) Guess into 3D Editor", 4000)
+            self.statusBar().showMessage(
+                "🎯 Adopted IDPP Transition State (TS) Guess into 3D Editor", 4000
+            )
 
         def _on_preview_traj(p_syms, p_frames, p_energies=None):
             if hasattr(self, "trajectory_coords"):
@@ -627,7 +711,9 @@ class EditingClipboardToolsMixin:
                     self.lbl_trajectory_step.setText(f"1/{len(p_frames)}")
                 if len(p_frames) > 0:
                     self.viewer.set_molecule(p_syms, p_frames[0])
-            self.statusBar().showMessage(f"Loaded {len(p_frames)} reaction path frames into player with energy profile", 4000)
+            self.statusBar().showMessage(
+                f"Loaded {len(p_frames)} reaction path frames into player with energy profile", 4000
+            )
 
         if hasattr(self, "dock_manager"):
             dock = self.dock_manager.open_reaction_path(
@@ -670,7 +756,12 @@ class EditingClipboardToolsMixin:
         dlg.conformer_preview.connect(_on_preview)
         res = dlg.exec()
         # If user closed or rejected dialog without adopting, restore original active coordinates
-        if res != QtWidgets.QDialog.DialogCode.Accepted and orig_coords is not None and hasattr(self, "viewer") and self.viewer:
+        if (
+            res != QtWidgets.QDialog.DialogCode.Accepted
+            and orig_coords is not None
+            and hasattr(self, "viewer")
+            and self.viewer
+        ):
             self.viewer.update_coords(orig_coords)
 
     def _on_open_irc_sweeper(self, pathway: Optional[Any] = None):
@@ -689,7 +780,11 @@ class EditingClipboardToolsMixin:
 
         if pathway is None and traj_coords and len(traj_coords) > 1:
             # Build pathway from currently loaded trajectory
-            e_ha = [e / 27.211386245988 for e in traj_energies] if traj_energies else [float(i) for i in range(len(traj_coords))]
+            e_ha = (
+                [e / 27.211386245988 for e in traj_energies]
+                if traj_energies
+                else [float(i) for i in range(len(traj_coords))]
+            )
             irc_pts = getattr(qm_res, "irc_path_points", None)
             pathway = assemble_irc_pathway(
                 symbols=symbols,
@@ -724,16 +819,19 @@ class EditingClipboardToolsMixin:
     def _on_invert_stereocenter(self):
         """Invert the chiral stereocenter configuration at selected atom or active selection."""
         from .controllers import FragmentController
+
         FragmentController(self).invert_stereocenter()
 
     def _on_fragment_category_changed(self, category: str):
         """Filter the fragment combo box by the chosen category."""
         from .controllers import FragmentController
+
         FragmentController(self).on_fragment_category_changed(category)
 
     def _on_save_custom_fragment(self):
         """Save the selected subgraph (or entire molecule) to the persistent Custom User Library."""
         from .controllers import FragmentController
+
         FragmentController(self).save_custom_fragment()
 
     def _update_frozen_buttons_ui(self):
@@ -759,7 +857,7 @@ class EditingClipboardToolsMixin:
             self.frozen_atoms = set()
         self.frozen_atoms.update(sel)
         self._update_frozen_buttons_ui()
-        labels = ", ".join(f"{self.zatoms[i].symbol}{i+1}" for i in sel)
+        labels = ", ".join(f"{self.zatoms[i].symbol}{i + 1}" for i in sel)
         self.statusBar().showMessage(
             f"Frozen {len(self.frozen_atoms)} atom(s) ({labels}) for constrained geometry optimization.",
             4500,
@@ -774,6 +872,7 @@ class EditingClipboardToolsMixin:
     def _on_open_dihedral_scan_dialog(self):
         """Open interactive 1D Dihedral Rotor Conformer Scan dialog with embedded PES plotter."""
         from .controllers import FragmentController
+
         FragmentController(self).open_dihedral_scan_dialog()
 
     def _on_add_hydrogens(self):
@@ -801,15 +900,23 @@ class EditingClipboardToolsMixin:
 
         old_bo = dict(getattr(self.viewer, "bond_orders", {}))
         new_symbols, new_coords, count_added = add_hydrogens_to_valence(
-            current_symbols, self.coords, user_bonds=user_bonds, target_atom_indices=target_indices,
-            user_bond_orders=old_bo
+            current_symbols,
+            self.coords,
+            user_bonds=user_bonds,
+            target_atom_indices=target_indices,
+            user_bond_orders=old_bo,
         )
         if count_added == 0:
             if target_indices:
-                selected_labels = ", ".join(f"{current_symbols[i]}{i+1}" for i in target_indices)
-                self.statusBar().showMessage(f"Selected atom(s) ({selected_labels}) already have their valence fully satisfied!", 3500)
+                selected_labels = ", ".join(f"{current_symbols[i]}{i + 1}" for i in target_indices)
+                self.statusBar().showMessage(
+                    f"Selected atom(s) ({selected_labels}) already have their valence fully satisfied!",
+                    3500,
+                )
             else:
-                self.statusBar().showMessage("All atoms in the molecule already have their valence fully satisfied!", 3500)
+                self.statusBar().showMessage(
+                    "All atoms in the molecule already have their valence fully satisfied!", 3500
+                )
             return
 
         self._push_undo_state()
@@ -819,18 +926,23 @@ class EditingClipboardToolsMixin:
             self.viewer.bond_orders = old_bo
             self.viewer.update()
         if target_indices:
-            selected_labels = ", ".join(f"{current_symbols[i]}{i+1}" for i in target_indices)
-            self.statusBar().showMessage(f"Added {count_added} hydrogen(s) to selected atom(s) ({selected_labels})!", 4000)
+            selected_labels = ", ".join(f"{current_symbols[i]}{i + 1}" for i in target_indices)
+            self.statusBar().showMessage(
+                f"Added {count_added} hydrogen(s) to selected atom(s) ({selected_labels})!", 4000
+            )
         else:
-            self.statusBar().showMessage(f"Completed valence: added {count_added} hydrogen atoms to molecule!", 4000)
+            self.statusBar().showMessage(
+                f"Completed valence: added {count_added} hydrogen atoms to molecule!", 4000
+            )
 
     def _on_open_cycle_welder(self):
         """Open Molecular Cycle Welder & Ring Fusion Studio (Ctrl+Shift+W)."""
         from .controllers import RingController
+
         RingController(self).open_cycle_welder()
 
     def _on_open_cycle_welder_for_bond(self, u: int, v: int):
         """Select bond (u, v) and open Cycle Welder Dialog."""
         from .controllers import RingController
-        RingController(self).open_cycle_welder_for_bond(u, v)
 
+        RingController(self).open_cycle_welder_for_bond(u, v)

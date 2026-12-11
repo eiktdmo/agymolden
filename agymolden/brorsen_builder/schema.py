@@ -8,17 +8,27 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 _B = ("true", "false")
 
+
 class UIOptionDef:
     """Definition of a directive or keyword for newBRORSEN input generation."""
+
     __slots__ = ("name", "aliases", "kind", "default", "sector", "doc", "choices")
 
-    def __init__(self, name: str, aliases: Tuple[str, ...], kind: str, default: Any,
-                 sector: Optional[str], doc: str, choices: Optional[Tuple[str, ...]] = None):
+    def __init__(
+        self,
+        name: str,
+        aliases: Tuple[str, ...],
+        kind: str,
+        default: Any,
+        sector: Optional[str],
+        doc: str,
+        choices: Optional[Tuple[str, ...]] = None,
+    ):
         self.name = name
         self.aliases = aliases
-        self.kind = kind          # "text", "int", "float", "bool", "choice", "block", "scan", "memory"
+        self.kind = kind  # "text", "int", "float", "bool", "choice", "block", "scan", "memory"
         self.default = default
-        self.sector = sector      # None (global), "POSITRON", "PROTON", "OPT", etc.
+        self.sector = sector  # None (global), "POSITRON", "PROTON", "OPT", etc.
         self.doc = doc
         self.choices = choices
 
@@ -75,29 +85,28 @@ TS_MODES = [
 ]
 
 ELECTRONIC_BASES = [
-    "def2-svp", "def2-tzvp", "def2-tzvpp", "def2-qzvp",
-    "cc-pvdz", "aug-cc-pvdz", "cc-pvtz", "aug-cc-pvtz", "cc-pvqz", "aug-cc-pvqz", "aug-cc-pv5z",
+    "def2-svp",
+    "def2-tzvp",
+    "def2-tzvpp",
+    "def2-qzvp",
+    "cc-pvdz",
+    "aug-cc-pvdz",
+    "cc-pvtz",
+    "aug-cc-pvtz",
+    "cc-pvqz",
+    "aug-cc-pvqz",
+    "aug-cc-pv5z",
 ]
 
-POSITRON_BASES = [
-    "PSX-DZ", "PSX-TZ", "PSX-QZ", "PSX-5Z", "PSX-6Z", "MATCH"
-]
+POSITRON_BASES = ["PSX-DZ", "PSX-TZ", "PSX-QZ", "PSX-5Z", "PSX-6Z", "MATCH"]
 
-PROTON_BASES = [
-    "pb4f1", "pb4d", "pb5"
-]
+PROTON_BASES = ["pb4f1", "pb4d", "pb5"]
 
-DFT_FUNCTIONALS = [
-    "pbe", "scan", "b3lyp", "pbe0", "cam-b3lyp", "wb97x", "wb97x-d", "m06-2x"
-]
+DFT_FUNCTIONALS = ["pbe", "scan", "b3lyp", "pbe0", "cam-b3lyp", "wb97x", "wb97x-d", "m06-2x"]
 
-EPC_FUNCTIONALS = [
-    "none", "17-1", "17-2", "18-1", "18-2"
-]
+EPC_FUNCTIONALS = ["none", "17-1", "17-2", "18-1", "18-2"]
 
-PARTICLE_MASSES = [
-    "positron", "antimuon", "proton", "deuteron", "triton", "muonic_helium"
-]
+PARTICLE_MASSES = ["positron", "antimuon", "proton", "deuteron", "triton", "muonic_helium"]
 
 # Dependency graph: child_option -> (parent_option, set_of_allowed_values_or_None_for_any_set)
 OPTION_DEPENDENCIES: Dict[str, Tuple[str, Optional[Set[str]]]] = {

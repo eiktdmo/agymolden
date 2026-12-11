@@ -38,7 +38,7 @@ def calculate_radius_of_gyration(symbols: List[str], coords: np.ndarray) -> floa
     # Center of mass
     com = np.sum(coords * masses[:, np.newaxis], axis=0) / total_mass
     diff = coords - com
-    sq_dist = np.sum(diff ** 2, axis=1)
+    sq_dist = np.sum(diff**2, axis=1)
     rg_sq = float(np.sum(masses * sq_dist) / total_mass)
     return float(math.sqrt(max(0.0, rg_sq)))
 

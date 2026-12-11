@@ -78,7 +78,9 @@ class ReorderMixin:
         """
         if len(self.zatoms) < 2:
             QtWidgets.QMessageBox.information(
-                self, "Reorder Z-Matrix", "At least 2 atoms are required to reorder Z-matrix connectivity."
+                self,
+                "Reorder Z-Matrix",
+                "At least 2 atoms are required to reorder Z-matrix connectivity.",
             )
             return
 
@@ -116,10 +118,13 @@ class ReorderMixin:
         self.viewer.reordering_active = True
         self.viewer.reorder_list = []
         self.btn_reorder_zmat.setText("✅ Apply Reorder")
-        self.btn_reorder_zmat.setStyleSheet("background-color: #2563eb; color: #ffffff; font-weight: bold; font-size: 11px; padding: 4px 6px;")
+        self.btn_reorder_zmat.setStyleSheet(
+            "background-color: #2563eb; color: #ffffff; font-weight: bold; font-size: 11px; padding: 4px 6px;"
+        )
         self.viewer.update()
         self.statusBar().showMessage(
-            "Reordering Z-Matrix: Click atoms in desired order. Press 'Apply Reorder' or Enter when done, Esc to cancel.", 10000
+            "Reordering Z-Matrix: Click atoms in desired order. Press 'Apply Reorder' or Enter when done, Esc to cancel.",
+            10000,
         )
 
     def _on_atom_picked_for_reorder(self, atom_idx: int):
@@ -131,7 +136,8 @@ class ReorderMixin:
             self.viewer.reorder_list.remove(atom_idx)
             self.viewer.update()
             self.statusBar().showMessage(
-                f"Removed {self.viewer.symbols[atom_idx]}{atom_idx+1} from reorder sequence ({len(self.viewer.reorder_list)}/{len(self.zatoms)}).", 4000
+                f"Removed {self.viewer.symbols[atom_idx]}{atom_idx + 1} from reorder sequence ({len(self.viewer.reorder_list)}/{len(self.zatoms)}).",
+                4000,
             )
             return
 
@@ -140,7 +146,8 @@ class ReorderMixin:
         cur_count = len(self.viewer.reorder_list)
         total_count = len(self.zatoms)
         self.statusBar().showMessage(
-            f"Atom #{cur_count}: {self.viewer.symbols[atom_idx]}{atom_idx+1} selected ({cur_count}/{total_count}). Click next or Apply when done.", 5000
+            f"Atom #{cur_count}: {self.viewer.symbols[atom_idx]}{atom_idx + 1} selected ({cur_count}/{total_count}). Click next or Apply when done.",
+            5000,
         )
 
         if cur_count == total_count:
@@ -155,7 +162,9 @@ class ReorderMixin:
         self.viewer.reordering_active = False
         self.viewer.reorder_list = []
         self.btn_reorder_zmat.setText("🔄 Reorder ZMAT")
-        self.btn_reorder_zmat.setStyleSheet("background-color: #059669; color: #ffffff; font-weight: bold; font-size: 11px; padding: 4px 6px;")
+        self.btn_reorder_zmat.setStyleSheet(
+            "background-color: #059669; color: #ffffff; font-weight: bold; font-size: 11px; padding: 4px 6px;"
+        )
         self.viewer.update()
 
         n = len(self.zatoms)
@@ -176,20 +185,27 @@ class ReorderMixin:
         # Mapping from old index to new index
         old_to_new = {old: new for new, old in enumerate(final_order)}
         new_bonds = {norm_bond(old_to_new[u], old_to_new[v]) for u, v in orig_bonds}
-        new_bo = {norm_bond(old_to_new[u], old_to_new[v]): order for (u, v), order in orig_bo.items() if order != 1}
+        new_bo = {
+            norm_bond(old_to_new[u], old_to_new[v]): order
+            for (u, v), order in orig_bo.items()
+            if order != 1
+        }
 
         # Permute symbols and Cartesian coordinates
         ordered_symbols = [self.zatoms[i].symbol for i in final_order]
         ordered_coords = self.coords[final_order]
 
         # Re-derive canonical Z-matrix with the new ordering preserving bonds
-        new_zatoms = cartesian_to_zmatrix(ordered_symbols, ordered_coords, user_bonds=list(new_bonds))
+        new_zatoms = cartesian_to_zmatrix(
+            ordered_symbols, ordered_coords, user_bonds=list(new_bonds)
+        )
         tree = {norm_bond(a.ref1, i) for i, a in enumerate(new_zatoms) if a.ref1 is not None}
         self.cross_bonds = {b for b in new_bonds if b not in tree}
         self.set_molecule_from_zatoms(new_zatoms, exact_coords=ordered_coords)
         self.viewer.bond_orders = new_bo
         self.statusBar().showMessage(
-            f"Z-Matrix reordered successfully! New sequence: {', '.join([f'{ordered_symbols[i]}{i+1}' for i in range(min(5, n))])}...", 5000
+            f"Z-Matrix reordered successfully! New sequence: {', '.join([f'{ordered_symbols[i]}{i + 1}' for i in range(min(5, n))])}...",
+            5000,
         )
 
     def _start_partial_reorder(self, mode: str):
@@ -200,7 +216,9 @@ class ReorderMixin:
         'dihedral' ('d'): click 4 atoms -> sets ref1 (bond), ref2 (angle), ref3 (dihedral).
         """
         if len(self.zatoms) < 2:
-            self.statusBar().showMessage("At least 2 atoms are required to adjust connectivity.", 3000)
+            self.statusBar().showMessage(
+                "At least 2 atoms are required to adjust connectivity.", 3000
+            )
             return
 
         # Cancel any full reorder or add line picking in progress
@@ -247,7 +265,8 @@ class ReorderMixin:
         picks = self.viewer.partial_reorder_picks
         if atom_idx in picks:
             self.statusBar().showMessage(
-                f"Atom {self.viewer.symbols[atom_idx]}{atom_idx+1} already selected! Click a different atom.", 3000
+                f"Atom {self.viewer.symbols[atom_idx]}{atom_idx + 1} already selected! Click a different atom.",
+                3000,
             )
             return
 
@@ -260,23 +279,23 @@ class ReorderMixin:
 
         if n_picked < needed:
             target_idx = picks[0]
-            target_sym = f"{self.viewer.symbols[target_idx]}{target_idx+1}"
+            target_sym = f"{self.viewer.symbols[target_idx]}{target_idx + 1}"
             if mode == "bond":
                 banner = f"Bond Definition for {target_sym}: Now click 2nd atom (Bond partner). Esc to cancel."
             elif mode == "angle":
                 if n_picked == 1:
                     banner = f"Angle Definition for {target_sym}: Click 2nd atom (Bond partner). Esc to cancel."
                 elif n_picked == 2:
-                    bond_sym = f"{self.viewer.symbols[picks[1]]}{picks[1]+1}"
+                    bond_sym = f"{self.viewer.symbols[picks[1]]}{picks[1] + 1}"
                     banner = f"Angle Definition for {target_sym} bonded to {bond_sym}: Now click 3rd atom (Angle partner). Esc to cancel."
             elif mode == "dihedral":
                 if n_picked == 1:
                     banner = f"Dihedral Definition for {target_sym}: Click 2nd atom (Bond partner). Esc to cancel."
                 elif n_picked == 2:
-                    bond_sym = f"{self.viewer.symbols[picks[1]]}{picks[1]+1}"
+                    bond_sym = f"{self.viewer.symbols[picks[1]]}{picks[1] + 1}"
                     banner = f"Dihedral Definition for {target_sym}-{bond_sym}: Click 3rd atom (Angle partner). Esc to cancel."
                 elif n_picked == 3:
-                    ang_sym = f"{self.viewer.symbols[picks[2]]}{picks[2]+1}"
+                    ang_sym = f"{self.viewer.symbols[picks[2]]}{picks[2] + 1}"
                     banner = f"Dihedral Definition for {target_sym}: Click 4th atom (Dihedral partner). Esc to cancel."
             self.viewer.partial_reorder_banner = banner
             self.viewer.update()
@@ -326,15 +345,24 @@ class ReorderMixin:
             elif atom.ref2 == ref1_orig:
                 atom.ref2 = next((k for k in range(target_orig) if k != ref1_orig), None)
             if atom.ref2 is not None:
-                atom.angle = calculate_angle(self.coords[target_orig], self.coords[atom.ref1], self.coords[atom.ref2])
+                atom.angle = calculate_angle(
+                    self.coords[target_orig], self.coords[atom.ref1], self.coords[atom.ref2]
+                )
                 atom.angle_var = None
 
             if mode == "dihedral":
                 atom.ref3 = ref3_orig
             elif atom.ref3 in (atom.ref1, atom.ref2):
-                atom.ref3 = next((k for k in range(target_orig) if k not in (atom.ref1, atom.ref2)), None)
+                atom.ref3 = next(
+                    (k for k in range(target_orig) if k not in (atom.ref1, atom.ref2)), None
+                )
             if atom.ref2 is not None and atom.ref3 is not None:
-                atom.dihedral = calculate_dihedral(self.coords[target_orig], self.coords[atom.ref1], self.coords[atom.ref2], self.coords[atom.ref3])
+                atom.dihedral = calculate_dihedral(
+                    self.coords[target_orig],
+                    self.coords[atom.ref1],
+                    self.coords[atom.ref2],
+                    self.coords[atom.ref3],
+                )
                 atom.dihedral_var = None
 
             self.table_widget.load_zatoms(self.zatoms)
@@ -346,16 +374,16 @@ class ReorderMixin:
             self._update_adjust_panel()
             self.viewer.update()
 
-            t_name = f"{self.zatoms[target_orig].symbol}{target_orig+1}"
-            r1_name = f"{self.zatoms[ref1_orig].symbol}{ref1_orig+1}"
+            t_name = f"{self.zatoms[target_orig].symbol}{target_orig + 1}"
+            r1_name = f"{self.zatoms[ref1_orig].symbol}{ref1_orig + 1}"
             if mode == "bond":
                 msg = f"Adjusted Bond: {t_name} connected to {r1_name} (order preserved)."
             elif mode == "angle":
-                r2_name = f"{self.zatoms[ref2_orig].symbol}{ref2_orig+1}"
+                r2_name = f"{self.zatoms[ref2_orig].symbol}{ref2_orig + 1}"
                 msg = f"Adjusted Angle: {t_name} bonded to {r1_name} and angle with {r2_name} (order preserved)."
             else:
-                r2_name = f"{self.zatoms[ref2_orig].symbol}{ref2_orig+1}"
-                r3_name = f"{self.zatoms[ref3_orig].symbol}{ref3_orig+1}"
+                r2_name = f"{self.zatoms[ref2_orig].symbol}{ref2_orig + 1}"
+                r3_name = f"{self.zatoms[ref3_orig].symbol}{ref3_orig + 1}"
                 msg = f"Adjusted Dihedral: {t_name} bonded to {r1_name}, angle {r2_name}, dihedral {r3_name} (order preserved)."
             self.statusBar().showMessage(msg, 6000)
             return
@@ -375,35 +403,55 @@ class ReorderMixin:
         # Mapping from old index to new index
         old_to_new = {old: new for new, old in enumerate(order)}
         new_bonds = {norm_bond(old_to_new[u], old_to_new[v]) for u, v in orig_bonds}
-        new_bo = {norm_bond(old_to_new[u], old_to_new[v]): bo_val for (u, v), bo_val in orig_bo.items() if bo_val != 1}
+        new_bo = {
+            norm_bond(old_to_new[u], old_to_new[v]): bo_val
+            for (u, v), bo_val in orig_bo.items()
+            if bo_val != 1
+        }
 
         # Permute symbols and coordinates
         permuted_symbols = [self.zatoms[i].symbol for i in order]
         permuted_coords = self.coords[order]
 
         # Build new zatoms preserving bonds
-        new_zatoms = cartesian_to_zmatrix(permuted_symbols, permuted_coords, user_bonds=list(new_bonds), strict_bonds=True)
+        new_zatoms = cartesian_to_zmatrix(
+            permuted_symbols, permuted_coords, user_bonds=list(new_bonds), strict_bonds=True
+        )
 
         # Explicitly enforce the requested references on the moved target atom
         new_target_idx = old_to_new[target_orig]
         new_ref1 = old_to_new[ref1_orig]
         target_atom = new_zatoms[new_target_idx]
         target_atom.ref1 = new_ref1
-        target_atom.dist = calculate_bond_distance(permuted_coords[new_target_idx], permuted_coords[new_ref1])
+        target_atom.dist = calculate_bond_distance(
+            permuted_coords[new_target_idx], permuted_coords[new_ref1]
+        )
 
         if mode in ("angle", "dihedral"):
             target_atom.ref2 = old_to_new[ref2_orig]
         elif target_atom.ref2 == new_ref1:
             target_atom.ref2 = next((k for k in range(new_target_idx) if k != new_ref1), None)
         if target_atom.ref2 is not None:
-            target_atom.angle = calculate_angle(permuted_coords[new_target_idx], permuted_coords[target_atom.ref1], permuted_coords[target_atom.ref2])
+            target_atom.angle = calculate_angle(
+                permuted_coords[new_target_idx],
+                permuted_coords[target_atom.ref1],
+                permuted_coords[target_atom.ref2],
+            )
 
         if mode == "dihedral":
             target_atom.ref3 = old_to_new[ref3_orig]
         elif target_atom.ref3 in (target_atom.ref1, target_atom.ref2):
-            target_atom.ref3 = next((k for k in range(new_target_idx) if k not in (target_atom.ref1, target_atom.ref2)), None)
+            target_atom.ref3 = next(
+                (k for k in range(new_target_idx) if k not in (target_atom.ref1, target_atom.ref2)),
+                None,
+            )
         if target_atom.ref2 is not None and target_atom.ref3 is not None:
-            target_atom.dihedral = calculate_dihedral(permuted_coords[new_target_idx], permuted_coords[target_atom.ref1], permuted_coords[target_atom.ref2], permuted_coords[target_atom.ref3])
+            target_atom.dihedral = calculate_dihedral(
+                permuted_coords[new_target_idx],
+                permuted_coords[target_atom.ref1],
+                permuted_coords[target_atom.ref2],
+                permuted_coords[target_atom.ref3],
+            )
 
         tree = {norm_bond(a.ref1, i) for i, a in enumerate(new_zatoms) if a.ref1 is not None}
         self.cross_bonds = {b for b in new_bonds if b not in tree}
@@ -416,8 +464,8 @@ class ReorderMixin:
         self._update_adjust_panel()
         self.viewer.update()
 
-        t_name = f"{permuted_symbols[new_target_idx]}{new_target_idx+1}"
-        r1_name = f"{permuted_symbols[new_ref1]}{new_ref1+1}"
+        t_name = f"{permuted_symbols[new_target_idx]}{new_target_idx + 1}"
+        r1_name = f"{permuted_symbols[new_ref1]}{new_ref1 + 1}"
         msg = f"Adjusted {mode.capitalize()}: {t_name} moved after its references (now referencing {r1_name})."
         self.statusBar().showMessage(msg, 6000)
 
@@ -426,7 +474,8 @@ class ReorderMixin:
             self.viewer.reordering_active = False
             self.viewer.reorder_list = []
             self.btn_reorder_zmat.setText("🔄 Reorder ZMAT")
-            self.btn_reorder_zmat.setStyleSheet("background-color: #059669; color: #ffffff; font-weight: bold; font-size: 11px; padding: 4px 6px;")
+            self.btn_reorder_zmat.setStyleSheet(
+                "background-color: #059669; color: #ffffff; font-weight: bold; font-size: 11px; padding: 4px 6px;"
+            )
             self.viewer.update()
             self.statusBar().showMessage("Z-matrix reordering cancelled.", 3000)
-

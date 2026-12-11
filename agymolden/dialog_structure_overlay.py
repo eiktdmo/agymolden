@@ -106,7 +106,9 @@ class StructureOverlayDialog(QtWidgets.QDialog):
 
         r_layout.addWidget(QtWidgets.QLabel("Heavy-Atom RMSD:"), 0, 2)
         self.lbl_rmsd_heavy = QtWidgets.QLabel("<b>--</b>")
-        self.lbl_rmsd_heavy.setStyleSheet("color: #4ade80; font-size: 14px; font-family: monospace;")
+        self.lbl_rmsd_heavy.setStyleSheet(
+            "color: #4ade80; font-size: 14px; font-family: monospace;"
+        )
         r_layout.addWidget(self.lbl_rmsd_heavy, 0, 3)
 
         r_layout.addWidget(QtWidgets.QLabel("Max Displacement:"), 1, 0)
@@ -120,9 +122,9 @@ class StructureOverlayDialog(QtWidgets.QDialog):
         layout.addWidget(QtWidgets.QLabel("<b>Per-Atom Displacements (Sorted by Shift):</b>"))
         self.table_disp = QtWidgets.QTableWidget()
         self.table_disp.setColumnCount(5)
-        self.table_disp.setHorizontalHeaderLabels([
-            "Atom #", "Element", "Ref Coords (Å)", "Aligned Coords (Å)", "Δr Shift (Å)"
-        ])
+        self.table_disp.setHorizontalHeaderLabels(
+            ["Atom #", "Element", "Ref Coords (Å)", "Aligned Coords (Å)", "Δr Shift (Å)"]
+        )
         header = self.table_disp.horizontalHeader()
         header.setSectionResizeMode(QtWidgets.QHeaderView.ResizeMode.Stretch)
         header.setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
@@ -135,8 +137,12 @@ class StructureOverlayDialog(QtWidgets.QDialog):
         # Buttons
         btn_box = QtWidgets.QHBoxLayout()
         self.btn_apply = QtWidgets.QPushButton("📐 Adopt Aligned Orientation")
-        self.btn_apply.setStyleSheet("background-color: #0284c7; color: #fff; font-weight: bold; padding: 6px 12px;")
-        self.btn_apply.setToolTip("Transform active coordinates to the optimal Kabsch aligned orientation (Ctrl+Z to undo)")
+        self.btn_apply.setStyleSheet(
+            "background-color: #0284c7; color: #fff; font-weight: bold; padding: 6px 12px;"
+        )
+        self.btn_apply.setToolTip(
+            "Transform active coordinates to the optimal Kabsch aligned orientation (Ctrl+Z to undo)"
+        )
         self.btn_apply.clicked.connect(self._on_apply_alignment)
         btn_box.addWidget(self.btn_apply)
 
@@ -158,7 +164,7 @@ class StructureOverlayDialog(QtWidgets.QDialog):
             self._on_source_changed(1)
 
     def _on_source_changed(self, idx: int):
-        is_file = (self.combo_source.currentData() == "file")
+        is_file = self.combo_source.currentData() == "file"
         self.spin_traj_step.setVisible(not is_file)
         self.btn_browse.setVisible(is_file)
 
@@ -174,20 +180,26 @@ class StructureOverlayDialog(QtWidgets.QDialog):
 
     def _on_browse_file(self):
         path, _ = QtWidgets.QFileDialog.getOpenFileName(
-            self, "Select Comparison Molecule", "", "Molecular Files (*.xyz *.out *.log);;All Files (*)"
+            self,
+            "Select Comparison Molecule",
+            "",
+            "Molecular Files (*.xyz *.out *.log);;All Files (*)",
         )
         if not path:
             return
         try:
             syms, crds = parse_xyz(path)
             if len(syms) == 0:
-                QtWidgets.QMessageBox.warning(self, "Invalid File", "No atomic coordinates found in file.")
+                QtWidgets.QMessageBox.warning(
+                    self, "Invalid File", "No atomic coordinates found in file."
+                )
                 return
             if len(syms) != len(self.ref_symbols):
                 QtWidgets.QMessageBox.warning(
-                    self, "Atom Count Mismatch",
+                    self,
+                    "Atom Count Mismatch",
                     f"Selected file has {len(syms)} atoms, but reference has {len(self.ref_symbols)} atoms.\n"
-                    "Rigid RMSD superposition requires matching atom counts."
+                    "Rigid RMSD superposition requires matching atom counts.",
                 )
                 return
             self.mob_symbols = syms
@@ -222,7 +234,7 @@ class StructureOverlayDialog(QtWidgets.QDialog):
         self.lbl_rmsd_all.setText(f"<b>{rmsd:.4f} Å</b>")
         self.lbl_rmsd_heavy.setText(f"<b>{heavy_rmsd:.4f} Å</b>")
         self.lbl_max_disp.setText(
-            f"Atom {self.ref_symbols[max_idx]}{max_idx+1}: <b>{max_shift:.4f} Å</b> shift"
+            f"Atom {self.ref_symbols[max_idx]}{max_idx + 1}: <b>{max_shift:.4f} Å</b> shift"
         )
 
         # Populate table sorted descending by shift
@@ -241,15 +253,21 @@ class StructureOverlayDialog(QtWidgets.QDialog):
             item_sym.setForeground(QtGui.QBrush(QtGui.QColor("#38bdf8")))
 
             p_ref = self.ref_coords[idx]
-            item_ref = QtWidgets.QTableWidgetItem(f"({p_ref[0]:.3f}, {p_ref[1]:.3f}, {p_ref[2]:.3f})")
+            item_ref = QtWidgets.QTableWidgetItem(
+                f"({p_ref[0]:.3f}, {p_ref[1]:.3f}, {p_ref[2]:.3f})"
+            )
             item_ref.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
 
             p_aln = aligned[idx]
-            item_aln = QtWidgets.QTableWidgetItem(f"({p_aln[0]:.3f}, {p_aln[1]:.3f}, {p_aln[2]:.3f})")
+            item_aln = QtWidgets.QTableWidgetItem(
+                f"({p_aln[0]:.3f}, {p_aln[1]:.3f}, {p_aln[2]:.3f})"
+            )
             item_aln.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
 
             item_shift = QtWidgets.QTableWidgetItem(f"{shift:.4f}")
-            item_shift.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
+            item_shift.setTextAlignment(
+                QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter
+            )
             if shift > 0.35:
                 item_shift.setForeground(QtGui.QBrush(QtGui.QColor("#f87171")))
                 item_shift.setFont(QtGui.QFont("DejaVu Sans", 9, QtGui.QFont.Weight.Bold))
@@ -269,7 +287,11 @@ class StructureOverlayDialog(QtWidgets.QDialog):
         if self.aligned_coords is None:
             return
         parent = self.parent()
-        if parent and hasattr(parent, "_push_undo_state") and hasattr(parent, "set_molecule_from_zatoms"):
+        if (
+            parent
+            and hasattr(parent, "_push_undo_state")
+            and hasattr(parent, "set_molecule_from_zatoms")
+        ):
             parent._push_undo_state()
             parent.coords = np.array(self.aligned_coords, copy=True)
             if hasattr(parent, "viewer") and parent.viewer:
@@ -280,9 +302,13 @@ class StructureOverlayDialog(QtWidgets.QDialog):
                 )
                 parent.viewer.update()
             if hasattr(parent, "statusBar") and parent.statusBar():
-                parent.statusBar().showMessage(f"Applied Kabsch alignment orientation (RMSD = {self.current_rmsd:.4f} Å).", 4000)
+                parent.statusBar().showMessage(
+                    f"Applied Kabsch alignment orientation (RMSD = {self.current_rmsd:.4f} Å).",
+                    4000,
+                )
             QtWidgets.QMessageBox.information(
-                self, "Alignment Applied",
-                f"Active molecular coordinates updated to the Kabsch aligned orientation (RMSD: {self.current_rmsd:.4f} Å)."
+                self,
+                "Alignment Applied",
+                f"Active molecular coordinates updated to the Kabsch aligned orientation (RMSD: {self.current_rmsd:.4f} Å).",
             )
             self.accept()

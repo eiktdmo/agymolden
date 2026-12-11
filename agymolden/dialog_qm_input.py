@@ -29,7 +29,15 @@ class QMRunConfirmDialog(QtWidgets.QDialog):
     Launch confirmation screen before starting calculation.
     Shows current file name and folder tree with options to rename or browse destination.
     """
-    def __init__(self, parent: QtWidgets.QWidget, default_filename: str, default_dir: str, content: str, qm_name: str):
+
+    def __init__(
+        self,
+        parent: QtWidgets.QWidget,
+        default_filename: str,
+        default_dir: str,
+        content: str,
+        qm_name: str,
+    ):
         super().__init__(parent)
         self.setWindowTitle(f"Launch {qm_name} Calculation")
         self.resize(580, 260)
@@ -80,7 +88,9 @@ class QMRunConfirmDialog(QtWidgets.QDialog):
         btn_box.addWidget(btn_cancel)
 
         self.btn_launch = QtWidgets.QPushButton("▶ Launch Calculation")
-        self.btn_launch.setStyleSheet("background-color: #059669; color: white; font-weight: bold; padding: 6px 16px;")
+        self.btn_launch.setStyleSheet(
+            "background-color: #059669; color: white; font-weight: bold; padding: 6px 16px;"
+        )
         self.btn_launch.clicked.connect(self._on_confirm_launch)
         btn_box.addWidget(self.btn_launch)
 
@@ -92,7 +102,9 @@ class QMRunConfirmDialog(QtWidgets.QDialog):
 
     def _on_browse_dir(self):
         cur = self.txt_dir.text().strip()
-        chosen = QtWidgets.QFileDialog.getExistingDirectory(self, "Select Working Folder", cur or os.getcwd())
+        chosen = QtWidgets.QFileDialog.getExistingDirectory(
+            self, "Select Working Folder", cur or os.getcwd()
+        )
         if chosen:
             self.txt_dir.setText(chosen)
 
@@ -135,6 +147,7 @@ class QMCalculationDialog(QtWidgets.QDialog):
         super().__init__(parent)
         self.setWindowTitle("Quantum Chemistry Calculation Setup")
         from .theme import fit_dialog_to_screen
+
         fit_dialog_to_screen(self, 860, 900, full_height=True)
 
         self.symbols = symbols
@@ -152,6 +165,7 @@ class QMCalculationDialog(QtWidgets.QDialog):
             predict_default_multiplicity,
             recommended_qm_ram_gb,
         )
+
         init_symbols = [getattr(a, "symbol", "C") for a in self.zatoms] if self.zatoms else []
         n_cpus = detect_cpu_cores()
         has_orca_mpi, _ = OrcaRunner.check_mpi_health()
@@ -174,7 +188,9 @@ class QMCalculationDialog(QtWidgets.QDialog):
                 if self.combo_dispersion.currentText() == "D4":
                     self.combo_dispersion.setCurrentText("D3BJ")
         if init_symbols:
-            self.spin_mult.setValue(predict_default_multiplicity(init_symbols, self.spin_charge.value()))
+            self.spin_mult.setValue(
+                predict_default_multiplicity(init_symbols, self.spin_charge.value())
+            )
         self._restore_last_calc_settings()
         self._update_route_ui()
         self._update_preview()
@@ -205,8 +221,12 @@ class QMCalculationDialog(QtWidgets.QDialog):
 
         self.btn_format_info = QtWidgets.QToolButton()
         self.btn_format_info.setText("ℹ️")
-        self.btn_format_info.setToolTip("View detailed format documentation & syntax for this QM package")
-        self.btn_format_info.setStyleSheet("font-weight: bold; font-size: 13px; color: #0284c7; border: none; padding: 2px 6px;")
+        self.btn_format_info.setToolTip(
+            "View detailed format documentation & syntax for this QM package"
+        )
+        self.btn_format_info.setStyleSheet(
+            "font-weight: bold; font-size: 13px; color: #0284c7; border: none; padding: 2px 6px;"
+        )
         self.btn_format_info.clicked.connect(self._on_show_format_info)
         top_layout.addWidget(self.btn_format_info)
         layout.addWidget(top_group)
@@ -221,7 +241,15 @@ class QMCalculationDialog(QtWidgets.QDialog):
         t1_layout.setSpacing(8)
 
         self.combo_job_type = QtWidgets.QComboBox()
-        self.combo_job_type.addItems(["Single Point Energy (SP)", "Optimization (Opt)", "Frequencies (Freq)", "Opt + Freq", "Transition State (TS)"])
+        self.combo_job_type.addItems(
+            [
+                "Single Point Energy (SP)",
+                "Optimization (Opt)",
+                "Frequencies (Freq)",
+                "Opt + Freq",
+                "Transition State (TS)",
+            ]
+        )
         self.combo_job_type.setCurrentText("Opt + Freq")
         self.combo_job_type.currentTextChanged.connect(self._update_preview)
         t1_layout.addRow("Job Type:", self.combo_job_type)
@@ -244,7 +272,9 @@ class QMCalculationDialog(QtWidgets.QDialog):
         basis_row.addWidget(self.combo_basis, 1)
 
         self.btn_browse_basis = QtWidgets.QPushButton("🔍 Browse BSE...")
-        self.btn_browse_basis.setToolTip("Open Smart Basis Set Selector (Basis Set Exchange + STO/Pople/def2/Dunning catalog)")
+        self.btn_browse_basis.setToolTip(
+            "Open Smart Basis Set Selector (Basis Set Exchange + STO/Pople/def2/Dunning catalog)"
+        )
         self.btn_browse_basis.clicked.connect(self._on_browse_basis)
         basis_row.addWidget(self.btn_browse_basis)
         t1_layout.addRow("Basis Set:", basis_row)
@@ -256,13 +286,17 @@ class QMCalculationDialog(QtWidgets.QDialog):
         t1_layout.addRow("Empirical Dispersion:", self.combo_dispersion)
 
         # Relaxed PES Scan Group (GaussView style: auto-populated from 2/3/4 selected atoms)
-        self.grp_pes_scan = QtWidgets.QGroupBox("Relaxed Potential Energy Surface (PES) Scan (2/3/4 Atoms)")
+        self.grp_pes_scan = QtWidgets.QGroupBox(
+            "Relaxed Potential Energy Surface (PES) Scan (2/3/4 Atoms)"
+        )
         scan_vbox = QtWidgets.QVBoxLayout(self.grp_pes_scan)
         scan_vbox.setSpacing(6)
 
         scan_atoms_row = QtWidgets.QHBoxLayout()
         self.chk_pes_scan = QtWidgets.QCheckBox("Enable")
-        self.chk_pes_scan.setChecked(self.auto_enable_scan and len(self.selected_atoms) in (2, 3, 4))
+        self.chk_pes_scan.setChecked(
+            self.auto_enable_scan and len(self.selected_atoms) in (2, 3, 4)
+        )
         self.chk_pes_scan.toggled.connect(self._on_scan_toggled)
         scan_atoms_row.addWidget(self.chk_pes_scan)
         scan_atoms_row.addWidget(QtWidgets.QLabel("Atoms (1-based):"))
@@ -344,9 +378,13 @@ class QMCalculationDialog(QtWidgets.QDialog):
         self.chk_zmatrix.toggled.connect(self._update_preview)
         t2_layout.addRow("Geometry Representation:", self.chk_zmatrix)
 
-        self.chk_molden_out = QtWidgets.QCheckBox("Auto-Generate Molden File (.molden / .molden.input)")
+        self.chk_molden_out = QtWidgets.QCheckBox(
+            "Auto-Generate Molden File (.molden / .molden.input)"
+        )
         self.chk_molden_out.setChecked(True)
-        self.chk_molden_out.setToolTip("Automatically run orca_2mkl (for ORCA) or companion converter upon job completion to generate Molden files for orbital and property analysis")
+        self.chk_molden_out.setToolTip(
+            "Automatically run orca_2mkl (for ORCA) or companion converter upon job completion to generate Molden files for orbital and property analysis"
+        )
         t2_layout.addRow("Wavefunction Analysis:", self.chk_molden_out)
 
         # ORCA-specific properties & output options (ported from Quick ORCA Studio)
@@ -392,8 +430,17 @@ class QMCalculationDialog(QtWidgets.QDialog):
 
         tabs.addTab(tab2, "Charge & Solvation")
 
-        for cb in (self.combo_qm_code, self.combo_job_type, self.combo_method, self.combo_basis, self.combo_dispersion, self.combo_solvent):
-            cb.setSizeAdjustPolicy(QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        for cb in (
+            self.combo_qm_code,
+            self.combo_job_type,
+            self.combo_method,
+            self.combo_basis,
+            self.combo_dispersion,
+            self.combo_solvent,
+        ):
+            cb.setSizeAdjustPolicy(
+                QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+            )
             cb.setMinimumContentsLength(18)
             cb.setMinimumHeight(30)
             cb.view().setTextElideMode(QtCore.Qt.TextElideMode.ElideNone)
@@ -448,7 +495,9 @@ class QMCalculationDialog(QtWidgets.QDialog):
 
         row_route = QtWidgets.QHBoxLayout()
         self.txt_custom_route = QtWidgets.QLineEdit()
-        self.txt_custom_route.setPlaceholderText("Default detected path or custom command (e.g. /opt/orca/orca or mpirun -np 4 /opt/orca/orca)")
+        self.txt_custom_route.setPlaceholderText(
+            "Default detected path or custom command (e.g. /opt/orca/orca or mpirun -np 4 /opt/orca/orca)"
+        )
         self.txt_custom_route.textChanged.connect(self._on_custom_route_changed)
         row_route.addWidget(self.txt_custom_route, stretch=1)
 
@@ -457,7 +506,9 @@ class QMCalculationDialog(QtWidgets.QDialog):
         row_route.addWidget(btn_browse_bin)
 
         btn_search_bin = QtWidgets.QPushButton("🔍 Search System")
-        btn_search_bin.setToolTip("Search home directory, /opt, /usr/local, and system folders for this executable")
+        btn_search_bin.setToolTip(
+            "Search home directory, /opt, /usr/local, and system folders for this executable"
+        )
         btn_search_bin.clicked.connect(self._on_search_executable)
         row_route.addWidget(btn_search_bin)
         form_exec.addRow("Executable / Command Route:", row_route)
@@ -502,20 +553,26 @@ class QMCalculationDialog(QtWidgets.QDialog):
 
         btn_save = QtWidgets.QPushButton("💾 Save Input File...")
         btn_save.setMinimumHeight(28)
-        btn_save.setStyleSheet("background-color: #2563eb; color: white; font-weight: bold; padding: 4px 10px;")
+        btn_save.setStyleSheet(
+            "background-color: #2563eb; color: white; font-weight: bold; padding: 4px 10px;"
+        )
         btn_save.clicked.connect(self._on_save_file)
         btn_row1.addWidget(btn_save)
 
         self.btn_open_agemacs = QtWidgets.QPushButton("🚀 Open in Agemacs")
         self.btn_open_agemacs.setMinimumHeight(28)
-        self.btn_open_agemacs.setStyleSheet("background-color: #0d9488; color: white; font-weight: bold; padding: 4px 10px;")
+        self.btn_open_agemacs.setStyleSheet(
+            "background-color: #0d9488; color: white; font-weight: bold; padding: 4px 10px;"
+        )
         self.btn_open_agemacs.setToolTip("Send this generated QM input file directly to Agemacs")
         self.btn_open_agemacs.clicked.connect(self._on_open_in_agemacs)
         btn_row1.addWidget(self.btn_open_agemacs)
 
         btn_run = QtWidgets.QPushButton("▶ Run Calculation...")
         btn_run.setMinimumHeight(28)
-        btn_run.setStyleSheet("background-color: #059669; color: white; font-weight: bold; padding: 4px 10px;")
+        btn_run.setStyleSheet(
+            "background-color: #059669; color: white; font-weight: bold; padding: 4px 10px;"
+        )
         btn_run.setToolTip("Run this calculation and monitor output live")
         btn_run.clicked.connect(self._on_run_calculation)
         btn_row1.addWidget(btn_run)
@@ -525,7 +582,9 @@ class QMCalculationDialog(QtWidgets.QDialog):
             btn_quick_orca = QtWidgets.QPushButton("🚀 Run ORCA")
             btn_quick_orca.setMinimumHeight(28)
             btn_quick_orca.setStyleSheet("color: #2563eb; font-weight: bold; padding: 4px 8px;")
-            btn_quick_orca.setToolTip("Open Quick ORCA calculation studio (Methods, Basis sets, ESP, Opt, Freq)")
+            btn_quick_orca.setToolTip(
+                "Open Quick ORCA calculation studio (Methods, Basis sets, ESP, Opt, Freq)"
+            )
             btn_quick_orca.clicked.connect(mw._on_quick_run_orca)
             btn_row1.addWidget(btn_quick_orca)
         if mw is not None and hasattr(mw, "_on_open_brorsen_dialog"):
@@ -548,22 +607,32 @@ class QMCalculationDialog(QtWidgets.QDialog):
         btn_row2.setSpacing(6)
         btn_cluster = QtWidgets.QPushButton("🖥️ Cluster / HPC Script...")
         btn_cluster.setMinimumHeight(28)
-        btn_cluster.setStyleSheet("background-color: #4338ca; color: white; font-weight: bold; padding: 4px 10px;")
-        btn_cluster.setToolTip("Generate production-grade HPC batch script (SLURM / PBS / LSF / SGE) for cluster execution")
+        btn_cluster.setStyleSheet(
+            "background-color: #4338ca; color: white; font-weight: bold; padding: 4px 10px;"
+        )
+        btn_cluster.setToolTip(
+            "Generate production-grade HPC batch script (SLURM / PBS / LSF / SGE) for cluster execution"
+        )
         btn_cluster.clicked.connect(self._on_generate_cluster_script)
         btn_row2.addWidget(btn_cluster)
 
         btn_pipeline = QtWidgets.QPushButton("⚡ Workflow Pipeline...")
         btn_pipeline.setMinimumHeight(28)
-        btn_pipeline.setStyleSheet("background-color: #0284c7; color: white; font-weight: bold; padding: 4px 10px;")
-        btn_pipeline.setToolTip("Launch chained multi-stage QM recipe (e.g., Opt → Freq True Minimum, TS → IRC, Opt → TD-DFT)")
+        btn_pipeline.setStyleSheet(
+            "background-color: #0284c7; color: white; font-weight: bold; padding: 4px 10px;"
+        )
+        btn_pipeline.setToolTip(
+            "Launch chained multi-stage QM recipe (e.g., Opt → Freq True Minimum, TS → IRC, Opt → TD-DFT)"
+        )
         btn_pipeline.clicked.connect(self._on_launch_workflow_pipeline)
         btn_row2.addWidget(btn_pipeline)
 
         # Multi-Package Pipeline Stage Chaining (Option A)
         self.btn_chain_stage = QtWidgets.QPushButton("🔗 + Chain Stage (newBRORSEN)...")
         self.btn_chain_stage.setMinimumHeight(28)
-        self.btn_chain_stage.setStyleSheet("background-color: #0d9488; color: white; font-weight: bold; padding: 4px 10px;")
+        self.btn_chain_stage.setStyleSheet(
+            "background-color: #0d9488; color: white; font-weight: bold; padding: 4px 10px;"
+        )
         self.btn_chain_stage.setToolTip(
             "Multi-Package Calculation Pipeline: Save this calculation (Stage 1) and immediately\n"
             "chain into a Stage 2 newBRORSEN NEO / Positron calculation on the resulting geometry!"
@@ -578,6 +647,7 @@ class QMCalculationDialog(QtWidgets.QDialog):
     def _on_generate_cluster_script(self):
         """Open HPC cluster batch submission script dialog for current calculation."""
         from .dialog_cluster_script import ClusterScriptDialog
+
         qm_name = self.combo_qm_code.currentText()
         gen_cls = QM_GENERATORS.get(qm_name, GaussianGenerator)
         ext = gen_cls.file_extension
@@ -662,12 +732,14 @@ class QMCalculationDialog(QtWidgets.QDialog):
                 "<p>Standard input deck for quantum chemistry calculation.</p>"
             )
 
-        zmat_note = "<p>✅ <b>Z-Matrix Supported:</b> You can toggle between Cartesian and Internal Z-Matrix formats.</p>" if supports_zmat else "<p style='color: #64748b;'>ℹ️ <b>Cartesian Only:</b> This package natively uses Cartesian coordinates.</p>"
+        zmat_note = (
+            "<p>✅ <b>Z-Matrix Supported:</b> You can toggle between Cartesian and Internal Z-Matrix formats.</p>"
+            if supports_zmat
+            else "<p style='color: #64748b;'>ℹ️ <b>Cartesian Only:</b> This package natively uses Cartesian coordinates.</p>"
+        )
 
         QtWidgets.QMessageBox.information(
-            self,
-            f"Format Options — {qm_name}",
-            f"{matched_info}<hr>{zmat_note}"
+            self, f"Format Options — {qm_name}", f"{matched_info}<hr>{zmat_note}"
         )
 
     def _on_qm_code_changed(self, name: str):
@@ -723,7 +795,10 @@ class QMCalculationDialog(QtWidgets.QDialog):
     def _on_browse_basis(self):
         from .brorsen_builder.dialog_basis import SmartBasisDialog
         from .qm_input_generator import GaussianGenerator
-        dlg = SmartBasisDialog(self, elements=list(self.symbols), current_basis=self.combo_basis.currentText())
+
+        dlg = SmartBasisDialog(
+            self, elements=list(self.symbols), current_basis=self.combo_basis.currentText()
+        )
         if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted and dlg.selected_basis_name:
             chosen = dlg.selected_basis_name.strip()
             if "gaussian" in self.combo_qm_code.currentText().lower():
@@ -738,6 +813,7 @@ class QMCalculationDialog(QtWidgets.QDialog):
     def _update_route_ui(self):
         qm_name = self.combo_qm_code.currentText()
         from .qm_detect import detect_qm_executable, get_qm_route
+
         stored = get_qm_route(qm_name)
         self.txt_custom_route.blockSignals(True)
         self.txt_custom_route.setText(stored)
@@ -749,6 +825,7 @@ class QMCalculationDialog(QtWidgets.QDialog):
     def _on_custom_route_changed(self, text: str):
         qm_name = self.combo_qm_code.currentText()
         from .qm_detect import detect_qm_executable, save_qm_route
+
         save_qm_route(qm_name, text)
         info = detect_qm_executable(qm_name, custom_route=text)
         self._apply_info_badge(info)
@@ -803,6 +880,7 @@ class QMCalculationDialog(QtWidgets.QDialog):
     def _on_search_executable(self):
         qm_name = self.combo_qm_code.currentText()
         from .qm_detect import search_qm_executable_anywhere
+
         QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.CursorShape.WaitCursor)
         try:
             matches = search_qm_executable_anywhere(qm_name, timeout_sec=5.0)
@@ -833,6 +911,7 @@ class QMCalculationDialog(QtWidgets.QDialog):
 
     def _populate_scan_defaults_from_selection(self):
         from .zmatrix import calculate_angle, calculate_bond_distance, calculate_dihedral
+
         sel = self.selected_atoms
         k = len(sel)
         self.spin_scan_start.blockSignals(True)
@@ -841,26 +920,36 @@ class QMCalculationDialog(QtWidgets.QDialog):
         if k == 2:
             a, b = sel
             d = calculate_bond_distance(self.coords[a], self.coords[b])
-            self.lbl_scan_coord.setText(f"Bond {self.symbols[a]}{a+1}-{self.symbols[b]}{b+1} (Å):")
+            self.lbl_scan_coord.setText(
+                f"Bond {self.symbols[a]}{a + 1}-{self.symbols[b]}{b + 1} (Å):"
+            )
             self.spin_scan_start.setValue(round(d, 2))
             self.spin_scan_end.setValue(round(d + 1.0, 2))
             self.spin_scan_steps.setValue(11)
         elif k == 3:
             a, b, c = sel
             ang = calculate_angle(self.coords[a], self.coords[b], self.coords[c])
-            self.lbl_scan_coord.setText(f"Angle {self.symbols[a]}{a+1}-{self.symbols[b]}{b+1}-{self.symbols[c]}{c+1} (°):")
+            self.lbl_scan_coord.setText(
+                f"Angle {self.symbols[a]}{a + 1}-{self.symbols[b]}{b + 1}-{self.symbols[c]}{c + 1} (°):"
+            )
             self.spin_scan_start.setValue(round(ang, 1))
             self.spin_scan_end.setValue(round(min(179.0, ang + 30.0), 1))
             self.spin_scan_steps.setValue(7)
         elif k == 4:
             a, b, c, d_idx = sel
-            dih = calculate_dihedral(self.coords[a], self.coords[b], self.coords[c], self.coords[d_idx])
-            self.lbl_scan_coord.setText(f"Dihedral {self.symbols[a]}{a+1}-{self.symbols[b]}{b+1}-{self.symbols[c]}{c+1}-{self.symbols[d_idx]}{d_idx+1} (°):")
+            dih = calculate_dihedral(
+                self.coords[a], self.coords[b], self.coords[c], self.coords[d_idx]
+            )
+            self.lbl_scan_coord.setText(
+                f"Dihedral {self.symbols[a]}{a + 1}-{self.symbols[b]}{b + 1}-{self.symbols[c]}{c + 1}-{self.symbols[d_idx]}{d_idx + 1} (°):"
+            )
             self.spin_scan_start.setValue(round(dih, 1))
             self.spin_scan_end.setValue(round(dih + 360.0, 1))
             self.spin_scan_steps.setValue(13)
         else:
-            self.lbl_scan_coord.setText("Tip: Select 2, 3, or 4 atoms in 3D before opening to scan Bond/Angle/Dihedral")
+            self.lbl_scan_coord.setText(
+                "Tip: Select 2, 3, or 4 atoms in 3D before opening to scan Bond/Angle/Dihedral"
+            )
             self.chk_pes_scan.setChecked(False)
             self.chk_pes_scan.setEnabled(False)
         self.spin_scan_start.blockSignals(False)
@@ -870,6 +959,7 @@ class QMCalculationDialog(QtWidgets.QDialog):
     def _on_scan_atoms_edited(self, text: str):
         """Parse 1-based atom numbers typed by the user, highlight them in 3D, and update PES scan."""
         import re
+
         tokens = re.findall(r"\d+", text or "")
         n_atoms = len(self.symbols)
         parsed = []
@@ -899,7 +989,11 @@ class QMCalculationDialog(QtWidgets.QDialog):
 
     def _get_params(self) -> QMCalculationParameters:
         scan_spec = None
-        if hasattr(self, "chk_pes_scan") and self.chk_pes_scan.isChecked() and len(self.selected_atoms) in (2, 3, 4):
+        if (
+            hasattr(self, "chk_pes_scan")
+            and self.chk_pes_scan.isChecked()
+            and len(self.selected_atoms) in (2, 3, 4)
+        ):
             k = len(self.selected_atoms)
             stype = {2: "B", 3: "A", 4: "D"}[k]
             scan_spec = (
@@ -947,7 +1041,11 @@ class QMCalculationDialog(QtWidgets.QDialog):
         """Update allowed multiplicity parity and default value when charge changes."""
         from .chemistry_checker import predict_default_multiplicity
 
-        symbols = [getattr(a, "symbol", "C") for a in self.zatoms] if getattr(self, "zatoms", None) else []
+        symbols = (
+            [getattr(a, "symbol", "C") for a in self.zatoms]
+            if getattr(self, "zatoms", None)
+            else []
+        )
         min_mult = predict_default_multiplicity(symbols, self.spin_charge.value())
         self.spin_mult.blockSignals(True)
         self.spin_mult.setMinimum(min_mult)
@@ -975,14 +1073,25 @@ class QMCalculationDialog(QtWidgets.QDialog):
                 plot_lines = []
                 if self.chk_orca_mo_cubes.isChecked():
                     from .chemistry_checker import ELEMENT_DATA, normalize_symbol
-                    n_elec = sum(int(ELEMENT_DATA.get(normalize_symbol(s), {}).get("atomic_number", 1)) for s in self.symbols) - params.charge
+
+                    n_elec = (
+                        sum(
+                            int(ELEMENT_DATA.get(normalize_symbol(s), {}).get("atomic_number", 1))
+                            for s in self.symbols
+                        )
+                        - params.charge
+                    )
                     homo_idx = max(0, (n_elec // 2) - 1)
                     plot_lines.append(f'  MO("homo.cube", {homo_idx}, 0);')
                     plot_lines.append(f'  MO("lumo.cube", {homo_idx + 1}, 0);')
                 if self.chk_orca_esp.isChecked():
                     plot_lines.append('  ElDens("eldens.cube");')
                 if plot_lines and "%plots" not in content:
-                    plots_block = "\n%plots\n  dim1 80\n  dim2 80\n  dim3 80\n  Format Cube\n" + "\n".join(plot_lines) + "\nend\n"
+                    plots_block = (
+                        "\n%plots\n  dim1 80\n  dim2 80\n  dim3 80\n  Format Cube\n"
+                        + "\n".join(plot_lines)
+                        + "\nend\n"
+                    )
                     content = content.rstrip() + "\n" + plots_block
             self.text_preview.setPlainText(content)
         except Exception as e:
@@ -1016,7 +1125,10 @@ class QMCalculationDialog(QtWidgets.QDialog):
 
     def _restore_last_calc_settings(self):
         """Restore settings from the previous QM calculation if stored."""
-        if os.environ.get("PYTEST_CURRENT_TEST") and os.environ.get("AGYMOLDEN_TEST_RESTORE_CALC") != "1":
+        if (
+            os.environ.get("PYTEST_CURRENT_TEST")
+            and os.environ.get("AGYMOLDEN_TEST_RESTORE_CALC") != "1"
+        ):
             return
         try:
             from agymolden.session_state import get_settings
@@ -1052,9 +1164,23 @@ class QMCalculationDialog(QtWidgets.QDialog):
                 max_cpus = getattr(self, "_detected_cpus", 64)
                 max_ram = getattr(self, "_detected_ram_gb", 1024)
                 if s.contains("cores"):
-                    self.spin_procs.setValue(min(max_cpus, max(1, int(s.value("cores", 1, type=int)))))
+                    self.spin_procs.setValue(
+                        min(max_cpus, max(1, int(s.value("cores", 1, type=int))))
+                    )
                 if s.contains("mem"):
-                    self.spin_mem.setValue(min(max_ram, max(1, int(s.value("mem", getattr(self, "_recommended_ram_gb", 4), type=int)))))
+                    self.spin_mem.setValue(
+                        min(
+                            max_ram,
+                            max(
+                                1,
+                                int(
+                                    s.value(
+                                        "mem", getattr(self, "_recommended_ram_gb", 4), type=int
+                                    )
+                                ),
+                            ),
+                        )
+                    )
                 if s.contains("charge"):
                     self.spin_charge.setValue(int(s.value("charge", 0, type=int)))
                 title_val = s.value("title", None)
@@ -1072,12 +1198,16 @@ class QMCalculationDialog(QtWidgets.QDialog):
         gen_cls = QM_GENERATORS.get(qm_name, GaussianGenerator)
         ext = gen_cls.file_extension
         filt = f"{qm_name} Input (*{ext});;All Files (*)"
-        path, _ = QtWidgets.QFileDialog.getSaveFileName(self, f"Save {qm_name} Input", f"calculation{ext}", filt)
+        path, _ = QtWidgets.QFileDialog.getSaveFileName(
+            self, f"Save {qm_name} Input", f"calculation{ext}", filt
+        )
         if path:
             with open(path, "w") as f:
                 f.write(self.text_preview.toPlainText())
             self._save_last_calc_settings()
-            QtWidgets.QMessageBox.information(self, "File Saved", f"Successfully saved input to:\n{path}")
+            QtWidgets.QMessageBox.information(
+                self, "File Saved", f"Successfully saved input to:\n{path}"
+            )
             return path
         return None
 
@@ -1088,11 +1218,13 @@ class QMCalculationDialog(QtWidgets.QDialog):
         content = self.text_preview.toPlainText()
 
         from .qm_detect import detect_qm_executable, get_qm_route
+
         info = detect_qm_executable(qm_name)
 
         # Pre-Flight Calculation Validation (Prevents crashes before job execution)
         from .calc_runner.dialog_preflight import PreflightValidationDialog
         from .calc_runner.preflight import validate_qm_calculation
+
         params = self._get_params()
         report = validate_qm_calculation(
             code_key=qm_name,
@@ -1119,7 +1251,9 @@ class QMCalculationDialog(QtWidgets.QDialog):
                 self,
                 f"{info.display_name} Not Found",
                 msg,
-                QtWidgets.QMessageBox.StandardButton.Open | QtWidgets.QMessageBox.StandardButton.Ignore | QtWidgets.QMessageBox.StandardButton.Cancel,
+                QtWidgets.QMessageBox.StandardButton.Open
+                | QtWidgets.QMessageBox.StandardButton.Ignore
+                | QtWidgets.QMessageBox.StandardButton.Cancel,
                 QtWidgets.QMessageBox.StandardButton.Open,
             )
             if reply == QtWidgets.QMessageBox.StandardButton.Open:
@@ -1173,6 +1307,7 @@ class QMCalculationDialog(QtWidgets.QDialog):
             main_win.launch_calculation_job(saved_path, runner_type=runner_type)
         else:
             from agymolden.calc_runner import JobMonitorDialog
+
             monitor = JobMonitorDialog(self)
             monitor.run_calculation(saved_path, runner_type=runner_type)
 
@@ -1191,6 +1326,7 @@ class QMCalculationDialog(QtWidgets.QDialog):
         qm_name = self.combo_qm_code.currentText()
         params = self._get_params()
         from .calc_runner.dialog_pipeline import WorkflowPipelineDialog
+
         dlg = WorkflowPipelineDialog(
             parent=self,
             code_key=qm_name,
@@ -1198,12 +1334,15 @@ class QMCalculationDialog(QtWidgets.QDialog):
             coords=self.coords,
             base_params=params,
         )
+
         def _on_geom(syms, coords, label):
             main_win = self.parent()
             if main_win and hasattr(main_win, "set_molecule_from_zatoms"):
                 from .zmatrix import cartesian_to_zmatrix
+
                 zat = cartesian_to_zmatrix(syms, coords)
                 main_win.set_molecule_from_zatoms(zat)
+
         dlg.pipeline_completed_with_geom.connect(_on_geom)
         dlg.exec()
 
@@ -1217,5 +1356,6 @@ class QMCalculationDialog(QtWidgets.QDialog):
             ext = "." + ext
         content = self.text_preview.toPlainText()
         if not send_text_to_agemacs(f"agymolden_input{ext}", content, self):
-            QtWidgets.QMessageBox.information(self, "Open in Agemacs", "Could not launch 'agemacs'.")
-
+            QtWidgets.QMessageBox.information(
+                self, "Open in Agemacs", "Could not launch 'agemacs'."
+            )

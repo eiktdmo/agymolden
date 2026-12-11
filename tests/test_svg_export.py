@@ -12,11 +12,13 @@ from agymolden.svg_exporter import ELEMENT_COLORS, export_molecule_svg
 
 def test_export_molecule_svg_water():
     symbols = ["O", "H", "H"]
-    coords = np.array([
-        [0.0, 0.0, 0.0],
-        [0.0, 0.757, 0.586],
-        [0.0, -0.757, 0.586],
-    ])
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.0],
+            [0.0, 0.757, 0.586],
+            [0.0, -0.757, 0.586],
+        ]
+    )
     bonds = [(0, 1), (0, 2)]
 
     svg_str = export_molecule_svg(symbols, coords, bonds=bonds, width=400, height=300)

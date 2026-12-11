@@ -64,6 +64,7 @@ class NMRDialog(QtWidgets.QDialog):
     def _load_from_log_path(self, path: str):
         try:
             from .qm_log_parser import parse_qm_log
+
             res = parse_qm_log(path)
             if res.nmr_shieldings:
                 self.shieldings = res.nmr_shieldings
@@ -89,14 +90,24 @@ class NMRDialog(QtWidgets.QDialog):
         hdr_icon = QtWidgets.QLabel("<span style='font-size: 26px;'>🧲</span>")
         hdr_box.addWidget(hdr_icon)
         hdr_text = QtWidgets.QVBoxLayout()
-        hdr_text.addWidget(QtWidgets.QLabel("<b style='color: #38bdf8; font-size: 13px;'>NMR Shielding Referencer</b>"))
-        hdr_text.addWidget(QtWidgets.QLabel("<span style='color: #94a3b8; font-size: 11px;'>Referenced shifts & continuous 1D spectra</span>"))
+        hdr_text.addWidget(
+            QtWidgets.QLabel(
+                "<b style='color: #38bdf8; font-size: 13px;'>NMR Shielding Referencer</b>"
+            )
+        )
+        hdr_text.addWidget(
+            QtWidgets.QLabel(
+                "<span style='color: #94a3b8; font-size: 11px;'>Referenced shifts & continuous 1D spectra</span>"
+            )
+        )
         hdr_box.addLayout(hdr_text)
         left_layout.addWidget(hdr_frame)
 
         # File load button
         btn_load = QtWidgets.QPushButton("📂 Load QM Log (ORCA / Gaussian)...")
-        btn_load.setStyleSheet("background-color: #0284c7; color: white; font-weight: bold; padding: 5px;")
+        btn_load.setStyleSheet(
+            "background-color: #0284c7; color: white; font-weight: bold; padding: 5px;"
+        )
         btn_load.clicked.connect(self._on_load_log_clicked)
         left_layout.addWidget(btn_load)
 
@@ -144,7 +155,9 @@ class NMRDialog(QtWidgets.QDialog):
         self.tbl_peaks = QtWidgets.QTableWidget(0, 4)
         self.tbl_peaks.setHorizontalHeaderLabels(["Atom", "Sym", "σ_iso (ppm)", "δ (ppm)"])
         self.tbl_peaks.horizontalHeader().setStretchLastSection(True)
-        self.tbl_peaks.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
+        self.tbl_peaks.setSelectionBehavior(
+            QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows
+        )
         self.tbl_peaks.itemSelectionChanged.connect(self._on_table_selection_changed)
         tbl_lay.addWidget(self.tbl_peaks)
         left_layout.addWidget(tbl_box)
@@ -235,6 +248,7 @@ class NMRDialog(QtWidgets.QDialog):
         )
         if path:
             from .qm_log_parser import parse_qm_log
+
             res = parse_qm_log(path)
             if not res.nmr_shieldings:
                 QtWidgets.QMessageBox.warning(
@@ -268,7 +282,9 @@ class NMRDialog(QtWidgets.QDialog):
             self.tbl_peaks.setItem(row, 0, QtWidgets.QTableWidgetItem(f"#{p.atom_index + 1}"))
             self.tbl_peaks.setItem(row, 1, QtWidgets.QTableWidgetItem(p.symbol))
             self.tbl_peaks.setItem(row, 2, QtWidgets.QTableWidgetItem(f"{p.sigma_iso:.2f}"))
-            self.tbl_peaks.setItem(row, 3, QtWidgets.QTableWidgetItem(f"{p.chemical_shift_ppm:.2f}"))
+            self.tbl_peaks.setItem(
+                row, 3, QtWidgets.QTableWidgetItem(f"{p.chemical_shift_ppm:.2f}")
+            )
         self.tbl_peaks.blockSignals(False)
 
         self._replot_only()
@@ -311,7 +327,15 @@ class NMRDialog(QtWidgets.QDialog):
         # Discrete peak markers
         peak_x = [p.chemical_shift_ppm for p in self.current_peaks]
         peak_y = [100.0] * len(peak_x)
-        self.ax.vlines(peak_x, ymin=0, ymax=peak_y, colors="#f43f5e", linestyles="dashed", alpha=0.6, label="Peak Positions")
+        self.ax.vlines(
+            peak_x,
+            ymin=0,
+            ymax=peak_y,
+            colors="#f43f5e",
+            linestyles="dashed",
+            alpha=0.6,
+            label="Peak Positions",
+        )
 
         # Label peaks with atom number
         for p in self.current_peaks:
@@ -324,14 +348,18 @@ class NMRDialog(QtWidgets.QDialog):
                 va="bottom",
                 fontsize=8,
                 color="#f8fafc",
-                bbox=dict(boxstyle="round,pad=0.2", facecolor="#1e293b", edgecolor="#475569", alpha=0.85),
+                bbox=dict(
+                    boxstyle="round,pad=0.2", facecolor="#1e293b", edgecolor="#475569", alpha=0.85
+                ),
             )
 
         # Standard NMR spectrum axis: REVERSED (e.g. 12 -> 0 for 1H, 220 -> 0 for 13C)
         self.ax.set_xlim(np.max(x), np.min(x))
         self.ax.set_ylim(-2.0, 125.0)
 
-        self.ax.set_xlabel(f"Chemical Shift δ (ppm) [{nuc}]", color="#f1f5f9", fontsize=11, fontweight="bold")
+        self.ax.set_xlabel(
+            f"Chemical Shift δ (ppm) [{nuc}]", color="#f1f5f9", fontsize=11, fontweight="bold"
+        )
         self.ax.set_ylabel("Relative Intensity (%)", color="#f1f5f9", fontsize=11)
         self.ax.set_title(
             f"Synthetic 1D {nuc} NMR Spectrum ({len(self.current_peaks)} peaks, FWHM = {fwhm:.3f} ppm)",
@@ -380,5 +408,9 @@ class NMRDialog(QtWidgets.QDialog):
             with open(path, "w", encoding="utf-8") as f:
                 f.write("atom_index,symbol,sigma_iso_ppm,anisotropy_ppm,chemical_shift_ppm\n")
                 for p in self.current_peaks:
-                    f.write(f"{p.atom_index + 1},{p.symbol},{p.sigma_iso:.4f},{p.anisotropy:.4f},{p.chemical_shift_ppm:.4f}\n")
-            QtWidgets.QMessageBox.information(self, "Export Complete", f"Successfully exported peaks to:\n{path}")
+                    f.write(
+                        f"{p.atom_index + 1},{p.symbol},{p.sigma_iso:.4f},{p.anisotropy:.4f},{p.chemical_shift_ppm:.4f}\n"
+                    )
+            QtWidgets.QMessageBox.information(
+                self, "Export Complete", f"Successfully exported peaks to:\n{path}"
+            )

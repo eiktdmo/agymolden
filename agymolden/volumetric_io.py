@@ -23,14 +23,14 @@ class VolumetricData:
     comment: str
     symbols: List[str]
     atom_coords: np.ndarray  # in Angstroms, shape: (n_atoms, 3)
-    origin: np.ndarray       # in Angstroms, shape: (3,)
+    origin: np.ndarray  # in Angstroms, shape: (3,)
     voxels_x: int
     voxels_y: int
     voxels_z: int
-    step_x: np.ndarray       # in Angstroms, shape: (3,)
-    step_y: np.ndarray       # in Angstroms, shape: (3,)
-    step_z: np.ndarray       # in Angstroms, shape: (3,)
-    grid_data: np.ndarray    # 3D array of shape (voxels_x, voxels_y, voxels_z)
+    step_x: np.ndarray  # in Angstroms, shape: (3,)
+    step_y: np.ndarray  # in Angstroms, shape: (3,)
+    step_z: np.ndarray  # in Angstroms, shape: (3,)
+    grid_data: np.ndarray  # 3D array of shape (voxels_x, voxels_y, voxels_z)
     is_orbital: bool = True
     orbital_index: Optional[int] = None
 
@@ -48,7 +48,7 @@ class MoldenMO:
 class MoldenFileData:
     title: str
     symbols: List[str]
-    coords: np.ndarray       # in Angstroms
+    coords: np.ndarray  # in Angstroms
     orbitals: List[MoldenMO]
     frequencies: Optional[List[float]] = None
     vibrations: Optional[Any] = None
@@ -57,17 +57,22 @@ class MoldenFileData:
 @dataclass
 class IsosurfaceMesh:
     isovalue: float
-    vertices: np.ndarray   # shape: (n_verts, 3) in Angstroms
-    normals: np.ndarray    # shape: (n_verts, 3) normalized
-    faces: np.ndarray      # shape: (n_faces, 3) uint32
+    vertices: np.ndarray  # shape: (n_verts, 3) in Angstroms
+    normals: np.ndarray  # shape: (n_verts, 3) normalized
+    faces: np.ndarray  # shape: (n_faces, 3) uint32
     color: Tuple[float, float, float]  # (R, G, B) in [0, 1]
     vertex_colors: Optional[np.ndarray] = None  # shape: (n_verts, 3) or (n_verts, 4) in [0, 1]
-    surface_values: Optional[np.ndarray] = None  # Raw scalar property values at vertices (e.g. ESP a.u., ALIE eV)
-    extrema_points: Optional[List[Dict[str, Any]]] = None  # Local surface extrema [{"type": "min"|"max", "pos": [x,y,z], "val": float, "label": str}]
-    esp_range: Optional[Tuple[float, float]] = None  # (min_v, max_v) potential mapping range in a.u.
+    surface_values: Optional[np.ndarray] = (
+        None  # Raw scalar property values at vertices (e.g. ESP a.u., ALIE eV)
+    )
+    extrema_points: Optional[List[Dict[str, Any]]] = (
+        None  # Local surface extrema [{"type": "min"|"max", "pos": [x,y,z], "val": float, "label": str}]
+    )
+    esp_range: Optional[Tuple[float, float]] = (
+        None  # (min_v, max_v) potential mapping range in a.u.
+    )
     colormap_name: str = "bwr_r"
     colorbar_title: str = "ESP Heatmap (a.u.)"
-
 
 
 def parse_cube_file(path: str) -> VolumetricData:
@@ -85,7 +90,7 @@ def parse_cube_file(path: str) -> VolumetricData:
     toks3 = lines[2].split()
     n_atoms_raw = int(toks3[0])
     n_atoms = abs(n_atoms_raw)
-    has_mo_header = (n_atoms_raw < 0)
+    has_mo_header = n_atoms_raw < 0
 
     # In standard .cube files, coordinates are in atomic units (Bohr)
     origin_bohr = np.array([float(toks3[1]), float(toks3[2]), float(toks3[3])], dtype=np.float64)
@@ -94,18 +99,29 @@ def parse_cube_file(path: str) -> VolumetricData:
     # Lines 4-6: Nvoxels, Step_x, Step_y, Step_z
     toks4 = lines[3].split()
     nx = int(toks4[0])
-    step_x = np.array([float(toks4[1]), float(toks4[2]), float(toks4[3])], dtype=np.float64) * BOHR_TO_ANGSTROM
+    step_x = (
+        np.array([float(toks4[1]), float(toks4[2]), float(toks4[3])], dtype=np.float64)
+        * BOHR_TO_ANGSTROM
+    )
 
     toks5 = lines[4].split()
     ny = int(toks5[0])
-    step_y = np.array([float(toks5[1]), float(toks5[2]), float(toks5[3])], dtype=np.float64) * BOHR_TO_ANGSTROM
+    step_y = (
+        np.array([float(toks5[1]), float(toks5[2]), float(toks5[3])], dtype=np.float64)
+        * BOHR_TO_ANGSTROM
+    )
 
     toks6 = lines[5].split()
     nz = int(toks6[0])
-    step_z = np.array([float(toks6[1]), float(toks6[2]), float(toks6[3])], dtype=np.float64) * BOHR_TO_ANGSTROM
+    step_z = (
+        np.array([float(toks6[1]), float(toks6[2]), float(toks6[3])], dtype=np.float64)
+        * BOHR_TO_ANGSTROM
+    )
 
     # Atoms: lines 7 to 6 + n_atoms
-    atomic_num_to_sym = {d["atomic_number"]: s for s, d in ELEMENT_DATA.items() if "atomic_number" in d}
+    atomic_num_to_sym = {
+        d["atomic_number"]: s for s, d in ELEMENT_DATA.items() if "atomic_number" in d
+    }
     symbols = []
     atom_coords_ang = np.empty((n_atoms, 3), dtype=np.float64)
 
@@ -156,7 +172,12 @@ def parse_cube_file(path: str) -> VolumetricData:
         step_y=step_y,
         step_z=step_z,
         grid_data=grid_arr,
-        is_orbital=(mo_index is not None or "MO" in comment.upper() or "ORBITAL" in comment.upper() or np.min(grid_arr) < -1e-4),
+        is_orbital=(
+            mo_index is not None
+            or "MO" in comment.upper()
+            or "ORBITAL" in comment.upper()
+            or np.min(grid_arr) < -1e-4
+        ),
         orbital_index=mo_index,
     )
 
@@ -173,14 +194,22 @@ def write_cube_file(path: str, vol_data: VolumetricData):
         f.write(f"{vol_data.title or 'Generated by AgyMol'}\n")
         f.write(f"{vol_data.comment or 'Cube Grid Output'}\n")
         f.write(f"{n_atoms:5d}{origin_bohr[0]:12.6f}{origin_bohr[1]:12.6f}{origin_bohr[2]:12.6f}\n")
-        f.write(f"{vol_data.voxels_x:5d}{step_x_bohr[0]:12.6f}{step_x_bohr[1]:12.6f}{step_x_bohr[2]:12.6f}\n")
-        f.write(f"{vol_data.voxels_y:5d}{step_y_bohr[0]:12.6f}{step_y_bohr[1]:12.6f}{step_y_bohr[2]:12.6f}\n")
-        f.write(f"{vol_data.voxels_z:5d}{step_z_bohr[0]:12.6f}{step_z_bohr[1]:12.6f}{step_z_bohr[2]:12.6f}\n")
+        f.write(
+            f"{vol_data.voxels_x:5d}{step_x_bohr[0]:12.6f}{step_x_bohr[1]:12.6f}{step_x_bohr[2]:12.6f}\n"
+        )
+        f.write(
+            f"{vol_data.voxels_y:5d}{step_y_bohr[0]:12.6f}{step_y_bohr[1]:12.6f}{step_y_bohr[2]:12.6f}\n"
+        )
+        f.write(
+            f"{vol_data.voxels_z:5d}{step_z_bohr[0]:12.6f}{step_z_bohr[1]:12.6f}{step_z_bohr[2]:12.6f}\n"
+        )
 
         for s, c_ang in zip(vol_data.symbols, vol_data.atom_coords):
             at_num = ELEMENT_DATA.get(s, {}).get("atomic_number", 1)
             c_bohr = c_ang * ANGSTROM_TO_BOHR
-            f.write(f"{at_num:5d}{float(at_num):12.6f}{c_bohr[0]:12.6f}{c_bohr[1]:12.6f}{c_bohr[2]:12.6f}\n")
+            f.write(
+                f"{at_num:5d}{float(at_num):12.6f}{c_bohr[0]:12.6f}{c_bohr[1]:12.6f}{c_bohr[2]:12.6f}\n"
+            )
 
         # Flat array written with 6 numbers per line
         flat = vol_data.grid_data.flatten()
@@ -189,15 +218,19 @@ def write_cube_file(path: str, vol_data: VolumetricData):
             f.write(" ".join(f"{v:13.5e}" for v in chunk) + "\n")
 
 
-def compute_grid_difference(grid_a: VolumetricData, grid_b: VolumetricData, operation: str = "A - B") -> VolumetricData:
+def compute_grid_difference(
+    grid_a: VolumetricData, grid_b: VolumetricData, operation: str = "A - B"
+) -> VolumetricData:
     """
     Perform volumetric grid arithmetic (Multiwfn style).
     Supports operations: 'A - B', 'A + B', 'A * B'.
     Validates dimensional compatibility.
     """
-    if (grid_a.voxels_x != grid_b.voxels_x or
-        grid_a.voxels_y != grid_b.voxels_y or
-        grid_a.voxels_z != grid_b.voxels_z):
+    if (
+        grid_a.voxels_x != grid_b.voxels_x
+        or grid_a.voxels_y != grid_b.voxels_y
+        or grid_a.voxels_z != grid_b.voxels_z
+    ):
         raise ValueError(
             f"Grid dimension mismatch: Grid A is ({grid_a.voxels_x}, {grid_a.voxels_y}, {grid_a.voxels_z}) "
             f"while Grid B is ({grid_b.voxels_x}, {grid_b.voxels_y}, {grid_b.voxels_z}). Grids must match exactly."
@@ -300,6 +333,7 @@ def convert_gbw_to_molden_if_possible(gbw_path: str) -> Optional[str]:
     """Convert an ORCA binary wavefunction (.gbw) file to .molden.input / .molden using orca_2mkl if available."""
     import shutil
     import subprocess
+
     if not gbw_path or not os.path.isfile(gbw_path):
         return None
     stem = os.path.splitext(os.path.abspath(gbw_path))[0]
@@ -314,6 +348,7 @@ def convert_gbw_to_molden_if_possible(gbw_path: str) -> Optional[str]:
     if not orca_2mkl:
         try:
             from .qm_detect import detect_qm_executable
+
             info = detect_qm_executable("orca")
             if info.found and info.resolved_path:
                 cand_2mkl = os.path.join(os.path.dirname(info.resolved_path), "orca_2mkl")
@@ -356,9 +391,12 @@ def parse_molden_file(path: str) -> MoldenFileData:
     if path.lower().endswith((".fchk", ".fch")):
         stem = os.path.splitext(os.path.abspath(path))[0]
         cand_m = f"{stem}.fchk.molden"
-        if not (os.path.isfile(cand_m) and os.path.getmtime(cand_m) >= os.path.getmtime(path) - 2.0):
+        if not (
+            os.path.isfile(cand_m) and os.path.getmtime(cand_m) >= os.path.getmtime(path) - 2.0
+        ):
             try:
                 import cclib
+
                 p_cclib = cclib.io.ccopen(path)
                 data_cclib = p_cclib.parse()
                 if data_cclib is not None:
@@ -367,7 +405,9 @@ def parse_molden_file(path: str) -> MoldenFileData:
                         with open(cand_m, "w", encoding="utf-8") as f_fchk:
                             f_fchk.write(m_str)
             except Exception as e_fchk:
-                log.debug("Auto-generation of Molden from FCHK in parse_molden_file skipped: %s", e_fchk)
+                log.debug(
+                    "Auto-generation of Molden from FCHK in parse_molden_file skipped: %s", e_fchk
+                )
         if os.path.isfile(cand_m):
             path = cand_m
 
@@ -443,7 +483,9 @@ def parse_molden_file(path: str) -> MoldenFileData:
                 toks = line.split()
                 if len(toks) >= 3 and norm_coords_list:
                     try:
-                        norm_coords_list[-1].append([float(toks[0]), float(toks[1]), float(toks[2])])
+                        norm_coords_list[-1].append(
+                            [float(toks[0]), float(toks[1]), float(toks[2])]
+                        )
                     except ValueError:
                         pass
         elif current_section and "INT" in current_section:
@@ -463,13 +505,19 @@ def parse_molden_file(path: str) -> MoldenFileData:
                 # Start a new orbital block
                 sym_val = val_str if key_up == "SYM" else "1a"
                 try:
-                    init_ene = float(val_str.replace("D", "E").replace("d", "e")) if key_up == "ENE" else 0.0
+                    init_ene = (
+                        float(val_str.replace("D", "E").replace("d", "e"))
+                        if key_up == "ENE"
+                        else 0.0
+                    )
                 except ValueError:
                     init_ene = 0.0
-                seen_ene = (key_up == "ENE")
-                seen_sym = (key_up == "SYM")
+                seen_ene = key_up == "ENE"
+                seen_sym = key_up == "SYM"
                 seen_coeff = False
-                mo = MoldenMO(sym=sym_val, energy=init_ene, spin="Alpha", occupancy=0.0, coefficients={})
+                mo = MoldenMO(
+                    sym=sym_val, energy=init_ene, spin="Alpha", occupancy=0.0, coefficients={}
+                )
                 i += 1
                 while i < len(lines):
                     sub = lines[i].strip()
@@ -530,6 +578,7 @@ def parse_molden_file(path: str) -> MoldenFileData:
     if freqs and norm_coords_list and len(symbols) > 0:
         try:
             from .vibrations import VibrationalAnalysis
+
             n_atoms = len(symbols)
             valid_freqs = []
             valid_disps = []
@@ -560,4 +609,3 @@ def parse_molden_file(path: str) -> MoldenFileData:
         frequencies=freqs if freqs else None,
         vibrations=vib_obj,
     )
-

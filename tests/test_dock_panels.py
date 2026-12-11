@@ -69,12 +69,9 @@ def test_dihedral_scan_dock(qapp):
     mgr = WorkspaceDockManager(win)
 
     symbols = ["C", "C", "H", "H"]
-    coords = np.array([
-        [0.0, 0.0, 0.0],
-        [1.5, 0.0, 0.0],
-        [0.0, 1.0, 0.0],
-        [1.5, 1.0, 0.0]
-    ], dtype=float)
+    coords = np.array(
+        [[0.0, 0.0, 0.0], [1.5, 0.0, 0.0], [0.0, 1.0, 0.0], [1.5, 1.0, 0.0]], dtype=float
+    )
     bonds = [(0, 1), (0, 2), (1, 3)]
     atom_indices = (2, 0, 1, 3)
 
@@ -90,6 +87,7 @@ def test_dihedral_scan_dock(qapp):
 
 def test_reaction_path_dock(qapp):
     from agymolden.dock_panels import ReactionPathDock
+
     win = QtWidgets.QMainWindow()
     mgr = WorkspaceDockManager(win)
 

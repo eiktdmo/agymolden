@@ -99,24 +99,43 @@ def _probe_paths(key: str) -> List[str]:
             bin_names,
         )
         globs = _glob_candidates(
-            "~/orca*/orca", "~/orca*/bin/orca",
-            "~/Programs/orca*/orca", "~/Programs/orca*/bin/orca",
-            "~/programs/orca*/orca", "~/programs/orca*/bin/orca",
-            "~/Software/orca*/orca", "~/Software/orca*/bin/orca",
-            "~/software/orca*/orca", "~/software/orca*/bin/orca",
-            "~/Applications/orca*/orca", "~/Applications/orca*/bin/orca",
-            "~/apps/orca*/orca", "~/apps/orca*/bin/orca",
-            "~/Downloads/orca*/orca", "~/Desktop/orca*/orca",
-            "~/bin/orca", "~/.local/bin/orca",
-            "~/miniconda3/envs/*/bin/orca", "~/anaconda3/envs/*/bin/orca",
-            "~/mambaforge/envs/*/bin/orca", "~/miniforge3/envs/*/bin/orca",
-            "/opt/orca*/orca", "/opt/orca*/bin/orca", "/opt/conda/envs/*/bin/orca",
-            "/usr/local/orca*/orca", "/usr/local/orca*/bin/orca",
+            "~/orca*/orca",
+            "~/orca*/bin/orca",
+            "~/Programs/orca*/orca",
+            "~/Programs/orca*/bin/orca",
+            "~/programs/orca*/orca",
+            "~/programs/orca*/bin/orca",
+            "~/Software/orca*/orca",
+            "~/Software/orca*/bin/orca",
+            "~/software/orca*/orca",
+            "~/software/orca*/bin/orca",
+            "~/Applications/orca*/orca",
+            "~/Applications/orca*/bin/orca",
+            "~/apps/orca*/orca",
+            "~/apps/orca*/bin/orca",
+            "~/Downloads/orca*/orca",
+            "~/Desktop/orca*/orca",
+            "~/bin/orca",
+            "~/.local/bin/orca",
+            "~/miniconda3/envs/*/bin/orca",
+            "~/anaconda3/envs/*/bin/orca",
+            "~/mambaforge/envs/*/bin/orca",
+            "~/miniforge3/envs/*/bin/orca",
+            "/opt/orca*/orca",
+            "/opt/orca*/bin/orca",
+            "/opt/conda/envs/*/bin/orca",
+            "/usr/local/orca*/orca",
+            "/usr/local/orca*/bin/orca",
             "/usr/local/share/orca*/orca",
-            "/usr/local/bin/orca", "/usr/bin/orca", "/snap/bin/orca",
-            "/software/orca*/orca", "/software/orca*/bin/orca",
-            "/apps/orca*/orca", "/apps/orca*/bin/orca",
-            "C:/orca*/orca.exe", "C:/Program Files/orca*/orca.exe",
+            "/usr/local/bin/orca",
+            "/usr/bin/orca",
+            "/snap/bin/orca",
+            "/software/orca*/orca",
+            "/software/orca*/bin/orca",
+            "/apps/orca*/orca",
+            "/apps/orca*/bin/orca",
+            "C:/orca*/orca.exe",
+            "C:/Program Files/orca*/orca.exe",
         )
         return _dedupe_paths(env_cands + [shutil.which("orca") or ""] + globs)
     if key == "gaussian":
@@ -134,20 +153,44 @@ def _probe_paths(key: str) -> List[str]:
             shutil.which("g03.exe") or "",
         ]
         globs = _glob_candidates(
-            "~/g16*/g16", "~/g09*/g09",
-            "~/Programs/g16*/g16", "~/Programs/g09*/g09", "~/Programs/gaussian*/g*/g*",
-            "~/programs/g16*/g16", "~/programs/g09*/g09", "~/programs/gaussian*/g*/g*",
-            "~/Software/g16*/g16", "~/Software/gaussian*/g*/g*",
-            "~/software/g16*/g16", "~/software/gaussian*/g*/g*",
-            "~/bin/g16", "~/bin/g09", "~/.local/bin/g16", "~/.local/bin/g09",
-            "/opt/g16*/g16", "/opt/g09*/g09", "/opt/gaussian*/g*/g*",
-            "/usr/local/g16*/g16", "/usr/local/g09*/g09", "/usr/local/gaussian*/g*/g*",
-            "/usr/local/bin/g16", "/usr/local/bin/g09", "/usr/bin/g16", "/usr/bin/g09",
-            "/software/gaussian*/g*/g*", "/apps/gaussian*/g*/g*",
-            "C:/G16W/g16.exe", "C:/G09W/g09.exe", "C:/G03W/g03.exe",
-            "C:/Program Files/G16W/g16.exe", "C:/Program Files (x86)/G16W/g16.exe",
-            "C:/Program Files/G09W/g09.exe", "C:/Program Files (x86)/G09W/g09.exe",
-            "C:/gaussian*/g*.exe", "D:/G16W/g16.exe", "D:/G09W/g09.exe",
+            "~/g16*/g16",
+            "~/g09*/g09",
+            "~/Programs/g16*/g16",
+            "~/Programs/g09*/g09",
+            "~/Programs/gaussian*/g*/g*",
+            "~/programs/g16*/g16",
+            "~/programs/g09*/g09",
+            "~/programs/gaussian*/g*/g*",
+            "~/Software/g16*/g16",
+            "~/Software/gaussian*/g*/g*",
+            "~/software/g16*/g16",
+            "~/software/gaussian*/g*/g*",
+            "~/bin/g16",
+            "~/bin/g09",
+            "~/.local/bin/g16",
+            "~/.local/bin/g09",
+            "/opt/g16*/g16",
+            "/opt/g09*/g09",
+            "/opt/gaussian*/g*/g*",
+            "/usr/local/g16*/g16",
+            "/usr/local/g09*/g09",
+            "/usr/local/gaussian*/g*/g*",
+            "/usr/local/bin/g16",
+            "/usr/local/bin/g09",
+            "/usr/bin/g16",
+            "/usr/bin/g09",
+            "/software/gaussian*/g*/g*",
+            "/apps/gaussian*/g*/g*",
+            "C:/G16W/g16.exe",
+            "C:/G09W/g09.exe",
+            "C:/G03W/g03.exe",
+            "C:/Program Files/G16W/g16.exe",
+            "C:/Program Files (x86)/G16W/g16.exe",
+            "C:/Program Files/G09W/g09.exe",
+            "C:/Program Files (x86)/G09W/g09.exe",
+            "C:/gaussian*/g*.exe",
+            "D:/G16W/g16.exe",
+            "D:/G09W/g09.exe",
         )
         return _dedupe_paths(env_cands + which_cands + globs)
     if key == "pyscf":
@@ -179,17 +222,29 @@ def _probe_paths(key: str) -> List[str]:
             ("openlowdin", "lowdin"),
         )
         globs = _glob_candidates(
-            "~/openlowdin*/openlowdin", "~/openlowdin*/bin/openlowdin",
-            "~/Programs/openlowdin*/openlowdin", "~/Programs/openlowdin*/bin/openlowdin",
-            "~/programs/openlowdin*/openlowdin", "~/programs/openlowdin*/bin/openlowdin",
-            "~/Software/openlowdin*/openlowdin", "~/Software/openlowdin*/bin/openlowdin",
-            "~/software/openlowdin*/openlowdin", "~/software/openlowdin*/bin/openlowdin",
-            "~/bin/openlowdin", "~/.local/bin/openlowdin",
-            "/opt/openlowdin*/openlowdin", "/opt/openlowdin*/bin/openlowdin",
-            "/usr/local/openlowdin*/bin/openlowdin", "/usr/local/bin/openlowdin", "/usr/bin/openlowdin",
-            "/software/openlowdin*/bin/openlowdin", "/apps/openlowdin*/bin/openlowdin",
+            "~/openlowdin*/openlowdin",
+            "~/openlowdin*/bin/openlowdin",
+            "~/Programs/openlowdin*/openlowdin",
+            "~/Programs/openlowdin*/bin/openlowdin",
+            "~/programs/openlowdin*/openlowdin",
+            "~/programs/openlowdin*/bin/openlowdin",
+            "~/Software/openlowdin*/openlowdin",
+            "~/Software/openlowdin*/bin/openlowdin",
+            "~/software/openlowdin*/openlowdin",
+            "~/software/openlowdin*/bin/openlowdin",
+            "~/bin/openlowdin",
+            "~/.local/bin/openlowdin",
+            "/opt/openlowdin*/openlowdin",
+            "/opt/openlowdin*/bin/openlowdin",
+            "/usr/local/openlowdin*/bin/openlowdin",
+            "/usr/local/bin/openlowdin",
+            "/usr/bin/openlowdin",
+            "/software/openlowdin*/bin/openlowdin",
+            "/apps/openlowdin*/bin/openlowdin",
         )
-        return _dedupe_paths(env_cands + [shutil.which("openlowdin") or "", shutil.which("lowdin") or ""] + globs)
+        return _dedupe_paths(
+            env_cands + [shutil.which("openlowdin") or "", shutil.which("lowdin") or ""] + globs
+        )
     if key == "xtb":
         bin_names = ("xtb.exe", "xtb") if os.name == "nt" else ("xtb",)
         env_cands = _env_var_candidates(("XTBHOME", "XTB_HOME", "EBROOTXTB"), bin_names)
@@ -197,27 +252,46 @@ def _probe_paths(key: str) -> List[str]:
             "~/.agymolden/bin/xtb",
             "~/.agymolden/bin/xtb*/bin/xtb",
             "~/.agymolden/bin/xtb.exe",
-            "~/Programs/xtb*/bin/xtb", "~/Programs/xtb*/xtb",
-            "~/programs/xtb*/bin/xtb", "~/Software/xtb*/bin/xtb", "~/software/xtb*/bin/xtb",
-            "~/xtb*/bin/xtb", "~/bin/xtb", "~/.local/bin/xtb",
-            "~/miniconda3/envs/*/bin/xtb", "~/anaconda3/envs/*/bin/xtb",
-            "~/mambaforge/envs/*/bin/xtb", "~/miniforge3/envs/*/bin/xtb",
-            "~/.conda/envs/*/bin/xtb", "/opt/conda/envs/*/bin/xtb",
-            "/opt/xtb*/bin/xtb", "/usr/local/xtb*/bin/xtb",
-            "/usr/local/bin/xtb", "/usr/bin/xtb", "/snap/bin/xtb",
-            "/software/xtb*/bin/xtb", "/apps/xtb*/bin/xtb",
+            "~/Programs/xtb*/bin/xtb",
+            "~/Programs/xtb*/xtb",
+            "~/programs/xtb*/bin/xtb",
+            "~/Software/xtb*/bin/xtb",
+            "~/software/xtb*/bin/xtb",
+            "~/xtb*/bin/xtb",
+            "~/bin/xtb",
+            "~/.local/bin/xtb",
+            "~/miniconda3/envs/*/bin/xtb",
+            "~/anaconda3/envs/*/bin/xtb",
+            "~/mambaforge/envs/*/bin/xtb",
+            "~/miniforge3/envs/*/bin/xtb",
+            "~/.conda/envs/*/bin/xtb",
+            "/opt/conda/envs/*/bin/xtb",
+            "/opt/xtb*/bin/xtb",
+            "/usr/local/xtb*/bin/xtb",
+            "/usr/local/bin/xtb",
+            "/usr/bin/xtb",
+            "/snap/bin/xtb",
+            "/software/xtb*/bin/xtb",
+            "/apps/xtb*/bin/xtb",
         )
         return _dedupe_paths(env_cands + [shutil.which("xtb") or ""] + globs)
     if key == "qchem":
         env_cands = _env_var_candidates(("QC", "QCHEM_HOME", "EBROOTQCHEM"), ("qchem",))
         globs = _glob_candidates(
-            "~/qchem*/bin/qchem", "~/qchem*/qchem",
-            "~/Programs/qchem*/bin/qchem", "~/programs/qchem*/bin/qchem",
-            "~/Software/qchem*/bin/qchem", "~/software/qchem*/bin/qchem",
-            "~/bin/qchem", "~/.local/bin/qchem",
-            "/opt/qchem*/bin/qchem", "/usr/local/qchem*/bin/qchem",
-            "/usr/local/bin/qchem", "/usr/bin/qchem",
-            "/software/qchem*/bin/qchem", "/apps/qchem*/bin/qchem",
+            "~/qchem*/bin/qchem",
+            "~/qchem*/qchem",
+            "~/Programs/qchem*/bin/qchem",
+            "~/programs/qchem*/bin/qchem",
+            "~/Software/qchem*/bin/qchem",
+            "~/software/qchem*/bin/qchem",
+            "~/bin/qchem",
+            "~/.local/bin/qchem",
+            "/opt/qchem*/bin/qchem",
+            "/usr/local/qchem*/bin/qchem",
+            "/usr/local/bin/qchem",
+            "/usr/bin/qchem",
+            "/software/qchem*/bin/qchem",
+            "/apps/qchem*/bin/qchem",
         )
         return _dedupe_paths(env_cands + [shutil.which("qchem") or ""] + globs)
     if key == "psi4":
@@ -231,11 +305,17 @@ def _probe_paths(key: str) -> List[str]:
             "~/miniforge3/envs/*/bin/psi4",
             "~/.conda/envs/*/bin/psi4",
             "/opt/conda/envs/*/bin/psi4",
-            "~/Programs/psi4*/bin/psi4", "~/programs/psi4*/bin/psi4",
-            "~/Software/psi4*/bin/psi4", "~/software/psi4*/bin/psi4",
-            "~/bin/psi4", "~/.local/bin/psi4",
-            "/usr/local/bin/psi4", "/usr/bin/psi4",
-            "/opt/psi4*/bin/psi4", "/software/psi4*/bin/psi4", "/apps/psi4*/bin/psi4",
+            "~/Programs/psi4*/bin/psi4",
+            "~/programs/psi4*/bin/psi4",
+            "~/Software/psi4*/bin/psi4",
+            "~/software/psi4*/bin/psi4",
+            "~/bin/psi4",
+            "~/.local/bin/psi4",
+            "/usr/local/bin/psi4",
+            "/usr/bin/psi4",
+            "/opt/psi4*/bin/psi4",
+            "/software/psi4*/bin/psi4",
+            "/apps/psi4*/bin/psi4",
         )
         return _dedupe_paths(env_cands + [shutil.which("psi4") or ""] + globs)
     return [shutil.which(key) or ""]
@@ -355,7 +435,13 @@ def search_qm_executable_anywhere(
     # 3. Bounded-depth filesystem walk across user/system roots
     if search_roots is None:
         if os.name == "nt":
-            search_roots = [os.path.expanduser("~"), "C:/", "D:/", "C:/Program Files", "C:/Program Files (x86)"]
+            search_roots = [
+                os.path.expanduser("~"),
+                "C:/",
+                "D:/",
+                "C:/Program Files",
+                "C:/Program Files (x86)",
+            ]
         else:
             search_roots = [
                 os.path.expanduser("~"),
@@ -367,9 +453,26 @@ def search_qm_executable_anywhere(
             ]
 
     prune_dirs = {
-        ".git", ".hg", ".svn", ".venv", "venv", "__pycache__", "node_modules",
-        ".cache", ".mozilla", ".thunderbird", ".config", ".npm", ".cargo",
-        "Trash", "proc", "sys", "dev", "run", "tmp", "var",
+        ".git",
+        ".hg",
+        ".svn",
+        ".venv",
+        "venv",
+        "__pycache__",
+        "node_modules",
+        ".cache",
+        ".mozilla",
+        ".thunderbird",
+        ".config",
+        ".npm",
+        ".cargo",
+        "Trash",
+        "proc",
+        "sys",
+        "dev",
+        "run",
+        "tmp",
+        "var",
     }
     visited_dirs: Set[Tuple[int, int]] = set()
     deadline = time.monotonic() + max(0.5, timeout_sec)
@@ -397,12 +500,19 @@ def search_qm_executable_anywhere(
                         if entry.name in bin_set and entry.is_file():
                             _record(entry.path)
                         elif entry.is_dir(follow_symlinks=False):
-                            if entry.name not in prune_dirs and not entry.name.startswith(".local/share/Trash"):
+                            if entry.name not in prune_dirs and not entry.name.startswith(
+                                ".local/share/Trash"
+                            ):
                                 subdirs.append(entry.path)
                     except OSError:
                         continue
                 # Prioritize directories whose name hints at the QM package
-                subdirs.sort(key=lambda p: (0 if key in os.path.basename(p).lower() else 1, os.path.basename(p).lower()))
+                subdirs.sort(
+                    key=lambda p: (
+                        0 if key in os.path.basename(p).lower() else 1,
+                        os.path.basename(p).lower(),
+                    )
+                )
                 for sub in subdirs:
                     if time.monotonic() > deadline:
                         return
@@ -454,7 +564,7 @@ def _resolve_custom_route(route_to_try: str, key: str) -> Tuple[str, str]:
 def detect_qm_executable(code_key: str, custom_route: Optional[str] = None) -> QMExecutableInfo:
     """
     Detect whether the requested QM package executable is available.
-    
+
     If `custom_route` is specified, it tests that route/path first.
     Otherwise checks saved QSettings, then system PATH, then default install paths.
     """
@@ -496,6 +606,7 @@ def detect_qm_executable(code_key: str, custom_route: Optional[str] = None) -> Q
 
     # Retrieve saved route if no custom route was explicitly passed
     from .session_state import get_settings
+
     settings = get_settings("QMExecutableRoutes")
     route_to_try = (custom_route or "").strip() or settings.value(f"route_{key}", "")
 
@@ -621,6 +732,7 @@ def detect_qm_executable(code_key: str, custom_route: Optional[str] = None) -> Q
 def save_qm_route(code_key: str, route: str):
     """Persist user-specified command route for a QM code in QSettings."""
     from .session_state import get_settings
+
     key = _normalize_code_key(code_key)
     settings = get_settings("QMExecutableRoutes")
     settings.setValue(f"route_{key}", route.strip())
@@ -629,6 +741,7 @@ def save_qm_route(code_key: str, route: str):
 def get_qm_route(code_key: str) -> str:
     """Retrieve persisted command route for a QM code."""
     from .session_state import get_settings
+
     key = _normalize_code_key(code_key)
     settings = get_settings("QMExecutableRoutes")
     return str(settings.value(f"route_{key}", "") or "")
@@ -653,6 +766,7 @@ def download_or_install_xtb_binary() -> Optional[str]:
     if sys.platform.startswith("linux"):
         import tarfile
         import urllib.request
+
         url = "https://github.com/grimme-lab/xtb/releases/download/v6.7.1/xtb-6.7.1-linux-x86_64.tar.xz"
         archive_path = os.path.join(dest_dir, "xtb-linux.tar.xz")
         try:
@@ -694,11 +808,19 @@ class QMEnginesStatusDialog(QtCore.QObject):
 
         codes = ["orca", "pyscf", "gaussian", "psi4", "qchem", "xtb", "openlowdin"]
         tbl = QtWidgets.QTableWidget(len(codes), 4)
-        tbl.setHorizontalHeaderLabels(["QM Package", "Status", "Executable Path / Command Route", "Browse"])
-        tbl.horizontalHeader().setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
-        tbl.horizontalHeader().setSectionResizeMode(1, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
+        tbl.setHorizontalHeaderLabels(
+            ["QM Package", "Status", "Executable Path / Command Route", "Browse"]
+        )
+        tbl.horizontalHeader().setSectionResizeMode(
+            0, QtWidgets.QHeaderView.ResizeMode.ResizeToContents
+        )
+        tbl.horizontalHeader().setSectionResizeMode(
+            1, QtWidgets.QHeaderView.ResizeMode.ResizeToContents
+        )
         tbl.horizontalHeader().setSectionResizeMode(2, QtWidgets.QHeaderView.ResizeMode.Stretch)
-        tbl.horizontalHeader().setSectionResizeMode(3, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
+        tbl.horizontalHeader().setSectionResizeMode(
+            3, QtWidgets.QHeaderView.ResizeMode.ResizeToContents
+        )
         tbl.verticalHeader().setVisible(False)
         vbox.addWidget(tbl, stretch=1)
 
@@ -738,11 +860,13 @@ class QMEnginesStatusDialog(QtCore.QObject):
             route_edits[key] = ed
 
             btn_b = QtWidgets.QPushButton("Browse...")
+
             def _on_browse(_checked=False, r_i=r, k=key):
                 p, _ = QtWidgets.QFileDialog.getOpenFileName(dlg, f"Select {k.upper()} Executable")
                 if p:
                     route_edits[k].setText(p)
                     _refresh_row(r_i, k)
+
             btn_b.clicked.connect(_on_browse)
             tbl.setCellWidget(r, 3, btn_b)
             _refresh_row(r, key)
@@ -750,15 +874,21 @@ class QMEnginesStatusDialog(QtCore.QObject):
         # Quick 1-Click Auto-Provision & System Search Bar
         auto_row = QtWidgets.QHBoxLayout()
         btn_search_sys = QtWidgets.QPushButton("🔍 Search System for Missing Engines")
-        btn_search_sys.setStyleSheet("background-color: #059669; color: white; font-weight: bold; padding: 5px 10px; border-radius: 4px;")
-        btn_search_sys.setToolTip("Scan your home directory, /opt, /usr/local, and system folders for QM executables")
+        btn_search_sys.setStyleSheet(
+            "background-color: #059669; color: white; font-weight: bold; padding: 5px 10px; border-radius: 4px;"
+        )
+        btn_search_sys.setToolTip(
+            "Scan your home directory, /opt, /usr/local, and system folders for QM executables"
+        )
 
         def _on_search_system():
             QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.CursorShape.WaitCursor)
             found_any = []
             try:
                 for idx_c, c_key in enumerate(codes):
-                    cur_info = detect_qm_executable(c_key, custom_route=route_edits[c_key].text().strip() or None)
+                    cur_info = detect_qm_executable(
+                        c_key, custom_route=route_edits[c_key].text().strip() or None
+                    )
                     if not cur_info.found:
                         matches = search_qm_executable_anywhere(c_key, timeout_sec=4.0)
                         if matches:
@@ -772,7 +902,9 @@ class QMEnginesStatusDialog(QtCore.QObject):
                 QtWidgets.QMessageBox.information(
                     dlg,
                     "Engines Found",
-                    "Discovered and populated:\n\n" + "\n".join(found_any) + "\n\nClick Save to remember these paths.",
+                    "Discovered and populated:\n\n"
+                    + "\n".join(found_any)
+                    + "\n\nClick Save to remember these paths.",
                 )
             else:
                 QtWidgets.QMessageBox.information(
@@ -786,15 +918,21 @@ class QMEnginesStatusDialog(QtCore.QObject):
         auto_row.addWidget(btn_search_sys)
 
         btn_auto_xtb = QtWidgets.QPushButton("⬇️ 1-Click Install GFN2-xTB (~/.agymolden/bin)")
-        btn_auto_xtb.setStyleSheet("background-color: #0284c7; color: white; font-weight: bold; padding: 5px 10px; border-radius: 4px;")
-        btn_auto_xtb.setToolTip("Automatically download or provision the standalone Grimme GFN2-xTB binary into ~/.agymolden/bin")
+        btn_auto_xtb.setStyleSheet(
+            "background-color: #0284c7; color: white; font-weight: bold; padding: 5px 10px; border-radius: 4px;"
+        )
+        btn_auto_xtb.setToolTip(
+            "Automatically download or provision the standalone Grimme GFN2-xTB binary into ~/.agymolden/bin"
+        )
 
         def _on_auto_xtb():
             target_bin = download_or_install_xtb_binary()
             if target_bin:
                 route_edits["xtb"].setText(target_bin)
                 _refresh_row(codes.index("xtb"), "xtb")
-                QtWidgets.QMessageBox.information(dlg, "GFN2-xTB Installed", f"Successfully provisioned xTB at:\n{target_bin}")
+                QtWidgets.QMessageBox.information(
+                    dlg, "GFN2-xTB Installed", f"Successfully provisioned xTB at:\n{target_bin}"
+                )
             else:
                 QtWidgets.QMessageBox.warning(
                     dlg,
@@ -809,16 +947,18 @@ class QMEnginesStatusDialog(QtCore.QObject):
         vbox.addLayout(auto_row)
 
         btns = QtWidgets.QDialogButtonBox(
-            QtWidgets.QDialogButtonBox.StandardButton.Save | QtWidgets.QDialogButtonBox.StandardButton.Cancel
+            QtWidgets.QDialogButtonBox.StandardButton.Save
+            | QtWidgets.QDialogButtonBox.StandardButton.Cancel
         )
+
         def _on_save():
             for k, ed in route_edits.items():
                 save_qm_route(k, ed.text().strip())
             if parent is not None and hasattr(parent, "_update_env_badge"):
                 parent._update_env_badge()
             dlg.accept()
+
         btns.accepted.connect(_on_save)
         btns.rejected.connect(dlg.reject)
         vbox.addWidget(btns)
         dlg.exec()
-

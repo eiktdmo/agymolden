@@ -112,12 +112,14 @@ def test_eda_sapt_parser():
 
 def test_pes_2d_scan_generator():
     symbols = ["C", "C", "H", "H"]
-    coords = np.array([
-        [0.0, 0.0, 0.0],
-        [1.34, 0.0, 0.0],
-        [-0.5, 0.9, 0.0],
-        [1.8, 0.9, 0.0],
-    ])
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.0],
+            [1.34, 0.0, 0.0],
+            [-0.5, 0.9, 0.0],
+            [1.8, 0.9, 0.0],
+        ]
+    )
     scan1 = ScanCoordinateDef("distance", (0, 1), 1.2, 1.8, 6)
     scan2 = ScanCoordinateDef("dihedral", (2, 0, 1, 3), 0.0, 180.0, 12)
 
@@ -147,13 +149,18 @@ import tempfile
 
 def _run_orca_input_check(deck: str, must_contain: str, tmp_name: str) -> str:
     orca = os.environ["AGYMOLDEN_ORCA_BIN"]
-    env = dict(os.environ, LD_LIBRARY_PATH=os.path.dirname(orca) + ":" + os.environ.get("LD_LIBRARY_PATH", ""))
+    env = dict(
+        os.environ,
+        LD_LIBRARY_PATH=os.path.dirname(orca) + ":" + os.environ.get("LD_LIBRARY_PATH", ""),
+    )
     with tempfile.TemporaryDirectory() as d:
         inp = os.path.join(d, tmp_name)
         with open(inp, "w") as f:
             f.write(deck)
         try:
-            out = subprocess.run([orca, inp], cwd=d, env=env, capture_output=True, text=True, timeout=20).stdout
+            out = subprocess.run(
+                [orca, inp], cwd=d, env=env, capture_output=True, text=True, timeout=20
+            ).stdout
         except subprocess.TimeoutExpired as e:  # input was accepted and the calculation started
             out = (e.stdout or b"").decode() if isinstance(e.stdout, bytes) else (e.stdout or "")
     assert "INPUT ERROR" not in out and "check syntax" not in out, out[-600:]

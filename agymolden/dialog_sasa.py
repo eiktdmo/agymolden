@@ -37,7 +37,9 @@ class SASADialog(QtWidgets.QDialog):
         self.resize(840, 580)
 
         self.symbols: List[str] = list(symbols) if symbols else []
-        self.coords: np.ndarray = np.array(coords, copy=True) if coords is not None else np.empty((0, 3))
+        self.coords: np.ndarray = (
+            np.array(coords, copy=True) if coords is not None else np.empty((0, 3))
+        )
         self.result: Optional[SASAResult] = None
 
         self._init_ui()
@@ -55,8 +57,16 @@ class SASADialog(QtWidgets.QDialog):
         h_icon = QtWidgets.QLabel("<span style='font-size: 26px;'>💧</span>")
         h_box.addWidget(h_icon)
         h_text = QtWidgets.QVBoxLayout()
-        h_text.addWidget(QtWidgets.QLabel("<b style='color: #38bdf8; font-size: 14px;'>Solvent-Accessible Surface Area (SASA)</b>"))
-        h_text.addWidget(QtWidgets.QLabel("<span style='color: #94a3b8; font-size: 11px;'>Shrake-Rupley numerical rolling probe sphere (1.4 Å water probe).</span>"))
+        h_text.addWidget(
+            QtWidgets.QLabel(
+                "<b style='color: #38bdf8; font-size: 14px;'>Solvent-Accessible Surface Area (SASA)</b>"
+            )
+        )
+        h_text.addWidget(
+            QtWidgets.QLabel(
+                "<span style='color: #94a3b8; font-size: 11px;'>Shrake-Rupley numerical rolling probe sphere (1.4 Å water probe).</span>"
+            )
+        )
         h_box.addLayout(h_text)
         h_box.addStretch()
         main_layout.addWidget(hdr_frame)
@@ -85,7 +95,9 @@ class SASADialog(QtWidgets.QDialog):
 
         # Metrics Card Frame
         metrics_frame = QtWidgets.QFrame()
-        metrics_frame.setStyleSheet("background-color: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 10px;")
+        metrics_frame.setStyleSheet(
+            "background-color: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 10px;"
+        )
         m_lay = QtWidgets.QHBoxLayout(metrics_frame)
 
         self.lbl_total_sasa = QtWidgets.QLabel("<b>Total SASA:</b> - Å²")
@@ -103,16 +115,22 @@ class SASADialog(QtWidgets.QDialog):
 
         # Atomic Exposure Table
         self.tbl_atoms = QtWidgets.QTableWidget(0, 5)
-        self.tbl_atoms.setHorizontalHeaderLabels(["Atom", "Symbol", "R_vdw (Å)", "Area (Å²)", "Relative Exposure (%)"])
+        self.tbl_atoms.setHorizontalHeaderLabels(
+            ["Atom", "Symbol", "R_vdw (Å)", "Area (Å²)", "Relative Exposure (%)"]
+        )
         self.tbl_atoms.horizontalHeader().setStretchLastSection(True)
-        self.tbl_atoms.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
+        self.tbl_atoms.setSelectionBehavior(
+            QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows
+        )
         main_layout.addWidget(self.tbl_atoms)
 
         # Action Buttons
         btn_bar = QtWidgets.QHBoxLayout()
 
         btn_project = QtWidgets.QPushButton("🎨 Project Exposure Heatmap to 3D Viewport")
-        btn_project.setStyleSheet("background-color: #0284c7; color: white; font-weight: bold; padding: 6px 12px;")
+        btn_project.setStyleSheet(
+            "background-color: #0284c7; color: white; font-weight: bold; padding: 6px 12px;"
+        )
         btn_project.clicked.connect(self._on_project_clicked)
         btn_bar.addWidget(btn_project)
 
@@ -201,5 +219,9 @@ class SASADialog(QtWidgets.QDialog):
                 f.write(f"# Probe Radius (A),{res.probe_radius:.2f}\n")
                 f.write("atom_index,symbol,r_vdw_ang,area_ang2,relative_exposure_pct,is_polar\n")
                 for at in res.atom_results:
-                    f.write(f"{at.atom_index + 1},{at.symbol},{at.vdw_radius:.4f},{at.accessible_area:.4f},{at.relative_exposure * 100.0:.2f},{at.is_polar}\n")
-            QtWidgets.QMessageBox.information(self, "Export Complete", f"Saved SASA table to:\n{path}")
+                    f.write(
+                        f"{at.atom_index + 1},{at.symbol},{at.vdw_radius:.4f},{at.accessible_area:.4f},{at.relative_exposure * 100.0:.2f},{at.is_polar}\n"
+                    )
+            QtWidgets.QMessageBox.information(
+                self, "Export Complete", f"Saved SASA table to:\n{path}"
+            )

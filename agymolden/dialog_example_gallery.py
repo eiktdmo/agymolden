@@ -93,9 +93,15 @@ class ExampleGalleryDialog(QtWidgets.QDialog):
         # Table of examples
         self.table = QtWidgets.QTableWidget(len(EXAMPLES), 3)
         self.table.setHorizontalHeaderLabels(["Title", "Type", "Description"])
-        self.table.horizontalHeader().setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
-        self.table.horizontalHeader().setSectionResizeMode(1, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
-        self.table.horizontalHeader().setSectionResizeMode(2, QtWidgets.QHeaderView.ResizeMode.Stretch)
+        self.table.horizontalHeader().setSectionResizeMode(
+            0, QtWidgets.QHeaderView.ResizeMode.ResizeToContents
+        )
+        self.table.horizontalHeader().setSectionResizeMode(
+            1, QtWidgets.QHeaderView.ResizeMode.ResizeToContents
+        )
+        self.table.horizontalHeader().setSectionResizeMode(
+            2, QtWidgets.QHeaderView.ResizeMode.Stretch
+        )
         self.table.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.SingleSelection)
         self.table.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -138,7 +144,9 @@ class ExampleGalleryDialog(QtWidgets.QDialog):
         # Bottom buttons
         btn_layout = QtWidgets.QHBoxLayout()
         self.btn_open = QtWidgets.QPushButton("🚀 Open in Workbench")
-        self.btn_open.setStyleSheet("background-color: #2563eb; color: white; font-weight: bold; padding: 6px 14px;")
+        self.btn_open.setStyleSheet(
+            "background-color: #2563eb; color: white; font-weight: bold; padding: 6px 14px;"
+        )
         self.btn_open.clicked.connect(self._on_open_selected)
         btn_layout.addWidget(self.btn_open)
 
@@ -170,7 +178,9 @@ class ExampleGalleryDialog(QtWidgets.QDialog):
     def _on_open_selected(self):
         path = self._get_selected_path()
         if not path:
-            QtWidgets.QMessageBox.warning(self, "File Not Found", "The selected example file could not be located.")
+            QtWidgets.QMessageBox.warning(
+                self, "File Not Found", "The selected example file could not be located."
+            )
             return
 
         self.accept()

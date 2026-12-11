@@ -76,4 +76,6 @@ def test_volumetric_cube_grid_marching_cubes_latency():
 
     assert len(verts) > 0
     assert len(faces) > 0
-    assert elapsed_ms < 150.0, f"Marching cubes on 60^3 grid took {elapsed_ms:.2f} ms (budget: 150 ms)"
+    assert elapsed_ms < 150.0, (
+        f"Marching cubes on 60^3 grid took {elapsed_ms:.2f} ms (budget: 150 ms)"
+    )

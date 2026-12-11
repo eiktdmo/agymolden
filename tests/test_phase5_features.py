@@ -39,7 +39,9 @@ def test_trajectory_movie_export_gif(qapp):
             mw.slider_trajectory.setValue(idx)
             mw.viewer.repaint()
             if mw.viewer.isValid() and mw.viewer.context() is not None:
-                qimg = mw.viewer.grabFramebuffer().convertToFormat(QtGui.QImage.Format.Format_RGBA8888)
+                qimg = mw.viewer.grabFramebuffer().convertToFormat(
+                    QtGui.QImage.Format.Format_RGBA8888
+                )
             else:
                 w, h = 400, 300
                 qimg = QtGui.QImage(w, h, QtGui.QImage.Format.Format_RGBA8888)
@@ -52,6 +54,7 @@ def test_trajectory_movie_export_gif(qapp):
 
         assert len(frames_rgb) == 3
         from PIL import Image
+
         imgs = [Image.fromarray(f) for f in frames_rgb]
         imgs[0].save(tmp_gif, save_all=True, append_images=imgs[1:], duration=100, loop=0)
 

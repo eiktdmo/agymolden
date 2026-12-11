@@ -27,11 +27,14 @@ def test_workflow_templates_structure():
 
 def test_workflow_pipeline_dialog_headless(qapp, tmp_path):
     syms = ["O", "H", "H"]
-    coords = np.array([
-        [0.0, 0.0, 0.1173],
-        [0.0, 0.7572, -0.4692],
-        [0.0, -0.7572, -0.4692],
-    ], dtype=np.float64)
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.1173],
+            [0.0, 0.7572, -0.4692],
+            [0.0, -0.7572, -0.4692],
+        ],
+        dtype=np.float64,
+    )
     params = QMCalculationParameters(method="B3LYP", basis="def2-SVP", memory_gb=2, n_procs=1)
 
     dlg = WorkflowPipelineDialog(

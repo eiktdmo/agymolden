@@ -31,11 +31,13 @@ def test_solvation_database():
 def test_sasa_and_solvation_estimation():
     """Verify SASA calculation and solvation free energy trends."""
     symbols = ["O", "H", "H"]
-    coords = np.array([
-        [0.0, 0.0, 0.117],
-        [0.0, 0.757, -0.469],
-        [0.0, -0.757, -0.469],
-    ])
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.117],
+            [0.0, 0.757, -0.469],
+            [0.0, -0.757, -0.469],
+        ]
+    )
     sasa, vol, at_sasa = compute_approximate_sasa(symbols, coords, probe_radius=1.40)
     assert sasa > 10.0
     assert vol > 10.0

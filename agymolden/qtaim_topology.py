@@ -25,11 +25,13 @@ class BondCriticalPoint(NamedTuple):
     atom_a_symbol: str
     atom_b_symbol: str
     coord_angstrom: np.ndarray
-    rho_bcp: float               # e / Bohr^3
-    laplacian_bcp: float         # nabla^2 rho (e / Bohr^5)
-    eigenvalues: Tuple[float, float, float]  # (lambda1, lambda2, lambda3) where lambda1 <= lambda2 < 0 < lambda3
-    ellipticity: float           # epsilon = (lambda1 / lambda2) - 1
-    h_energy_density: float      # Total electronic energy density H = G + V (Hartree / Bohr^3)
+    rho_bcp: float  # e / Bohr^3
+    laplacian_bcp: float  # nabla^2 rho (e / Bohr^5)
+    eigenvalues: Tuple[
+        float, float, float
+    ]  # (lambda1, lambda2, lambda3) where lambda1 <= lambda2 < 0 < lambda3
+    ellipticity: float  # epsilon = (lambda1 / lambda2) - 1
+    h_energy_density: float  # Total electronic energy density H = G + V (Hartree / Bohr^3)
 
 
 class QTAIMTopologyResult(NamedTuple):
@@ -38,7 +40,9 @@ class QTAIMTopologyResult(NamedTuple):
     atom_coords_angstrom: np.ndarray
 
 
-def find_bond_critical_points(molden_path: str, max_bond_distance_angstrom: float = 2.8) -> QTAIMTopologyResult:
+def find_bond_critical_points(
+    molden_path: str, max_bond_distance_angstrom: float = 2.8
+) -> QTAIMTopologyResult:
     """Finds all (3, -1) Bond Critical Points between bonded atom pairs using Newton-Raphson."""
     from pyscf import dft
 
@@ -50,7 +54,9 @@ def find_bond_critical_points(molden_path: str, max_bond_distance_angstrom: floa
 
     mol = res[0]
     mo_coeff = np.asarray(res[2])
-    mo_occ = np.asarray(res[3]) if len(res) > 3 and res[3] is not None else np.zeros(mo_coeff.shape[-1])
+    mo_occ = (
+        np.asarray(res[3]) if len(res) > 3 and res[3] is not None else np.zeros(mo_coeff.shape[-1])
+    )
 
     if mo_coeff.ndim == 3:
         mo_coeff = mo_coeff[0]
@@ -100,11 +106,13 @@ def find_bond_critical_points(molden_path: str, max_bond_distance_angstrom: floa
         hyz = 2.0 * float(dyz @ dm @ ao.T + dy @ dm @ dz.T)
         hzz = 2.0 * float(dzz @ dm @ ao.T + dz @ dm @ dz.T)
 
-        hess = np.array([
-            [hxx, hxy, hxz],
-            [hxy, hyy, hyz],
-            [hxz, hyz, hzz],
-        ])
+        hess = np.array(
+            [
+                [hxx, hxy, hxz],
+                [hxy, hyy, hyz],
+                [hxz, hyz, hzz],
+            ]
+        )
         return rho, grad, hess
 
     # Loop over unique atom pairs within distance cutoff
@@ -166,7 +174,11 @@ def find_bond_critical_points(molden_path: str, max_bond_distance_angstrom: floa
                 # Abramov local kinetic energy density approximation G = (3/10)*(3*pi^2)^(2/3)*rho^(5/3) + (1/72)*|grad|^2/rho + (1/6)*laplacian
                 # Potential energy density V from local virial theorem: 2*G + V = (1/4)*nabla^2 rho
                 # Here we compute Abramov H = G + V
-                g_dens = max(0.0, (3.0 / 10.0) * ((3.0 * math.pi ** 2) ** (2.0 / 3.0)) * (rho ** (5.0 / 3.0)) + (1.0 / 6.0) * laplacian)
+                g_dens = max(
+                    0.0,
+                    (3.0 / 10.0) * ((3.0 * math.pi**2) ** (2.0 / 3.0)) * (rho ** (5.0 / 3.0))
+                    + (1.0 / 6.0) * laplacian,
+                )
                 v_dens = (0.25 * laplacian) - 2.0 * g_dens
                 h_dens = g_dens + v_dens
 

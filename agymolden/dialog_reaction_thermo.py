@@ -42,8 +42,16 @@ class ReactionThermoDialog(QtWidgets.QDialog):
         h_lay.addWidget(lbl_icon)
 
         t_lay = QtWidgets.QVBoxLayout()
-        t_lay.addWidget(QtWidgets.QLabel("<b style='color: #38bdf8; font-size: 14px;'>Reaction Thermochemistry & Eyring Kinetics</b>"))
-        t_lay.addWidget(QtWidgets.QLabel("<span style='color: #94a3b8; font-size: 11px;'>Compute ΔG‡, ΔH‡, ΔGrxn, Keq, and reaction rate constants k(T) from QM output logs.</span>"))
+        t_lay.addWidget(
+            QtWidgets.QLabel(
+                "<b style='color: #38bdf8; font-size: 14px;'>Reaction Thermochemistry & Eyring Kinetics</b>"
+            )
+        )
+        t_lay.addWidget(
+            QtWidgets.QLabel(
+                "<span style='color: #94a3b8; font-size: 11px;'>Compute ΔG‡, ΔH‡, ΔGrxn, Keq, and reaction rate constants k(T) from QM output logs.</span>"
+            )
+        )
         h_lay.addLayout(t_lay)
         h_lay.addStretch()
 
@@ -61,19 +69,27 @@ class ReactionThermoDialog(QtWidgets.QDialog):
         layout.addWidget(header)
 
         # Species Table
-        tbl_box = QtWidgets.QGroupBox("Reaction Components (Reactants, Transition States, Products)")
+        tbl_box = QtWidgets.QGroupBox(
+            "Reaction Components (Reactants, Transition States, Products)"
+        )
         tbl_lay = QtWidgets.QVBoxLayout(tbl_box)
 
         self.tbl_species = QtWidgets.QTableWidget(0, 5)
-        self.tbl_species.setHorizontalHeaderLabels(["Role", "Coeff", "Species Name", "Gibbs Free Energy G (Ha)", "Log Source"])
+        self.tbl_species.setHorizontalHeaderLabels(
+            ["Role", "Coeff", "Species Name", "Gibbs Free Energy G (Ha)", "Log Source"]
+        )
         self.tbl_species.horizontalHeader().setStretchLastSection(True)
-        self.tbl_species.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
+        self.tbl_species.setSelectionBehavior(
+            QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows
+        )
         tbl_lay.addWidget(self.tbl_species)
 
         # Button Bar for table
         btn_row = QtWidgets.QHBoxLayout()
         btn_add_file = QtWidgets.QPushButton("📂 Add QM Log File...")
-        btn_add_file.setStyleSheet("background-color: #0284c7; color: white; font-weight: bold; padding: 4px 10px;")
+        btn_add_file.setStyleSheet(
+            "background-color: #0284c7; color: white; font-weight: bold; padding: 4px 10px;"
+        )
         btn_add_file.clicked.connect(self._on_add_log_file)
         btn_row.addWidget(btn_add_file)
 
@@ -125,14 +141,22 @@ class ReactionThermoDialog(QtWidgets.QDialog):
         bottom_bar.addWidget(btn_copy)
 
         btn_plot = QtWidgets.QPushButton("📈 Plot Energy Profile (SVG / PNG)...")
-        btn_plot.setStyleSheet("background-color: #0284c7; color: white; font-weight: bold; padding: 4px 12px;")
-        btn_plot.setToolTip("Generate publication-ready 1-click Free Energy Diagram (ΔG‡ and ΔGrxn)")
+        btn_plot.setStyleSheet(
+            "background-color: #0284c7; color: white; font-weight: bold; padding: 4px 12px;"
+        )
+        btn_plot.setToolTip(
+            "Generate publication-ready 1-click Free Energy Diagram (ΔG‡ and ΔGrxn)"
+        )
         btn_plot.clicked.connect(self._on_plot_energy_profile)
         bottom_bar.addWidget(btn_plot)
 
         btn_arrhenius = QtWidgets.QPushButton("⚡ Arrhenius & Eyring Kinetics T-Scan...")
-        btn_arrhenius.setStyleSheet("background-color: #7c3aed; color: white; font-weight: bold; padding: 4px 12px;")
-        btn_arrhenius.setToolTip("Compute and plot temperature-dependent rate constants k(T) and Keq over 200 K – 1000 K")
+        btn_arrhenius.setStyleSheet(
+            "background-color: #7c3aed; color: white; font-weight: bold; padding: 4px 12px;"
+        )
+        btn_arrhenius.setToolTip(
+            "Compute and plot temperature-dependent rate constants k(T) and Keq over 200 K – 1000 K"
+        )
         btn_arrhenius.clicked.connect(self._on_plot_arrhenius_kinetics)
         bottom_bar.addWidget(btn_arrhenius)
 
@@ -145,8 +169,10 @@ class ReactionThermoDialog(QtWidgets.QDialog):
 
     def _on_add_log_file(self):
         paths, _ = QtWidgets.QFileDialog.getOpenFileNames(
-            self, "Select QM Output Logs (ORCA, Gaussian, PySCF)", "",
-            "QM Logs (*.out *.log *.out.gz *.log.gz);;All Files (*)"
+            self,
+            "Select QM Output Logs (ORCA, Gaussian, PySCF)",
+            "",
+            "QM Logs (*.out *.log *.out.gz *.log.gz);;All Files (*)",
         )
         if not paths:
             return
@@ -158,20 +184,28 @@ class ReactionThermoDialog(QtWidgets.QDialog):
                 species = extract_species_from_log_file(path, role=role)
                 self.species.append(species)
             except Exception as e:
-                QtWidgets.QMessageBox.warning(self, "Parse Warning", f"Could not extract thermo from {os.path.basename(path)}: {e}")
+                QtWidgets.QMessageBox.warning(
+                    self,
+                    "Parse Warning",
+                    f"Could not extract thermo from {os.path.basename(path)}: {e}",
+                )
 
         self._refresh_table()
         self._recalculate()
 
     def _on_add_manual_row(self):
         row_num = len(self.species) + 1
-        species = SpeciesThermo(name=f"Species {row_num}", role="product", coefficient=1.0, gibbs_ha=-100.0)
+        species = SpeciesThermo(
+            name=f"Species {row_num}", role="product", coefficient=1.0, gibbs_ha=-100.0
+        )
         self.species.append(species)
         self._refresh_table()
         self._recalculate()
 
     def _on_remove_selected(self):
-        selected_rows = sorted(set(idx.row() for idx in self.tbl_species.selectedIndexes()), reverse=True)
+        selected_rows = sorted(
+            set(idx.row() for idx in self.tbl_species.selectedIndexes()), reverse=True
+        )
         for r in selected_rows:
             if 0 <= r < len(self.species):
                 self.species.pop(r)
@@ -191,7 +225,9 @@ class ReactionThermoDialog(QtWidgets.QDialog):
             idx = combo_role.findData(s.role)
             if idx >= 0:
                 combo_role.setCurrentIndex(idx)
-            combo_role.currentIndexChanged.connect(lambda _, row=i, cb=combo_role: self._on_role_changed(row, cb.currentData()))
+            combo_role.currentIndexChanged.connect(
+                lambda _, row=i, cb=combo_role: self._on_role_changed(row, cb.currentData())
+            )
             self.tbl_species.setCellWidget(i, 0, combo_role)
 
             # Coeff spin
@@ -246,7 +282,9 @@ class ReactionThermoDialog(QtWidgets.QDialog):
             res = calculate_reaction_thermochemistry(self.species, temperature_k=temp)
             self.lbl_delta_g_rxn.setText(f"ΔGrxn: <b>{res.delta_g_rxn_kcal:+.2f} kcal/mol</b>")
             self.lbl_delta_h_rxn.setText(f"ΔHrxn: <b>{res.delta_h_rxn_kcal:+.2f} kcal/mol</b>")
-            self.lbl_delta_s_rxn.setText(f"ΔSrxn: <b>{res.delta_s_rxn_cal_mol_k:+.1f} cal/(mol·K)</b>")
+            self.lbl_delta_s_rxn.setText(
+                f"ΔSrxn: <b>{res.delta_s_rxn_cal_mol_k:+.1f} cal/(mol·K)</b>"
+            )
 
             if res.k_eq == float("inf"):
                 self.lbl_keq.setText("Keq: <b>> 10³⁰⁰</b>")
@@ -256,10 +294,18 @@ class ReactionThermoDialog(QtWidgets.QDialog):
                 self.lbl_keq.setText(f"Keq: <b>{res.k_eq:.3e}</b>")
 
             if res.has_ts and res.delta_g_act_kcal is not None:
-                self.lbl_delta_g_act.setText(f"ΔG‡ (Barrier): <b>{res.delta_g_act_kcal:.2f} kcal/mol</b>")
+                self.lbl_delta_g_act.setText(
+                    f"ΔG‡ (Barrier): <b>{res.delta_g_act_kcal:.2f} kcal/mol</b>"
+                )
                 if res.rate_constant_k_fwd is not None:
-                    tun_str = f" [κ = {res.tunneling_kappa_wigner:.2f}]" if res.tunneling_kappa_wigner and res.tunneling_kappa_wigner > 1.01 else ""
-                    self.lbl_k_rate.setText(f"Rate k(T): <b>{res.rate_constant_k_fwd:.2e} s⁻¹</b>{tun_str}")
+                    tun_str = (
+                        f" [κ = {res.tunneling_kappa_wigner:.2f}]"
+                        if res.tunneling_kappa_wigner and res.tunneling_kappa_wigner > 1.01
+                        else ""
+                    )
+                    self.lbl_k_rate.setText(
+                        f"Rate k(T): <b>{res.rate_constant_k_fwd:.2e} s⁻¹</b>{tun_str}"
+                    )
             else:
                 self.lbl_delta_g_act.setText("ΔG‡ (Barrier): — (No TS)")
                 self.lbl_k_rate.setText("Rate k(T): —")
@@ -275,16 +321,22 @@ class ReactionThermoDialog(QtWidgets.QDialog):
                 f"• ΔGrxn = {res.delta_g_rxn_kcal:+.2f} kcal/mol",
                 f"• ΔHrxn = {res.delta_h_rxn_kcal:+.2f} kcal/mol",
                 f"• ΔSrxn = {res.delta_s_rxn_cal_mol_k:+.1f} cal/(mol·K)",
-                f"• Equilibrium Constant Keq = {res.k_eq:.3e}" if res.k_eq not in (0.0, float('inf')) else f"• Keq = {res.k_eq}",
+                f"• Equilibrium Constant Keq = {res.k_eq:.3e}"
+                if res.k_eq not in (0.0, float("inf"))
+                else f"• Keq = {res.k_eq}",
             ]
             if res.has_ts and res.delta_g_act_kcal is not None:
                 lines.append(f"• Activation Barrier ΔG‡ = {res.delta_g_act_kcal:.2f} kcal/mol")
                 if res.rate_constant_k_fwd is not None:
-                    lines.append(f"• Eyring Rate Constant k({temp:.0f}K) = {res.rate_constant_k_fwd:.2e} s⁻¹")
+                    lines.append(
+                        f"• Eyring Rate Constant k({temp:.0f}K) = {res.rate_constant_k_fwd:.2e} s⁻¹"
+                    )
 
             text = "\n".join(lines)
             QtWidgets.QApplication.clipboard().setText(text)
-            QtWidgets.QMessageBox.information(self, "Copied", "Reaction thermochemistry summary copied to clipboard!")
+            QtWidgets.QMessageBox.information(
+                self, "Copied", "Reaction thermochemistry summary copied to clipboard!"
+            )
         except Exception as e:
             QtWidgets.QMessageBox.warning(self, "Copy Error", f"Cannot compute summary: {e}")
 
@@ -294,7 +346,9 @@ class ReactionThermoDialog(QtWidgets.QDialog):
         try:
             res = calculate_reaction_thermochemistry(self.species, temperature_k=temp)
         except Exception as e:
-            QtWidgets.QMessageBox.warning(self, "Plot Warning", f"Cannot generate energy profile: {e}")
+            QtWidgets.QMessageBox.warning(
+                self, "Plot Warning", f"Cannot generate energy profile: {e}"
+            )
             return
 
         # Prepare multi-state reaction profile:
@@ -318,9 +372,7 @@ class ReactionThermoDialog(QtWidgets.QDialog):
             # Products
             states.append(("Products", res.delta_g_rxn_kcal, "#10b981"))
         else:
-            states = [
-                ("Reactants", 0.0, "#38bdf8")
-            ]
+            states = [("Reactants", 0.0, "#38bdf8")]
             if res.has_ts and res.delta_g_act_kcal is not None:
                 states.append(("TS‡", res.delta_g_act_kcal, "#f43f5e"))
             states.append(("Products", res.delta_g_rxn_kcal, "#10b981"))
@@ -352,13 +404,21 @@ class ReactionThermoDialog(QtWidgets.QDialog):
             prefix = "+" if val > 0 else ""
             txt = f"{label}\n{prefix}{val:.1f} kcal/mol" if idx > 0 else f"{label}\n0.0 kcal/mol"
             y_offset = 1.2 if val >= 0 else -2.2
-            ax.text(x_center, val + y_offset, txt, ha="center", va="bottom" if val >= 0 else "top",
-                    color=col, fontweight="bold", fontsize=10)
+            ax.text(
+                x_center,
+                val + y_offset,
+                txt,
+                ha="center",
+                va="bottom" if val >= 0 else "top",
+                color=col,
+                fontweight="bold",
+                fontsize=10,
+            )
 
         # Dashed connecting reaction pathway splines
         for i in range(len(states) - 1):
             x1, y1 = xs[i] + w, ys[i]
-            x2, y2 = xs[i+1] - w, ys[i+1]
+            x2, y2 = xs[i + 1] - w, ys[i + 1]
             # Smooth cubic bezier curve connecting the platforms
             curve_x = np.linspace(x1, x2, 40)
             t = (curve_x - x1) / (x2 - x1)
@@ -367,10 +427,22 @@ class ReactionThermoDialog(QtWidgets.QDialog):
             curve_y = y1 + (y2 - y1) * smooth_t
             ax.plot(curve_x, curve_y, "--", color="#64748b", linewidth=1.8, alpha=0.85)
 
-        ax.set_ylabel(f"Relative Free Energy ΔG ({temp:.0f} K) [kcal/mol]", color="#e2e8f0", fontsize=11, fontweight="bold")
+        ax.set_ylabel(
+            f"Relative Free Energy ΔG ({temp:.0f} K) [kcal/mol]",
+            color="#e2e8f0",
+            fontsize=11,
+            fontweight="bold",
+        )
         ax.set_xlabel("Reaction Coordinate", color="#e2e8f0", fontsize=11, fontweight="bold")
-        ax.set_title(f"Reaction Free Energy Profile (ΔG‡ = {res.delta_g_act_kcal:.2f} kcal/mol, ΔGrxn = {res.delta_g_rxn_kcal:+.2f} kcal/mol)" if res.has_ts else f"Reaction Free Energy Profile (ΔGrxn = {res.delta_g_rxn_kcal:+.2f} kcal/mol)",
-                     color="#f8fafc", fontsize=12, fontweight="bold", pad=12)
+        ax.set_title(
+            f"Reaction Free Energy Profile (ΔG‡ = {res.delta_g_act_kcal:.2f} kcal/mol, ΔGrxn = {res.delta_g_rxn_kcal:+.2f} kcal/mol)"
+            if res.has_ts
+            else f"Reaction Free Energy Profile (ΔGrxn = {res.delta_g_rxn_kcal:+.2f} kcal/mol)",
+            color="#f8fafc",
+            fontsize=12,
+            fontweight="bold",
+            pad=12,
+        )
 
         ax.set_xticks(xs)
         ax.set_xticklabels([s[0] for s in states], color="#cbd5e1", fontweight="bold", fontsize=11)
@@ -391,17 +463,23 @@ class ReactionThermoDialog(QtWidgets.QDialog):
 
         btn_box = QtWidgets.QHBoxLayout()
         btn_save = QtWidgets.QPushButton("💾 Save Figure (SVG / PNG / PDF)...")
-        btn_save.setStyleSheet("background-color: #0d9488; color: white; font-weight: bold; padding: 4px 12px;")
+        btn_save.setStyleSheet(
+            "background-color: #0d9488; color: white; font-weight: bold; padding: 4px 12px;"
+        )
 
         def _save_plot():
             path, _ = QtWidgets.QFileDialog.getSaveFileName(
-                dlg, "Save Energy Profile", "reaction_energy_profile.svg",
-                "Scalable Vector Graphics (*.svg);;Portable Network Graphics (*.png);;PDF (*.pdf)"
+                dlg,
+                "Save Energy Profile",
+                "reaction_energy_profile.svg",
+                "Scalable Vector Graphics (*.svg);;Portable Network Graphics (*.png);;PDF (*.pdf)",
             )
             if path:
                 # Save with white background if requested for journal papers
                 fig.savefig(path, dpi=300, bbox_inches="tight")
-                QtWidgets.QMessageBox.information(dlg, "Saved", f"Energy profile saved to {os.path.basename(path)}")
+                QtWidgets.QMessageBox.information(
+                    dlg, "Saved", f"Energy profile saved to {os.path.basename(path)}"
+                )
 
         btn_save.clicked.connect(_save_plot)
         btn_box.addWidget(btn_save)
@@ -419,7 +497,9 @@ class ReactionThermoDialog(QtWidgets.QDialog):
         try:
             res_base = calculate_reaction_thermochemistry(self.species, temperature_k=298.15)
         except Exception as e:
-            QtWidgets.QMessageBox.warning(self, "Kinetics Warning", f"Cannot calculate kinetics: {e}")
+            QtWidgets.QMessageBox.warning(
+                self, "Kinetics Warning", f"Cannot calculate kinetics: {e}"
+            )
             return
 
         dlg = QtWidgets.QDialog(self)
@@ -451,8 +531,14 @@ class ReactionThermoDialog(QtWidgets.QDialog):
                 kf_tun = res_t.rate_constant_k_fwd_tunneled
                 log_k_fwd.append(math.log10(max(1e-300, kf)) if kf is not None else float("nan"))
                 log_k_rev.append(math.log10(max(1e-300, kr)) if kr is not None else float("nan"))
-                log_k_tun.append(math.log10(max(1e-300, kf_tun)) if kf_tun is not None else float("nan"))
-                keq_vals.append(math.log10(max(1e-300, res_t.k_eq)) if res_t.k_eq not in (float("inf"), 0.0) else float("nan"))
+                log_k_tun.append(
+                    math.log10(max(1e-300, kf_tun)) if kf_tun is not None else float("nan")
+                )
+                keq_vals.append(
+                    math.log10(max(1e-300, res_t.k_eq))
+                    if res_t.k_eq not in (float("inf"), 0.0)
+                    else float("nan")
+                )
             except Exception:
                 log_k_fwd.append(float("nan"))
                 log_k_rev.append(float("nan"))
@@ -462,27 +548,53 @@ class ReactionThermoDialog(QtWidgets.QDialog):
         ax1 = fig.add_subplot(121)
         ax1.set_facecolor("#0f172a")
         if res_base.has_ts and not all(np.isnan(log_k_fwd)):
-            ax1.plot(inv_t, log_k_fwd, color="#38bdf8", linewidth=2.5, label="log₁₀ k_fwd (Classical)")
+            ax1.plot(
+                inv_t, log_k_fwd, color="#38bdf8", linewidth=2.5, label="log₁₀ k_fwd (Classical)"
+            )
             if any(not np.isnan(v) for v in log_k_tun):
-                ax1.plot(inv_t, log_k_tun, color="#22c55e", linewidth=2.2, linestyle="-.", label="log₁₀ k_tun (Wigner κ)")
+                ax1.plot(
+                    inv_t,
+                    log_k_tun,
+                    color="#22c55e",
+                    linewidth=2.2,
+                    linestyle="-.",
+                    label="log₁₀ k_tun (Wigner κ)",
+                )
             if not all(np.isnan(log_k_rev)):
-                ax1.plot(inv_t, log_k_rev, color="#f43f5e", linewidth=2.0, linestyle="--", label="log₁₀ k_rev")
+                ax1.plot(
+                    inv_t,
+                    log_k_rev,
+                    color="#f43f5e",
+                    linewidth=2.0,
+                    linestyle="--",
+                    label="log₁₀ k_rev",
+                )
             ax1.set_xlabel("1000 / T (K⁻¹)", color="#e2e8f0", fontweight="bold")
             ax1.set_ylabel("log₁₀ k (s⁻¹)", color="#e2e8f0", fontweight="bold")
-            ax1.set_title("Eyring Rate Constants k(T)", color="#f8fafc", fontweight="bold", fontsize=11)
+            ax1.set_title(
+                "Eyring Rate Constants k(T)", color="#f8fafc", fontweight="bold", fontsize=11
+            )
             ax1.legend(loc="best")
             ax1.grid(color="#334155", linestyle=":", alpha=0.6)
             ax1.tick_params(colors="#94a3b8")
         else:
-            ax1.text(0.5, 0.5, "No Transition State (TS)\nspecified in species list",
-                     color="#94a3b8", ha="center", va="center")
+            ax1.text(
+                0.5,
+                0.5,
+                "No Transition State (TS)\nspecified in species list",
+                color="#94a3b8",
+                ha="center",
+                va="center",
+            )
 
         ax2 = fig.add_subplot(122)
         ax2.set_facecolor("#0f172a")
         ax2.plot(temps, keq_vals, color="#10b981", linewidth=2.5, label="log₁₀ K_eq")
         ax2.set_xlabel("Temperature T (K)", color="#e2e8f0", fontweight="bold")
         ax2.set_ylabel("log₁₀ K_eq", color="#e2e8f0", fontweight="bold")
-        ax2.set_title("Equilibrium Constant K_eq(T)", color="#f8fafc", fontweight="bold", fontsize=11)
+        ax2.set_title(
+            "Equilibrium Constant K_eq(T)", color="#f8fafc", fontweight="bold", fontsize=11
+        )
         ax2.grid(color="#334155", linestyle=":", alpha=0.6)
         ax2.tick_params(colors="#94a3b8")
 
@@ -491,11 +603,15 @@ class ReactionThermoDialog(QtWidgets.QDialog):
 
         b_box = QtWidgets.QHBoxLayout()
         btn_save = QtWidgets.QPushButton("💾 Save Kinetics Plot (SVG/PNG)...")
+
         def _save_kin():
-            path, _ = QtWidgets.QFileDialog.getSaveFileName(dlg, "Save Kinetics Plot", "kinetics_arrhenius.svg", "SVG (*.svg);;PNG (*.png)")
+            path, _ = QtWidgets.QFileDialog.getSaveFileName(
+                dlg, "Save Kinetics Plot", "kinetics_arrhenius.svg", "SVG (*.svg);;PNG (*.png)"
+            )
             if path:
                 fig.savefig(path, dpi=300, bbox_inches="tight")
                 QtWidgets.QMessageBox.information(dlg, "Saved", f"Plot saved to:\n{path}")
+
         btn_save.clicked.connect(_save_kin)
         b_box.addWidget(btn_save)
         b_box.addStretch()
@@ -506,4 +622,3 @@ class ReactionThermoDialog(QtWidgets.QDialog):
         dlg_lay.addLayout(b_box)
 
         dlg.exec()
-

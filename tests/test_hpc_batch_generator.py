@@ -81,14 +81,18 @@ def test_pbs_script_directives():
 def test_lsf_and_sge_scripts():
     """Verify IBM LSF and SGE batch scripts."""
     # LSF
-    lsf_opts = ClusterScriptOptions(scheduler="LSF", job_name="lsf_test", nodes=1, cpus_per_node=4, memory_gb=8)
+    lsf_opts = ClusterScriptOptions(
+        scheduler="LSF", job_name="lsf_test", nodes=1, cpus_per_node=4, memory_gb=8
+    )
     lsf_script = generate_cluster_script("calc.inp", qm_code="xTB", options=lsf_opts)
     assert "#BSUB -J lsf_test" in lsf_script
     assert "#BSUB -n 4" in lsf_script
     assert "xtb calc.inp --opt > calc.out" in lsf_script
 
     # SGE
-    sge_opts = ClusterScriptOptions(scheduler="SGE", job_name="sge_test", nodes=1, cpus_per_node=8, memory_gb=16)
+    sge_opts = ClusterScriptOptions(
+        scheduler="SGE", job_name="sge_test", nodes=1, cpus_per_node=8, memory_gb=16
+    )
     sge_script = generate_cluster_script("script.py", qm_code="PySCF", options=sge_opts)
     assert "#$ -N sge_test" in sge_script
     assert "#$ -pe smp 8" in sge_script

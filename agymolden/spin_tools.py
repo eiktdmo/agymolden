@@ -89,7 +89,7 @@ def compute_yamaguchi_projection(
     s2_hs: float,
 ) -> YamaguchiProjectionResult:
     """Computes Yamaguchi approximate spin projection (AP) and Heisenberg J coupling.
-    
+
     1 Hartree = 219474.63 cm^-1 = 627.509474 kcal/mol
     """
     HA_TO_KCAL = 627.509474
@@ -97,7 +97,9 @@ def compute_yamaguchi_projection(
 
     ds2 = float(s2_hs - s2_bs)
     if abs(ds2) < 1e-4:
-        raise ValueError("Denominator <S²>_HS - <S²>_BS is too close to zero for Yamaguchi projection.")
+        raise ValueError(
+            "Denominator <S²>_HS - <S²>_BS is too close to zero for Yamaguchi projection."
+        )
 
     # E_AP = (E_BS * <S^2>_HS - E_HS * <S^2>_BS) / (<S^2>_HS - <S^2>_BS)
     e_ap = (e_bs_ha * s2_hs - e_hs_ha * s2_bs) / ds2

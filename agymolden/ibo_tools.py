@@ -21,10 +21,10 @@ import numpy as np
 
 class LocalizedOrbital(NamedTuple):
     index: int
-    orbital_type: str            # 'core', 'bond', 'lone_pair', 'delocalized'
-    label: str                   # e.g. "σ(O1-H2)", "Lone Pair (O1)", "Core 1s (O1)"
+    orbital_type: str  # 'core', 'bond', 'lone_pair', 'delocalized'
+    label: str  # e.g. "σ(O1-H2)", "Lone Pair (O1)", "Core 1s (O1)"
     major_atoms: List[Tuple[str, int, float]]  # [(element, atom_idx, percentage_population)]
-    coeff: np.ndarray            # Coefficient vector in AO basis
+    coeff: np.ndarray  # Coefficient vector in AO basis
 
 
 class IBOResult(NamedTuple):
@@ -52,7 +52,9 @@ def compute_ibos(molden_path: str, exponent: int = 4) -> IBOResult:
 
     mol = res[0]
     mo_coeff = np.asarray(res[2])
-    mo_occ = np.asarray(res[3]) if len(res) > 3 and res[3] is not None else np.zeros(mo_coeff.shape[-1])
+    mo_occ = (
+        np.asarray(res[3]) if len(res) > 3 and res[3] is not None else np.zeros(mo_coeff.shape[-1])
+    )
 
     # Handle unrestricted (spin-polarized) or restricted
     if mo_coeff.ndim == 3:
@@ -119,7 +121,7 @@ def compute_ibos(molden_path: str, exponent: int = 4) -> IBOResult:
             label = f"Bond ({a1[0]}{a1[1] + 1} - {a2[0]}{a2[1] + 1})"
         else:
             orb_type = "delocalized"
-            bonded_str = "-".join(f"{sym}{idx+1}" for sym, idx, _ in active_atoms[:3])
+            bonded_str = "-".join(f"{sym}{idx + 1}" for sym, idx, _ in active_atoms[:3])
             label = f"Multi-center ({bonded_str})"
 
         localized_list.append(

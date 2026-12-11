@@ -35,7 +35,9 @@ class SymmetryController:
     ) -> None:
         """Populate Symmetry tab and 3D viewport symmetry combo boxes with Higher / Detected / Lower groups."""
         self.mw._available_symmetries = list(avail)
-        detected_sym = next((sym for sym, _, tag in avail if tag == "detected"), avail[0][0] if avail else "C1")
+        detected_sym = next(
+            (sym for sym, _, tag in avail if tag == "detected"), avail[0][0] if avail else "C1"
+        )
         target_sym = selected_symbol or detected_sym
 
         role_labels = {
@@ -60,13 +62,19 @@ class SymmetryController:
             for idx, (sym, res, tag) in enumerate(avail):
                 role_txt = role_labels.get(tag, tag)
                 if combo_attr == "combo_view_sym_group":
-                    short_tag = "⬆ Higher" if tag == "higher" else ("★ Detected" if tag == "detected" else "⬇ Subgroup")
+                    short_tag = (
+                        "⬆ Higher"
+                        if tag == "higher"
+                        else ("★ Detected" if tag == "detected" else "⬇ Subgroup")
+                    )
                     item_txt = f"{sym} (Ord {res.order}) [{short_tag}]"
                 else:
                     item_txt = f"{sym}  (Order {res.order})  —  {role_txt}"
                 combo.addItem(item_txt, sym)
                 if tag in role_colors:
-                    combo.setItemData(idx, QtGui.QBrush(role_colors[tag]), QtCore.Qt.ItemDataRole.ForegroundRole)
+                    combo.setItemData(
+                        idx, QtGui.QBrush(role_colors[tag]), QtCore.Qt.ItemDataRole.ForegroundRole
+                    )
                 if sym == target_sym:
                     sel_idx = idx
             if 0 <= sel_idx < combo.count():
@@ -91,7 +99,9 @@ class SymmetryController:
         if hasattr(self.mw, "btn_sym_lower"):
             self.mw.btn_sym_lower.setEnabled(0 <= idx < len(avail) - 1)
 
-    def select_symmetry_group(self, group_symbol: str, enforce_if_higher: bool = True) -> Optional[PointGroupResult]:
+    def select_symmetry_group(
+        self, group_symbol: str, enforce_if_higher: bool = True
+    ) -> Optional[PointGroupResult]:
         """Select a higher, detected, or lower point group symmetry group_symbol."""
         if len(self.mw.zatoms) == 0:
             return None
@@ -117,7 +127,11 @@ class SymmetryController:
             user_bonds = self.mw._current_explicit_bonds()
             old_bo = dict(getattr(self.mw.viewer, "bond_orders", {}))
             sym_coords, enforced_res = enforce_point_group_symmetry(
-                symbols, self.mw.coords, target_group=sym_name, tolerance=tol, reference_result=chosen_res
+                symbols,
+                self.mw.coords,
+                target_group=sym_name,
+                tolerance=tol,
+                reference_result=chosen_res,
             )
             new_zatoms = cartesian_to_zmatrix(
                 symbols, sym_coords, existing_zatoms=self.mw.zatoms, user_bonds=user_bonds
@@ -128,7 +142,10 @@ class SymmetryController:
                 self.mw.viewer.bond_orders = old_bo
                 self.mw.viewer.update()
             avail = find_available_symmetries(symbols, self.mw.coords, base_tolerance=tol)
-            chosen_entry = next((item for item in avail if item[0] == sym_name), (sym_name, enforced_res, "detected"))
+            chosen_entry = next(
+                (item for item in avail if item[0] == sym_name),
+                (sym_name, enforced_res, "detected"),
+            )
             sym_name, chosen_res, role_tag = chosen_entry
             if prev_imposed:
                 self.mw.symmetry_imposed = True
@@ -165,16 +182,24 @@ class SymmetryController:
             role_badge = " [Higher / Approx. Supergroup — click 'Enforce Symmetry' to snap]"
         elif role_tag == "lower":
             detected_sym = next((sym for sym, _, tag in avail if tag == "detected"), "")
-            role_badge = f" [Lower Subgroup of {detected_sym}]" if detected_sym else " [Lower Subgroup]"
+            role_badge = (
+                f" [Lower Subgroup of {detected_sym}]" if detected_sym else " [Lower Subgroup]"
+            )
         elif role_tag == "detected":
             role_badge = " [Detected]"
 
         self.mw.lbl_sym_group.setText(f"Point Group: {res.symbol}{role_badge}")
         symbols = [a.symbol for a in self.mw.zatoms]
-        orbits = get_symmetry_orbits(symbols, self.mw.coords, res) if len(symbols) == len(self.mw.coords) else []
-        orbit_summary = ", ".join(
-            f"{{{', '.join(f'{symbols[i]}{i+1}' for i in orb)}}}" for orb in orbits
-        ) if len(orbits) <= 12 else f"{len(orbits)} equivalence classes"
+        orbits = (
+            get_symmetry_orbits(symbols, self.mw.coords, res)
+            if len(symbols) == len(self.mw.coords)
+            else []
+        )
+        orbit_summary = (
+            ", ".join(f"{{{', '.join(f'{symbols[i]}{i + 1}' for i in orb)}}}" for orb in orbits)
+            if len(orbits) <= 12
+            else f"{len(orbits)} equivalence classes"
+        )
 
         details_lines = [
             f"Schoenflies Group: <b>{res.symbol}</b> (Group Order: {res.order})",
@@ -183,7 +208,9 @@ class SymmetryController:
             f"Vertical/Dihedral Planes (σv/σd): {res.vertical_planes_count}",
         ]
         if orbit_summary:
-            details_lines.append(f"Symmetry Orbits ({len(orbits)}): <span style='color:#38bdf8;'>{orbit_summary}</span>")
+            details_lines.append(
+                f"Symmetry Orbits ({len(orbits)}): <span style='color:#38bdf8;'>{orbit_summary}</span>"
+            )
         if res.principal_axis is not None:
             details_lines.append(
                 f"Principal Axis: [{res.principal_axis[0]:.3f}, {res.principal_axis[1]:.3f}, {res.principal_axis[2]:.3f}]"
@@ -218,20 +245,30 @@ class SymmetryController:
             self.mw._update_orbital_symmetries(res)
 
     def detect_symmetry(
-        self, checked_or_switch: bool = True, *, switch_tab: bool = True, preferred_symbol: Optional[str] = None
+        self,
+        checked_or_switch: bool = True,
+        *,
+        switch_tab: bool = True,
+        preferred_symbol: Optional[str] = None,
     ) -> None:
         """Analyze molecular 3D coordinates, discover higher/detected/lower symmetries, and update UI."""
         if len(self.mw.zatoms) == 0:
             if switch_tab:
                 QtWidgets.QMessageBox.information(
-                    self.mw, "Point Group Symmetry", "Please add or load a molecule to analyze symmetry."
+                    self.mw,
+                    "Point Group Symmetry",
+                    "Please add or load a molecule to analyze symmetry.",
                 )
             return
 
         tol = self.mw.spin_sym_tol.value()
         if switch_tab:
-            self.mw.statusBar().showMessage(f"Detecting point group symmetry (tol={tol:.2f} Å)...", 3000)
-            QtWidgets.QApplication.setOverrideCursor(QtGui.QCursor(QtCore.Qt.CursorShape.WaitCursor))
+            self.mw.statusBar().showMessage(
+                f"Detecting point group symmetry (tol={tol:.2f} Å)...", 3000
+            )
+            QtWidgets.QApplication.setOverrideCursor(
+                QtGui.QCursor(QtCore.Qt.CursorShape.WaitCursor)
+            )
 
         try:
             symbols = [a.symbol for a in self.mw.zatoms]
@@ -239,7 +276,9 @@ class SymmetryController:
             detected_entry = next((item for item in avail if item[2] == "detected"), avail[0])
             chosen_entry = detected_entry
             if preferred_symbol:
-                chosen_entry = next((item for item in avail if item[0] == preferred_symbol), detected_entry)
+                chosen_entry = next(
+                    (item for item in avail if item[0] == preferred_symbol), detected_entry
+                )
 
             res = chosen_entry[1]
             role_tag = chosen_entry[2]
@@ -263,12 +302,16 @@ class SymmetryController:
                 )
         except Exception as e:
             if switch_tab:
-                dialog_service.error(self.mw, "Symmetry Detection Error", f"Failed to detect symmetry:\n{e}", exc=e)
+                dialog_service.error(
+                    self.mw, "Symmetry Detection Error", f"Failed to detect symmetry:\n{e}", exc=e
+                )
         finally:
             if switch_tab:
                 QtWidgets.QApplication.restoreOverrideCursor()
 
-    def _sync_vibrations_and_orbitals_to_symmetry(self, sym_res: Optional[PointGroupResult]) -> None:
+    def _sync_vibrations_and_orbitals_to_symmetry(
+        self, sym_res: Optional[PointGroupResult]
+    ) -> None:
         """Re-classify loaded vibrational modes (and sync Character Table) for *sym_res*."""
         if sym_res is None:
             return
@@ -276,6 +319,7 @@ class SymmetryController:
         if va is not None:
             try:
                 from .vibration_controller import VibrationController
+
                 VibrationController(self.mw).apply_vibrations((self.mw.coords, va))
             except Exception:
                 pass
@@ -286,7 +330,11 @@ class SymmetryController:
             except Exception:
                 pass
         huckel_dlg = getattr(self.mw, "_huckel_dialog", None)
-        if huckel_dlg is not None and huckel_dlg.isVisible() and hasattr(huckel_dlg, "_solve_and_refresh"):
+        if (
+            huckel_dlg is not None
+            and huckel_dlg.isVisible()
+            and hasattr(huckel_dlg, "_solve_and_refresh")
+        ):
             try:
                 huckel_dlg._solve_and_refresh()
             except Exception:
@@ -318,13 +366,17 @@ class SymmetryController:
         # Preserve loaded QM vibrational analysis across rigid rotation & re-classify irreps
         if old_va is not None and getattr(old_va, "displacements", None) is not None:
             try:
-                old_va.displacements = np.einsum("ij,mnj->mni", total_R, np.asarray(old_va.displacements, dtype=float))
+                old_va.displacements = np.einsum(
+                    "ij,mnj->mni", total_R, np.asarray(old_va.displacements, dtype=float)
+                )
                 from .vibration_controller import VibrationController
+
                 VibrationController(self.mw).apply_vibrations((aligned_coords, old_va))
             except Exception:
                 pass
         self.mw.statusBar().showMessage(
-            "Aligned geometry to standard symmetry orientation (highest C_n along Z, displayed in screen plane).", 5000
+            "Aligned geometry to standard symmetry orientation (highest C_n along Z, displayed in screen plane).",
+            5000,
         )
 
     def enforce_symmetry(self) -> None:
@@ -359,7 +411,9 @@ class SymmetryController:
             5500,
         )
 
-    def set_impose_symmetry(self, enabled: bool, sym_res: Optional[PointGroupResult] = None) -> None:
+    def set_impose_symmetry(
+        self, enabled: bool, sym_res: Optional[PointGroupResult] = None
+    ) -> None:
         """Enable or disable symmetry-constrained editing (Impose Symmetry)."""
         if enabled and len(self.mw.zatoms) > 0:
             tol = self.mw.spin_sym_tol.value() if hasattr(self.mw, "spin_sym_tol") else 0.15
@@ -371,7 +425,9 @@ class SymmetryController:
             if sym_res is None:
                 sym_res = getattr(self.mw, "_current_sym_res", None)
                 if sym_res is None:
-                    detected_entry = next((item for item in avail if item[2] == "detected"), avail[0])
+                    detected_entry = next(
+                        (item for item in avail if item[2] == "detected"), avail[0]
+                    )
                     sym_res = detected_entry[1]
 
             matching_entry = next((item for item in avail if item[0] == sym_res.symbol), None)
@@ -379,7 +435,11 @@ class SymmetryController:
                 user_bonds = self.mw._current_explicit_bonds()
                 old_bo = dict(getattr(self.mw.viewer, "bond_orders", {}))
                 sym_coords, sym_res = enforce_point_group_symmetry(
-                    symbols, self.mw.coords, target_group=sym_res.symbol, tolerance=tol, reference_result=sym_res
+                    symbols,
+                    self.mw.coords,
+                    target_group=sym_res.symbol,
+                    tolerance=tol,
+                    reference_result=sym_res,
                 )
                 new_zatoms = cartesian_to_zmatrix(
                     symbols, sym_coords, existing_zatoms=self.mw.zatoms, user_bonds=user_bonds
@@ -402,7 +462,11 @@ class SymmetryController:
             self.mw.symmetry_imposed = False
             self.mw.imposed_sym_res = None
 
-        grp_label = self.mw.imposed_sym_res.symbol if (self.mw.symmetry_imposed and self.mw.imposed_sym_res) else ""
+        grp_label = (
+            self.mw.imposed_sym_res.symbol
+            if (self.mw.symmetry_imposed and self.mw.imposed_sym_res)
+            else ""
+        )
         if hasattr(self.mw, "chk_impose_symmetry"):
             self.mw.chk_impose_symmetry.blockSignals(True)
             self.mw.chk_impose_symmetry.setChecked(self.mw.symmetry_imposed)
@@ -416,10 +480,14 @@ class SymmetryController:
             self.mw.btn_impose_symmetry.setChecked(self.mw.symmetry_imposed)
             if self.mw.symmetry_imposed and grp_label:
                 self.mw.btn_impose_symmetry.setText(f"🔒 Impose Symmetry: {grp_label}")
-                self.mw.btn_impose_symmetry.setStyleSheet("background-color: #b45309; color: #ffffff; font-weight: bold; padding: 5px;")
+                self.mw.btn_impose_symmetry.setStyleSheet(
+                    "background-color: #b45309; color: #ffffff; font-weight: bold; padding: 5px;"
+                )
             else:
                 self.mw.btn_impose_symmetry.setText("🔒 Impose Symmetry: OFF")
-                self.mw.btn_impose_symmetry.setStyleSheet("background-color: #6366f1; color: #ffffff; font-weight: bold; padding: 5px;")
+                self.mw.btn_impose_symmetry.setStyleSheet(
+                    "background-color: #6366f1; color: #ffffff; font-weight: bold; padding: 5px;"
+                )
             self.mw.btn_impose_symmetry.blockSignals(False)
 
         if self.mw.symmetry_imposed and self.mw.imposed_sym_res is not None:
@@ -428,4 +496,6 @@ class SymmetryController:
                 5000,
             )
         elif not enabled:
-            self.mw.statusBar().showMessage("Symmetry constraint (Impose Symmetry) turned OFF.", 3500)
+            self.mw.statusBar().showMessage(
+                "Symmetry constraint (Impose Symmetry) turned OFF.", 3500
+            )

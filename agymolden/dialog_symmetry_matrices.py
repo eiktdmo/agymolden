@@ -9,19 +9,23 @@ from PyQt6 import QtCore, QtWidgets
 class SymmetryMatricesDialog(QtWidgets.QDialog):
     """Dialog displaying 3x3 Cartesian symmetry operation matrices with interactive selector."""
 
-    def __init__(self, parent=None, sym_res=None, initial_row: int = 0, bg_color_mode: str = "dark"):
+    def __init__(
+        self, parent=None, sym_res=None, initial_row: int = 0, bg_color_mode: str = "dark"
+    ):
         super().__init__(parent)
         if sym_res is None and parent is not None:
             sym_res = getattr(parent, "current_sym_result", None)
             if sym_res is None and getattr(parent, "zatoms", None):
                 try:
                     from .symmetry import find_symmetry_operations
+
                     syms = [a.symbol for a in parent.zatoms]
                     sym_res = find_symmetry_operations(syms, parent.coords)
                 except Exception:
                     sym_res = None
         if sym_res is None:
             from .symmetry import PointGroupResult, SymmetryOperation
+
             sym_res = PointGroupResult(
                 symbol="C1",
                 operations=[SymmetryOperation("E", np.eye(3), "E (Identity)")],
@@ -50,8 +54,12 @@ class SymmetryMatricesDialog(QtWidgets.QDialog):
         sel_row.addWidget(QtWidgets.QLabel("Select Operation:"))
         self.combo_ops = QtWidgets.QComboBox()
         for idx, op in enumerate(sym_res.operations):
-            details = f" along [{op.axis[0]:.2f}, {op.axis[1]:.2f}, {op.axis[2]:.2f}]" if op.axis is not None else ""
-            self.combo_ops.addItem(f"#{idx+1}: {op.label} ({op.op_type}{details})", idx)
+            details = (
+                f" along [{op.axis[0]:.2f}, {op.axis[1]:.2f}, {op.axis[2]:.2f}]"
+                if op.axis is not None
+                else ""
+            )
+            self.combo_ops.addItem(f"#{idx + 1}: {op.label} ({op.op_type}{details})", idx)
         self.combo_ops.addItem("📑 Display All Operations Side-by-Side", -1)
 
         if 0 <= initial_row < len(sym_res.operations):
@@ -83,11 +91,15 @@ class SymmetryMatricesDialog(QtWidgets.QDialog):
         M = op.matrix
         tr = float(np.trace(M))
         det = float(np.linalg.det(M))
-        details = f" along [{op.axis[0]:.2f}, {op.axis[1]:.2f}, {op.axis[2]:.2f}]" if op.axis is not None else ""
+        details = (
+            f" along [{op.axis[0]:.2f}, {op.axis[1]:.2f}, {op.axis[2]:.2f}]"
+            if op.axis is not None
+            else ""
+        )
         h = [
             f"<div style='margin-bottom:12px; padding:8px; border:1px solid {self.border_col}; border-radius:6px; background:{self.tbl_bg};'>",
             f"<div style='font-size:13px; font-weight:bold; color:#0284c7; margin-bottom:6px;'>"
-            f"Operation #{idx+1}: {op.label} <span style='color:#64748b; font-size:11px;'>({op.op_type}{details})</span></div>",
+            f"Operation #{idx + 1}: {op.label} <span style='color:#64748b; font-size:11px;'>({op.op_type}{details})</span></div>",
             f"<table border='1' cellpadding='5' cellspacing='0' style='border-collapse:collapse; font-family:monospace; background:{self.tbl_bg}; color:{self.tbl_fg}; font-size:12px; margin-bottom:6px;'>",
         ]
         for r in range(3):
@@ -105,7 +117,9 @@ class SymmetryMatricesDialog(QtWidgets.QDialog):
                 h.append(f"<td align='right' style='padding:6px 12px;'>{val_str}</td>")
             h.append("</tr>")
         h.append("</table>")
-        h.append(f"<div style='color:#94a3b8; font-size:11px;'>Trace = {tr:+.3f} &nbsp;|&nbsp; Determinant = {det:+.3f}</div>")
+        h.append(
+            f"<div style='color:#94a3b8; font-size:11px;'>Trace = {tr:+.3f} &nbsp;|&nbsp; Determinant = {det:+.3f}</div>"
+        )
         h.append("</div>")
         return "".join(h)
 
@@ -118,7 +132,9 @@ class SymmetryMatricesDialog(QtWidgets.QDialog):
 
         sel_idx = self.combo_ops.currentData()
         if sel_idx == -1:
-            html_chunks = [self._format_matrix_html(i, op) for i, op in enumerate(self.sym_res.operations)]
+            html_chunks = [
+                self._format_matrix_html(i, op) for i, op in enumerate(self.sym_res.operations)
+            ]
             lbl = QtWidgets.QLabel("".join(html_chunks))
             lbl.setTextFormat(QtCore.Qt.TextFormat.RichText)
             lbl.setWordWrap(True)

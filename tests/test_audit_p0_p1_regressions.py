@@ -31,14 +31,18 @@ def test_pbc_ghost_atom_instance_count_uses_ghost_arr():
         if not (sx == 0 and sy == 0 and sz == 0)
     ]
 
-    ghost_arr = MoleculeViewer._build_ghost_instance_data(dummy, coords, face_shifts, is_white_bg=False)
+    ghost_arr = MoleculeViewer._build_ghost_instance_data(
+        dummy, coords, face_shifts, is_white_bg=False
+    )
     assert ghost_arr.dtype == np.float32
     assert ghost_arr.shape == (26 * 2, 8)
 
     # Verify the instanced draw call uses len(ghost_arr) without raising NameError
     mock_draw = MagicMock()
-    with patch("agymolden.viewer.glBindBuffer"), patch("agymolden.viewer.glBufferData"), patch(
-        "agymolden.viewer.glDrawElementsInstanced", mock_draw
+    with (
+        patch("agymolden.viewer.glBindBuffer"),
+        patch("agymolden.viewer.glBufferData"),
+        patch("agymolden.viewer.glDrawElementsInstanced", mock_draw),
     ):
         from agymolden.viewer import (
             GL_ARRAY_BUFFER,
@@ -77,7 +81,11 @@ def test_fragment_library_has_no_duplicate_keys_and_keeps_both_naphthyls():
                 break
     assert isinstance(fragments_dict, ast.Dict)
 
-    keys = [k.value for k in fragments_dict.keys if isinstance(k, ast.Constant) and isinstance(k.value, str)]
+    keys = [
+        k.value
+        for k in fragments_dict.keys
+        if isinstance(k, ast.Constant) and isinstance(k.value, str)
+    ]
     assert len(keys) == len(set(keys)), "Duplicate keys found in EXPANDED_FRAGMENTS"
 
     from agymolden.fragment_library import EXPANDED_FRAGMENTS as FRAGMENTS
@@ -102,7 +110,11 @@ def test_qm_input_dialog_minimum_size_hint_defined_once():
             break
     assert cls_node is not None
 
-    methods = [n.name for n in cls_node.body if isinstance(n, ast.FunctionDef) and n.name == "minimumSizeHint"]
+    methods = [
+        n.name
+        for n in cls_node.body
+        if isinstance(n, ast.FunctionDef) and n.name == "minimumSizeHint"
+    ]
     assert len(methods) == 1
 
 
@@ -236,7 +248,9 @@ def test_force_field_vibrational_frequencies_physical_and_eckart_projected():
     # CH4: 6 zero TR modes, C-H stretches ~2800-3300 cm^-1
     syms_ch4 = ["C", "H", "H", "H", "H"]
     d = 1.09 / np.sqrt(3.0)
-    coords_ch4 = np.array([[0, 0, 0], [d, d, d], [d, -d, -d], [-d, d, -d], [-d, -d, d]], dtype=float)
+    coords_ch4 = np.array(
+        [[0, 0, 0], [d, d, d], [d, -d, -d], [-d, d, -d], [-d, -d, d]], dtype=float
+    )
     _, va_ch4 = compute_force_field_vibrations(syms_ch4, coords_ch4)
     freqs_ch4 = sorted(float(f) for f in va_ch4.frequencies)
     assert all(abs(f) < 1e-2 for f in freqs_ch4[:6])
@@ -301,7 +315,10 @@ def test_ribbon_toggle_buttons_standardized_and_optimize_unified(qapp):
     win = MainWindow()
     try:
         assert isinstance(win.chk_auto_h, QtWidgets.QPushButton) and win.chk_auto_h.isCheckable()
-        assert isinstance(win.chk_impose_symmetry, QtWidgets.QPushButton) and win.chk_impose_symmetry.isCheckable()
+        assert (
+            isinstance(win.chk_impose_symmetry, QtWidgets.QPushButton)
+            and win.chk_impose_symmetry.isCheckable()
+        )
         # All ribbon/build toggle buttons share one uniform OFF/ON stylesheet
         toggle_btns = (
             win.btn_ribbon_tweezers,
@@ -328,11 +345,3 @@ def test_ribbon_toggle_buttons_standardized_and_optimize_unified(qapp):
         assert not win.btn_toggle_right_pane.isChecked()
     finally:
         win.close()
-
-
-
-
-
-
-
-

@@ -113,29 +113,35 @@ def test_boltzmann_population_thermodynamics():
 def test_kabsch_rmsd_and_clustering():
     # Setup water molecule
     syms = ["O", "H", "H"]
-    c_ref = np.array([
-        [0.0, 0.0, 0.117],
-        [0.0, 0.757, -0.469],
-        [0.0, -0.757, -0.469],
-    ])
+    c_ref = np.array(
+        [
+            [0.0, 0.0, 0.117],
+            [0.0, 0.757, -0.469],
+            [0.0, -0.757, -0.469],
+        ]
+    )
     # Rotated duplicate
-    rot_90 = np.array([
-        [0.0, -1.0, 0.0],
-        [1.0,  0.0, 0.0],
-        [0.0,  0.0, 1.0],
-    ])
+    rot_90 = np.array(
+        [
+            [0.0, -1.0, 0.0],
+            [1.0, 0.0, 0.0],
+            [0.0, 0.0, 1.0],
+        ]
+    )
     c_dup = c_ref @ rot_90.T
 
     # Distinct conformation (bent further)
-    c_distinct = np.array([
-        [0.0, 0.0, 0.117],
-        [0.0, 0.950, -0.300],
-        [0.0, -0.950, -0.300],
-    ])
+    c_distinct = np.array(
+        [
+            [0.0, 0.0, 0.117],
+            [0.0, 0.950, -0.300],
+            [0.0, -0.950, -0.300],
+        ]
+    )
 
     confs = [
         ConformerRecord(1, syms, c_ref, energy=-76.0),
-        ConformerRecord(2, syms, c_dup, energy=-75.999),       # Higher energy duplicate
+        ConformerRecord(2, syms, c_dup, energy=-75.999),  # Higher energy duplicate
         ConformerRecord(3, syms, c_distinct, energy=-75.990),  # Distinct conformer
     ]
 
@@ -180,7 +186,9 @@ def test_export_and_qm_batch_generation(tmp_path):
 
     # Generate ORCA batch
     batch_dir = tmp_path / "orca_batch"
-    gen_files = generate_qm_batch_scripts(confs, str(batch_dir), engine="orca", method="r2SCAN-3c", solvent="Water")
+    gen_files = generate_qm_batch_scripts(
+        confs, str(batch_dir), engine="orca", method="r2SCAN-3c", solvent="Water"
+    )
     assert len(gen_files) >= 4  # 2 inputs + run_batch.sh + run_batch.bat
     inp1 = (batch_dir / "conf_001.inp").read_text()
     assert "! r2SCAN-3c Opt CPCM(Water)" in inp1

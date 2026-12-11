@@ -51,7 +51,9 @@ class SparklinePlot(QtWidgets.QWidget):
         if n < 2:
             painter.setPen(QtGui.QColor("#64748b"))
             painter.setFont(QtGui.QFont("DejaVu Sans", 8))
-            painter.drawText(QtCore.QRect(0, 0, w, h), QtCore.Qt.AlignmentFlag.AlignCenter, "Energy Profile")
+            painter.drawText(
+                QtCore.QRect(0, 0, w, h), QtCore.Qt.AlignmentFlag.AlignCenter, "Energy Profile"
+            )
             painter.end()
             return
 
@@ -93,9 +95,13 @@ class SparklinePlot(QtWidgets.QWidget):
         if 0 <= self.active_step < len(points):
             cur_pt = points[self.active_step]
             # Vertical needle
-            pen_needle = QtGui.QPen(QtGui.QColor(234, 179, 8, 180), 1.2, QtCore.Qt.PenStyle.DashLine)
+            pen_needle = QtGui.QPen(
+                QtGui.QColor(234, 179, 8, 180), 1.2, QtCore.Qt.PenStyle.DashLine
+            )
             painter.setPen(pen_needle)
-            painter.drawLine(QtCore.QPointF(cur_pt.x(), pad_y), QtCore.QPointF(cur_pt.x(), h - pad_y))
+            painter.drawLine(
+                QtCore.QPointF(cur_pt.x(), pad_y), QtCore.QPointF(cur_pt.x(), h - pad_y)
+            )
 
             # Golden needle point
             painter.setBrush(QtGui.QColor("#eab308"))

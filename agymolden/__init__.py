@@ -7,10 +7,10 @@ import argparse
 import logging
 import logging.handlers
 import os
-from pathlib import Path
 import platform
 import sys
 import traceback
+from pathlib import Path
 from typing import Optional
 
 __version__ = "1.2.2"
@@ -26,10 +26,15 @@ _REQUIRED = {
 
 def _install_window_resize_filter(app, QtCore, QtWidgets) -> None:
     """Enable size grips on dialogs and Ctrl+Arrow width/height resizing on all windows."""
+
     class _WindowResizeFilter(QtCore.QObject):
         def eventFilter(self, obj, event):
             etype = event.type()
-            if etype == QtCore.QEvent.Type.Polish and isinstance(obj, QtWidgets.QDialog) and not obj.isVisible():
+            if (
+                etype == QtCore.QEvent.Type.Polish
+                and isinstance(obj, QtWidgets.QDialog)
+                and not obj.isVisible()
+            ):
                 obj.setSizeGripEnabled(True)
                 flags = obj.windowFlags()
                 want_flags = (
@@ -62,26 +67,43 @@ def _install_window_resize_filter(app, QtCore, QtWidgets) -> None:
                     and not (mods & QtCore.Qt.KeyboardModifier.ShiftModifier)
                 )
                 focus = QtWidgets.QApplication.focusWidget()
-                in_text = isinstance(focus, (QtWidgets.QLineEdit, QtWidgets.QTextEdit,
-                                             QtWidgets.QPlainTextEdit, QtWidgets.QAbstractSpinBox))
+                in_text = isinstance(
+                    focus,
+                    (
+                        QtWidgets.QLineEdit,
+                        QtWidgets.QTextEdit,
+                        QtWidgets.QPlainTextEdit,
+                        QtWidgets.QAbstractSpinBox,
+                    ),
+                )
                 # QMainWindow has its own ApplicationShortcut Ctrl+Arrow handler (_on_ctrl_arrow_resize); never hijack it
-                if (ctrl_only and active is not None and not in_text
-                        and not isinstance(active, QtWidgets.QMainWindow)
-                        and event.key() in (
-                    QtCore.Qt.Key.Key_Left,
-                    QtCore.Qt.Key.Key_Right,
-                    QtCore.Qt.Key.Key_Up,
-                    QtCore.Qt.Key.Key_Down,
-                )):
+                if (
+                    ctrl_only
+                    and active is not None
+                    and not in_text
+                    and not isinstance(active, QtWidgets.QMainWindow)
+                    and event.key()
+                    in (
+                        QtCore.Qt.Key.Key_Left,
+                        QtCore.Qt.Key.Key_Right,
+                        QtCore.Qt.Key.Key_Up,
+                        QtCore.Qt.Key.Key_Down,
+                    )
+                ):
                     key = event.key()
                     want_orient = (
                         QtCore.Qt.Orientation.Horizontal
                         if key in (QtCore.Qt.Key.Key_Left, QtCore.Qt.Key.Key_Right)
                         else QtCore.Qt.Orientation.Vertical
                     )
+
                     # Check for a visible multi-pane QSplitter in the arrow's orientation
                     def _visible_pane_count(sp):
-                        return sum(1 for i in range(sp.count()) if sp.widget(i) is not None and not sp.widget(i).isHidden())
+                        return sum(
+                            1
+                            for i in range(sp.count())
+                            if sp.widget(i) is not None and not sp.widget(i).isHidden()
+                        )
 
                     target_sp = None
                     w_cur = focus
@@ -96,7 +118,11 @@ def _install_window_resize_filter(app, QtCore, QtWidgets) -> None:
                         w_cur = w_cur.parentWidget()
                     if target_sp is None:
                         for sp in active.findChildren(QtWidgets.QSplitter):
-                            if sp.isVisible() and sp.orientation() == want_orient and _visible_pane_count(sp) >= 2:
+                            if (
+                                sp.isVisible()
+                                and sp.orientation() == want_orient
+                                and _visible_pane_count(sp) >= 2
+                            ):
                                 target_sp = sp
                                 break
 
@@ -105,12 +131,19 @@ def _install_window_resize_filter(app, QtCore, QtWidgets) -> None:
                             event.accept()
                             return True
                         sizes = target_sp.sizes()
-                        vis_idx = [i for i in range(target_sp.count()) if target_sp.widget(i) is not None and not target_sp.widget(i).isHidden()]
+                        vis_idx = [
+                            i
+                            for i in range(target_sp.count())
+                            if target_sp.widget(i) is not None
+                            and not target_sp.widget(i).isHidden()
+                        ]
                         if len(vis_idx) >= 2:
                             i0, i1 = vis_idx[0], vis_idx[1]
                             # Arrow direction matches divider movement:
                             # Ctrl+Left/Up moves divider left/up (-40); Ctrl+Right/Down moves divider right/down (+40)
-                            delta = -40 if key in (QtCore.Qt.Key.Key_Left, QtCore.Qt.Key.Key_Up) else 40
+                            delta = (
+                                -40 if key in (QtCore.Qt.Key.Key_Left, QtCore.Qt.Key.Key_Up) else 40
+                            )
                             if sizes[i0] + delta >= 80 and sizes[i1] - delta >= 80:
                                 sizes[i0] += delta
                                 sizes[i1] -= delta
@@ -123,7 +156,11 @@ def _install_window_resize_filter(app, QtCore, QtWidgets) -> None:
                             return True
                         step = 40
                         scr = active.screen() or QtWidgets.QApplication.primaryScreen()
-                        avail = scr.availableGeometry() if scr is not None else QtCore.QRect(0, 0, 1920, 1080)
+                        avail = (
+                            scr.availableGeometry()
+                            if scr is not None
+                            else QtCore.QRect(0, 0, 1920, 1080)
+                        )
                         w, h = active.width(), active.height()
                         if key == QtCore.Qt.Key.Key_Left:
                             active.resize(max(active.minimumWidth(), w - step), h)
@@ -143,6 +180,7 @@ def _install_window_resize_filter(app, QtCore, QtWidgets) -> None:
 
 def _install_linux_grab_guard(app, QtCore, QtWidgets) -> None:
     """Prevent stuck X11/XWayland/Wayland pointer & popup grabs when switching apps on Linux."""
+
     class _LinuxGrabGuard(QtCore.QObject):
         def eventFilter(self, obj, event):
             etype = event.type()
@@ -211,12 +249,14 @@ def _log_startup_environment() -> None:
     """Log structured diagnostic line for support & debugging."""
     import importlib.util
     import shutil
+
     log = logging.getLogger("agymolden")
 
     py_ver = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
     qt_ver = "unknown"
     try:
         from PyQt6.QtCore import PYQT_VERSION_STR
+
         qt_ver = PYQT_VERSION_STR
     except Exception:
         logging.getLogger(__name__).debug("Ignored exception", exc_info=True)
@@ -238,7 +278,9 @@ def _log_startup_environment() -> None:
 
 
 def _log_file_path() -> str:
-    base = os.environ.get("XDG_STATE_HOME") or os.path.join(os.path.expanduser("~"), ".local", "state")
+    base = os.environ.get("XDG_STATE_HOME") or os.path.join(
+        os.path.expanduser("~"), ".local", "state"
+    )
     if sys.platform == "win32":
         base = os.environ.get("LOCALAPPDATA", base)
     elif sys.platform == "darwin":
@@ -254,7 +296,9 @@ def _setup_logging(debug: bool) -> None:
     try:
         path = _log_file_path()
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        fh = logging.handlers.RotatingFileHandler(path, maxBytes=500_000, backupCount=2, encoding="utf-8")
+        fh = logging.handlers.RotatingFileHandler(
+            path, maxBytes=500_000, backupCount=2, encoding="utf-8"
+        )
         fh.setFormatter(fmt)
         root.addHandler(fh)
     except OSError:
@@ -298,12 +342,14 @@ def _find_system_libstdcpp() -> Optional[str]:
     candidates = []
     if machine:
         candidates.append(f"/usr/lib/{machine}-linux-gnu/libstdc++.so.6")
-    candidates.extend([
-        "/usr/lib/x86_64-linux-gnu/libstdc++.so.6",
-        "/usr/lib/aarch64-linux-gnu/libstdc++.so.6",
-        "/usr/lib64/libstdc++.so.6",
-        "/usr/lib/libstdc++.so.6",
-    ])
+    candidates.extend(
+        [
+            "/usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+            "/usr/lib/aarch64-linux-gnu/libstdc++.so.6",
+            "/usr/lib64/libstdc++.so.6",
+            "/usr/lib/libstdc++.so.6",
+        ]
+    )
     for path in candidates:
         if os.path.isfile(path):
             return path
@@ -324,10 +370,7 @@ def _configure_linux_display_platform(
 
     has_display = bool(os.environ.get("DISPLAY"))
     has_wayland = bool(os.environ.get("WAYLAND_DISPLAY"))
-    is_wayland_session = (
-        os.environ.get("XDG_SESSION_TYPE", "").lower() == "wayland"
-        or has_wayland
-    )
+    is_wayland_session = os.environ.get("XDG_SESSION_TYPE", "").lower() == "wayland" or has_wayland
 
     if not os.environ.get("QT_QPA_PLATFORM") and (
         force_in_pytest or not os.environ.get("PYTEST_CURRENT_TEST")
@@ -336,9 +379,7 @@ def _configure_linux_display_platform(
             if render_image:
                 os.environ["QT_QPA_PLATFORM"] = "offscreen"
         elif (
-            is_wayland_session
-            and has_display
-            and os.environ.get("AGYMOLDEN_ALLOW_WAYLAND") != "1"
+            is_wayland_session and has_display and os.environ.get("AGYMOLDEN_ALLOW_WAYLAND") != "1"
         ):
             os.environ["QT_QPA_PLATFORM"] = "xcb"
 
@@ -348,14 +389,14 @@ def _configure_linux_display_platform(
     if qpa_primary == "offscreen":
         return
 
-    if qpa_primary == "xcb" or (
-        not qpa_primary and has_display and not is_wayland_session
-    ):
+    if qpa_primary == "xcb" or (not qpa_primary and has_display and not is_wayland_session):
         if not os.environ.get("PYOPENGL_PLATFORM"):
             os.environ["PYOPENGL_PLATFORM"] = "glx"
         os.environ.setdefault("QT_ENABLE_HIGHDPI_SCALING", "1")
         os.environ.setdefault("QT_SCALE_FACTOR_ROUNDING_POLICY", "PassThrough")
-    elif qpa_primary.startswith("wayland") or (not qpa_primary and is_wayland_session and not has_display):
+    elif qpa_primary.startswith("wayland") or (
+        not qpa_primary and is_wayland_session and not has_display
+    ):
         if not os.environ.get("PYOPENGL_PLATFORM"):
             os.environ["PYOPENGL_PLATFORM"] = "egl"
         os.environ.setdefault("QT_ENABLE_HIGHDPI_SCALING", "1")
@@ -364,9 +405,20 @@ def _configure_linux_display_platform(
 
 def main(argv=None):
     raw_args = sys.argv[1:] if argv is None else argv
-    if raw_args and raw_args[0] in ("parse", "gen", "check", "convert", "bundle", "doctor", "install-desktop", "mcp", "--mcp"):
+    if raw_args and raw_args[0] in (
+        "parse",
+        "gen",
+        "check",
+        "convert",
+        "bundle",
+        "doctor",
+        "install-desktop",
+        "mcp",
+        "--mcp",
+    ):
         if raw_args[0] in ("mcp", "--mcp"):
             from .mcp_server import run_mcp_server_stdio
+
             run_mcp_server_stdio()
             sys.exit(0)
         from .cli import (
@@ -380,6 +432,7 @@ def main(argv=None):
             cmd_mcp,
             cmd_parse,
         )
+
         cli_p = build_cli_parser()
         cli_args = cli_p.parse_args(raw_args)
         if cli_args.subcommand == "parse":
@@ -400,16 +453,47 @@ def main(argv=None):
             sys.exit(cmd_mcp(cli_args))
 
     parser = argparse.ArgumentParser(
-        prog="agymolden", description="AgyMol - Z-Matrix molecular builder & quantum chemistry viewer"
+        prog="agymolden",
+        description="AgyMol - Z-Matrix molecular builder & quantum chemistry viewer",
     )
-    parser.add_argument("file", nargs="?", help="molecule file to open (.zmat, .inp, .gjf, .xyz, .cube, .molden, .out, .log)")
-    parser.add_argument("--render-image", dest="render_image", help="render publication-quality PNG offscreen and exit without opening GUI")
-    parser.add_argument("--width", type=int, default=1920, help="image render width in pixels (default: 1920)")
-    parser.add_argument("--height", type=int, default=1080, help="image render height in pixels (default: 1080)")
-    parser.add_argument("--background", dest="background", choices=["dark", "white", "transparent"], default="dark", help="render image background color: dark, white, or transparent (default: dark)")
-    parser.add_argument("--transparent", action="store_true", help="render image with transparent background (shorthand for --background transparent)")
-    parser.add_argument("--scale", type=float, default=None, help="global UI scale factor, e.g. 1.25 or 1.5")
-    parser.add_argument("--font-size", dest="font_size", type=int, default=None, help="base UI font size in points (8-22)")
+    parser.add_argument(
+        "file",
+        nargs="?",
+        help="molecule file to open (.zmat, .inp, .gjf, .xyz, .cube, .molden, .out, .log)",
+    )
+    parser.add_argument(
+        "--render-image",
+        dest="render_image",
+        help="render publication-quality PNG offscreen and exit without opening GUI",
+    )
+    parser.add_argument(
+        "--width", type=int, default=1920, help="image render width in pixels (default: 1920)"
+    )
+    parser.add_argument(
+        "--height", type=int, default=1080, help="image render height in pixels (default: 1080)"
+    )
+    parser.add_argument(
+        "--background",
+        dest="background",
+        choices=["dark", "white", "transparent"],
+        default="dark",
+        help="render image background color: dark, white, or transparent (default: dark)",
+    )
+    parser.add_argument(
+        "--transparent",
+        action="store_true",
+        help="render image with transparent background (shorthand for --background transparent)",
+    )
+    parser.add_argument(
+        "--scale", type=float, default=None, help="global UI scale factor, e.g. 1.25 or 1.5"
+    )
+    parser.add_argument(
+        "--font-size",
+        dest="font_size",
+        type=int,
+        default=None,
+        help="base UI font size in points (8-22)",
+    )
     parser.add_argument("--debug", action="store_true", help="verbose logging to the console")
     parser.add_argument("--version", action="version", version=f"AgyMol {__version__}")
     args, qt_args = parser.parse_known_args(sys.argv[1:] if argv is None else argv)
@@ -512,6 +596,7 @@ def main(argv=None):
         app.setWindowIcon(QtGui.QIcon(str(_icon_path)))
     from agymolden.session_state import install_file_dialog_session_memory
     from agymolden.ui_safeguards import install_low_resolution_safeguards
+
     install_file_dialog_session_memory()
     install_low_resolution_safeguards(app)
     app.setApplicationName("AgyMolden")
@@ -533,7 +618,9 @@ def main(argv=None):
     # Headless / Batch rendering mode
     if args.render_image:
         if not args.file:
-            sys.stderr.write("Error: --render-image requires an input file (e.g., agymolden mol.xyz --render-image out.png)\n")
+            sys.stderr.write(
+                "Error: --render-image requires an input file (e.g., agymolden mol.xyz --render-image out.png)\n"
+            )
             sys.exit(1)
         window.setProperty("_skip_screen_clamp", True)
         window.resize(args.width, args.height)
@@ -542,9 +629,13 @@ def main(argv=None):
         QtWidgets.QApplication.processEvents()
         is_transparent = args.transparent or (args.background == "transparent")
         bg_mode = "white" if args.background == "white" else "dark"
-        window.export_image(args.render_image, transparent=is_transparent, bg_mode=bg_mode, scale=1, clean_only=True)
+        window.export_image(
+            args.render_image, transparent=is_transparent, bg_mode=bg_mode, scale=1, clean_only=True
+        )
         bg_desc = "transparent" if is_transparent else bg_mode
-        print(f"Successfully rendered {args.width}x{args.height} image ({bg_desc} background) to: {args.render_image}")
+        print(
+            f"Successfully rendered {args.width}x{args.height} image ({bg_desc} background) to: {args.render_image}"
+        )
         sys.exit(0)
 
     window.showMaximized()

@@ -40,12 +40,12 @@ class KeymapPlainTextEdit(QtWidgets.QPlainTextEdit):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.keymap_mode = "plain"  # "plain", "vim", "emacs"
-        self.vim_mode = "insert"    # "normal", "insert", "visual", "visual_line"
+        self.vim_mode = "insert"  # "normal", "insert", "visual", "visual_line"
         self.mode_label: Optional[QtWidgets.QLabel] = None
         self.kill_ring: List[str] = []
         self.mark_position: Optional[int] = None
         self.emacs_prefix: Optional[str] = None  # None, "C-x", "C-c"
-        self.vim_prefix: Optional[str] = None   # None, "d", "y", "c", "g"
+        self.vim_prefix: Optional[str] = None  # None, "d", "y", "c", "g"
         self.vim_yank_buffer: str = ""
         self.visual_start_pos: Optional[int] = None
 
@@ -67,12 +67,16 @@ class KeymapPlainTextEdit(QtWidgets.QPlainTextEdit):
             if self.keymap_mode == "vim":
                 pfx = f" [{self.vim_prefix}]" if self.vim_prefix else ""
                 self.mode_label.setText(f"<b>[VIM: {self.vim_mode.upper()}{pfx}]</b>")
-                self.mode_label.setStyleSheet("color: #38bdf8; font-family: monospace; font-weight: bold;")
+                self.mode_label.setStyleSheet(
+                    "color: #38bdf8; font-family: monospace; font-weight: bold;"
+                )
             elif self.keymap_mode == "emacs":
                 pfx = f" {self.emacs_prefix}" if self.emacs_prefix else ""
                 mark_str = " (Mark set)" if self.mark_position is not None else ""
                 self.mode_label.setText(f"<b>[EMACS{pfx}{mark_str}]</b>")
-                self.mode_label.setStyleSheet("color: #f472b6; font-family: monospace; font-weight: bold;")
+                self.mode_label.setStyleSheet(
+                    "color: #f472b6; font-family: monospace; font-weight: bold;"
+                )
             else:
                 self.mode_label.setText("")
 
@@ -156,10 +160,16 @@ class KeymapPlainTextEdit(QtWidgets.QPlainTextEdit):
                     self.setTextCursor(cursor)
                     return
                 elif key == QtCore.Qt.Key.Key_K:  # C-k: Kill to end of line (store in kill ring)
-                    cursor.movePosition(QtGui.QTextCursor.MoveOperation.EndOfLine, QtGui.QTextCursor.MoveMode.KeepAnchor)
+                    cursor.movePosition(
+                        QtGui.QTextCursor.MoveOperation.EndOfLine,
+                        QtGui.QTextCursor.MoveMode.KeepAnchor,
+                    )
                     if not cursor.hasSelection():
                         # At end of line: kill newline
-                        cursor.movePosition(QtGui.QTextCursor.MoveOperation.Right, QtGui.QTextCursor.MoveMode.KeepAnchor)
+                        cursor.movePosition(
+                            QtGui.QTextCursor.MoveOperation.Right,
+                            QtGui.QTextCursor.MoveMode.KeepAnchor,
+                        )
                     killed_text = cursor.selectedText()
                     if killed_text:
                         self.kill_ring.append(killed_text)
@@ -168,7 +178,9 @@ class KeymapPlainTextEdit(QtWidgets.QPlainTextEdit):
                     return
                 elif key == QtCore.Qt.Key.Key_W:  # C-w: Kill region (cut)
                     if self.mark_position is not None:
-                        cursor.setPosition(self.mark_position, QtGui.QTextCursor.MoveMode.KeepAnchor)
+                        cursor.setPosition(
+                            self.mark_position, QtGui.QTextCursor.MoveMode.KeepAnchor
+                        )
                     sel = cursor.selectedText()
                     if sel:
                         self.kill_ring.append(sel)
@@ -190,7 +202,9 @@ class KeymapPlainTextEdit(QtWidgets.QPlainTextEdit):
                 elif key == QtCore.Qt.Key.Key_H:  # C-h: Backspace (delete backward char)
                     cursor.deletePreviousChar()
                     return
-                elif key == QtCore.Qt.Key.Key_O:  # C-o: Open line (insert newline without moving cursor)
+                elif (
+                    key == QtCore.Qt.Key.Key_O
+                ):  # C-o: Open line (insert newline without moving cursor)
                     cursor.insertText("\n")
                     cursor.movePosition(QtGui.QTextCursor.MoveOperation.Left)
                     self.setTextCursor(cursor)
@@ -198,7 +212,10 @@ class KeymapPlainTextEdit(QtWidgets.QPlainTextEdit):
                 elif key == QtCore.Qt.Key.Key_T:  # C-t: Transpose characters
                     pos = cursor.position()
                     if pos > 0:
-                        cursor.movePosition(QtGui.QTextCursor.MoveOperation.Left, QtGui.QTextCursor.MoveMode.KeepAnchor)
+                        cursor.movePosition(
+                            QtGui.QTextCursor.MoveOperation.Left,
+                            QtGui.QTextCursor.MoveMode.KeepAnchor,
+                        )
                         ch2 = cursor.selectedText()
                         cursor.removeSelectedText()
                         cursor.movePosition(QtGui.QTextCursor.MoveOperation.Left)
@@ -209,11 +226,16 @@ class KeymapPlainTextEdit(QtWidgets.QPlainTextEdit):
                 elif key == QtCore.Qt.Key.Key_L:  # C-l: Recenter scroll
                     self.centerCursor()
                     return
-                elif key == QtCore.Qt.Key.Key_Space or (key == QtCore.Qt.Key.Key_At and shift):  # C-Space or C-@: Set mark
+                elif key == QtCore.Qt.Key.Key_Space or (
+                    key == QtCore.Qt.Key.Key_At and shift
+                ):  # C-Space or C-@: Set mark
                     self.mark_position = cursor.position()
                     self._update_mode_label()
                     return
-                elif key in (QtCore.Qt.Key.Key_Slash, QtCore.Qt.Key.Key_Underscore):  # C-/ or C-_ : Undo
+                elif key in (
+                    QtCore.Qt.Key.Key_Slash,
+                    QtCore.Qt.Key.Key_Underscore,
+                ):  # C-/ or C-_ : Undo
                     self.undo()
                     return
                 elif key == QtCore.Qt.Key.Key_V:  # C-v: Scroll down one screen (PageDown)
@@ -231,15 +253,23 @@ class KeymapPlainTextEdit(QtWidgets.QPlainTextEdit):
                     self.setTextCursor(cursor)
                     return
                 elif key == QtCore.Qt.Key.Key_D:  # M-d: Kill word forward
-                    cursor.movePosition(QtGui.QTextCursor.MoveOperation.NextWord, QtGui.QTextCursor.MoveMode.KeepAnchor)
+                    cursor.movePosition(
+                        QtGui.QTextCursor.MoveOperation.NextWord,
+                        QtGui.QTextCursor.MoveMode.KeepAnchor,
+                    )
                     sel = cursor.selectedText()
                     if sel:
                         self.kill_ring.append(sel)
                     cursor.removeSelectedText()
                     self.setTextCursor(cursor)
                     return
-                elif key == QtCore.Qt.Key.Key_Backspace or key == QtCore.Qt.Key.Key_Delete:  # M-Backspace: Kill word backward
-                    cursor.movePosition(QtGui.QTextCursor.MoveOperation.PreviousWord, QtGui.QTextCursor.MoveMode.KeepAnchor)
+                elif (
+                    key == QtCore.Qt.Key.Key_Backspace or key == QtCore.Qt.Key.Key_Delete
+                ):  # M-Backspace: Kill word backward
+                    cursor.movePosition(
+                        QtGui.QTextCursor.MoveOperation.PreviousWord,
+                        QtGui.QTextCursor.MoveMode.KeepAnchor,
+                    )
                     sel = cursor.selectedText()
                     if sel:
                         self.kill_ring.append(sel)
@@ -248,7 +278,9 @@ class KeymapPlainTextEdit(QtWidgets.QPlainTextEdit):
                     return
                 elif key == QtCore.Qt.Key.Key_W:  # M-w: Copy region to kill ring
                     if self.mark_position is not None:
-                        cursor.setPosition(self.mark_position, QtGui.QTextCursor.MoveMode.KeepAnchor)
+                        cursor.setPosition(
+                            self.mark_position, QtGui.QTextCursor.MoveMode.KeepAnchor
+                        )
                     sel = cursor.selectedText()
                     if sel:
                         self.kill_ring.append(sel)
@@ -262,30 +294,45 @@ class KeymapPlainTextEdit(QtWidgets.QPlainTextEdit):
                         self.verticalScrollBar().value() - self.verticalScrollBar().pageStep()
                     )
                     return
-                elif key in (QtCore.Qt.Key.Key_Less, QtCore.Qt.Key.Key_Comma):  # M-< : Beginning of buffer
+                elif key in (
+                    QtCore.Qt.Key.Key_Less,
+                    QtCore.Qt.Key.Key_Comma,
+                ):  # M-< : Beginning of buffer
                     cursor.movePosition(QtGui.QTextCursor.MoveOperation.Start)
                     self.setTextCursor(cursor)
                     return
-                elif key in (QtCore.Qt.Key.Key_Greater, QtCore.Qt.Key.Key_Period):  # M-> : End of buffer
+                elif key in (
+                    QtCore.Qt.Key.Key_Greater,
+                    QtCore.Qt.Key.Key_Period,
+                ):  # M-> : End of buffer
                     cursor.movePosition(QtGui.QTextCursor.MoveOperation.End)
                     self.setTextCursor(cursor)
                     return
                 elif key == QtCore.Qt.Key.Key_U:  # M-u: Uppercase word
-                    cursor.movePosition(QtGui.QTextCursor.MoveOperation.NextWord, QtGui.QTextCursor.MoveMode.KeepAnchor)
+                    cursor.movePosition(
+                        QtGui.QTextCursor.MoveOperation.NextWord,
+                        QtGui.QTextCursor.MoveMode.KeepAnchor,
+                    )
                     sel = cursor.selectedText()
                     if sel:
                         cursor.insertText(sel.upper())
                     self.setTextCursor(cursor)
                     return
                 elif key == QtCore.Qt.Key.Key_L:  # M-l: Lowercase word
-                    cursor.movePosition(QtGui.QTextCursor.MoveOperation.NextWord, QtGui.QTextCursor.MoveMode.KeepAnchor)
+                    cursor.movePosition(
+                        QtGui.QTextCursor.MoveOperation.NextWord,
+                        QtGui.QTextCursor.MoveMode.KeepAnchor,
+                    )
                     sel = cursor.selectedText()
                     if sel:
                         cursor.insertText(sel.lower())
                     self.setTextCursor(cursor)
                     return
                 elif key == QtCore.Qt.Key.Key_C:  # M-c: Capitalize word
-                    cursor.movePosition(QtGui.QTextCursor.MoveOperation.NextWord, QtGui.QTextCursor.MoveMode.KeepAnchor)
+                    cursor.movePosition(
+                        QtGui.QTextCursor.MoveOperation.NextWord,
+                        QtGui.QTextCursor.MoveMode.KeepAnchor,
+                    )
                     sel = cursor.selectedText()
                     if sel:
                         cursor.insertText(sel.capitalize())
@@ -294,7 +341,10 @@ class KeymapPlainTextEdit(QtWidgets.QPlainTextEdit):
                 elif key == QtCore.Qt.Key.Key_T:  # M-t: Transpose words
                     # Move previous word and next word
                     cursor.movePosition(QtGui.QTextCursor.MoveOperation.PreviousWord)
-                    cursor.movePosition(QtGui.QTextCursor.MoveOperation.NextWord, QtGui.QTextCursor.MoveMode.KeepAnchor)
+                    cursor.movePosition(
+                        QtGui.QTextCursor.MoveOperation.NextWord,
+                        QtGui.QTextCursor.MoveMode.KeepAnchor,
+                    )
                     w1 = cursor.selectedText()
                     cursor.removeSelectedText()
                     cursor.movePosition(QtGui.QTextCursor.MoveOperation.NextWord)
@@ -308,7 +358,9 @@ class KeymapPlainTextEdit(QtWidgets.QPlainTextEdit):
 
             # Insert Mode
             if self.vim_mode == "insert":
-                if key == QtCore.Qt.Key.Key_Escape or (ctrl and key == QtCore.Qt.Key.Key_BracketLeft):
+                if key == QtCore.Qt.Key.Key_Escape or (
+                    ctrl and key == QtCore.Qt.Key.Key_BracketLeft
+                ):
                     self.vim_mode = "normal"
                     self.setCursorWidth(8)
                     cursor.movePosition(QtGui.QTextCursor.MoveOperation.Left)
@@ -320,7 +372,9 @@ class KeymapPlainTextEdit(QtWidgets.QPlainTextEdit):
 
             # Visual Mode (character-wise or line-wise)
             if self.vim_mode in ("visual", "visual_line"):
-                if key == QtCore.Qt.Key.Key_Escape or (ctrl and key in (QtCore.Qt.Key.Key_BracketLeft, QtCore.Qt.Key.Key_C)):
+                if key == QtCore.Qt.Key.Key_Escape or (
+                    ctrl and key in (QtCore.Qt.Key.Key_BracketLeft, QtCore.Qt.Key.Key_C)
+                ):
                     self.vim_mode = "normal"
                     self.setCursorWidth(8)
                     cursor.clearSelection()
@@ -334,7 +388,7 @@ class KeymapPlainTextEdit(QtWidgets.QPlainTextEdit):
                     sel = cursor.selectedText()
                     if sel:
                         self.vim_yank_buffer = sel
-                        QtWidgets.QApplication.clipboard().setText(sel.replace('\u2029', '\n'))
+                        QtWidgets.QApplication.clipboard().setText(sel.replace("\u2029", "\n"))
                     self.vim_mode = "normal"
                     self.setCursorWidth(8)
                     cursor.clearSelection()
@@ -346,7 +400,7 @@ class KeymapPlainTextEdit(QtWidgets.QPlainTextEdit):
                     sel = cursor.selectedText()
                     if sel:
                         self.vim_yank_buffer = sel
-                        QtWidgets.QApplication.clipboard().setText(sel.replace('\u2029', '\n'))
+                        QtWidgets.QApplication.clipboard().setText(sel.replace("\u2029", "\n"))
                         cursor.removeSelectedText()
                     self.vim_mode = "normal"
                     self.setCursorWidth(8)
@@ -357,7 +411,7 @@ class KeymapPlainTextEdit(QtWidgets.QPlainTextEdit):
                     sel = cursor.selectedText()
                     if sel:
                         self.vim_yank_buffer = sel
-                        QtWidgets.QApplication.clipboard().setText(sel.replace('\u2029', '\n'))
+                        QtWidgets.QApplication.clipboard().setText(sel.replace("\u2029", "\n"))
                         cursor.removeSelectedText()
                     self.vim_mode = "insert"
                     self.setCursorWidth(1)
@@ -421,10 +475,14 @@ class KeymapPlainTextEdit(QtWidgets.QPlainTextEdit):
                 if ctrl:
                     step = self.verticalScrollBar().pageStep()
                     if key == QtCore.Qt.Key.Key_D:  # Ctrl+D: Half page down
-                        self.verticalScrollBar().setValue(self.verticalScrollBar().value() + step // 2)
+                        self.verticalScrollBar().setValue(
+                            self.verticalScrollBar().value() + step // 2
+                        )
                         return
                     elif key == QtCore.Qt.Key.Key_U:  # Ctrl+U: Half page up
-                        self.verticalScrollBar().setValue(self.verticalScrollBar().value() - step // 2)
+                        self.verticalScrollBar().setValue(
+                            self.verticalScrollBar().value() - step // 2
+                        )
                         return
                     elif key == QtCore.Qt.Key.Key_F:  # Ctrl+F: Full page down
                         self.verticalScrollBar().setValue(self.verticalScrollBar().value() + step)
@@ -442,20 +500,29 @@ class KeymapPlainTextEdit(QtWidgets.QPlainTextEdit):
                     self._update_mode_label()
                     if key == QtCore.Qt.Key.Key_D:  # dd: Delete line
                         cursor.movePosition(QtGui.QTextCursor.MoveOperation.StartOfLine)
-                        cursor.movePosition(QtGui.QTextCursor.MoveOperation.Down, QtGui.QTextCursor.MoveMode.KeepAnchor)
+                        cursor.movePosition(
+                            QtGui.QTextCursor.MoveOperation.Down,
+                            QtGui.QTextCursor.MoveMode.KeepAnchor,
+                        )
                         sel = cursor.selectedText()
                         self.vim_yank_buffer = sel if sel else ""
                         cursor.removeSelectedText()
                         self.setTextCursor(cursor)
                         return
                     elif key == QtCore.Qt.Key.Key_W:  # dw: Delete word
-                        cursor.movePosition(QtGui.QTextCursor.MoveOperation.NextWord, QtGui.QTextCursor.MoveMode.KeepAnchor)
+                        cursor.movePosition(
+                            QtGui.QTextCursor.MoveOperation.NextWord,
+                            QtGui.QTextCursor.MoveMode.KeepAnchor,
+                        )
                         self.vim_yank_buffer = cursor.selectedText()
                         cursor.removeSelectedText()
                         self.setTextCursor(cursor)
                         return
                     elif key == QtCore.Qt.Key.Key_Dollar:  # d$: Delete to end of line
-                        cursor.movePosition(QtGui.QTextCursor.MoveOperation.EndOfLine, QtGui.QTextCursor.MoveMode.KeepAnchor)
+                        cursor.movePosition(
+                            QtGui.QTextCursor.MoveOperation.EndOfLine,
+                            QtGui.QTextCursor.MoveMode.KeepAnchor,
+                        )
                         self.vim_yank_buffer = cursor.selectedText()
                         cursor.removeSelectedText()
                         self.setTextCursor(cursor)
@@ -467,23 +534,38 @@ class KeymapPlainTextEdit(QtWidgets.QPlainTextEdit):
                     self._update_mode_label()
                     if key == QtCore.Qt.Key.Key_Y:  # yy: Yank line
                         cursor.movePosition(QtGui.QTextCursor.MoveOperation.StartOfLine)
-                        cursor.movePosition(QtGui.QTextCursor.MoveOperation.Down, QtGui.QTextCursor.MoveMode.KeepAnchor)
+                        cursor.movePosition(
+                            QtGui.QTextCursor.MoveOperation.Down,
+                            QtGui.QTextCursor.MoveMode.KeepAnchor,
+                        )
                         self.vim_yank_buffer = cursor.selectedText()
-                        QtWidgets.QApplication.clipboard().setText(self.vim_yank_buffer.replace('\u2029', '\n'))
+                        QtWidgets.QApplication.clipboard().setText(
+                            self.vim_yank_buffer.replace("\u2029", "\n")
+                        )
                         cursor.movePosition(QtGui.QTextCursor.MoveOperation.StartOfLine)
                         self.setTextCursor(cursor)
                         return
                     elif key == QtCore.Qt.Key.Key_W:  # yw: Yank word
-                        cursor.movePosition(QtGui.QTextCursor.MoveOperation.NextWord, QtGui.QTextCursor.MoveMode.KeepAnchor)
+                        cursor.movePosition(
+                            QtGui.QTextCursor.MoveOperation.NextWord,
+                            QtGui.QTextCursor.MoveMode.KeepAnchor,
+                        )
                         self.vim_yank_buffer = cursor.selectedText()
-                        QtWidgets.QApplication.clipboard().setText(self.vim_yank_buffer.replace('\u2029', '\n'))
+                        QtWidgets.QApplication.clipboard().setText(
+                            self.vim_yank_buffer.replace("\u2029", "\n")
+                        )
                         cursor.clearSelection()
                         self.setTextCursor(cursor)
                         return
                     elif key == QtCore.Qt.Key.Key_Dollar:  # y$: Yank to end of line
-                        cursor.movePosition(QtGui.QTextCursor.MoveOperation.EndOfLine, QtGui.QTextCursor.MoveMode.KeepAnchor)
+                        cursor.movePosition(
+                            QtGui.QTextCursor.MoveOperation.EndOfLine,
+                            QtGui.QTextCursor.MoveMode.KeepAnchor,
+                        )
                         self.vim_yank_buffer = cursor.selectedText()
-                        QtWidgets.QApplication.clipboard().setText(self.vim_yank_buffer.replace('\u2029', '\n'))
+                        QtWidgets.QApplication.clipboard().setText(
+                            self.vim_yank_buffer.replace("\u2029", "\n")
+                        )
                         cursor.clearSelection()
                         self.setTextCursor(cursor)
                         return
@@ -494,7 +576,10 @@ class KeymapPlainTextEdit(QtWidgets.QPlainTextEdit):
                     self._update_mode_label()
                     if key == QtCore.Qt.Key.Key_C:  # cc: Change line
                         cursor.movePosition(QtGui.QTextCursor.MoveOperation.StartOfLine)
-                        cursor.movePosition(QtGui.QTextCursor.MoveOperation.EndOfLine, QtGui.QTextCursor.MoveMode.KeepAnchor)
+                        cursor.movePosition(
+                            QtGui.QTextCursor.MoveOperation.EndOfLine,
+                            QtGui.QTextCursor.MoveMode.KeepAnchor,
+                        )
                         cursor.removeSelectedText()
                         self.vim_mode = "insert"
                         self.setCursorWidth(1)
@@ -502,7 +587,10 @@ class KeymapPlainTextEdit(QtWidgets.QPlainTextEdit):
                         self._update_mode_label()
                         return
                     elif key == QtCore.Qt.Key.Key_W:  # cw: Change word
-                        cursor.movePosition(QtGui.QTextCursor.MoveOperation.NextWord, QtGui.QTextCursor.MoveMode.KeepAnchor)
+                        cursor.movePosition(
+                            QtGui.QTextCursor.MoveOperation.NextWord,
+                            QtGui.QTextCursor.MoveMode.KeepAnchor,
+                        )
                         cursor.removeSelectedText()
                         self.vim_mode = "insert"
                         self.setCursorWidth(1)
@@ -544,11 +632,17 @@ class KeymapPlainTextEdit(QtWidgets.QPlainTextEdit):
                         self.vim_mode = "visual_line"
                         cursor.movePosition(QtGui.QTextCursor.MoveOperation.StartOfLine)
                         self.visual_start_pos = cursor.position()
-                        cursor.movePosition(QtGui.QTextCursor.MoveOperation.EndOfLine, QtGui.QTextCursor.MoveMode.KeepAnchor)
+                        cursor.movePosition(
+                            QtGui.QTextCursor.MoveOperation.EndOfLine,
+                            QtGui.QTextCursor.MoveMode.KeepAnchor,
+                        )
                     else:  # v: Visual character
                         self.vim_mode = "visual"
                         self.visual_start_pos = cursor.position()
-                        cursor.movePosition(QtGui.QTextCursor.MoveOperation.Right, QtGui.QTextCursor.MoveMode.KeepAnchor)
+                        cursor.movePosition(
+                            QtGui.QTextCursor.MoveOperation.Right,
+                            QtGui.QTextCursor.MoveMode.KeepAnchor,
+                        )
                     self.setTextCursor(cursor)
                     self._update_mode_label()
                     return
@@ -593,9 +687,9 @@ class KeymapPlainTextEdit(QtWidgets.QPlainTextEdit):
                         if shift:  # P: before cursor
                             cursor.insertText(text_to_put)
                         else:  # p: after cursor
-                            if '\n' in text_to_put or '\u2029' in text_to_put:
+                            if "\n" in text_to_put or "\u2029" in text_to_put:
                                 cursor.movePosition(QtGui.QTextCursor.MoveOperation.EndOfLine)
-                                cursor.insertText("\n" + text_to_put.strip('\n\u2029'))
+                                cursor.insertText("\n" + text_to_put.strip("\n\u2029"))
                             else:
                                 cursor.movePosition(QtGui.QTextCursor.MoveOperation.Right)
                                 cursor.insertText(text_to_put)
@@ -674,6 +768,7 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         super().__init__(parent)
         self.setWindowTitle("newBRORSEN Input Builder (Positrons, NEO & CCSD(T))")
         from ..theme import fit_dialog_to_screen
+
         fit_dialog_to_screen(self, 920, 900, full_height=True)
 
         self.symbols = symbols or []
@@ -685,6 +780,7 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         if not self.zatoms and len(self.symbols) > 0 and len(self.coords) == len(self.symbols):
             try:
                 from agymolden.zmatrix import cartesian_to_zmatrix
+
                 self.zatoms = cartesian_to_zmatrix(self.symbols, self.coords)
             except Exception as e:
                 print(f"Notice: Could not auto-generate zatoms: {e}")
@@ -722,7 +818,9 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
 
         btn_add_pos_stage = QtWidgets.QPushButton("✨ + Positron Stage (%next)")
         btn_add_pos_stage.setStyleSheet("font-weight: bold; color: #38bdf8;")
-        btn_add_pos_stage.setToolTip("Add a chained Stage 2 configured for Positron Hartree-Fock / DFT / CC calculation")
+        btn_add_pos_stage.setToolTip(
+            "Add a chained Stage 2 configured for Positron Hartree-Fock / DFT / CC calculation"
+        )
         btn_add_pos_stage.clicked.connect(self._on_add_positron_stage)
         stage_layout.addWidget(btn_add_pos_stage)
 
@@ -762,7 +860,9 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         preview_header.addWidget(QtWidgets.QLabel("<b>Live Input File Preview (*.inp):</b>"))
 
         self.chk_edit_preview = QtWidgets.QCheckBox("✏️ Direct Edit")
-        self.chk_edit_preview.setToolTip("Unlock the preview text to type or edit directives manually")
+        self.chk_edit_preview.setToolTip(
+            "Unlock the preview text to type or edit directives manually"
+        )
         self.chk_edit_preview.toggled.connect(self._on_toggle_edit_preview)
         preview_header.addWidget(self.chk_edit_preview)
 
@@ -771,7 +871,9 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         self.combo_keymap.addItem("⌨️ Plain", "plain")
         self.combo_keymap.addItem("⌨️ Vim", "vim")
         self.combo_keymap.addItem("⌨️ Emacs", "emacs")
-        self.combo_keymap.setToolTip("Editor keybinding mode: Standard, Vim (hjkl, i, Esc, etc.), or Emacs (C-a, C-e, C-k, etc.)")
+        self.combo_keymap.setToolTip(
+            "Editor keybinding mode: Standard, Vim (hjkl, i, Esc, etc.), or Emacs (C-a, C-e, C-k, etc.)"
+        )
         self.combo_keymap.setEnabled(False)
         self.combo_keymap.currentIndexChanged.connect(self._on_keymap_changed)
         preview_header.addWidget(self.combo_keymap)
@@ -809,7 +911,9 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         bottom_bar = QtWidgets.QHBoxLayout()
 
         btn_open = QtWidgets.QPushButton("📂 Open .inp File...")
-        btn_open.setToolTip("Open and parse an existing newBRORSEN *.inp input file into the builder")
+        btn_open.setToolTip(
+            "Open and parse an existing newBRORSEN *.inp input file into the builder"
+        )
         btn_open.clicked.connect(self._on_open_input_file)
         bottom_bar.addWidget(btn_open)
 
@@ -823,14 +927,18 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         bottom_bar.addWidget(btn_save)
 
         btn_run = QtWidgets.QPushButton("▶ Run Calculation...")
-        btn_run.setStyleSheet("background-color: #059669; color: white; font-weight: bold; padding: 4px 10px;")
+        btn_run.setStyleSheet(
+            "background-color: #059669; color: white; font-weight: bold; padding: 4px 10px;"
+        )
         btn_run.setToolTip("Save input file and launch newBRORSEN live calculation monitor")
         btn_run.clicked.connect(self._on_run_calculation)
         bottom_bar.addWidget(btn_run)
 
         # Multi-Package Pipeline Stage Chaining (Option A)
         btn_chain_qm = QtWidgets.QPushButton("🔗 + Chain Stage (ORCA / PySCF / QM)...")
-        btn_chain_qm.setStyleSheet("background-color: #0d9488; color: white; font-weight: bold; padding: 4px 10px;")
+        btn_chain_qm.setStyleSheet(
+            "background-color: #0d9488; color: white; font-weight: bold; padding: 4px 10px;"
+        )
         btn_chain_qm.setToolTip(
             "Multi-Package Calculation Pipeline: Save this newBRORSEN input (Stage 1) and immediately\n"
             "open QM Setup to configure a companion stage in ORCA, PySCF, Gaussian, or openLOWDIN!"
@@ -864,7 +972,9 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         self.txt_jobname.textEdited.connect(self._on_jobname_user_edited)
         self.txt_jobname.textChanged.connect(self._on_jobname_text_changed)
         btn_regen_jobname = QtWidgets.QPushButton("🔄 Auto")
-        btn_regen_jobname.setToolTip("Auto-generate job name from stoichiometry, method, basis set, and run type")
+        btn_regen_jobname.setToolTip(
+            "Auto-generate job name from stoichiometry, method, basis set, and run type"
+        )
         btn_regen_jobname.clicked.connect(self._on_regenerate_jobname_clicked)
         jobname_layout.addWidget(self.txt_jobname)
         jobname_layout.addWidget(btn_regen_jobname)
@@ -927,7 +1037,9 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         self.spin_verbose = QtWidgets.QSpinBox()
         self.spin_verbose.setRange(0, 9)
         self.spin_verbose.setValue(4)
-        self.spin_verbose.setToolTip("PySCF Verbosity (%verbose): 4=Detailed SCF convergence/iterations & orbital reports (Recommended), 5=Debug, 0=Quiet")
+        self.spin_verbose.setToolTip(
+            "PySCF Verbosity (%verbose): 4=Detailed SCF convergence/iterations & orbital reports (Recommended), 5=Debug, 0=Quiet"
+        )
         self.spin_verbose.valueChanged.connect(self._on_field_changed)
         form.addRow("Output Verbosity (%verbose):", self.spin_verbose)
 
@@ -945,8 +1057,12 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
 
         btn_fmt_info = QtWidgets.QToolButton()
         btn_fmt_info.setText("ℹ️")
-        btn_fmt_info.setToolTip("View detailed explanation of Geometry Format options (* xyz vs * zmat)")
-        btn_fmt_info.setStyleSheet("font-weight: bold; font-size: 13px; color: #0284c7; border: none; padding: 2px 6px;")
+        btn_fmt_info.setToolTip(
+            "View detailed explanation of Geometry Format options (* xyz vs * zmat)"
+        )
+        btn_fmt_info.setStyleSheet(
+            "font-weight: bold; font-size: 13px; color: #0284c7; border: none; padding: 2px 6px;"
+        )
         btn_fmt_info.clicked.connect(self._on_show_geom_format_info)
         fmt_row.addWidget(btn_fmt_info)
 
@@ -972,15 +1088,23 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         row_basis.addWidget(self.combo_basis, stretch=1)
 
         btn_smart_basis = QtWidgets.QPushButton("🔍 Browse BSE (770+)...")
-        btn_smart_basis.setStyleSheet("background-color: #0284c7; color: #fff; font-weight: bold; padding: 3px 8px;")
-        btn_smart_basis.setToolTip("Open Smart Basis Set Exchange Selector filtered to current molecule's elements")
+        btn_smart_basis.setStyleSheet(
+            "background-color: #0284c7; color: #fff; font-weight: bold; padding: 3px 8px;"
+        )
+        btn_smart_basis.setToolTip(
+            "Open Smart Basis Set Exchange Selector filtered to current molecule's elements"
+        )
         btn_smart_basis.clicked.connect(self._on_browse_smart_basis)
         row_basis.addWidget(btn_smart_basis)
 
         btn_basis_info = QtWidgets.QToolButton()
         btn_basis_info.setText("ℹ️")
-        btn_basis_info.setToolTip("Instructions & syntax for mixed / per-atom / per-element %basis options in newBRORSEN")
-        btn_basis_info.setStyleSheet("font-weight: bold; font-size: 13px; color: #0284c7; border: none; padding: 2px 6px;")
+        btn_basis_info.setToolTip(
+            "Instructions & syntax for mixed / per-atom / per-element %basis options in newBRORSEN"
+        )
+        btn_basis_info.setStyleSheet(
+            "font-weight: bold; font-size: 13px; color: #0284c7; border: none; padding: 2px 6px;"
+        )
         btn_basis_info.clicked.connect(self._on_show_basis_format_info)
         row_basis.addWidget(btn_basis_info)
 
@@ -1000,13 +1124,21 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
 
         row_quick_mix = QtWidgets.QHBoxLayout()
         btn_mix_h = QtWidgets.QPushButton("⚡ Augment Hydrogens (aug-cc-pVTZ H cc-pVDZ)")
-        btn_mix_h.setToolTip("Sets augmented basis on Hydrogens and compact correlation-consistent basis on heavy atoms")
+        btn_mix_h.setToolTip(
+            "Sets augmented basis on Hydrogens and compact correlation-consistent basis on heavy atoms"
+        )
         btn_mix_h.clicked.connect(lambda: self._apply_mixed_basis_preset("aug-cc-pvtz H cc-pvdz"))
         row_quick_mix.addWidget(btn_mix_h)
 
-        btn_mix_heavy = QtWidgets.QPushButton("⚡ High-Level Active Site (def2-TZVP {1 2} def2-SVP)")
-        btn_mix_heavy.setToolTip("Sets def2-TZVP on active site atoms 1 & 2 and def2-SVP on spectator atoms")
-        btn_mix_heavy.clicked.connect(lambda: self._apply_mixed_basis_preset("def2-tzvp {1 2} def2-svp"))
+        btn_mix_heavy = QtWidgets.QPushButton(
+            "⚡ High-Level Active Site (def2-TZVP {1 2} def2-SVP)"
+        )
+        btn_mix_heavy.setToolTip(
+            "Sets def2-TZVP on active site atoms 1 & 2 and def2-SVP on spectator atoms"
+        )
+        btn_mix_heavy.clicked.connect(
+            lambda: self._apply_mixed_basis_preset("def2-tzvp {1 2} def2-svp")
+        )
         row_quick_mix.addWidget(btn_mix_heavy)
         b_layout.addLayout(row_quick_mix)
 
@@ -1028,20 +1160,27 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         form.addRow("DFT Functional (%xc):", self.combo_xc)
 
         self.chk_molden = QtWidgets.QCheckBox("Generate Molden files (%molden: HF & CCSD orbitals)")
-        self.chk_molden.setToolTip("Export Molden files at the final geometry (HF canonical orbitals and CCSD natural orbitals)")
+        self.chk_molden.setToolTip(
+            "Export Molden files at the final geometry (HF canonical orbitals and CCSD natural orbitals)"
+        )
         self.chk_molden.toggled.connect(self._on_field_changed)
         form.addRow("", self.chk_molden)
 
-        self.chk_conv_check = QtWidgets.QCheckBox("CONV cross-check of the final OPT stage (%conv_check)")
+        self.chk_conv_check = QtWidgets.QCheckBox(
+            "CONV cross-check of the final OPT stage (%conv_check)"
+        )
         self.chk_conv_check.setToolTip(
             "Re-runs the converged geometry without density fitting and reports DF-vs-CONV.\n"
             "Written only in the input's last OPT stage, never in pre-optimization stages.\n"
-            "Memory-hungry; ignored by v04.10 for SP/SCAN stages and positron/NEO MP2.")
+            "Memory-hungry; ignored by v04.10 for SP/SCAN stages and positron/NEO MP2."
+        )
         self.chk_conv_check.toggled.connect(self._on_field_changed)
         form.addRow("", self.chk_conv_check)
 
         self.chk_cube = QtWidgets.QCheckBox("Generate 3D Cube grids (%cube: density & orbitals)")
-        self.chk_cube.setToolTip("Export 3D volumetric .cube files (electron and positron density grids) for viewing in AGYMolden")
+        self.chk_cube.setToolTip(
+            "Export 3D volumetric .cube files (electron and positron density grids) for viewing in AGYMolden"
+        )
         self.chk_cube.toggled.connect(self._on_field_changed)
         form.addRow("", self.chk_cube)
 
@@ -1052,12 +1191,16 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         form.addRow("Cube Grid Points (%cube_points):", self.spin_cube_points)
 
         self.chk_chelpg = QtWidgets.QCheckBox("CHELPG Charges (%chelpg: printed in .out)")
-        self.chk_chelpg.setToolTip("Fit electrostatic potential to atomic centers (CHELPG charges in output)")
+        self.chk_chelpg.setToolTip(
+            "Fit electrostatic potential to atomic centers (CHELPG charges in output)"
+        )
         self.chk_chelpg.toggled.connect(self._on_field_changed)
         form.addRow("", self.chk_chelpg)
 
         self.chk_density_map = QtWidgets.QCheckBox("Density & ESP 2D Maps (%density_map)")
-        self.chk_density_map.setToolTip("Generate high-resolution 2D plane density maps and ESP contours (SVG/PNG)")
+        self.chk_density_map.setToolTip(
+            "Generate high-resolution 2D plane density maps and ESP contours (SVG/PNG)"
+        )
         self.chk_density_map.toggled.connect(self._on_field_changed)
         form.addRow("", self.chk_density_map)
 
@@ -1120,10 +1263,10 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
             "</ul>"
             "<h4>4. Custom External Basis Files:</h4>"
             "<ul>"
-            "  <li>Specify the file path (e.g. <code>\"/path/to/my_basis.bas\"</code> or <code>./custom.gbs</code>).</li>"
+            '  <li>Specify the file path (e.g. <code>"/path/to/my_basis.bas"</code> or <code>./custom.gbs</code>).</li>'
             "</ul>"
             "<h4>Precedence Hierarchy:</h4>"
-            "<p style='color: #64748b; font-size: 11px;'>Specific Atom Number (e.g. <code>{1 2}</code> or <code>[1,5]</code>) <b>></b> Element Symbol (e.g. <code>H</code>) <b>></b> Fallback Basis without atoms.</p>"
+            "<p style='color: #64748b; font-size: 11px;'>Specific Atom Number (e.g. <code>{1 2}</code> or <code>[1,5]</code>) <b>></b> Element Symbol (e.g. <code>H</code>) <b>></b> Fallback Basis without atoms.</p>",
         )
 
     def _apply_mixed_pos_basis_preset(self, spec: str):
@@ -1156,13 +1299,15 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
             "  <li><code>PSX-TZ [1,5] PSX-DZ</code>: Assigns <code>PSX-TZ</code> on atoms 1 through 5 inclusive, and <code>PSX-DZ</code> to the rest.</li>"
             "</ul>"
             "<h4>Precedence Hierarchy:</h4>"
-            "<p style='color: #64748b; font-size: 11px;'>Specific Atom Number (e.g. <code>{1}</code> or <code>[1,5]</code>) <b>></b> Element Symbol (e.g. <code>H</code>) <b>></b> Fallback Positron Basis without atoms.</p>"
+            "<p style='color: #64748b; font-size: 11px;'>Specific Atom Number (e.g. <code>{1}</code> or <code>[1,5]</code>) <b>></b> Element Symbol (e.g. <code>H</code>) <b>></b> Fallback Positron Basis without atoms.</p>",
         )
 
     def _on_browse_smart_basis(self):
         """Open Smart Basis Set Exchange Selector dialog."""
         elements = [za.symbol for za in self.zatoms if za.symbol != "X"]
-        dlg = SmartBasisDialog(self, elements=elements, current_basis=self.combo_basis.currentText().strip())
+        dlg = SmartBasisDialog(
+            self, elements=elements, current_basis=self.combo_basis.currentText().strip()
+        )
         if dlg.exec():
             selected = dlg.selected_basis_name
             if selected:
@@ -1194,8 +1339,12 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
 
         btn_pos_basis_info = QtWidgets.QToolButton()
         btn_pos_basis_info.setText("ℹ️")
-        btn_pos_basis_info.setToolTip("Instructions & format for mixed / per-atom %pos_basis in newBRORSEN")
-        btn_pos_basis_info.setStyleSheet("font-weight: bold; font-size: 13px; color: #0284c7; border: none; padding: 2px 6px;")
+        btn_pos_basis_info.setToolTip(
+            "Instructions & format for mixed / per-atom %pos_basis in newBRORSEN"
+        )
+        btn_pos_basis_info.setStyleSheet(
+            "font-weight: bold; font-size: 13px; color: #0284c7; border: none; padding: 2px 6px;"
+        )
         btn_pos_basis_info.clicked.connect(self._on_show_pos_basis_format_info)
         row_pos_basis.addWidget(btn_pos_basis_info)
 
@@ -1223,8 +1372,12 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         row_pos_btns.addWidget(btn_pos_h)
 
         btn_pos_site = QtWidgets.QPushButton("⚡ PSX-TZ on Target Site (PSX-TZ {1} PSX-DZ)")
-        btn_pos_site.setToolTip("Triple-zeta positron basis centered on atom 1, double-zeta on spectator centers")
-        btn_pos_site.clicked.connect(lambda: self._apply_mixed_pos_basis_preset("PSX-TZ {1} PSX-DZ"))
+        btn_pos_site.setToolTip(
+            "Triple-zeta positron basis centered on atom 1, double-zeta on spectator centers"
+        )
+        btn_pos_site.clicked.connect(
+            lambda: self._apply_mixed_pos_basis_preset("PSX-TZ {1} PSX-DZ")
+        )
         row_pos_btns.addWidget(btn_pos_site)
         pos_p_layout.addLayout(row_pos_btns)
 
@@ -1266,19 +1419,25 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
 
         self.combo_aux_conditioning = QtWidgets.QComboBox()
         self.combo_aux_conditioning.setEditable(True)
-        self.combo_aux_conditioning.addItems([
-            "",
-            "{'policy': 'pivoted', 'minimum_rcond': 1e-12}",
-            "pivoted",
-            "fixed",
-            "none",
-        ])
-        self.combo_aux_conditioning.setToolTip("Auxiliary basis conditioning policy for POSITRON DF stages (v04.09+)")
+        self.combo_aux_conditioning.addItems(
+            [
+                "",
+                "{'policy': 'pivoted', 'minimum_rcond': 1e-12}",
+                "pivoted",
+                "fixed",
+                "none",
+            ]
+        )
+        self.combo_aux_conditioning.setToolTip(
+            "Auxiliary basis conditioning policy for POSITRON DF stages (v04.09+)"
+        )
         self.combo_aux_conditioning.currentTextChanged.connect(self._on_field_changed)
         form.addRow("Aux Conditioning (%aux_conditioning):", self.combo_aux_conditioning)
 
         self.txt_df_mem_cap = QtWidgets.QLineEdit()
-        self.txt_df_mem_cap.setPlaceholderText("e.g. 70 (GB; default 32, recommended 70 for triplet-pair)")
+        self.txt_df_mem_cap.setPlaceholderText(
+            "e.g. 70 (GB; default 32, recommended 70 for triplet-pair)"
+        )
         self.txt_df_mem_cap.setToolTip("Density-fitting memory cap in GB (v04.09+)")
         self.txt_df_mem_cap.textChanged.connect(self._on_field_changed)
         form.addRow("DF Memory Cap (%df_mem_cap):", self.txt_df_mem_cap)
@@ -1315,7 +1474,9 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
 
         self.txt_quantum_nuc = QtWidgets.QLineEdit()
         self.txt_quantum_nuc.setPlaceholderText("1-based atom numbers, comma-separated (e.g. 1, 2)")
-        self.txt_quantum_nuc.setToolTip("Atom numbers are 1-based in newBRORSEN v04.10 (a list containing 0 is read as 0-based, with a warning)")
+        self.txt_quantum_nuc.setToolTip(
+            "Atom numbers are 1-based in newBRORSEN v04.10 (a list containing 0 is read as 0-based, with a warning)"
+        )
         self.txt_quantum_nuc.textChanged.connect(self._on_field_changed)
         form.addRow("Quantum Nuclei (%quantum_nuc):", self.txt_quantum_nuc)
 
@@ -1397,7 +1558,9 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         self.txt_pinnings.textChanged.connect(self._on_field_changed)
         pin_row.addWidget(self.txt_pinnings, stretch=1)
         btn_pin_sel = QtWidgets.QPushButton("📌 Pin Selected Atoms")
-        btn_pin_sel.setToolTip("Freeze all Cartesian coordinates of currently selected 3D atoms (%pin)")
+        btn_pin_sel.setToolTip(
+            "Freeze all Cartesian coordinates of currently selected 3D atoms (%pin)"
+        )
         btn_pin_sel.clicked.connect(self._on_pin_selected_atoms)
         pin_row.addWidget(btn_pin_sel)
         c_form.addRow("Freeze Atoms (%pin):", pin_row)
@@ -1405,7 +1568,9 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         # Geometric Internal Constraints (%constraints ... end)
         self.txt_constraints = QtWidgets.QPlainTextEdit()
         self.txt_constraints.setMaximumHeight(80)
-        self.txt_constraints.setPlaceholderText("bond 1 2 [target_val]\nangle 1 2 3 [target_val]\ndihedral 1 2 3 4 [target_val]")
+        self.txt_constraints.setPlaceholderText(
+            "bond 1 2 [target_val]\nangle 1 2 3 [target_val]\ndihedral 1 2 3 4 [target_val]"
+        )
         self.txt_constraints.textChanged.connect(self._on_field_changed)
         c_form.addRow("Internal Constraints (%constraints):", self.txt_constraints)
 
@@ -1472,7 +1637,9 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         self.combo_stages.blockSignals(True)
         self.combo_stages.clear()
         for i, st in enumerate(self.generator.stages):
-            self.combo_stages.addItem(f"Stage {st.number}: {st.jobname} [{st.run_type} {st.method} {st.sector}]")
+            self.combo_stages.addItem(
+                f"Stage {st.number}: {st.jobname} [{st.run_type} {st.method} {st.sector}]"
+            )
         self.combo_stages.setCurrentIndex(self.current_stage_idx)
         self.combo_stages.blockSignals(False)
 
@@ -1521,7 +1688,9 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
 
     def _on_remove_stage(self):
         if len(self.generator.stages) <= 1:
-            QtWidgets.QMessageBox.information(self, "Cannot Remove", "A calculation must contain at least one stage.")
+            QtWidgets.QMessageBox.information(
+                self, "Cannot Remove", "A calculation must contain at least one stage."
+            )
             return
         self.generator.remove_stage(self.current_stage_idx)
         self.current_stage_idx = max(0, self.current_stage_idx - 1)
@@ -1681,7 +1850,8 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         st.pinnings = []
         if pin_txt:
             import re
-            for x in re.split(r'[,\s]+', pin_txt):
+
+            for x in re.split(r"[,\s]+", pin_txt):
                 if x.isdigit():
                     st.pinnings.append(int(x))
 
@@ -1803,7 +1973,7 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         frozen_electrons_map = {
             1: 0,
             2: 0,
-            3: 2,   # 1s2
+            3: 2,  # 1s2
             4: 10,  # 1s2 2s2 2p6
             5: 28,  # 1s2 2s2 2p6 3s2 3p6 3d10
             6: 60,  # n<=4
@@ -1825,9 +1995,13 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
             self._updating_ui = True
             self.combo_frozen.setEditText(str(n_frozen))
             self._updating_ui = False
-            self.combo_frozen.setToolTip(f"n-2 frozen core: {n_frozen} orbital(s) frozen based on periods of atoms")
+            self.combo_frozen.setToolTip(
+                f"n-2 frozen core: {n_frozen} orbital(s) frozen based on periods of atoms"
+            )
         elif t == "auto":
-            self.combo_frozen.setToolTip("auto: standard chemical core (e.g. 1s for Li-Ne, 1s2s2p for Na-Ar)")
+            self.combo_frozen.setToolTip(
+                "auto: standard chemical core (e.g. 1s for Li-Ne, 1s2s2p for Na-Ar)"
+            )
         self._on_field_changed()
 
     def _get_total_nuclear_charge(self) -> int:
@@ -1842,7 +2016,9 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         z_tot = self._get_total_nuclear_charge()
         electrons = z_tot - charge
 
-        self.lbl_electron_count.setText(f"Nuclear Z: {z_tot} | Charge: {charge:+d} | Electrons: {electrons}")
+        self.lbl_electron_count.setText(
+            f"Nuclear Z: {z_tot} | Charge: {charge:+d} | Electrons: {electrons}"
+        )
 
         st = self.generator.stages[self.current_stage_idx]
         current_mult = st.mult
@@ -1879,9 +2055,16 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
 
         # Update tab visual indicators (all tabs remain clickable to let users switch sectors easily)
         self.tabs.setTabText(2, "✨ Positron (Active)" if sector == "POSITRON" else "✨ Positron")
-        self.tabs.setTabText(3, "⚛️ Proton / NEO (Active)" if sector == "PROTON" else "⚛️ Proton / NEO")
-        self.tabs.setTabText(4, "🎯 Opt / TS (Active)" if run_type in ("OPT", "TS") else "🎯 Opt / TS")
-        self.tabs.setTabText(5, "📈 Scan (Active)" if (run_type == "SCAN" or self.chk_scan.isChecked()) else "📈 Scan")
+        self.tabs.setTabText(
+            3, "⚛️ Proton / NEO (Active)" if sector == "PROTON" else "⚛️ Proton / NEO"
+        )
+        self.tabs.setTabText(
+            4, "🎯 Opt / TS (Active)" if run_type in ("OPT", "TS") else "🎯 Opt / TS"
+        )
+        self.tabs.setTabText(
+            5,
+            "📈 Scan (Active)" if (run_type == "SCAN" or self.chk_scan.isChecked()) else "📈 Scan",
+        )
 
         # Positron options
         self.combo_pos_mult.setEnabled(self.spin_npos.value() >= 2)
@@ -1905,11 +2088,11 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         self.spin_cube_points.setEnabled(self.chk_cube.isChecked())
 
         # Constraints & Equivalences (only active during OPT run_type)
-        is_opt = (run_type == "OPT")
+        is_opt = run_type == "OPT"
         self.grp_constraints.setEnabled(is_opt)
 
         # Density map options: reactively adapt options to Electronic vs Positronic sector
-        has_pos = (sector == "POSITRON")
+        has_pos = sector == "POSITRON"
         current_map_type = self.combo_map_type.currentData()
         self.combo_map_type.blockSignals(True)
         self.combo_map_type.clear()
@@ -1918,7 +2101,11 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
             self.combo_map_type.addItem("esp (Electrostatic Potential)", "esp")
             self.combo_map_type.addItem("electron (Electron Density)", "electron")
             self.combo_map_type.addItem("positron (Positron Density)", "positron")
-            target_type = current_map_type if current_map_type in ("both", "esp", "electron", "positron") else "both"
+            target_type = (
+                current_map_type
+                if current_map_type in ("both", "esp", "electron", "positron")
+                else "both"
+            )
         else:
             self.combo_map_type.addItem("esp (Electrostatic Potential)", "esp")
             self.combo_map_type.addItem("electron (Electron Density)", "electron")
@@ -1990,14 +2177,17 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
             return
 
         selected_indices = list(getattr(viewer, "multi_selected", set()) or set())
-        if getattr(viewer, "selected_atom_idx", None) is not None and viewer.selected_atom_idx not in selected_indices:
+        if (
+            getattr(viewer, "selected_atom_idx", None) is not None
+            and viewer.selected_atom_idx not in selected_indices
+        ):
             selected_indices.append(viewer.selected_atom_idx)
 
         if not selected_indices:
             QtWidgets.QMessageBox.information(
                 self,
                 "No Atoms Selected",
-                "Please select one or more atoms in the 3D viewer (by clicking or Shift+dragging) first."
+                "Please select one or more atoms in the 3D viewer (by clicking or Shift+dragging) first.",
             )
             return
 
@@ -2027,7 +2217,7 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
             "  <li>Supports symbolic parameter variables (e.g. <code>r_CH = 1.09</code>) placed in the variables block.</li>"
             "  <li>Enables <b>ZOPT</b> (gradient-free direct Nelder-Mead optimization on internal coordinates).</li>"
             "</ul>"
-            "<p style='color: #64748b;'><i>Tip: AGYMolden automatically generates exact Z-matrices from Cartesian 3D coordinates on the fly.</i></p>"
+            "<p style='color: #64748b;'><i>Tip: AGYMolden automatically generates exact Z-matrices from Cartesian 3D coordinates on the fly.</i></p>",
         )
 
     def _on_npos_changed(self):
@@ -2066,6 +2256,7 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         if fmt == "zmat" and not self.zatoms and len(self.symbols) > 0:
             try:
                 from agymolden.zmatrix import cartesian_to_zmatrix
+
                 self.zatoms = cartesian_to_zmatrix(self.symbols, self.coords)
             except Exception as e:
                 print(f"Notice: Failed to build zatoms on format change: {e}")
@@ -2090,11 +2281,19 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         self.combo_keymap.setEnabled(checked)
         self.btn_reset_preview.setEnabled(checked or self._manual_preview_edit)
         if checked:
-            is_white = self.parent() and getattr(self.parent(), "viewer", None) and getattr(self.parent().viewer, "bg_color_mode", "") == "white"
+            is_white = (
+                self.parent()
+                and getattr(self.parent(), "viewer", None)
+                and getattr(self.parent().viewer, "bg_color_mode", "") == "white"
+            )
             if is_white:
-                self.txt_preview.setStyleSheet("background-color: #f1f5f9; color: #047857; border: 1px solid #10b981;")
+                self.txt_preview.setStyleSheet(
+                    "background-color: #f1f5f9; color: #047857; border: 1px solid #10b981;"
+                )
             else:
-                self.txt_preview.setStyleSheet("background-color: #1a1a24; color: #6ee7b7; border: 1px solid #10b981;")
+                self.txt_preview.setStyleSheet(
+                    "background-color: #1a1a24; color: #6ee7b7; border: 1px solid #10b981;"
+                )
             self.txt_preview.set_keymap_mode(self.combo_keymap.currentData() or "plain")
         else:
             self.txt_preview.setStyleSheet("")
@@ -2123,19 +2322,13 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         if self._manual_preview_edit:
             return  # Do not overwrite user's manual edits
         text = self.generator.generate_input_text(
-            symbols=self.symbols,
-            coords=self.coords,
-            zatoms=self.zatoms,
-            variables=self.variables
+            symbols=self.symbols, coords=self.coords, zatoms=self.zatoms, variables=self.variables
         )
         self.txt_preview.setPlainText(text)
 
     def _on_open_input_file(self):
         path, _ = QtWidgets.QFileDialog.getOpenFileName(
-            self,
-            "Open newBRORSEN Input File",
-            "",
-            "Input Files (*.inp *.in *.txt);;All Files (*)"
+            self, "Open newBRORSEN Input File", "", "Input Files (*.inp *.in *.txt);;All Files (*)"
         )
         if not path:
             return
@@ -2146,12 +2339,16 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
             with open(path, "r", encoding="utf-8", errors="replace") as f:
                 content = f.read()
         except Exception as e:
-            QtWidgets.QMessageBox.critical(self, "Error Reading File", f"Could not read {path}:\n{e}")
+            QtWidgets.QMessageBox.critical(
+                self, "Error Reading File", f"Could not read {path}:\n{e}"
+            )
             return
 
         stages, geom_info = self.generator.load_from_text(content)
         if not stages:
-            QtWidgets.QMessageBox.warning(self, "Parse Warning", f"No calculation stages could be parsed from:\n{path}")
+            QtWidgets.QMessageBox.warning(
+                self, "Parse Warning", f"No calculation stages could be parsed from:\n{path}"
+            )
             return
 
         # If file contains geometry, load it
@@ -2160,6 +2357,7 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
             fmt = geom_info.get("format", "xyz")
             if fmt == "zmat":
                 from agymolden.zmatrix import parse_zmatrix_text, zmatrix_to_cartesian
+
                 try:
                     zatoms, vars_dict = parse_zmatrix_text("\n".join(lines))
                     if zatoms:
@@ -2171,6 +2369,7 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
                     print(f"Warning parsing zmat from inp: {ex}")
             else:
                 from agymolden.zmatrix import cartesian_to_zmatrix, parse_xyz
+
                 try:
                     xyz_txt = f"{len(lines)}\nfrom inp\n" + "\n".join(lines)
                     syms, crds = parse_xyz(xyz_txt, is_path=False)
@@ -2191,9 +2390,7 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         self._update_multiplicities()
         self._refresh_preview()
         QtWidgets.QMessageBox.information(
-            self,
-            "Input Loaded",
-            f"Successfully loaded {len(stages)} stage(s) from:\n{path}"
+            self, "Input Loaded", f"Successfully loaded {len(stages)} stage(s) from:\n{path}"
         )
 
     def _on_copy_input(self):
@@ -2210,8 +2407,13 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
 
         # Check geometry clashes via chemistry_checker (when non-degenerate 3D coordinates are provided)
         try:
-            if self.coords is not None and len(self.coords) >= 2 and float(np.max(np.abs(self.coords))) > 1e-5:
+            if (
+                self.coords is not None
+                and len(self.coords) >= 2
+                and float(np.max(np.abs(self.coords))) > 1e-5
+            ):
                 from ..chemistry_checker import check_calculation_sanity
+
                 first_st = self.generator.stages[0] if self.generator.stages else None
                 geom_check = check_calculation_sanity(
                     symbols=self.symbols,
@@ -2235,22 +2437,30 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
             stage_label = f"Stage {idx + 1} ({st.jobname})"
             electrons = z_tot - st.charge
             if electrons <= 0:
-                warnings.append(f"{stage_label}: Total electron count is {electrons} (Z={z_tot}, charge={st.charge:+d}).")
+                warnings.append(
+                    f"{stage_label}: Total electron count is {electrons} (Z={z_tot}, charge={st.charge:+d})."
+                )
             else:
-                expected_even_mult = (electrons % 2 == 1)
-                is_even_mult = (st.mult % 2 == 0)
+                expected_even_mult = electrons % 2 == 1
+                is_even_mult = st.mult % 2 == 0
                 if expected_even_mult != is_even_mult:
                     warnings.append(
                         f"{stage_label}: Charge ({st.charge:+d}) gives {electrons} electrons, which is incompatible with Multiplicity = {st.mult}."
                     )
             if st.sector == "POSITRON":
                 if getattr(st, "npos", 1) < 1:
-                    warnings.append(f"{stage_label}: Sector is POSITRON, but number of positrons (npos) < 1.")
+                    warnings.append(
+                        f"{stage_label}: Sector is POSITRON, but number of positrons (npos) < 1."
+                    )
                 if not getattr(st, "pos_basis", "").strip():
-                    warnings.append(f"{stage_label}: Sector is POSITRON, but no Positron Basis Set is specified.")
+                    warnings.append(
+                        f"{stage_label}: Sector is POSITRON, but no Positron Basis Set is specified."
+                    )
             elif st.sector == "PROTON":
                 if not getattr(st, "nuc_basis", "").strip():
-                    warnings.append(f"{stage_label}: Sector is PROTON (NEO), but no Nuclear Basis Set is specified.")
+                    warnings.append(
+                        f"{stage_label}: Sector is PROTON (NEO), but no Nuclear Basis Set is specified."
+                    )
         return warnings
 
     def _on_save_input(self) -> Optional[str]:
@@ -2271,13 +2481,15 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
             self,
             "Save newBRORSEN Input File",
             f"{self.generator.stages[0].jobname}.inp",
-            "Input Files (*.inp);;All Files (*)"
+            "Input Files (*.inp);;All Files (*)",
         )
         if path:
             try:
                 with open(path, "w", encoding="utf-8") as f:
                     f.write(self.txt_preview.toPlainText())
-                QtWidgets.QMessageBox.information(self, "Saved", f"Input file saved successfully to:\n{path}")
+                QtWidgets.QMessageBox.information(
+                    self, "Saved", f"Input file saved successfully to:\n{path}"
+                )
                 return path
             except Exception as e:
                 QtWidgets.QMessageBox.critical(self, "Error Saving File", str(e))
@@ -2307,7 +2519,7 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
             self,
             "Save Input File & Run Calculation",
             default_path,
-            "Input Files (*.inp);;All Files (*)"
+            "Input Files (*.inp);;All Files (*)",
         )
         if not path:
             return
@@ -2316,7 +2528,9 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
             with open(path, "w", encoding="utf-8") as f:
                 f.write(self.txt_preview.toPlainText())
         except Exception as e:
-            QtWidgets.QMessageBox.critical(self, "Error Saving File", f"Could not write input file:\n{e}")
+            QtWidgets.QMessageBox.critical(
+                self, "Error Saving File", f"Could not write input file:\n{e}"
+            )
             return
 
         # 2. Launch Job Monitor via parent main window or standalone
@@ -2326,18 +2540,27 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
             main_win.launch_calculation_job(path, runner_type="brorsen")
         else:
             from agymolden.calc_runner import BrorsenLaunchDialog, JobMonitorDialog
+
             launch_dlg = BrorsenLaunchDialog(self, path)
             if launch_dlg.exec() != QtWidgets.QDialog.DialogCode.Accepted:
                 return
-            py_bin, wrapper_path, extra_flags, live_3d, remote_host = launch_dlg.get_launch_configuration()
+            py_bin, wrapper_path, extra_flags, live_3d, remote_host = (
+                launch_dlg.get_launch_configuration()
+            )
             if remote_host is not None:
                 from agymolden.calc_runner.remote_ssh import RemoteSshRunner
+
                 runner = RemoteSshRunner(self)
-                runner.configure_remote(host_cfg=remote_host, remote_script=wrapper_path, extra_flags=extra_flags)
+                runner.configure_remote(
+                    host_cfg=remote_host, remote_script=wrapper_path, extra_flags=extra_flags
+                )
             else:
                 from agymolden.calc_runner import BrorsenRunner
+
                 runner = BrorsenRunner(self)
-                runner.configure(python_bin=py_bin, wrapper_path=wrapper_path, extra_flags=extra_flags)
+                runner.configure(
+                    python_bin=py_bin, wrapper_path=wrapper_path, extra_flags=extra_flags
+                )
             monitor = JobMonitorDialog(self, runner=runner)
             monitor.chk_live_3d.setChecked(live_3d)
             monitor.run_calculation(path, runner_type="brorsen")
@@ -2351,4 +2574,3 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         self.accept()
         if main_win and hasattr(main_win, "_on_open_qm_dialog"):
             main_win._on_open_qm_dialog(target_code="orca")
-

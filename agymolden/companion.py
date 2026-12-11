@@ -91,7 +91,9 @@ def _find_agemacs_appimage(search_dirs: List[str]) -> Optional[str]:
     return best
 
 
-def find_agemacs_command(extra_dirs: Optional[List[str]] = None) -> Optional[Tuple[List[str], Optional[str]]]:
+def find_agemacs_command(
+    extra_dirs: Optional[List[str]] = None,
+) -> Optional[Tuple[List[str], Optional[str]]]:
     """Locate an agemacs executable, AppImage, or source launcher.
 
     Returns ``(cmd_prefix, cwd)`` or ``None`` if not found.
@@ -119,17 +121,19 @@ def find_agemacs_command(extra_dirs: Optional[List[str]] = None) -> Optional[Tup
         appimage_dirs.extend(extra_dirs)
     if appimage_dir:
         appimage_dirs.append(appimage_dir)
-    appimage_dirs.extend([
-        os.environ.get("AGEMACS_DIR", ""),
-        os.path.expanduser("~/Applications"),
-        os.path.expanduser("~/Programs"),
-        os.path.expanduser("~/Programs/agemacs"),
-        os.path.expanduser("~/Programs/agemacs/dist"),
-        os.path.expanduser("~/Downloads"),
-        os.path.expanduser("~/Desktop"),
-        os.path.expanduser("~/.local/bin"),
-        os.path.dirname(proj_root),
-    ])
+    appimage_dirs.extend(
+        [
+            os.environ.get("AGEMACS_DIR", ""),
+            os.path.expanduser("~/Applications"),
+            os.path.expanduser("~/Programs"),
+            os.path.expanduser("~/Programs/agemacs"),
+            os.path.expanduser("~/Programs/agemacs/dist"),
+            os.path.expanduser("~/Downloads"),
+            os.path.expanduser("~/Desktop"),
+            os.path.expanduser("~/.local/bin"),
+            os.path.dirname(proj_root),
+        ]
+    )
     found_appimage = _find_agemacs_appimage(appimage_dirs)
     if found_appimage:
         return ([found_appimage], os.path.dirname(os.path.abspath(found_appimage)))
@@ -285,12 +289,14 @@ def start_agymolden_ipc(window: QtWidgets.QMainWindow) -> None:
             if msg.get("action") == "open":
                 path = msg.get("file") or (msg.get("files") or [None])[0]
                 if path and os.path.isfile(path):
+
                     def _open_and_raise(p: str = path) -> None:
                         _release_active_qt_grabs()
                         window.open_path(p)
                         window.showNormal()
                         window.raise_()
                         window.activateWindow()
+
                     QtCore.QTimer.singleShot(0, _open_and_raise)
 
     server.newConnection.connect(_on_connection)

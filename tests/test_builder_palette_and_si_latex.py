@@ -10,13 +10,15 @@ from agymolden.reproducibility import generate_si_latex
 
 def test_generate_si_latex():
     symbols = ["C", "H", "H", "H", "H"]
-    coords = np.array([
-        [0.0, 0.0, 0.0],
-        [0.63, 0.63, 0.63],
-        [-0.63, -0.63, 0.63],
-        [-0.63, 0.63, -0.63],
-        [0.63, -0.63, -0.63],
-    ])
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.0],
+            [0.63, 0.63, 0.63],
+            [-0.63, -0.63, 0.63],
+            [-0.63, 0.63, -0.63],
+            [0.63, -0.63, -0.63],
+        ]
+    )
     summary = {
         "program": "ORCA",
         "method": "B3LYP",

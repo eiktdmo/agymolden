@@ -22,7 +22,6 @@ from PyQt6 import QtCore
 log = logging.getLogger(__name__)
 
 
-
 def _restore_user_ld_preload(q_env) -> None:
     """Undo the GUI-only libstdc++ LD_PRELOAD (see run.py / agymolden.__init__) for child engines.
 
@@ -79,6 +78,7 @@ def _sanitize_qm_subprocess_env(q_env) -> None:
         else:
             q_env.remove("LD_LIBRARY_PATH")
 
+
 class JobStatus(enum.Enum):
     IDLE = "Idle"
     STARTING = "Starting"
@@ -129,7 +129,10 @@ class BaseCalcRunner(QtCore.QObject):
         self._raw_log_buffer: List[str] = []
 
     def is_running(self) -> bool:
-        return self.process is not None and self.process.state() != QtCore.QProcess.ProcessState.NotRunning
+        return (
+            self.process is not None
+            and self.process.state() != QtCore.QProcess.ProcessState.NotRunning
+        )
 
     def start_job(self, input_file: str, work_dir: Optional[str] = None, **kwargs) -> bool:
         """Subclasses implement command line assembly and process launch."""
@@ -143,7 +146,13 @@ class BaseCalcRunner(QtCore.QObject):
             if not self.process.waitForFinished(3000):
                 self.process.kill()
 
-    def _setup_process(self, program: str, arguments: List[str], work_dir: str, extra_env: Optional[Dict[str, str]] = None):
+    def _setup_process(
+        self,
+        program: str,
+        arguments: List[str],
+        work_dir: str,
+        extra_env: Optional[Dict[str, str]] = None,
+    ):
         self.process = QtCore.QProcess(self)
         self.process.setWorkingDirectory(work_dir)
         q_env = QtCore.QProcessEnvironment.systemEnvironment()
@@ -168,7 +177,9 @@ class BaseCalcRunner(QtCore.QObject):
             return
         while self.process.canReadLine():
             line_bytes = self.process.readLine()
-            line = _ANSI_RE.sub("", bytes(line_bytes).decode("utf-8", errors="replace").rstrip("\r\n"))
+            line = _ANSI_RE.sub(
+                "", bytes(line_bytes).decode("utf-8", errors="replace").rstrip("\r\n")
+            )
             self._raw_log_buffer.append(line)
             self.line_received.emit(line, False)
             self._parse_line(line)
@@ -211,7 +222,7 @@ class BaseCalcRunner(QtCore.QObject):
                             self._out_fh.flush()
                         except (OSError, IOError) as e:
                             log.debug("Failed writing stderr line to log file: %s", e)
-        success = (exit_code == 0 and exit_status == QtCore.QProcess.ExitStatus.NormalExit)
+        success = exit_code == 0 and exit_status == QtCore.QProcess.ExitStatus.NormalExit
         if success:
             self._set_status(JobStatus.FINISHED, f"Job finished successfully (code {exit_code})")
         else:

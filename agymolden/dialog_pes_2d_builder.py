@@ -30,7 +30,9 @@ class PES2DScanBuilderDialog(QtWidgets.QDialog):
         self.setMinimumSize(680, 500)
 
         self.symbols = list(symbols) if symbols else []
-        self.coords = np.array(coords, copy=True) if coords is not None else np.zeros((len(self.symbols), 3))
+        self.coords = (
+            np.array(coords, copy=True) if coords is not None else np.zeros((len(self.symbols), 3))
+        )
         self.selected_atoms = list(selected_atoms) if selected_atoms else []
 
         self._build_ui()
@@ -42,9 +44,13 @@ class PES2DScanBuilderDialog(QtWidgets.QDialog):
         layout.setSpacing(10)
 
         header = QtWidgets.QFrame()
-        header.setStyleSheet("background-color: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px;")
+        header.setStyleSheet(
+            "background-color: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px;"
+        )
         h_lay = QtWidgets.QVBoxLayout(header)
-        h_title = QtWidgets.QLabel("<b>2D Relaxed Potential Energy Surface (PES) Grid Scan Builder</b>")
+        h_title = QtWidgets.QLabel(
+            "<b>2D Relaxed Potential Energy Surface (PES) Grid Scan Builder</b>"
+        )
         h_title.setStyleSheet("font-size: 14px; color: #38bdf8;")
         h_desc = QtWidgets.QLabel(
             "Constructs two-dimensional coordinate scan grids across two independent internal degrees of freedom "
@@ -176,7 +182,14 @@ class PES2DScanBuilderDialog(QtWidgets.QDialog):
         btn_box.addWidget(btn_close)
         layout.addLayout(btn_box)
 
-    def _parse_coord(self, combo: QtWidgets.QComboBox, txt_idx: QtWidgets.QLineEdit, s_val: float, e_val: float, steps: int) -> ScanCoordinateDef:
+    def _parse_coord(
+        self,
+        combo: QtWidgets.QComboBox,
+        txt_idx: QtWidgets.QLineEdit,
+        s_val: float,
+        e_val: float,
+        steps: int,
+    ) -> ScanCoordinateDef:
         txt = combo.currentText()
         if "Distance" in txt:
             c_type = "distance"
@@ -187,23 +200,43 @@ class PES2DScanBuilderDialog(QtWidgets.QDialog):
 
         parts = txt_idx.text().strip().split()
         indices = tuple(int(p) for p in parts if p.isdigit())
-        return ScanCoordinateDef(coord_type=c_type, atom_indices=indices, start_val=s_val, end_val=e_val, num_steps=steps)
+        return ScanCoordinateDef(
+            coord_type=c_type, atom_indices=indices, start_val=s_val, end_val=e_val, num_steps=steps
+        )
 
     def _update_preview(self):
         try:
-            s1 = self._parse_coord(self.combo_type1, self.txt_indices1, self.spin_start1.value(), self.spin_end1.value(), self.spin_steps1.value())
-            s2 = self._parse_coord(self.combo_type2, self.txt_indices2, self.spin_start2.value(), self.spin_end2.value(), self.spin_steps2.value())
+            s1 = self._parse_coord(
+                self.combo_type1,
+                self.txt_indices1,
+                self.spin_start1.value(),
+                self.spin_end1.value(),
+                self.spin_steps1.value(),
+            )
+            s2 = self._parse_coord(
+                self.combo_type2,
+                self.txt_indices2,
+                self.spin_start2.value(),
+                self.spin_end2.value(),
+                self.spin_steps2.value(),
+            )
 
             chg = self.spin_chg.value()
             mult = self.spin_mult.value()
 
             tot_pts = (s1.num_steps + 1) * (s2.num_steps + 1)
-            self.lbl_grid_info.setText(f"Grid Size: {s1.num_steps + 1} × {s2.num_steps + 1} = {tot_pts} stationary points")
+            self.lbl_grid_info.setText(
+                f"Grid Size: {s1.num_steps + 1} × {s2.num_steps + 1} = {tot_pts} stationary points"
+            )
 
             if "ORCA" in self.combo_engine.currentText():
-                deck = generate_orca_2d_scan_input(self.symbols, self.coords, s1, s2, charge=chg, multiplicity=mult)
+                deck = generate_orca_2d_scan_input(
+                    self.symbols, self.coords, s1, s2, charge=chg, multiplicity=mult
+                )
             else:
-                deck = generate_gaussian_2d_scan_input(self.symbols, self.coords, s1, s2, charge=chg, multiplicity=mult)
+                deck = generate_gaussian_2d_scan_input(
+                    self.symbols, self.coords, s1, s2, charge=chg, multiplicity=mult
+                )
 
             self.txt_deck.setPlainText(deck)
         except Exception as e:

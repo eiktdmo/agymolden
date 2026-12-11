@@ -143,13 +143,14 @@ def test_generic_qm_runner_parsing(qapp):
     assert pytest.approx(p_steps[0].energy, rel=1e-6) == -76.0267656731
 
 
-
 def test_remote_ssh_password_wrapping(monkeypatch):
     import shutil
 
     from agymolden.calc_runner.remote_ssh import RemoteHostConfig, _wrap_ssh_command
 
-    monkeypatch.setattr(shutil, "which", lambda name: "/usr/bin/sshpass" if name == "sshpass" else None)
+    monkeypatch.setattr(
+        shutil, "which", lambda name: "/usr/bin/sshpass" if name == "sshpass" else None
+    )
     cmd = ["ssh", "user@host", "echo READY"]
     wrapped_cmd, env = _wrap_ssh_command(cmd, password="secretpassword")
     assert "SSHPASS" in env
@@ -168,6 +169,7 @@ def test_dialog_launch_remote_actions(qapp):
 
 def test_generic_qm_runner_gaussian_live(qapp, tmp_path):
     from agymolden.qm_detect import detect_qm_executable
+
     info = detect_qm_executable("gaussian")
     if not info.found:
         pytest.skip("Gaussian executable not available")
@@ -215,7 +217,9 @@ def test_job_monitor_auto_load_results_and_companion_files(qapp, tmp_path, monke
 
     # Create dummy calculation results in tmp_path
     inp_file = tmp_path / "water.inp"
-    inp_file.write_text("! HF def2-SVP\n* xyz 0 1\nO 0.0 0.0 0.0\nH 0.0 0.7 0.5\nH 0.0 -0.7 0.5\n*\n")
+    inp_file.write_text(
+        "! HF def2-SVP\n* xyz 0 1\nO 0.0 0.0 0.0\nH 0.0 0.7 0.5\nH 0.0 -0.7 0.5\n*\n"
+    )
     out_file = tmp_path / "water.out"
     out_file.write_text("FINAL SINGLE POINT ENERGY -76.02676\n****ORCA TERMINATED NORMALLY****\n")
     molden_file = tmp_path / "water.molden"
@@ -224,7 +228,9 @@ def test_job_monitor_auto_load_results_and_companion_files(qapp, tmp_path, monke
         "[GTO]\n1 0\ns 1 1.00\n 1.0 1.0\n\n[MO]\nSym=1a\nEne=-20.5\nSpin=Alpha\nOccup=2.0\n1 1.0\n"
     )
     cube_file = tmp_path / "water_esp.cube"
-    cube_file.write_text("ESP Cube file\nDummy\n   1   0.0 0.0 0.0\n   10  0.1 0.0 0.0\n   10  0.0 0.1 0.0\n   10  0.0 0.0 0.1\n   8 8.0 0.0 0.0 0.0\n 0.1\n")
+    cube_file.write_text(
+        "ESP Cube file\nDummy\n   1   0.0 0.0 0.0\n   10  0.1 0.0 0.0\n   10  0.0 0.1 0.0\n   10  0.0 0.0 0.1\n   8 8.0 0.0 0.0 0.0\n 0.1\n"
+    )
 
     class DummyRunner(BaseCalcRunner):
         def start_job(self, input_path: str, work_dir=None):
@@ -232,6 +238,7 @@ def test_job_monitor_auto_load_results_and_companion_files(qapp, tmp_path, monke
             self.work_dir = work_dir or str(tmp_path)
             self.log_file = str(out_file)
             return True
+
         def stop_job(self):
             pass
 
@@ -245,7 +252,11 @@ def test_job_monitor_auto_load_results_and_companion_files(qapp, tmp_path, monke
             self._suppress_companion_prompt = False
             self._job_monitor_dlg = None
             self.opened_paths = []
-            self.viewer = type("MockViewer", (), {"active_isosurfaces": [], "surface_opacity": 1.0, "update": lambda: None})()
+            self.viewer = type(
+                "MockViewer",
+                (),
+                {"active_isosurfaces": [], "surface_opacity": 1.0, "update": lambda: None},
+            )()
             self.table_orbitals = QtWidgets.QTableWidget()
             self._active_molden_path = None
             self._active_molden_data = None
@@ -267,13 +278,22 @@ def test_job_monitor_auto_load_results_and_companion_files(qapp, tmp_path, monke
 
     # Connect monitor completion signal to mw._on_live_calc_completed
     from agymolden.mw_calculations import CalculationsMixin
-    mw._on_live_calc_completed = CalculationsMixin._on_live_calc_completed.__get__(mw, MockMainWindow)
-    mw.load_orbitals_from_molden = CalculationsMixin.load_orbitals_from_molden.__get__(mw, MockMainWindow)
+
+    mw._on_live_calc_completed = CalculationsMixin._on_live_calc_completed.__get__(
+        mw, MockMainWindow
+    )
+    mw.load_orbitals_from_molden = CalculationsMixin.load_orbitals_from_molden.__get__(
+        mw, MockMainWindow
+    )
     mw.set_orbitals_from_data = CalculationsMixin.set_orbitals_from_data.__get__(mw, MockMainWindow)
     dlg.calculation_completed.connect(mw._on_live_calc_completed)
 
     # Trigger job completion (mocking QMessageBox.information so it does not block in headless test)
-    monkeypatch.setattr(QtWidgets.QMessageBox, "information", lambda *args, **kwargs: QtWidgets.QMessageBox.StandardButton.Ok)
+    monkeypatch.setattr(
+        QtWidgets.QMessageBox,
+        "information",
+        lambda *args, **kwargs: QtWidgets.QMessageBox.StandardButton.Ok,
+    )
     dlg._on_finished(success=True, message="Completed successfully")
 
     # Assert results are loaded automatically without manual prompt
@@ -281,5 +301,3 @@ def test_job_monitor_auto_load_results_and_companion_files(qapp, tmp_path, monke
     assert mw._last_calculation_results["molden_file"] == str(molden_file)
     assert str(cube_file) in mw._last_calculation_results["cube_files"]
     assert str(out_file) in mw.opened_paths
-
-

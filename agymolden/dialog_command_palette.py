@@ -10,7 +10,9 @@ from PyQt6 import QtCore, QtGui, QtWidgets
 
 
 class CommandItem:
-    def __init__(self, title: str, category: str, shortcut: str, callback: Callable, keywords: str = ""):
+    def __init__(
+        self, title: str, category: str, shortcut: str, callback: Callable, keywords: str = ""
+    ):
         self.title = title
         self.category = category
         self.shortcut = shortcut
@@ -40,7 +42,11 @@ class CommandPaletteDialog(QtWidgets.QDialog):
 
         # Use standard Dialog frame on Wayland so the palette cannot trap focus without a title bar
         if not QtGui.QGuiApplication.platformName().startswith("wayland"):
-            self.setWindowFlags(self.windowFlags() | QtCore.Qt.WindowType.FramelessWindowHint | QtCore.Qt.WindowType.Dialog)
+            self.setWindowFlags(
+                self.windowFlags()
+                | QtCore.Qt.WindowType.FramelessWindowHint
+                | QtCore.Qt.WindowType.Dialog
+            )
             self.setAttribute(QtCore.Qt.WidgetAttribute.WA_TranslucentBackground, True)
 
         self._init_ui()
@@ -100,7 +106,9 @@ class CommandPaletteDialog(QtWidgets.QDialog):
 
         # Search Bar
         self.search_edit = QtWidgets.QLineEdit()
-        self.search_edit.setPlaceholderText("Type a command, tool, or calculation engine (e.g., ORCA, ESP, Optimize, Export)...")
+        self.search_edit.setPlaceholderText(
+            "Type a command, tool, or calculation engine (e.g., ORCA, ESP, Optimize, Export)..."
+        )
         self.search_edit.textChanged.connect(self._filter_commands)
         layout.addWidget(self.search_edit)
 

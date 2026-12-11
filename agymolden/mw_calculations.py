@@ -85,7 +85,9 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
                 frozen_indices=frozen,
             )
             self.coords = opt_coords
-            self.zatoms = cartesian_to_zmatrix(symbols, opt_coords, user_bonds=user_bonds, strict_bonds=is_strict)
+            self.zatoms = cartesian_to_zmatrix(
+                symbols, opt_coords, user_bonds=user_bonds, strict_bonds=is_strict
+            )
             self.viewer.update_coords(opt_coords, user_bonds=user_bonds)
             self._refresh_table_and_text()
             self.statusBar().showMessage(
@@ -99,7 +101,9 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
         """Optimize molecular geometry using selected force field (UFF/MMFF94s), Semiempirical QM, or MLIP."""
         if len(self.zatoms) < 2:
             QtWidgets.QMessageBox.information(
-                self, "Optimize Geometry", "At least 2 atoms are required for geometry optimization."
+                self,
+                "Optimize Geometry",
+                "At least 2 atoms are required for geometry optimization.",
             )
             return
 
@@ -117,7 +121,7 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
 
         symbols = [a.symbol for a in self.zatoms]
         user_bonds = self._current_explicit_bonds()
-        bo = dict(getattr(self.viewer, 'bond_orders', {}))
+        bo = dict(getattr(self.viewer, "bond_orders", {}))
         start_coords = np.array(self.coords, copy=True)
         frozen = {i for i in getattr(self, "frozen_atoms", set()) if 0 <= i < len(symbols)}
 
@@ -141,19 +145,37 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
             is_strict = bool(getattr(self, "strict_topology", False) or user_bonds)
             if method == "mlip":
                 from .mlip_engine import optimize_geometry_mlip
+
                 return optimize_geometry_mlip(
-                    symbols, c0, user_bonds=user_bonds, max_iter=iters,
-                    strict_bonds=is_strict, user_bond_orders=bo, frozen_indices=frozen
+                    symbols,
+                    c0,
+                    user_bonds=user_bonds,
+                    max_iter=iters,
+                    strict_bonds=is_strict,
+                    user_bond_orders=bo,
+                    frozen_indices=frozen,
                 )
             if method == "semiempirical":
                 from .semiempirical import optimize_geometry_semiempirical
+
                 return optimize_geometry_semiempirical(
-                    symbols, c0, user_bonds=user_bonds, max_iter=iters,
-                    strict_bonds=is_strict, user_bond_orders=bo, frozen_indices=frozen
+                    symbols,
+                    c0,
+                    user_bonds=user_bonds,
+                    max_iter=iters,
+                    strict_bonds=is_strict,
+                    user_bond_orders=bo,
+                    frozen_indices=frozen,
                 )
             opt_coords, final_e = optimize_geometry_force_field(
-                symbols, c0, user_bonds=user_bonds, max_iter=iters,
-                strict_bonds=is_strict, user_bond_orders=bo, method=method, frozen_indices=frozen
+                symbols,
+                c0,
+                user_bonds=user_bonds,
+                max_iter=iters,
+                strict_bonds=is_strict,
+                user_bond_orders=bo,
+                method=method,
+                frozen_indices=frozen,
             )
             return opt_coords, final_e, {}
 
@@ -164,20 +186,33 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
                 )
                 if sym_coords is not None:
                     return sym_coords, extra[0], extra[1], msg
-                return (*run_opt(start_coords, 250), f"Symmetry {imposed.symbol} not achievable: {msg} Ran unconstrained optimization.")
+                return (
+                    *run_opt(start_coords, 250),
+                    f"Symmetry {imposed.symbol} not achievable: {msg} Ran unconstrained optimization.",
+                )
             return (*run_opt(start_coords, 250), "")
 
         def done(result):
             try:
                 self._apply_optimization(symbols, user_bonds, method, method_label, result)
             except Exception as e:
-                dialog_service.error(self, "Optimization Error", f"Geometry optimization failed:\n{e}", exc=e)
+                dialog_service.error(
+                    self, "Optimization Error", f"Geometry optimization failed:\n{e}", exc=e
+                )
 
         def failed(exc):
-            dialog_service.error(self, "Optimization Error", f"Geometry optimization failed:\n{exc}", exc=exc)
+            dialog_service.error(
+                self, "Optimization Error", f"Geometry optimization failed:\n{exc}", exc=exc
+            )
 
-        run_in_background(self, "Optimize Geometry", f"Optimizing geometry ({method_label})...",
-                          compute, done, failed)
+        run_in_background(
+            self,
+            "Optimize Geometry",
+            f"Optimizing geometry ({method_label})...",
+            compute,
+            done,
+            failed,
+        )
 
     def _apply_optimization(self, symbols, user_bonds, method, method_label, result):
         opt_coords, final_e, qm_props, sym_msg = result
@@ -196,7 +231,11 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
         old_bo = dict(getattr(self.viewer, "bond_orders", {}))
         is_strict = bool(getattr(self, "strict_topology", False))
         new_zatoms = cartesian_to_zmatrix(
-            symbols, opt_coords, existing_zatoms=self.zatoms, user_bonds=user_bonds, strict_bonds=is_strict
+            symbols,
+            opt_coords,
+            existing_zatoms=self.zatoms,
+            user_bonds=user_bonds,
+            strict_bonds=is_strict,
         )
 
         def _sync_cross_bonds(target_zatoms):
@@ -229,7 +268,11 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
                 sym_res = find_symmetry_operations(symbols, opt_coords, tolerance=0.20)
                 aligned_coords, _ = align_molecule_to_symmetry(symbols, opt_coords, sym_res)
                 aligned_zatoms = cartesian_to_zmatrix(
-                    symbols, aligned_coords, existing_zatoms=new_zatoms, user_bonds=user_bonds, strict_bonds=is_strict
+                    symbols,
+                    aligned_coords,
+                    existing_zatoms=new_zatoms,
+                    user_bonds=user_bonds,
+                    strict_bonds=is_strict,
                 )
                 _sync_cross_bonds(aligned_zatoms)
                 self.set_molecule_from_zatoms(aligned_zatoms, exact_coords=aligned_coords)
@@ -237,14 +280,18 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
                     self.viewer.bond_orders = old_bo
                 self.viewer.align_camera_standard()
             except Exception:
-                log.warning("Symmetry alignment after optimization failed; keeping unaligned geometry", exc_info=True)
+                log.warning(
+                    "Symmetry alignment after optimization failed; keeping unaligned geometry",
+                    exc_info=True,
+                )
                 if old_bo:
                     self.viewer.bond_orders = old_bo
                 self.viewer.align_camera_standard()
 
         self.statusBar().showMessage(
             f"{method_label} converged! E = {final_e:.3f} kcal/mol{qm_summary}"
-            + (f" | {sym_msg}" if sym_msg else ""), 8000
+            + (f" | {sym_msg}" if sym_msg else ""),
+            8000,
         )
         if sym_msg and not sym_kept:
             QtWidgets.QMessageBox.information(self, "Impose Symmetry", sym_msg)
@@ -258,14 +305,18 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
         """
         if len(self.zatoms) < 3:
             QtWidgets.QMessageBox.information(
-                self, "Conformational Search", "At least 3 atoms are required for a conformational search."
+                self,
+                "Conformational Search",
+                "At least 3 atoms are required for a conformational search.",
             )
             return
 
         from .smartslides import find_rotatable_bonds, generate_conformers
 
         method = self._get_selected_opt_method()
-        method_label = "Semiempirical QM (GFN0-xTB)" if method == "semiempirical" else "Analytical UFF/MMFF94s"
+        method_label = (
+            "Semiempirical QM (GFN0-xTB)" if method == "semiempirical" else "Analytical UFF/MMFF94s"
+        )
         symbols = [a.symbol for a in self.zatoms]
         user_bonds = self._current_explicit_bonds()
         bo = dict(getattr(self.viewer, "bond_orders", {}))
@@ -280,8 +331,13 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
 
         def compute():
             return generate_conformers(
-                symbols, start_coords, user_bonds, bond_orders=bo,
-                n_samples=12, method=method, frozen_indices=frozen
+                symbols,
+                start_coords,
+                user_bonds,
+                bond_orders=bo,
+                n_samples=12,
+                method=method,
+                frozen_indices=frozen,
             )
 
         def done(result):
@@ -303,7 +359,9 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
             n_conf = len(conf_coords)
             if hasattr(self, "grp_trajectory"):
                 if n_conf > 1:
-                    self.grp_trajectory.setTitle(f"Conformer Ensemble ({n_conf} Ranked Conformers — Step 1 is Lowest Energy)")
+                    self.grp_trajectory.setTitle(
+                        f"Conformer Ensemble ({n_conf} Ranked Conformers — Step 1 is Lowest Energy)"
+                    )
                     self.grp_trajectory.setVisible(True)
                     self.slider_trajectory.blockSignals(True)
                     self.slider_trajectory.setRange(0, n_conf - 1)
@@ -315,7 +373,9 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
                     self.grp_trajectory.setVisible(False)
 
             e_min_kcal = conf_energies_ev[0] * 23.060548
-            span_kcal = (conf_energies_ev[-1] - conf_energies_ev[0]) * 23.060548 if n_conf > 1 else 0.0
+            span_kcal = (
+                (conf_energies_ev[-1] - conf_energies_ev[0]) * 23.060548 if n_conf > 1 else 0.0
+            )
             self.statusBar().showMessage(
                 f"Conformer search complete ({len(rotors)} rotor(s)): found {n_conf} unique conformer(s) "
                 f"(E_min = {e_min_kcal:.2f} kcal/mol, ΔE span = {span_kcal:.2f} kcal/mol). Adopted lowest-energy conformer!",
@@ -323,7 +383,9 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
             )
 
         def failed(exc):
-            dialog_service.error(self, "Conformer Search Error", f"Conformational search failed:\n{exc}", exc=exc)
+            dialog_service.error(
+                self, "Conformer Search Error", f"Conformational search failed:\n{exc}", exc=exc
+            )
 
         run_in_background(
             self,
@@ -337,15 +399,20 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
     def _on_calculate_vibrations(self):
         """Calculate normal vibrational frequencies and displacements using selected UFF/MMFF94s or Semiempirical QM engine."""
         from .controllers import VibrationController
+
         VibrationController(self).calculate_vibrations()
 
     def _apply_vibrations(self, result):
         from .controllers import VibrationController
+
         VibrationController(self).apply_vibrations(result)
 
     def _on_open_isotopologue_dialog(self):
         """Open the Isotopologue Vibrational Shift & Kinetic Isotope Effect (KIE) Dialog."""
-        if not getattr(self, "vibrational_analysis", None) or not self.vibrational_analysis.frequencies:
+        if (
+            not getattr(self, "vibrational_analysis", None)
+            or not self.vibrational_analysis.frequencies
+        ):
             QtWidgets.QMessageBox.information(
                 self,
                 "Isotopologue & KIE Calculator",
@@ -354,17 +421,20 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
             return
 
         from .dialog_isotopologues import IsotopologueDialog
+
         dlg = IsotopologueDialog(self, vibrational_analysis=self.vibrational_analysis)
         dlg.exec()
 
     def _on_spectrum_scale_changed(self, scale_fac: float):
         """Update the Scaled Frequency column in table_vibrations when NIST scale factor changes."""
         from .controllers import VibrationController
+
         VibrationController(self).on_spectrum_scale_changed(scale_fac)
 
     def _on_spectrum_mode_clicked(self, mode_idx: int):
         """Called when user clicks on an IR/Raman spectrum peak in the matplotlib plot."""
         from .controllers import VibrationController
+
         VibrationController(self).on_spectrum_mode_clicked(mode_idx)
 
     def _on_nmr_atom_clicked(self, atom_idx: int):
@@ -385,16 +455,19 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
     def _on_vibration_mode_selected(self):
         """Called when a mode row is selected in the vibrations table."""
         from .controllers import VibrationController
+
         VibrationController(self).on_vibration_mode_selected()
 
     def _on_toggle_vibration_play(self):
         """Toggle simulation playback of selected vibrational mode."""
         from .controllers import VibrationController
+
         VibrationController(self).toggle_vibration_play()
 
     def _on_stop_vibration(self):
         """Stop vibration and restore equilibrium structure."""
         from .controllers import VibrationController
+
         VibrationController(self).stop_vibration()
 
     def _on_vib_amplitude_changed(self, val: int):
@@ -418,13 +491,13 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
         for row, freq in enumerate(analysis.frequencies):
             show = True
             if crit == "genuine":
-                show = (freq > 15.0)
+                show = freq > 15.0
             elif crit == "imag":
-                show = (freq < -5.0)
+                show = freq < -5.0
             elif crit == "fingerprint":
-                show = (500.0 <= freq <= 1500.0)
+                show = 500.0 <= freq <= 1500.0
             elif crit == "functional":
-                show = (1500.0 <= freq <= 4000.0)
+                show = 1500.0 <= freq <= 4000.0
             self.table_vibrations.setRowHidden(row, not show)
 
     def _on_toggle_vib_vectors(self, checked: bool):
@@ -433,6 +506,7 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
     def _on_vib_scrub_changed(self, val: int):
         """Interactively deform the molecule along the selected normal mode coordinate."""
         from .controllers import VibrationController
+
         VibrationController(self).scrub_vibration(val)
 
     def _on_adopt_vibrational_displacement(self, sign: float = 1.0):
@@ -442,11 +516,13 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
         by `sign * amplitude * disp` and adopts it as the new molecular coordinates (with full Undo support).
         """
         from .controllers import VibrationController
+
         VibrationController(self).adopt_vibrational_displacement(sign)
 
     def _on_export_vibration_gif(self):
         """Export one full oscillation cycle of the active vibrational mode as an animated GIF."""
         from .controllers import VibrationController
+
         VibrationController(self).export_vibration_gif()
 
     def _populate_available_symmetries(
@@ -456,17 +532,26 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
     ):
         """Populate both the Symmetry tab and 3D viewport symmetry combo boxes with Higher / Detected / Lower groups."""
         from .controllers import SymmetryController
-        SymmetryController(self).populate_available_symmetries(avail, selected_symbol=selected_symbol)
+
+        SymmetryController(self).populate_available_symmetries(
+            avail, selected_symbol=selected_symbol
+        )
 
     def _update_sym_step_buttons(self):
         """Enable or disable the Higher / Lower step buttons based on current index in _available_symmetries."""
         from .controllers import SymmetryController
+
         SymmetryController(self).update_sym_step_buttons()
 
-    def select_symmetry_group(self, group_symbol: str, enforce_if_higher: bool = True) -> Optional[PointGroupResult]:
+    def select_symmetry_group(
+        self, group_symbol: str, enforce_if_higher: bool = True
+    ) -> Optional[PointGroupResult]:
         """Programmatically or interactively select a higher, detected, or lower point group symmetry group_symbol."""
         from .controllers import SymmetryController
-        return SymmetryController(self).select_symmetry_group(group_symbol, enforce_if_higher=enforce_if_higher)
+
+        return SymmetryController(self).select_symmetry_group(
+            group_symbol, enforce_if_higher=enforce_if_higher
+        )
 
     def _on_sym_group_combo_changed(self, idx: int):
         combo = getattr(self, "combo_sym_group", None)
@@ -513,12 +598,22 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
     def _refresh_symmetry_ui(self, res: PointGroupResult, role_tag: Optional[str] = None):
         """Populate symmetry labels and operations table from PointGroupResult without switching tabs."""
         from .controllers import SymmetryController
+
         SymmetryController(self).refresh_symmetry_ui(res, role_tag=role_tag)
 
-    def _on_detect_symmetry(self, checked_or_switch=True, *, switch_tab: bool = True, preferred_symbol: Optional[str] = None):
+    def _on_detect_symmetry(
+        self,
+        checked_or_switch=True,
+        *,
+        switch_tab: bool = True,
+        preferred_symbol: Optional[str] = None,
+    ):
         """Analyze molecular 3D coordinates, discover higher/detected/lower symmetries, and update UI."""
         from .controllers import SymmetryController
-        SymmetryController(self).detect_symmetry(checked_or_switch, switch_tab=switch_tab, preferred_symbol=preferred_symbol)
+
+        SymmetryController(self).detect_symmetry(
+            checked_or_switch, switch_tab=switch_tab, preferred_symbol=preferred_symbol
+        )
 
     def _on_sym_slider_tol_changed(self, val: int):
         tol = val / 100.0
@@ -540,11 +635,13 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
     def _on_align_symmetry(self):
         """Align molecule according to highest C_n (along Z) and principal plane (in XZ or XY)."""
         from .controllers import SymmetryController
+
         SymmetryController(self).align_symmetry()
 
     def _on_enforce_symmetry(self):
         """Project coordinates into exact point group subspace if tolerance is not fulfilled."""
         from .controllers import SymmetryController
+
         SymmetryController(self).enforce_symmetry()
 
     def _on_toggle_impose_symmetry(self, checked: bool):
@@ -554,16 +651,20 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
     def set_impose_symmetry(self, enabled: bool, sym_res: Optional[PointGroupResult] = None):
         """Enable or disable symmetry-constrained editing (Impose Symmetry)."""
         from .controllers import SymmetryController
+
         SymmetryController(self).set_impose_symmetry(enabled, sym_res=sym_res)
 
     def _on_show_symmetry_matrices(self):
         """Produce and display 3x3 symmetry operation matrices with interactive selector and view-all capability."""
         res = getattr(self, "_current_sym_res", None)
         if not res or not res.operations:
-            QtWidgets.QMessageBox.information(self, "Symmetry Matrices", "Please detect symmetry first.")
+            QtWidgets.QMessageBox.information(
+                self, "Symmetry Matrices", "Please detect symmetry first."
+            )
             return
 
         from .dialog_symmetry_matrices import SymmetryMatricesDialog
+
         bg_mode = getattr(self.viewer, "bg_color_mode", "")
         curr_row = self.table_symmetry_ops.currentRow()
         dlg = SymmetryMatricesDialog(self, sym_res=res, initial_row=curr_row, bg_color_mode=bg_mode)
@@ -587,7 +688,10 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
 
         # Format output message
         classes_str = "  ".join(f"{c_lbl}" for c_lbl in reps["classes"])
-        chars_str = "  ".join(f"{int(c_val) if abs(c_val - round(c_val)) < 1e-4 else f'{c_val:.1f}'}" for c_val in reps["gamma_tot_chars"])
+        chars_str = "  ".join(
+            f"{int(c_val) if abs(c_val - round(c_val)) < 1e-4 else f'{c_val:.1f}'}"
+            for c_val in reps["gamma_tot_chars"]
+        )
 
         is_white = getattr(self.viewer, "bg_color_mode", "") == "white"
         group_col = "#0284c7" if is_white else "#38bdf8"
@@ -612,7 +716,8 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
         self.lbl_sym_reps.setText(html_text)
         self.box_sym_reps.setVisible(True)
         self.statusBar().showMessage(
-            f"Symmetry analysis: Γ_vib = {reps['gamma_vib_str']} | Γ_rot = {reps['gamma_rot_str']}", 6000
+            f"Symmetry analysis: Γ_vib = {reps['gamma_vib_str']} | Γ_rot = {reps['gamma_rot_str']}",
+            6000,
         )
 
     # -------------------------------------------------------------------------
@@ -621,36 +726,43 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
     def _on_quick_run_orca(self):
         """1-Click quick ORCA calculation modal for students and lab exercises."""
         from .controllers import JobController
+
         JobController(self).quick_run_orca()
 
     def _on_open_preflight_check_dialog(self):
         """Perform comprehensive pre-flight verification and display detailed inspection dialog."""
         from .controllers import JobController
+
         JobController(self).open_preflight_check_dialog()
 
     def _on_open_job_monitor(self):
         """Open or show the Job Monitor Dialog."""
         from .controllers import JobController
+
         JobController(self).open_job_monitor()
 
     def _on_open_workflow_dag(self):
         """Open the Visual Workflow DAG Pipeline Editor (Multi-Stage QM)."""
         from .controllers import JobController
+
         JobController(self).open_workflow_dag()
 
     def _on_configure_qm_engines(self):
         """Open the QM Engines Detection & Route Configuration Dialog."""
         from .controllers import JobController
+
         JobController(self).configure_qm_engines()
 
     def _on_open_remote_file_manager(self):
         """Open graphical remote file transfer dialog."""
         from .controllers import JobController
+
         JobController(self).open_remote_file_manager()
 
     def launch_calculation_job(self, input_file: str, runner_type: str = "brorsen"):
         """Launch background QM calculation with live streaming output and 3D viewport updates."""
         from .controllers import JobController
+
         JobController(self).launch_calculation_job(input_file, runner_type=runner_type)
 
     def _on_live_calc_step(self, symbols: List[str], coords: np.ndarray, energy: float):
@@ -663,7 +775,9 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
             user_bonds = self._current_explicit_bonds()
             bo = getattr(self.viewer, "bond_orders", {})
             try:
-                new_zatoms = cartesian_to_zmatrix(symbols, coords, existing_zatoms=self.zatoms, user_bonds=user_bonds)
+                new_zatoms = cartesian_to_zmatrix(
+                    symbols, coords, existing_zatoms=self.zatoms, user_bonds=user_bonds
+                )
                 self.set_molecule_from_zatoms(new_zatoms, exact_coords=coords)
                 if bo:
                     self.viewer.bond_orders = bo
@@ -697,31 +811,47 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
             pass
         # Check if runner has a dedicated work_dir (e.g. RemoteSshRunner downloading to work_dir)
         job_mon = getattr(self, "_job_monitor_dlg", None)
-        runner_work_dir = getattr(job_mon.runner, "work_dir", None) if job_mon and getattr(job_mon, "runner", None) else None
-        runner_log_file = getattr(job_mon.runner, "log_file", None) if job_mon and getattr(job_mon, "runner", None) else None
+        runner_work_dir = (
+            getattr(job_mon.runner, "work_dir", None)
+            if job_mon and getattr(job_mon, "runner", None)
+            else None
+        )
+        runner_log_file = (
+            getattr(job_mon.runner, "log_file", None)
+            if job_mon and getattr(job_mon, "runner", None)
+            else None
+        )
 
-        base_dir = runner_work_dir if runner_work_dir and os.path.isdir(runner_work_dir) else os.path.dirname(input_file)
+        base_dir = (
+            runner_work_dir
+            if runner_work_dir and os.path.isdir(runner_work_dir)
+            else os.path.dirname(input_file)
+        )
         stem = os.path.splitext(os.path.basename(input_file))[0]
 
         # 1. Check for .out or .log or trajectory xyz
         candidates = []
         if runner_log_file and os.path.isfile(runner_log_file):
             candidates.append(runner_log_file)
-        candidates.extend([
-            os.path.join(base_dir, f"{stem}.out"),
-            os.path.join(base_dir, f"{stem}.log"),
-            os.path.join(base_dir, f"{stem}_final.xyz"),
-            os.path.join(base_dir, f"{stem}_opt.xyz"),
-            os.path.join(base_dir, "xtbopt.xyz"),
-            os.path.join(base_dir, f"{stem}.xyz"),
-        ])
+        candidates.extend(
+            [
+                os.path.join(base_dir, f"{stem}.out"),
+                os.path.join(base_dir, f"{stem}.log"),
+                os.path.join(base_dir, f"{stem}_final.xyz"),
+                os.path.join(base_dir, f"{stem}_opt.xyz"),
+                os.path.join(base_dir, "xtbopt.xyz"),
+                os.path.join(base_dir, f"{stem}.xyz"),
+            ]
+        )
         if runner_work_dir and runner_work_dir != os.path.dirname(input_file):
             inp_dir = os.path.dirname(input_file)
-            candidates.extend([
-                os.path.join(inp_dir, f"{stem}.out"),
-                os.path.join(inp_dir, f"{stem}.log"),
-                os.path.join(inp_dir, f"{stem}_final.xyz"),
-            ])
+            candidates.extend(
+                [
+                    os.path.join(inp_dir, f"{stem}.out"),
+                    os.path.join(inp_dir, f"{stem}.log"),
+                    os.path.join(inp_dir, f"{stem}_final.xyz"),
+                ]
+            )
         opened = False
         for c in candidates:
             if os.path.isfile(c):
@@ -747,9 +877,12 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
         if os.path.isfile(input_file):
             try:
                 import re
+
                 with open(input_file, "r", encoding="utf-8", errors="ignore") as f_inp:
                     inp_txt = f_inp.read()
-                for m_jn in re.finditer(r"^\s*%jobname\s+([^\s]+)", inp_txt, re.MULTILINE | re.IGNORECASE):
+                for m_jn in re.finditer(
+                    r"^\s*%jobname\s+([^\s]+)", inp_txt, re.MULTILINE | re.IGNORECASE
+                ):
                     jn = m_jn.group(1).strip()
                     if jn and jn not in candidate_stems:
                         candidate_stems.append(jn)
@@ -759,40 +892,49 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
         if os.path.isfile(out_path):
             try:
                 import re
+
                 with open(out_path, "r", encoding="utf-8", errors="ignore") as f_out:
                     out_txt = f_out.read()
-                for m_art in re.finditer(r"\[Artifact Generated\]\s+([^\s]+\.molden(?:\.input)?)", out_txt):
+                for m_art in re.finditer(
+                    r"\[Artifact Generated\]\s+([^\s]+\.molden(?:\.input)?)", out_txt
+                ):
                     art_file = m_art.group(1).strip()
-                    art_full = art_file if os.path.isabs(art_file) else os.path.join(base_dir, art_file)
+                    art_full = (
+                        art_file if os.path.isabs(art_file) else os.path.join(base_dir, art_file)
+                    )
                     if os.path.isfile(art_full) and art_full not in artifact_moldens:
                         artifact_moldens.append(art_full)
             except Exception:
                 log.debug("Ignored non-fatal exception", exc_info=True)
 
         # Prefer the latest electronic molden from the final stage, while recording all artifact moldens
-        elec_artifacts = [p for p in artifact_moldens if "positron" not in os.path.basename(p).lower()]
+        elec_artifacts = [
+            p for p in artifact_moldens if "positron" not in os.path.basename(p).lower()
+        ]
         pos_artifacts = [p for p in artifact_moldens if "positron" in os.path.basename(p).lower()]
 
         molden_cand = list(reversed(elec_artifacts)) + list(reversed(pos_artifacts))
         for c_stem in candidate_stems:
             for s_dir in filter(None, [base_dir, os.path.dirname(input_file)]):
-                molden_cand.extend([
-                    os.path.join(s_dir, f"{c_stem}_hf_electrons.molden"),
-                    os.path.join(s_dir, f"{c_stem}_electrons.molden"),
-                    os.path.join(s_dir, f"{c_stem}.molden.input"),
-                    os.path.join(s_dir, f"{c_stem}.molden"),
-                    os.path.join(s_dir, f"{c_stem}.e-.molden"),
-                    os.path.join(s_dir, f"{c_stem}.E-.molden"),
-                    os.path.join(s_dir, f"{c_stem}.E-ALPHA.molden"),
-                    os.path.join(s_dir, f"{c_stem}_hf_positrons.molden"),
-                    os.path.join(s_dir, f"{c_stem}_positrons.molden"),
-                    os.path.join(s_dir, f"{c_stem}_hf_positron.molden"),
-                    os.path.join(s_dir, f"{c_stem}_positron.molden"),
-                    os.path.join(s_dir, f"{c_stem}.POSITRON.molden"),
-                    os.path.join(s_dir, f"{c_stem}.e+.molden"),
-                    os.path.join(s_dir, f"{c_stem}.E+.molden"),
-                    os.path.join(s_dir, f"{c_stem}.gbw"),
-                ])
+                molden_cand.extend(
+                    [
+                        os.path.join(s_dir, f"{c_stem}_hf_electrons.molden"),
+                        os.path.join(s_dir, f"{c_stem}_electrons.molden"),
+                        os.path.join(s_dir, f"{c_stem}.molden.input"),
+                        os.path.join(s_dir, f"{c_stem}.molden"),
+                        os.path.join(s_dir, f"{c_stem}.e-.molden"),
+                        os.path.join(s_dir, f"{c_stem}.E-.molden"),
+                        os.path.join(s_dir, f"{c_stem}.E-ALPHA.molden"),
+                        os.path.join(s_dir, f"{c_stem}_hf_positrons.molden"),
+                        os.path.join(s_dir, f"{c_stem}_positrons.molden"),
+                        os.path.join(s_dir, f"{c_stem}_hf_positron.molden"),
+                        os.path.join(s_dir, f"{c_stem}_positron.molden"),
+                        os.path.join(s_dir, f"{c_stem}.POSITRON.molden"),
+                        os.path.join(s_dir, f"{c_stem}.e+.molden"),
+                        os.path.join(s_dir, f"{c_stem}.E+.molden"),
+                        os.path.join(s_dir, f"{c_stem}.gbw"),
+                    ]
+                )
         molden_cand.append(os.path.join(base_dir, "orbitals.molden"))
         self._related_molden_files = list(artifact_moldens)
         loaded_molden = False
@@ -807,7 +949,9 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
                             m = conv
                         else:
                             continue
-                self.statusBar().showMessage(f"Calculation finished! Molden file available: {os.path.basename(m)}", 6000)
+                self.statusBar().showMessage(
+                    f"Calculation finished! Molden file available: {os.path.basename(m)}", 6000
+                )
                 try:
                     self._active_molden_path = m
                     self.load_orbitals_from_molden(m, auto_render=True)
@@ -843,16 +987,13 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
         }
 
         # Also check if a companion positron molden file exists alongside electron molden
-        for pos_cand in (
-            list(reversed(pos_artifacts))
-            + [
-                os.path.join(base_dir, f"{stem}_positrons.molden"),
-                os.path.join(base_dir, f"{stem}_hf_positrons.molden"),
-                os.path.join(base_dir, f"{stem}_positron.molden"),
-                os.path.join(base_dir, f"{stem}_hf_positron.molden"),
-                os.path.join(base_dir, f"{stem}.POSITRON.molden"),
-            ]
-        ):
+        for pos_cand in list(reversed(pos_artifacts)) + [
+            os.path.join(base_dir, f"{stem}_positrons.molden"),
+            os.path.join(base_dir, f"{stem}_hf_positrons.molden"),
+            os.path.join(base_dir, f"{stem}_positron.molden"),
+            os.path.join(base_dir, f"{stem}_hf_positron.molden"),
+            os.path.join(base_dir, f"{stem}.POSITRON.molden"),
+        ]:
             if os.path.isfile(pos_cand):
                 self._companion_positron_molden_path = pos_cand
                 if hasattr(self, "btn_positron_overlay"):
@@ -880,6 +1021,7 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
             if res_log:
                 from .dialog_summary_card import QMSummaryCardDialog
                 from .qm_log_parser import parse_qm_logfile
+
                 summary_data = parse_qm_logfile(res_log)
                 if summary_data and (summary_data.trajectory_energies or summary_data.symbols):
                     pt_grp = getattr(getattr(self, "_current_sym_res", None), "symbol", "C1")
@@ -892,6 +1034,7 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
     def _on_open_summary_card(self):
         """Open publication-ready 1-page summary card of current or last-loaded QM calculation results."""
         from .dialog_summary_card import QMSummaryCardDialog
+
         last_qm = getattr(self, "_last_qm_res", None)
         path = getattr(self, "_last_loaded_qm_log_path", "Current Molecule")
         if last_qm:
@@ -901,11 +1044,14 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
             dlg.raise_()
             dlg.activateWindow()
         else:
-            self.statusBar().showMessage("No QM calculation log loaded yet. Run a calculation or open an output file.", 3500)
+            self.statusBar().showMessage(
+                "No QM calculation log loaded yet. Run a calculation or open an output file.", 3500
+            )
 
     def _on_open_nci_plot_dialog(self):
         """Open 2D Reduced Density Gradient (NCI / RDG) scatter plot dialog."""
         from .dialog_nci_plot import NCIRdgPlotDialog
+
         molden_path = getattr(self, "_active_molden_path", None)
         if not molden_path:
             last_res = getattr(self, "_last_calculation_results", {})
@@ -923,7 +1069,10 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
                         break
         if not molden_path or not os.path.isfile(molden_path):
             molden_path, _ = QtWidgets.QFileDialog.getOpenFileName(
-                self, "Select Molden File for NCI / RDG Analysis", "", "Molden Files (*.molden *.molden.input *.molf);;All Files (*)"
+                self,
+                "Select Molden File for NCI / RDG Analysis",
+                "",
+                "Molden Files (*.molden *.molden.input *.molf);;All Files (*)",
             )
         if molden_path and os.path.isfile(molden_path):
             dlg = NCIRdgPlotDialog(self, molden_path=molden_path)
@@ -931,7 +1080,9 @@ class CalculationsMixin(CalculationsOrbitalsMixin):
             dlg.raise_()
             dlg.activateWindow()
         else:
-            self.statusBar().showMessage("NCI plot requires an electronic wavefunction (.molden file).", 3500)
+            self.statusBar().showMessage(
+                "NCI plot requires an electronic wavefunction (.molden file).", 3500
+            )
 
     # -------------------------------------------------------------------------
     # Quick Molecular Orbital Inspector

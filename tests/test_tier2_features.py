@@ -32,14 +32,16 @@ def test_instanced_rendering_initialization(qapp):
 
     # Load structure
     symbols = ["C", "C", "H", "H", "H", "H"]
-    coords = np.array([
-        [0.0, 0.0, 0.0],
-        [1.5, 0.0, 0.0],
-        [-0.5, 0.9, 0.0],
-        [-0.5, -0.9, 0.0],
-        [2.0, 0.9, 0.0],
-        [2.0, -0.9, 0.0],
-    ])
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.0],
+            [1.5, 0.0, 0.0],
+            [-0.5, 0.9, 0.0],
+            [-0.5, -0.9, 0.0],
+            [2.0, 0.9, 0.0],
+            [2.0, -0.9, 0.0],
+        ]
+    )
     viewer.set_molecule(symbols, coords)
     assert len(viewer.symbols) == 6
     win.close()
@@ -69,12 +71,14 @@ def test_3d_gizmo_selection_and_interaction(qapp):
 
 def test_conformer_pes_scan_dialog(qapp):
     symbols = ["H", "C", "C", "H"]
-    coords = np.array([
-        [0.0, 1.0, 0.0],
-        [0.0, 0.0, 0.0],
-        [1.5, 0.0, 0.0],
-        [1.5, 1.0, 0.0],
-    ])
+    coords = np.array(
+        [
+            [0.0, 1.0, 0.0],
+            [0.0, 0.0, 0.0],
+            [1.5, 0.0, 0.0],
+            [1.5, 1.0, 0.0],
+        ]
+    )
     bonds = [(0, 1), (1, 2), (2, 3)]
 
     dlg = DihedralScanDialog(
@@ -105,14 +109,17 @@ def test_conformers_and_vibrational_displacement_and_qm_scan(qapp):
 
     # 1. Test rotatable bond detection and conformer generation on butane-like chain
     symbols = ["C", "C", "C", "C", "H", "H"]
-    coords = np.array([
-        [-1.5, 1.0, 0.0],
-        [0.0, 0.0, 0.0],
-        [1.54, 0.0, 0.0],
-        [2.5, 1.0, 0.5],
-        [0.0, -1.0, 0.0],
-        [1.54, -1.0, 0.0],
-    ], dtype=np.float64)
+    coords = np.array(
+        [
+            [-1.5, 1.0, 0.0],
+            [0.0, 0.0, 0.0],
+            [1.54, 0.0, 0.0],
+            [2.5, 1.0, 0.5],
+            [0.0, -1.0, 0.0],
+            [1.54, -1.0, 0.0],
+        ],
+        dtype=np.float64,
+    )
     bonds = [(0, 1), (1, 2), (2, 3), (1, 4), (2, 5)]
     rotors = find_rotatable_bonds(symbols, bonds)
     assert len(rotors) == 1
@@ -134,10 +141,14 @@ def test_conformers_and_vibrational_displacement_and_qm_scan(qapp):
 
     # 3. Test 1-click Adopt Displaced Geometry along a vibrational mode
     win = MainWindow()
-    win.viewer.set_molecule(["O", "H", "H"], np.array([[0.0, 0.0, 0.0], [0.96, 0.0, 0.0], [-0.24, 0.93, 0.0]]))
+    win.viewer.set_molecule(
+        ["O", "H", "H"], np.array([[0.0, 0.0, 0.0], [0.96, 0.0, 0.0], [-0.24, 0.93, 0.0]])
+    )
     from agymolden.zmatrix import cartesian_to_zmatrix
+
     win.set_molecule_from_zatoms(cartesian_to_zmatrix(["O", "H", "H"], win.viewer.coords))
     from agymolden.vibrations import VibrationalAnalysis
+
     disp = np.array([[[0.0, 0.0, 0.1], [0.0, 0.0, -0.1], [0.0, 0.0, -0.1]]], dtype=np.float64)
     win.vibrational_analysis = VibrationalAnalysis(
         frequencies=[-350.0], displacements=disp, symbols=["O", "H", "H"], base_coords=win.coords

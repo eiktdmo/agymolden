@@ -44,7 +44,11 @@ def detect_conda_environments(force_refresh: bool = False) -> List[Tuple[str, st
             return
         abs_p = os.path.abspath(path)
         low_segs = [s for s in abs_p.replace("\\", "/").lower().split("/") if s]
-        if not allow_conda and any(k in seg for seg in low_segs for k in ("conda", "anaconda", "miniconda", "mambaforge", "miniforge")):
+        if not allow_conda and any(
+            k in seg
+            for seg in low_segs
+            for k in ("conda", "anaconda", "miniconda", "mambaforge", "miniforge")
+        ):
             return
         if abs_p not in seen_paths and os.path.isfile(abs_p) and os.access(abs_p, os.X_OK):
             seen_paths.add(abs_p)
@@ -57,7 +61,11 @@ def detect_conda_environments(force_refresh: bool = False) -> List[Tuple[str, st
     # 2. Check active VIRTUAL_ENV environment variable (no Conda/Anaconda)
     env_venv = os.environ.get("VIRTUAL_ENV")
     if env_venv:
-        v_py = os.path.join(env_venv, "Scripts", "python.exe") if os.name == "nt" else os.path.join(env_venv, "bin", "python")
+        v_py = (
+            os.path.join(env_venv, "Scripts", "python.exe")
+            if os.name == "nt"
+            else os.path.join(env_venv, "bin", "python")
+        )
         add_env(f"Active Virtualenv ({os.path.basename(env_venv)})", v_py)
 
     home = os.path.expanduser("~")
@@ -77,7 +85,11 @@ def detect_conda_environments(force_refresh: bool = False) -> List[Tuple[str, st
     for pat in custom_patterns:
         for py_path in glob.glob(pat):
             parts = py_path.split(os.sep)
-            if len(parts) >= 4 and parts[-1] in ("python", "python.exe") and parts[-2] in ("bin", "Scripts"):
+            if (
+                len(parts) >= 4
+                and parts[-1] in ("python", "python.exe")
+                and parts[-2] in ("bin", "Scripts")
+            ):
                 env_title = f"{parts[-4]}/{parts[-3]}"
             elif len(parts) >= 3 and parts[-1] in ("python", "python.exe"):
                 env_title = parts[-2]
@@ -87,13 +99,20 @@ def detect_conda_environments(force_refresh: bool = False) -> List[Tuple[str, st
 
     # 4. Named newBRORSEN conda envs (generic conda envs stay excluded). The production wrapper
     #    (v04.10) needs pyscf_neo_cc 0.1.0.post20261105 in MCCC_1105_stock; list that one first.
-    conda_roots = [os.path.join(home, d, "envs") for d in (".conda", "anaconda3", "miniconda3", "miniforge3", "mambaforge")]
+    conda_roots = [
+        os.path.join(home, d, "envs")
+        for d in (".conda", "anaconda3", "miniconda3", "miniforge3", "mambaforge")
+    ]
     named = []
     for root in conda_roots:
         for env_dir in glob.glob(os.path.join(root, "*")):
             name = os.path.basename(env_dir)
             if name.upper().startswith("MCCC") or "brorsen" in name.lower():
-                py = os.path.join(env_dir, "python.exe") if os.name == "nt" else os.path.join(env_dir, "bin", "python")
+                py = (
+                    os.path.join(env_dir, "python.exe")
+                    if os.name == "nt"
+                    else os.path.join(env_dir, "bin", "python")
+                )
                 named.append((name, py))
     named.sort(key=lambda t: (t[0] != PRODUCTION_ENV, t[0]))
     for name, py in named:
@@ -173,6 +192,7 @@ def find_brorsen_wrappers(force_refresh: bool = False) -> List[str]:
     def _rank(p):
         ver, released = wrapper_version_info(p)
         return (not released, tuple(-x for x in ver), p)
+
     _WRAPPER_CACHE = sorted(wrappers, key=_rank)
     return list(_WRAPPER_CACHE)
 
@@ -192,7 +212,9 @@ class BrorsenRunner(BaseCalcRunner):
         self._parsing_geom: bool = False
         self._geom_buffer: List[Tuple[str, float, float, float]] = []
 
-    def configure(self, python_bin: str, wrapper_path: str, extra_flags: Optional[List[str]] = None):
+    def configure(
+        self, python_bin: str, wrapper_path: str, extra_flags: Optional[List[str]] = None
+    ):
         self.python_bin = python_bin
         self.wrapper_path = wrapper_path
         self.extra_flags = extra_flags or []
@@ -203,7 +225,9 @@ class BrorsenRunner(BaseCalcRunner):
             return False
 
         if not os.path.isfile(self.wrapper_path):
-            self._set_status(JobStatus.FAILED, f"Brorsen wrapper script not found: {self.wrapper_path}")
+            self._set_status(
+                JobStatus.FAILED, f"Brorsen wrapper script not found: {self.wrapper_path}"
+            )
             return False
 
         if not os.path.isfile(self.python_bin):
@@ -224,7 +248,9 @@ class BrorsenRunner(BaseCalcRunner):
         # -u: unbuffered live output; -W ignore: project launch convention
         args = ["-u", "-W", "ignore", self.wrapper_path] + self.extra_flags + [self.input_file]
         self._setup_process(self.python_bin, args, self.work_dir)
-        self._set_status(JobStatus.RUNNING, f"Running newBRORSEN on {os.path.basename(input_file)}...")
+        self._set_status(
+            JobStatus.RUNNING, f"Running newBRORSEN on {os.path.basename(input_file)}..."
+        )
         return True
 
     def _parse_line(self, line: str):
@@ -241,7 +267,9 @@ class BrorsenRunner(BaseCalcRunner):
                 pass
 
         # Energy detection: "Total Energy = -76.12345678" or "E(HF) = ..." or "Energy: -76.xxx"
-        e_match = re.search(r"(?:Total\s+Energy|E\(.+?\)|Energy)\s*[:=]\s*([+-]?\d+\.\d+)", s, re.IGNORECASE)
+        e_match = re.search(
+            r"(?:Total\s+Energy|E\(.+?\)|Energy)\s*[:=]\s*([+-]?\d+\.\d+)", s, re.IGNORECASE
+        )
         if e_match:
             try:
                 self._curr_energy = float(e_match.group(1))
@@ -249,7 +277,11 @@ class BrorsenRunner(BaseCalcRunner):
                 pass
 
         # Geometry block detection
-        if "Coordinates (Angstrom)" in s or "Cartesian coordinates:" in s or "Standard orientation:" in s:
+        if (
+            "Coordinates (Angstrom)" in s
+            or "Cartesian coordinates:" in s
+            or "Standard orientation:" in s
+        ):
             self._parsing_geom = True
             self._geom_buffer.clear()
             return
@@ -281,7 +313,11 @@ class BrorsenRunner(BaseCalcRunner):
                         pass
 
         # Convergence detection
-        if "Optimization converged" in s or "CONVERGENCE REACHED" in s or "Optimization completed successfully" in s:
+        if (
+            "Optimization converged" in s
+            or "CONVERGENCE REACHED" in s
+            or "Optimization completed successfully" in s
+        ):
             self._set_status(JobStatus.CONVERGED, "Optimization converged!")
             if self.steps:
                 self.steps[-1].is_converged = True

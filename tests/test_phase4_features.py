@@ -17,12 +17,9 @@ from agymolden.zmatrix import ZAtom
 
 def test_kabsch_alignment_identical():
     """Identical structures should give 0.0 RMSD and identity rotation."""
-    coords = np.array([
-        [0.0, 0.0, 0.0],
-        [1.0, 0.0, 0.0],
-        [0.0, 1.0, 0.0],
-        [0.0, 0.0, 1.0]
-    ], dtype=float)
+    coords = np.array(
+        [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], dtype=float
+    )
 
     aligned, rmsd, R, t = calculate_kabsch_alignment(coords, coords)
     assert np.isclose(rmsd, 0.0, atol=1e-6)
@@ -33,20 +30,15 @@ def test_kabsch_alignment_identical():
 
 def test_kabsch_alignment_translated_rotated():
     """Translated and rotated structures should be aligned back with 0.0 RMSD."""
-    ref = np.array([
-        [0.0, 0.0, 0.0],
-        [1.4, 0.0, 0.0],
-        [0.0, 1.2, 0.0],
-        [0.5, 0.5, 1.1]
-    ], dtype=float)
+    ref = np.array(
+        [[0.0, 0.0, 0.0], [1.4, 0.0, 0.0], [0.0, 1.2, 0.0], [0.5, 0.5, 1.1]], dtype=float
+    )
 
     # Apply 90-degree Z-rotation and (5, -3, 2) translation
     theta = np.pi / 2.0
-    rot_z = np.array([
-        [np.cos(theta), -np.sin(theta), 0.0],
-        [np.sin(theta),  np.cos(theta), 0.0],
-        [0.0,            0.0,           1.0]
-    ])
+    rot_z = np.array(
+        [[np.cos(theta), -np.sin(theta), 0.0], [np.sin(theta), np.cos(theta), 0.0], [0.0, 0.0, 1.0]]
+    )
     trans = np.array([5.0, -3.0, 2.0])
     mobile = np.dot(ref, rot_z.T) + trans
 
@@ -117,15 +109,15 @@ def test_vibrational_filter_and_vector_scale(qapp):
     mw.combo_vib_filter.setCurrentIndex(idx_ts)
     mw._on_filter_vibrations(idx_ts)
     assert mw.table_vibrations.isRowHidden(0) is False  # -150 cm-1 shown
-    assert mw.table_vibrations.isRowHidden(1) is True   # 12 cm-1 hidden
-    assert mw.table_vibrations.isRowHidden(2) is True   # 1000 cm-1 hidden
+    assert mw.table_vibrations.isRowHidden(1) is True  # 12 cm-1 hidden
+    assert mw.table_vibrations.isRowHidden(2) is True  # 1000 cm-1 hidden
 
     # Filter to Functional Groups (1500 - 4000 cm-1)
     idx_fg = mw.combo_vib_filter.findData("functional")
     mw.combo_vib_filter.setCurrentIndex(idx_fg)
     mw._on_filter_vibrations(idx_fg)
-    assert mw.table_vibrations.isRowHidden(0) is True   # -150 cm-1 hidden
-    assert mw.table_vibrations.isRowHidden(2) is True   # 1000 cm-1 hidden
+    assert mw.table_vibrations.isRowHidden(0) is True  # -150 cm-1 hidden
+    assert mw.table_vibrations.isRowHidden(2) is True  # 1000 cm-1 hidden
     assert mw.table_vibrations.isRowHidden(3) is False  # 1720 cm-1 shown
     assert mw.table_vibrations.isRowHidden(4) is False  # 3600 cm-1 shown
 

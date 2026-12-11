@@ -21,14 +21,20 @@ from PyQt6 import QtCore, QtGui, QtWidgets
 
 # Preset conjugated pi-systems:
 #   name -> (atoms: [(label, elem, h_X, n_pi_e, x, y)], bonds: [(i, j, k_ij)], n_double_bonds_ref)
-HUCKEL_PRESETS: Dict[str, Tuple[List[Tuple[str, str, float, int, float, float]], List[Tuple[int, int, float]], int]] = {
+HUCKEL_PRESETS: Dict[
+    str, Tuple[List[Tuple[str, str, float, int, float, float]], List[Tuple[int, int, float]], int]
+] = {
     "Ethylene (C2H4)": (
         [("C1", "C", 0.0, 1, -0.7, 0.0), ("C2", "C", 0.0, 1, 0.7, 0.0)],
         [(0, 1, 1.0)],
         1,
     ),
     "Allyl (C3H5)": (
-        [("C1", "C", 0.0, 1, -1.2, 0.35), ("C2", "C", 0.0, 1, 0.0, -0.35), ("C3", "C", 0.0, 1, 1.2, 0.35)],
+        [
+            ("C1", "C", 0.0, 1, -1.2, 0.35),
+            ("C2", "C", 0.0, 1, 0.0, -0.35),
+            ("C3", "C", 0.0, 1, 1.2, 0.35),
+        ],
         [(0, 1, 1.0), (1, 2, 1.0)],
         1,
     ),
@@ -44,7 +50,14 @@ HUCKEL_PRESETS: Dict[str, Tuple[List[Tuple[str, str, float, int, float, float]],
     ),
     "Benzene (C6H6)": (
         [
-            (f"C{i+1}", "C", 0.0, 1, 1.2 * math.cos(math.pi / 2 + i * math.pi / 3), -1.2 * math.sin(math.pi / 2 + i * math.pi / 3))
+            (
+                f"C{i + 1}",
+                "C",
+                0.0,
+                1,
+                1.2 * math.cos(math.pi / 2 + i * math.pi / 3),
+                -1.2 * math.sin(math.pi / 2 + i * math.pi / 3),
+            )
             for i in range(6)
         ],
         [(i, (i + 1) % 6, 1.0) for i in range(6)],
@@ -121,7 +134,7 @@ def solve_huckel(
     evals_desc, evecs = np.linalg.eigh(H)
     order = np.argsort(evals_desc)[::-1]
     x_vals = evals_desc[order]  # bonding (x > 0) first, antibonding (x < 0) last
-    coeffs = evecs[:, order]    # coeffs[mu, mo_idx]
+    coeffs = evecs[:, order]  # coeffs[mu, mo_idx]
 
     # Aufbau electron filling (2 electrons per MO)
     occs = []
@@ -135,7 +148,11 @@ def solve_huckel(
 
     homo_idx = max((m for m, occ in enumerate(occs) if occ > 0), default=None)
     lumo_idx = (homo_idx + 1) if (homo_idx is not None and homo_idx + 1 < n) else None
-    gap_beta = float(x_vals[homo_idx] - x_vals[lumo_idx]) if (homo_idx is not None and lumo_idx is not None) else 0.0
+    gap_beta = (
+        float(x_vals[homo_idx] - x_vals[lumo_idx])
+        if (homo_idx is not None and lumo_idx is not None)
+        else 0.0
+    )
 
     # Pi-electron density q_mu and pi-bond order p_mu_nu
     q = np.zeros(n, dtype=float)
@@ -234,18 +251,24 @@ def format_huckel_report(
         elif m == lumo_idx:
             tag = " [LUMO]"
         occ_str = "2 (↑↓)" if occ == 2 else ("1 (↑)" if occ == 1 else "0")
-        lines.append(f"  ψ{m + 1:<5} {xv:>+12.4f}   α {sign} {abs(xv):>7.4f}β   {occ_str:>6}  {kind + tag:<20}")
+        lines.append(
+            f"  ψ{m + 1:<5} {xv:>+12.4f}   α {sign} {abs(xv):>7.4f}β   {occ_str:>6}  {kind + tag:<20}"
+        )
     lines.append("")
 
     lines.append("2. ATOMIC π-DENSITIES, NET π-CHARGES & FREE VALENCES")
     lines.append("-" * 72)
-    lines.append(f"  {'Atom':<10} {'h_X':>7} {'n_μ':>5} {'q_μ (π-dens)':>14} {'Q_μ (n-q)':>12} {'Free Val F_μ':>14}")
+    lines.append(
+        f"  {'Atom':<10} {'h_X':>7} {'n_μ':>5} {'q_μ (π-dens)':>14} {'Q_μ (n-q)':>12} {'Free Val F_μ':>14}"
+    )
     lines.append("-" * 72)
     for mu, (lbl, _el, h_val, ne, _x, _y) in enumerate(atoms):
         q_mu = float(q[mu])
         net_q = float(ne) - q_mu
         fv = float(free_val[mu])
-        lines.append(f"  {lbl:<10} {h_val:>+7.2f} {ne:>5d} {q_mu:>14.4f} {net_q:>+12.4f} {fv:>14.4f}")
+        lines.append(
+            f"  {lbl:<10} {h_val:>+7.2f} {ne:>5d} {q_mu:>14.4f} {net_q:>+12.4f} {fv:>14.4f}"
+        )
     lines.append("")
 
     lines.append("3. π-BOND ORDERS & TOTAL BOND ORDERS")
@@ -276,7 +299,9 @@ def format_huckel_report(
     return "\n".join(lines)
 
 
-def _compute_plane_frame(coords_3d: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+def _compute_plane_frame(
+    coords_3d: np.ndarray,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Return (centroid, u_axis, v_axis, normal) for a set of 3D atomic coordinates via SVD."""
     pts = np.asarray(coords_3d, dtype=np.float64)
     center = np.mean(pts, axis=0)
@@ -476,7 +501,11 @@ class HuckelOrbitalCanvas(QtWidgets.QWidget):
             painter.drawEllipse(p, 13.0, 13.0)
             painter.setFont(sym_font)
             painter.setPen(QtGui.QColor("#f8fafc"))
-            painter.drawText(QtCore.QRectF(p.x() - 18, p.y() - 12, 36, 24), QtCore.Qt.AlignmentFlag.AlignCenter, short_lbl)
+            painter.drawText(
+                QtCore.QRectF(p.x() - 18, p.y() - 12, 36, 24),
+                QtCore.Qt.AlignmentFlag.AlignCenter,
+                short_lbl,
+            )
 
             # Outward quantity label pushed away from all bonded neighbors (never on top of atoms/bonds)
             if self._label_mode != "none":
@@ -508,10 +537,7 @@ class HuckelOrbitalCanvas(QtWidgets.QWidget):
                 ly = max(th / 2 + 34, min(rect.height() - th / 2 - 6, p.y() + uy * dist))
                 for _attempt in range(4):
                     l_rect = QtCore.QRectF(lx - tw / 2, ly - th / 2, tw, th)
-                    hit = any(
-                        l_rect.adjusted(-4, -4, 4, 4).contains(ap)
-                        for ap in pts_px
-                    )
+                    hit = any(l_rect.adjusted(-4, -4, 4, 4).contains(ap) for ap in pts_px)
                     if not hit:
                         break
                     dist += 18.0
@@ -522,7 +548,11 @@ class HuckelOrbitalCanvas(QtWidgets.QWidget):
                 painter.setBrush(QtGui.QColor(15, 23, 42, 240))
                 painter.drawRoundedRect(l_rect, 5, 5)
                 painter.setFont(val_font)
-                painter.setPen(QtGui.QColor("#38bdf8") if self._label_mode == "coeff" else QtGui.QColor("#34d399"))
+                painter.setPen(
+                    QtGui.QColor("#38bdf8")
+                    if self._label_mode == "coeff"
+                    else QtGui.QColor("#34d399")
+                )
                 painter.drawText(l_rect, QtCore.Qt.AlignmentFlag.AlignCenter, val_txt)
 
         # Header summary + legend
@@ -566,7 +596,9 @@ class HuckelTeachingDialog(QtWidgets.QDialog):
         top.addWidget(self.combo_preset)
 
         self.btn_load_mol = QtWidgets.QPushButton("📥 From 2D/3D Molecule")
-        self.btn_load_mol.setToolTip("Import the conjugated pi-system from the current molecule in agymol (2D Sketcher or 3D Viewport)")
+        self.btn_load_mol.setToolTip(
+            "Import the conjugated pi-system from the current molecule in agymol (2D Sketcher or 3D Viewport)"
+        )
         self.btn_load_mol.clicked.connect(self.load_from_main_window)
         top.addWidget(self.btn_load_mol)
 
@@ -599,15 +631,29 @@ class HuckelTeachingDialog(QtWidgets.QDialog):
         left_lay.setContentsMargins(0, 0, 0, 0)
         left_lay.setSpacing(6)
 
-        left_lay.addWidget(QtWidgets.QLabel("<b>1. Hückel MO Levels</b> (Click a row to visualize its LCAO lobes):"))
+        left_lay.addWidget(
+            QtWidgets.QLabel(
+                "<b>1. Hückel MO Levels</b> (Click a row to visualize its LCAO lobes):"
+            )
+        )
         self.table_mos = QtWidgets.QTableWidget()
         self.table_mos.setColumnCount(5)
         self.table_mos.setHorizontalHeaderLabels(["MO", "E = α + x·β", "Occ.", "Sym", "Character"])
-        self.table_mos.horizontalHeader().setSectionResizeMode(QtWidgets.QHeaderView.ResizeMode.Stretch)
-        self.table_mos.horizontalHeader().setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
-        self.table_mos.horizontalHeader().setSectionResizeMode(2, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
-        self.table_mos.horizontalHeader().setSectionResizeMode(3, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
-        self.table_mos.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table_mos.horizontalHeader().setSectionResizeMode(
+            QtWidgets.QHeaderView.ResizeMode.Stretch
+        )
+        self.table_mos.horizontalHeader().setSectionResizeMode(
+            0, QtWidgets.QHeaderView.ResizeMode.ResizeToContents
+        )
+        self.table_mos.horizontalHeader().setSectionResizeMode(
+            2, QtWidgets.QHeaderView.ResizeMode.ResizeToContents
+        )
+        self.table_mos.horizontalHeader().setSectionResizeMode(
+            3, QtWidgets.QHeaderView.ResizeMode.ResizeToContents
+        )
+        self.table_mos.setSelectionBehavior(
+            QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows
+        )
         self.table_mos.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.SingleSelection)
         self.table_mos.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table_mos.verticalHeader().setVisible(False)
@@ -615,10 +661,16 @@ class HuckelTeachingDialog(QtWidgets.QDialog):
         self.table_mos.itemSelectionChanged.connect(self._on_mo_selected)
         left_lay.addWidget(self.table_mos, stretch=1)
 
-        left_lay.addWidget(QtWidgets.QLabel("<b>2. Atoms & Heteroatoms</b> (Pick a heteroatom preset or edit h_X directly):"))
+        left_lay.addWidget(
+            QtWidgets.QLabel(
+                "<b>2. Atoms & Heteroatoms</b> (Pick a heteroatom preset or edit h_X directly):"
+            )
+        )
         self.table_atoms = QtWidgets.QTableWidget()
         self.table_atoms.setColumnCount(6)
-        self.table_atoms.setHorizontalHeaderLabels(["Atom", "Heteroatom Type", "h_X", "q_μ", "Q_μ (n−q)", "F_μ"])
+        self.table_atoms.setHorizontalHeaderLabels(
+            ["Atom", "Heteroatom Type", "h_X", "q_μ", "Q_μ (n−q)", "F_μ"]
+        )
         ahdr = self.table_atoms.horizontalHeader()
         ahdr.setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
         ahdr.setSectionResizeMode(1, QtWidgets.QHeaderView.ResizeMode.Stretch)
@@ -657,8 +709,12 @@ class HuckelTeachingDialog(QtWidgets.QDialog):
 
         self.btn_view_3d = QtWidgets.QPushButton("🌐 Live 3D MO")
         self.btn_view_3d.setCheckable(True)
-        self.btn_view_3d.setStyleSheet("background-color: #0284c7; color: #ffffff; font-weight: bold; padding: 4px 10px;")
-        self.btn_view_3d.setToolTip("Toggle live 3D π-MO rendering in the main 3D viewport whenever you click an MO level")
+        self.btn_view_3d.setStyleSheet(
+            "background-color: #0284c7; color: #ffffff; font-weight: bold; padding: 4px 10px;"
+        )
+        self.btn_view_3d.setToolTip(
+            "Toggle live 3D π-MO rendering in the main 3D viewport whenever you click an MO level"
+        )
         self.btn_view_3d.toggled.connect(lambda on: self._view_mo_in_3d() if on else None)
         diag_bar.addWidget(self.btn_view_3d)
         diag_lay.addLayout(diag_bar)
@@ -713,7 +769,9 @@ class HuckelTeachingDialog(QtWidgets.QDialog):
                 combo.setCurrentIndex(combo.count() - 1)
             else:
                 combo.setCurrentIndex(matched_idx)
-            combo.currentIndexChanged.connect(lambda _ci, row=r, cb=combo: self._on_heteroatom_preset_changed(row, cb))
+            combo.currentIndexChanged.connect(
+                lambda _ci, row=r, cb=combo: self._on_heteroatom_preset_changed(row, cb)
+            )
             self.table_atoms.setCellWidget(r, 1, combo)
 
             it_h = QtWidgets.QTableWidgetItem(f"{h_val:.2f}")
@@ -738,10 +796,7 @@ class HuckelTeachingDialog(QtWidgets.QDialog):
         new_lbl = f"{new_el}{row + 1}" + (" (2e)" if new_ne == 2 else "")
         self._atoms[row] = (new_lbl, new_el, new_h, new_ne, x, y)
         # Update adjacent bond k_ij values automatically
-        self._bonds = [
-            (i, j, new_k if (i == row or j == row) else k)
-            for (i, j, k) in self._bonds
-        ]
+        self._bonds = [(i, j, new_k if (i == row or j == row) else k) for (i, j, k) in self._bonds]
         # Adjust total π-electron count by Δn_pi_e
         delta_e = new_ne - old_ne
         if delta_e != 0:
@@ -778,14 +833,18 @@ class HuckelTeachingDialog(QtWidgets.QDialog):
         coords = getattr(mw, "coords", None)
         if not zatoms or coords is None or len(coords) == 0:
             if not silent:
-                QtWidgets.QMessageBox.information(self, "Hückel MO", "No molecule is currently loaded in agymol.")
+                QtWidgets.QMessageBox.information(
+                    self, "Hückel MO", "No molecule is currently loaded in agymol."
+                )
             return False
 
         # Keep non-hydrogen heavy atoms (C, N, O, S, B, P, etc.)
         heavy_indices = [i for i, a in enumerate(zatoms) if getattr(a, "symbol", "H") != "H"]
         if len(heavy_indices) < 2:
             if not silent:
-                QtWidgets.QMessageBox.information(self, "Hückel MO", "At least 2 heavy (non-H) atoms are required.")
+                QtWidgets.QMessageBox.information(
+                    self, "Hückel MO", "At least 2 heavy (non-H) atoms are required."
+                )
             return False
 
         idx_map = {orig_i: new_i for new_i, orig_i in enumerate(heavy_indices)}
@@ -809,7 +868,15 @@ class HuckelTeachingDialog(QtWidgets.QDialog):
         self._coords_3d = heavy_coords_3d
 
         # Streitwieser heteroatom defaults (h_X, default_n_pi_e)
-        het_defaults = {"C": (0.0, 1), "N": (0.5, 1), "O": (1.0, 1), "S": (1.0, 2), "B": (-0.5, 0), "F": (3.0, 2), "Cl": (2.0, 2)}
+        het_defaults = {
+            "C": (0.0, 1),
+            "N": (0.5, 1),
+            "O": (1.0, 1),
+            "S": (1.0, 2),
+            "B": (-0.5, 0),
+            "F": (3.0, 2),
+            "Cl": (2.0, 2),
+        }
         atoms: List[Tuple[str, str, float, int, float, float]] = []
         for new_i, orig_i in enumerate(heavy_indices):
             el = getattr(zatoms[orig_i], "symbol", "C")
@@ -849,7 +916,10 @@ class HuckelTeachingDialog(QtWidgets.QDialog):
 
     def _save_report(self):
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Save Hückel MO Report", "huckel_report.txt", "Text Files (*.txt);;Markdown (*.md);;All Files (*)"
+            self,
+            "Save Hückel MO Report",
+            "huckel_report.txt",
+            "Text Files (*.txt);;Markdown (*.md);;All Files (*)",
         )
         if path:
             with open(path, "w", encoding="utf-8") as fh:
@@ -883,8 +953,13 @@ class HuckelTeachingDialog(QtWidgets.QDialog):
         mw = self.parent()
         sym_res = getattr(mw, "_current_sym_res", None) if mw is not None else None
         h_syms = [a[1] for a in self._atoms]
-        h_coords = np.asarray(self._coords_3d, dtype=np.float64) if (self._coords_3d is not None and len(self._coords_3d) == len(self._atoms)) else np.array([[a[4], a[5], 0.0] for a in self._atoms], dtype=np.float64)
+        h_coords = (
+            np.asarray(self._coords_3d, dtype=np.float64)
+            if (self._coords_3d is not None and len(self._coords_3d) == len(self._atoms))
+            else np.array([[a[4], a[5], 0.0] for a in self._atoms], dtype=np.float64)
+        )
         from .symmetry import classify_scalar_field_irrep
+
         _c_mid, _u_ax, _v_ax, normal = _compute_plane_frame(h_coords)
 
         for m, (xv, occ) in enumerate(zip(x_vals, occs)):
@@ -896,6 +971,7 @@ class HuckelTeachingDialog(QtWidgets.QDialog):
                 kind += " ☆ LUMO"
 
             coeffs_col = res["coeffs"][:, m]
+
             def _eval_huckel(pts, cc=coeffs_col):
                 bohr_per_ang = 1.8897259886
                 out = np.zeros(len(pts), dtype=np.float64)
@@ -911,7 +987,9 @@ class HuckelTeachingDialog(QtWidgets.QDialog):
             irrep = classify_scalar_field_irrep(h_syms, h_coords, _eval_huckel, sym_res=sym_res)
             it_sym = QtWidgets.QTableWidgetItem(irrep)
             it_sym.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
-            it_sym.setForeground(QtGui.QBrush(QtGui.QColor("#f59e0b" if irrep != "-" else "#64748b")))
+            it_sym.setForeground(
+                QtGui.QBrush(QtGui.QColor("#f59e0b" if irrep != "-" else "#64748b"))
+            )
 
             row_items = [
                 QtWidgets.QTableWidgetItem(f"ψ{m + 1}"),
@@ -953,7 +1031,9 @@ class HuckelTeachingDialog(QtWidgets.QDialog):
 
     def _update_canvas_options(self):
         mode = self.combo_canvas_labels.currentData() or "coeff"
-        self.canvas.set_display_options(label_mode=mode, show_bond_orders=self.chk_show_bo.isChecked())
+        self.canvas.set_display_options(
+            label_mode=mode, show_bond_orders=self.chk_show_bo.isChecked()
+        )
 
     def _view_mo_in_3d(self):
         """Render the selected Hückel 2p_z π-MO as a 3D isosurface in the main AgyMol 3D viewport."""
@@ -967,12 +1047,19 @@ class HuckelTeachingDialog(QtWidgets.QDialog):
 
         try:
             from .volumetric import generate_orbital_surfaces
-            vol = build_huckel_3d_mo_grid(self._atoms, coeffs_col, mo_label=mo_lbl, coords_3d=self._coords_3d)
-            meshes = generate_orbital_surfaces(vol, isovalue=0.04, pos_color=(0.22, 0.58, 0.94), neg_color=(0.95, 0.30, 0.25))
+
+            vol = build_huckel_3d_mo_grid(
+                self._atoms, coeffs_col, mo_label=mo_lbl, coords_3d=self._coords_3d
+            )
+            meshes = generate_orbital_surfaces(
+                vol, isovalue=0.04, pos_color=(0.22, 0.58, 0.94), neg_color=(0.95, 0.30, 0.25)
+            )
             mw = self.parent()
             viewer = getattr(mw, "viewer", None) if mw is not None else None
             if viewer is None:
-                QtWidgets.QMessageBox.information(self, "3D Hückel MO", "3D viewport is not attached to this window.")
+                QtWidgets.QMessageBox.information(
+                    self, "3D Hückel MO", "3D viewport is not attached to this window."
+                )
                 return
             viewer.active_isosurfaces = meshes
             viewer.surface_opacity = 0.78
@@ -980,7 +1067,9 @@ class HuckelTeachingDialog(QtWidgets.QDialog):
             if hasattr(mw, "statusBar"):
                 mw.statusBar().showMessage(f"Rendered 3D Hückel {mo_lbl} in 3D viewport.", 4500)
         except Exception as err:
-            QtWidgets.QMessageBox.warning(self, "3D Hückel MO Error", f"Could not render 3D Hückel MO:\n{err}")
+            QtWidgets.QMessageBox.warning(
+                self, "3D Hückel MO Error", f"Could not render 3D Hückel MO:\n{err}"
+            )
 
     def _on_mo_selected(self):
         row = self.table_mos.currentRow()

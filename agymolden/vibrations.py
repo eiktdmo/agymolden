@@ -148,7 +148,10 @@ NIST_VIBRATIONAL_SCALE_FACTORS: Dict[str, Dict[str, float]] = {
 try:
     import json as _json
     import os as _os
-    _json_path = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "data", "nist_scale_factors.json")
+
+    _json_path = _os.path.join(
+        _os.path.dirname(_os.path.abspath(__file__)), "data", "nist_scale_factors.json"
+    )
     if _os.path.isfile(_json_path):
         with open(_json_path, "r", encoding="utf-8") as _f:
             _loaded_factors = _json.load(_f)
@@ -163,7 +166,7 @@ except Exception as e:
 def get_nist_scale_factor(method: str, basis: str = "") -> Tuple[float, str]:
     """
     Look up the recommended vibrational frequency scale factor from NIST CCCBDB / literature.
-    
+
     Returns:
         (scale_factor: float, citation: str)
     """
@@ -226,18 +229,18 @@ def get_nist_scale_factor(method: str, basis: str = "") -> Tuple[float, str]:
     return default_val, f"NIST CCCBDB ({method.upper()} average): λ = {default_val:.4f}"
 
 
-
 class VibrationalAnalysis:
     """
     Encapsulates normal modes and vibrational frequencies for a molecule.
     Can be generated from force field Hessian or loaded from quantum chemistry outputs.
     """
+
     def __init__(
         self,
         frequencies: List[float],
         displacements: np.ndarray,  # shape: (n_modes, n_atoms, 3)
         symbols: List[str],
-        base_coords: np.ndarray,    # shape: (n_atoms, 3)
+        base_coords: np.ndarray,  # shape: (n_atoms, 3)
         source: str = "Force Field",
         ir_intensities: Optional[List[float]] = None,
         raman_activities: Optional[List[float]] = None,
@@ -265,7 +268,7 @@ def compute_force_field_vibrations(
     user_bonds: Optional[List[Tuple[int, int]]] = None,
     optimize_first: bool = False,
     method: str = "uff_mmff",
-    user_bond_orders: Optional[Dict[Tuple[int, int], int]] = None
+    user_bond_orders: Optional[Dict[Tuple[int, int], int]] = None,
 ) -> Tuple[np.ndarray, VibrationalAnalysis]:
     """
     Calculate vibrational frequencies and normal mode displacements using the molecular mechanics
@@ -274,17 +277,25 @@ def compute_force_field_vibrations(
     Returns:
         (equilibrium_coords, VibrationalAnalysis)
     """
-    source_label = "Semiempirical QM (GFN0-xTB)" if method == "semiempirical" else "Analytical UFF/MMFF94s"
+    source_label = (
+        "Semiempirical QM (GFN0-xTB)" if method == "semiempirical" else "Analytical UFF/MMFF94s"
+    )
     n = len(symbols)
     if n < 2 or len(coords) != n:
-        empty_analysis = VibrationalAnalysis([], np.zeros((0, n, 3)), symbols, coords, source=source_label)
+        empty_analysis = VibrationalAnalysis(
+            [], np.zeros((0, n, 3)), symbols, coords, source=source_label
+        )
         return np.copy(coords), empty_analysis
 
     # Optionally optimize geometry first so force constants are evaluated at equilibrium minimum
     if optimize_first:
         eq_coords, _ = optimize_geometry_force_field(
-            symbols, coords, user_bonds=user_bonds, max_iter=250,
-            user_bond_orders=user_bond_orders, method=method
+            symbols,
+            coords,
+            user_bonds=user_bonds,
+            max_iter=250,
+            user_bond_orders=user_bond_orders,
+            method=method,
         )
     else:
         eq_coords = np.copy(coords)
@@ -299,6 +310,7 @@ def compute_force_field_vibrations(
     qm_wiberg_orders = None
     if method == "semiempirical":
         from .semiempirical import compute_semiempirical_properties
+
         qm_props = compute_semiempirical_properties(symbols, eq_coords, bonds=bonds)
         qm_wiberg_orders = qm_props["wiberg_bond_orders"]
 
@@ -337,6 +349,7 @@ def compute_force_field_vibrations(
             hybridization[i] = "sp3"
 
     from .aromatic import find_delocalized_bonds
+
     deloc_bonds = set(find_delocalized_bonds(symbols, eq_coords, bonds, user_bond_orders).keys())
 
     # Bond stretching parameters
@@ -636,20 +649,23 @@ def compute_force_field_vibrations(
         if len(n_i):  # steric non-bonded
             d = np.sqrt(_norm_sq(P[:, n_i] - P[:, n_j]) + 1e-12)
             ratio = n_sigma / np.maximum(0.4, d)
-            r6 = ratio ** 6
+            r6 = ratio**6
             e_nb = n_eps * (r6 * r6 - r6)
             energy += np.where(d < n_sigma * 1.5, e_nb, 0.0).sum(axis=1)
 
         return energy
 
     # keep every temporary array under ~64 MB
-    n_terms = max(1, len(bond_data) + len(angle_data) + len(oop_data) + len(torsion_data) + len(nonbonded_data))
+    n_terms = max(
+        1,
+        len(bond_data) + len(angle_data) + len(oop_data) + len(torsion_data) + len(nonbonded_data),
+    )
     chunk = int(max(8, min(4096, 4_000_000 // (n_terms * 3))))
 
     def potential_energy_batch(P: np.ndarray) -> np.ndarray:
         out = np.empty(P.shape[0])
         for s0 in range(0, P.shape[0], chunk):
-            out[s0:s0 + chunk] = _energy_chunk(P[s0:s0 + chunk])
+            out[s0 : s0 + chunk] = _energy_chunk(P[s0 : s0 + chunk])
         return out
 
     # 2. Numerical Hessian H_kl = d^2 E / (dx_k dx_l) from the same central-difference
@@ -667,15 +683,17 @@ def compute_force_field_vibrations(
             blk[ar, ar] += sl * h
             X[q] = blk
         E = potential_energy_batch(X.reshape(4 * dim, n, 3)).reshape(4, dim)
-        gp = (E[0] - E[1]) / (2.0 * h)   # gradient at x + h e_k
-        gm = (E[2] - E[3]) / (2.0 * h)   # gradient at x - h e_k
+        gp = (E[0] - E[1]) / (2.0 * h)  # gradient at x + h e_k
+        gm = (E[2] - E[3]) / (2.0 * h)  # gradient at x - h e_k
         H[k, :] = (gp - gm) / (2.0 * h)
 
     # Symmetrize Hessian
     H = 0.5 * (H + H.T)
 
     # 3. Mass weighting: H_mw = M^(-1/2) * H * M^(-1/2)
-    masses = np.array([ELEMENT_DATA.get(s, {}).get("mass", 12.0) for s in symbols], dtype=np.float64)
+    masses = np.array(
+        [ELEMENT_DATA.get(s, {}).get("mass", 12.0) for s in symbols], dtype=np.float64
+    )
     mass_vec = np.repeat(masses, 3)
     sqrt_m = np.sqrt(np.maximum(1e-4, mass_vec))
     inv_sqrt_m = 1.0 / sqrt_m
@@ -690,7 +708,11 @@ def compute_force_field_vibrations(
         v = np.zeros((n, 3), dtype=np.float64)
         v[:, axis] = np.sqrt(np.maximum(1e-4, masses))
         tr_basis.append(v.reshape(-1))
-    for rot_axis in (np.array([1.0, 0.0, 0.0]), np.array([0.0, 1.0, 0.0]), np.array([0.0, 0.0, 1.0])):
+    for rot_axis in (
+        np.array([1.0, 0.0, 0.0]),
+        np.array([0.0, 1.0, 0.0]),
+        np.array([0.0, 0.0, 1.0]),
+    ):
         v = np.cross(rel, rot_axis[None, :]) * np.sqrt(np.maximum(1e-4, masses))[:, None]
         if np.linalg.norm(v) > 1e-8:
             tr_basis.append(v.reshape(-1))
@@ -735,7 +757,7 @@ def compute_force_field_vibrations(
         displacements=displacements,
         symbols=symbols,
         base_coords=eq_coords,
-        source=source_label
+        source=source_label,
     )
 
     return eq_coords, analysis
@@ -831,7 +853,11 @@ def assign_normal_mode_motion(
 
 # Common isotope masses (amu) for Isotopologue Vibrational Shift & KIE calculations
 COMMON_ISOTOPE_MASSES: Dict[str, List[Tuple[str, float]]] = {
-    "H": [("¹H (1.008)", 1.007825), ("²D Deuterium (2.014)", 2.014102), ("³T Tritium (3.016)", 3.016049)],
+    "H": [
+        ("¹H (1.008)", 1.007825),
+        ("²D Deuterium (2.014)", 2.014102),
+        ("³T Tritium (3.016)", 3.016049),
+    ],
     "C": [("¹²C (12.000)", 12.000000), ("¹³C (13.003)", 13.003355), ("¹⁴C (14.003)", 14.003242)],
     "N": [("¹⁴N (14.003)", 14.003074), ("¹⁵N (15.000)", 15.000109)],
     "O": [("¹⁶O (15.995)", 15.994915), ("¹⁷O (16.999)", 16.999132), ("¹⁸O (17.999)", 17.999161)],
@@ -854,7 +880,9 @@ def compute_isotopologue_vibrational_shifts(
     """
     symbols = analysis.symbols
     n_atoms = len(symbols)
-    std_masses = np.array([float(ELEMENT_DATA.get(s, {}).get("mass", 12.0)) for s in symbols], dtype=np.float64)
+    std_masses = np.array(
+        [float(ELEMENT_DATA.get(s, {}).get("mass", 12.0)) for s in symbols], dtype=np.float64
+    )
     iso_masses = std_masses.copy()
     for idx, m_val in (custom_masses or {}).items():
         if 0 <= idx < n_atoms and m_val > 0.1:
@@ -867,7 +895,7 @@ def compute_isotopologue_vibrational_shifts(
             disp = np.asarray(analysis.displacements[m_i], dtype=np.float64)
             # Cartesian displacement norm weighted by standard vs isotopic mass:
             # Since q_mw = M^(1/2) dx, the effective reduced mass ratio is (sum m_std |dx_a|^2) / (sum m_iso |dx_a|^2)
-            atom_d2 = np.sum(disp ** 2, axis=1)
+            atom_d2 = np.sum(disp**2, axis=1)
             mu_std = float(np.sum(std_masses * atom_d2))
             mu_iso = float(np.sum(iso_masses * atom_d2))
             ratio = math.sqrt(mu_std / max(1e-12, mu_iso)) if mu_std > 1e-12 else 1.0
@@ -902,4 +930,3 @@ def compute_isotopologue_vibrational_shifts(
         "delta_zpe_kcal": round(delta_zpe, 4),
         "kie_estimate": round(kie_tunnel_factor * kie_zpe, 3),
     }
-

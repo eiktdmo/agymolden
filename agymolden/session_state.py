@@ -12,6 +12,7 @@ _installed: bool = False
 def get_settings(app: str = "AgyMol"):
     """Return a QSettings instance under the unified 'AgyMolden' organization."""
     from PyQt6 import QtCore
+
     return QtCore.QSettings("AgyMolden", app)
 
 
@@ -65,25 +66,54 @@ def install_file_dialog_session_memory() -> None:
     orig_save = QtWidgets.QFileDialog.getSaveFileName
     orig_dir = QtWidgets.QFileDialog.getExistingDirectory
 
-    def _get_open_file_name(parent=None, caption="", directory="", filter="", initialFilter="", options=QtWidgets.QFileDialog.Option(0)):
-        res = orig_open(parent, caption, _resolve_initial_dir(directory), filter, initialFilter, options)
+    def _get_open_file_name(
+        parent=None,
+        caption="",
+        directory="",
+        filter="",
+        initialFilter="",
+        options=QtWidgets.QFileDialog.Option(0),
+    ):
+        res = orig_open(
+            parent, caption, _resolve_initial_dir(directory), filter, initialFilter, options
+        )
         if res and res[0]:
             set_last_dir(res[0])
         return res
 
-    def _get_open_file_names(parent=None, caption="", directory="", filter="", initialFilter="", options=QtWidgets.QFileDialog.Option(0)):
-        res = orig_open_multi(parent, caption, _resolve_initial_dir(directory), filter, initialFilter, options)
+    def _get_open_file_names(
+        parent=None,
+        caption="",
+        directory="",
+        filter="",
+        initialFilter="",
+        options=QtWidgets.QFileDialog.Option(0),
+    ):
+        res = orig_open_multi(
+            parent, caption, _resolve_initial_dir(directory), filter, initialFilter, options
+        )
         if res and res[0]:
             set_last_dir(res[0][0])
         return res
 
-    def _get_save_file_name(parent=None, caption="", directory="", filter="", initialFilter="", options=QtWidgets.QFileDialog.Option(0)):
-        res = orig_save(parent, caption, _resolve_initial_dir(directory), filter, initialFilter, options)
+    def _get_save_file_name(
+        parent=None,
+        caption="",
+        directory="",
+        filter="",
+        initialFilter="",
+        options=QtWidgets.QFileDialog.Option(0),
+    ):
+        res = orig_save(
+            parent, caption, _resolve_initial_dir(directory), filter, initialFilter, options
+        )
         if res and res[0]:
             set_last_dir(res[0])
         return res
 
-    def _get_existing_directory(parent=None, caption="", directory="", options=QtWidgets.QFileDialog.Option.ShowDirsOnly):
+    def _get_existing_directory(
+        parent=None, caption="", directory="", options=QtWidgets.QFileDialog.Option.ShowDirsOnly
+    ):
         res = orig_dir(parent, caption, _resolve_initial_dir(directory), options)
         if res:
             set_last_dir(res)

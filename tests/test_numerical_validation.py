@@ -20,22 +20,27 @@ from agymolden.zmatrix import cartesian_to_zmatrix, zmatrix_to_cartesian
 
 def test_kabsch_svd_analytical_rotation():
     """Verify Kabsch SVD recovers exact analytical 3D rotation and translation."""
-    coords = np.array([
-        [0.0, 0.0, 0.0],
-        [1.42, 0.0, 0.0],
-        [0.71, 1.23, 0.0],
-        [0.0, 0.0, 1.54],
-    ], dtype=np.float64)
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.0],
+            [1.42, 0.0, 0.0],
+            [0.71, 1.23, 0.0],
+            [0.0, 0.0, 1.54],
+        ],
+        dtype=np.float64,
+    )
 
     # Rotate 42.5 degrees around axis [1, 2, 3] and translate by [10.0, -5.0, 3.2]
     theta = np.radians(42.5)
     axis = np.array([1.0, 2.0, 3.0]) / np.linalg.norm([1.0, 2.0, 3.0])
     ux, uy, uz = axis
-    K = np.array([
-        [0, -uz, uy],
-        [uz, 0, -ux],
-        [-uy, ux, 0],
-    ])
+    K = np.array(
+        [
+            [0, -uz, uy],
+            [uz, 0, -ux],
+            [-uy, ux, 0],
+        ]
+    )
     R_analytical = np.eye(3) + np.sin(theta) * K + (1.0 - np.cos(theta)) * (K @ K)
     t_analytical = np.array([10.0, -5.0, 3.2])
 
@@ -80,8 +85,12 @@ def test_boltzmann_statistical_mechanics_distribution():
 
     # Define 3 conformers with delta_E = 0.0, 0.592 kcal/mol (~RT), and 1.5 kcal/mol
     c0 = ConformerRecord(index=0, symbols=["C"], coords=np.zeros((1, 3)), energy=-50.0)
-    c1 = ConformerRecord(index=1, symbols=["C"], coords=np.zeros((1, 3)), energy=-50.0 + 0.5924 / hartree_to_kcal)
-    c2 = ConformerRecord(index=2, symbols=["C"], coords=np.zeros((1, 3)), energy=-50.0 + 1.5 / hartree_to_kcal)
+    c1 = ConformerRecord(
+        index=1, symbols=["C"], coords=np.zeros((1, 3)), energy=-50.0 + 0.5924 / hartree_to_kcal
+    )
+    c2 = ConformerRecord(
+        index=2, symbols=["C"], coords=np.zeros((1, 3)), energy=-50.0 + 1.5 / hartree_to_kcal
+    )
 
     confs = [c0, c1, c2]
     recalculate_boltzmann(confs, temperature_k=temp_k)

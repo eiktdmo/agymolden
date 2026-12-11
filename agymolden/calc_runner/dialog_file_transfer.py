@@ -74,8 +74,12 @@ class RemoteFileManagerDialog(QtWidgets.QDialog):
         self.tbl_local = QtWidgets.QTableWidget()
         self.tbl_local.setColumnCount(3)
         self.tbl_local.setHorizontalHeaderLabels(["Name", "Size", "Type"])
-        self.tbl_local.horizontalHeader().setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeMode.Stretch)
-        self.tbl_local.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
+        self.tbl_local.horizontalHeader().setSectionResizeMode(
+            0, QtWidgets.QHeaderView.ResizeMode.Stretch
+        )
+        self.tbl_local.setSelectionBehavior(
+            QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows
+        )
         self.tbl_local.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.ExtendedSelection)
         self.tbl_local.itemDoubleClicked.connect(self._on_local_double_clicked)
         l_layout.addWidget(self.tbl_local)
@@ -83,8 +87,12 @@ class RemoteFileManagerDialog(QtWidgets.QDialog):
         # Local action bar below files table
         local_bar = QtWidgets.QHBoxLayout()
         self.btn_view_local_log = QtWidgets.QPushButton("📄 View Selected Output Log...")
-        self.btn_view_local_log.setStyleSheet("background-color: #0d9488; color: white; font-weight: bold; padding: 4px 8px;")
-        self.btn_view_local_log.setToolTip("Open selected local calculation output log (.out, .log, .txt) in QM Output Viewer")
+        self.btn_view_local_log.setStyleSheet(
+            "background-color: #0d9488; color: white; font-weight: bold; padding: 4px 8px;"
+        )
+        self.btn_view_local_log.setToolTip(
+            "Open selected local calculation output log (.out, .log, .txt) in QM Output Viewer"
+        )
         self.btn_view_local_log.clicked.connect(self._on_view_selected_local_file)
         local_bar.addWidget(self.btn_view_local_log)
         local_bar.addStretch()
@@ -136,9 +144,15 @@ class RemoteFileManagerDialog(QtWidgets.QDialog):
         self.tbl_remote = QtWidgets.QTableWidget()
         self.tbl_remote.setColumnCount(3)
         self.tbl_remote.setHorizontalHeaderLabels(["Name", "Size", "Type"])
-        self.tbl_remote.horizontalHeader().setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeMode.Stretch)
-        self.tbl_remote.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
-        self.tbl_remote.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.ExtendedSelection)
+        self.tbl_remote.horizontalHeader().setSectionResizeMode(
+            0, QtWidgets.QHeaderView.ResizeMode.Stretch
+        )
+        self.tbl_remote.setSelectionBehavior(
+            QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows
+        )
+        self.tbl_remote.setSelectionMode(
+            QtWidgets.QAbstractItemView.SelectionMode.ExtendedSelection
+        )
         self.tbl_remote.itemDoubleClicked.connect(self._on_remote_double_clicked)
         r_layout.addWidget(self.tbl_remote)
 
@@ -200,7 +214,9 @@ class RemoteFileManagerDialog(QtWidgets.QDialog):
             sz_str = f"{sz / 1024:.1f} KB" if sz >= 1024 else f"{sz} B"
             self._add_local_row(f, sz_str, "File", f, is_dir=False)
 
-    def _add_local_row(self, display_name: str, size_str: str, type_str: str, raw_name: str, is_dir: bool):
+    def _add_local_row(
+        self, display_name: str, size_str: str, type_str: str, raw_name: str, is_dir: bool
+    ):
         row = self.tbl_local.rowCount()
         self.tbl_local.insertRow(row)
 
@@ -241,7 +257,9 @@ class RemoteFileManagerDialog(QtWidgets.QDialog):
     def _on_view_selected_local_file(self):
         sel_rows = sorted({idx.row() for idx in self.tbl_local.selectedIndexes()})
         if not sel_rows:
-            QtWidgets.QMessageBox.information(self, "View Log", "Please select a transferred output file in the Local list.")
+            QtWidgets.QMessageBox.information(
+                self, "View Log", "Please select a transferred output file in the Local list."
+            )
             return
         row = sel_rows[0]
         item_0 = self.tbl_local.item(row, 0)
@@ -255,6 +273,7 @@ class RemoteFileManagerDialog(QtWidgets.QDialog):
         if not os.path.isfile(file_path):
             return
         from agymolden.dialog_output_viewer import QMOutputViewerDialog
+
         dlg = QMOutputViewerDialog(self, file_path=file_path)
         dlg.exec()
 
@@ -262,12 +281,19 @@ class RemoteFileManagerDialog(QtWidgets.QDialog):
     # Remote File System Operations (via SSH)
     # -------------------------------------------------------------------------
     def _execute_remote_command(self, cmd_str: str, timeout_sec: int = 10) -> Tuple[int, str, str]:
-        target = f"{self.host_cfg.user}@{self.host_cfg.hostname}" if self.host_cfg.user else self.host_cfg.hostname
+        target = (
+            f"{self.host_cfg.user}@{self.host_cfg.hostname}"
+            if self.host_cfg.user
+            else self.host_cfg.hostname
+        )
         ssh_cmd = [
             "ssh",
-            "-o", "ConnectTimeout=8",
-            "-o", "ServerAliveInterval=5",
-            "-o", "ServerAliveCountMax=2",
+            "-o",
+            "ConnectTimeout=8",
+            "-o",
+            "ServerAliveInterval=5",
+            "-o",
+            "ServerAliveCountMax=2",
         ]
         if not self.host_cfg.password:
             ssh_cmd.extend(["-o", "BatchMode=yes"])
@@ -282,7 +308,9 @@ class RemoteFileManagerDialog(QtWidgets.QDialog):
         full_cmd, env = _wrap_ssh_command(ssh_cmd, self.host_cfg.password)
 
         try:
-            r = subprocess.run(full_cmd, capture_output=True, text=True, timeout=timeout_sec, env=env)
+            r = subprocess.run(
+                full_cmd, capture_output=True, text=True, timeout=timeout_sec, env=env
+            )
             return r.returncode, r.stdout, r.stderr
         except subprocess.TimeoutExpired:
             return 124, "", "Remote command timed out."
@@ -303,7 +331,9 @@ class RemoteFileManagerDialog(QtWidgets.QDialog):
         def _on_done(res):
             code, out, err = res
             if code != 0:
-                self.lbl_status.setText(f"<span style='color: #ef4444;'>Remote Error: {err.strip()}</span>")
+                self.lbl_status.setText(
+                    f"<span style='color: #ef4444;'>Remote Error: {err.strip()}</span>"
+                )
                 return
 
             lines = out.strip().splitlines()
@@ -345,13 +375,25 @@ class RemoteFileManagerDialog(QtWidgets.QDialog):
             for name, sz in files:
                 self._add_remote_row(name, sz, "File", name, is_dir=False)
 
-            self.lbl_status.setText(f"Remote directory loaded: {self.remote_dir} ({len(dirs)} dirs, {len(files)} files)")
+            self.lbl_status.setText(
+                f"Remote directory loaded: {self.remote_dir} ({len(dirs)} dirs, {len(files)} files)"
+            )
 
         def _on_err(exc):
             self.lbl_status.setText(f"<span style='color: #ef4444;'>Remote Error: {exc}</span>")
 
-        run_in_background(self, "Refreshing Remote Directory", f"Querying {self.remote_dir}...", _worker, _on_done, _on_err)
-    def _add_remote_row(self, display_name: str, size_str: str, type_str: str, raw_name: str, is_dir: bool):
+        run_in_background(
+            self,
+            "Refreshing Remote Directory",
+            f"Querying {self.remote_dir}...",
+            _worker,
+            _on_done,
+            _on_err,
+        )
+
+    def _add_remote_row(
+        self, display_name: str, size_str: str, type_str: str, raw_name: str, is_dir: bool
+    ):
         row = self.tbl_remote.rowCount()
         self.tbl_remote.insertRow(row)
 
@@ -391,7 +433,9 @@ class RemoteFileManagerDialog(QtWidgets.QDialog):
         """Upload selected local files to remote active directory without freezing GUI."""
         selected_rows = sorted(set(idx.row() for idx in self.tbl_local.selectedIndexes()))
         if not selected_rows:
-            QtWidgets.QMessageBox.information(self, "Upload", "Please select one or more local files to upload.")
+            QtWidgets.QMessageBox.information(
+                self, "Upload", "Please select one or more local files to upload."
+            )
             return
 
         files_to_upload = []
@@ -399,12 +443,24 @@ class RemoteFileManagerDialog(QtWidgets.QDialog):
             raw_name, is_dir = self.tbl_local.item(r, 0).data(QtCore.Qt.ItemDataRole.UserRole)
             files_to_upload.append((os.path.join(self.local_dir, raw_name), is_dir))
 
-        target = f"{self.host_cfg.user}@{self.host_cfg.hostname}" if self.host_cfg.user else self.host_cfg.hostname
+        target = (
+            f"{self.host_cfg.user}@{self.host_cfg.hostname}"
+            if self.host_cfg.user
+            else self.host_cfg.hostname
+        )
         from ..workers import run_in_background
 
         def _upload_worker():
             for src_path, is_dir in files_to_upload:
-                scp_cmd = ["scp", "-o", "ConnectTimeout=8", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=2"]
+                scp_cmd = [
+                    "scp",
+                    "-o",
+                    "ConnectTimeout=8",
+                    "-o",
+                    "ServerAliveInterval=5",
+                    "-o",
+                    "ServerAliveCountMax=2",
+                ]
                 if is_dir:
                     scp_cmd.append("-r")
                 if not self.host_cfg.password:
@@ -416,7 +472,11 @@ class RemoteFileManagerDialog(QtWidgets.QDialog):
                 if self.host_cfg.port != 22:
                     scp_cmd.extend(["-P", str(self.host_cfg.port)])
 
-                clean_rem = self.remote_dir.replace("~/", "") if self.remote_dir.startswith("~/") else self.remote_dir
+                clean_rem = (
+                    self.remote_dir.replace("~/", "")
+                    if self.remote_dir.startswith("~/")
+                    else self.remote_dir
+                )
                 dest = f"{target}:{clean_rem}/"
                 scp_cmd.extend([src_path, dest])
                 full_cmd, env = _wrap_ssh_command(scp_cmd, self.host_cfg.password)
@@ -433,15 +493,24 @@ class RemoteFileManagerDialog(QtWidgets.QDialog):
 
         def _on_err(exc):
             QtWidgets.QMessageBox.critical(self, "Upload Failed", str(exc))
-            self.lbl_status.setText("<span style=\"color: #ef4444;\">Upload error occurred.</span>")
+            self.lbl_status.setText('<span style="color: #ef4444;">Upload error occurred.</span>')
 
-        run_in_background(self, "Uploading Files", f"Uploading {len(files_to_upload)} file(s) to {target}...", _upload_worker, _on_done, _on_err)
+        run_in_background(
+            self,
+            "Uploading Files",
+            f"Uploading {len(files_to_upload)} file(s) to {target}...",
+            _upload_worker,
+            _on_done,
+            _on_err,
+        )
 
     def _on_download_clicked(self):
         """Download selected remote files to local active directory without freezing GUI."""
         selected_rows = sorted(set(idx.row() for idx in self.tbl_remote.selectedIndexes()))
         if not selected_rows:
-            QtWidgets.QMessageBox.information(self, "Download", "Please select one or more remote files to download.")
+            QtWidgets.QMessageBox.information(
+                self, "Download", "Please select one or more remote files to download."
+            )
             return
 
         files_to_download = []
@@ -449,13 +518,25 @@ class RemoteFileManagerDialog(QtWidgets.QDialog):
             raw_name, is_dir = self.tbl_remote.item(r, 0).data(QtCore.Qt.ItemDataRole.UserRole)
             files_to_download.append((raw_name, is_dir))
 
-        target = f"{self.host_cfg.user}@{self.host_cfg.hostname}" if self.host_cfg.user else self.host_cfg.hostname
+        target = (
+            f"{self.host_cfg.user}@{self.host_cfg.hostname}"
+            if self.host_cfg.user
+            else self.host_cfg.hostname
+        )
         from ..workers import run_in_background
 
         def _download_worker():
             for raw_name, is_dir in files_to_download:
                 rem_src = f"{target}:{os.path.join(self.remote_dir, raw_name)}"
-                scp_cmd = ["scp", "-o", "ConnectTimeout=8", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=2"]
+                scp_cmd = [
+                    "scp",
+                    "-o",
+                    "ConnectTimeout=8",
+                    "-o",
+                    "ServerAliveInterval=5",
+                    "-o",
+                    "ServerAliveCountMax=2",
+                ]
                 if is_dir:
                     scp_cmd.append("-r")
                 if not self.host_cfg.password:
@@ -482,6 +563,13 @@ class RemoteFileManagerDialog(QtWidgets.QDialog):
 
         def _on_err(exc):
             QtWidgets.QMessageBox.critical(self, "Download Failed", str(exc))
-            self.lbl_status.setText("<span style=\"color: #ef4444;\">Download error occurred.</span>")
+            self.lbl_status.setText('<span style="color: #ef4444;">Download error occurred.</span>')
 
-        run_in_background(self, "Downloading Files", f"Downloading {len(files_to_download)} file(s) from {target}...", _download_worker, _on_done, _on_err)
+        run_in_background(
+            self,
+            "Downloading Files",
+            f"Downloading {len(files_to_download)} file(s) from {target}...",
+            _download_worker,
+            _on_done,
+            _on_err,
+        )

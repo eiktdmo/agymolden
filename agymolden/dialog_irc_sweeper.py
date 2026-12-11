@@ -98,19 +98,29 @@ class IRCReactionSweeperDialog(QtWidgets.QDialog):
         thermo_layout.addWidget(self.lbl_thermo_summary, stretch=1)
 
         self.lbl_status_badge = QtWidgets.QLabel("")
-        self.lbl_status_badge.setStyleSheet("padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 11px;")
+        self.lbl_status_badge.setStyleSheet(
+            "padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 11px;"
+        )
         thermo_layout.addWidget(self.lbl_status_badge)
 
         btn_open = QtWidgets.QPushButton("📂 Open IRC File...")
-        btn_open.setStyleSheet("background-color: #0284c7; color: white; font-weight: bold; padding: 4px 10px;")
-        btn_open.setToolTip("Open Gaussian / ORCA IRC calculation output or multi-frame IRC XYZ file")
+        btn_open.setStyleSheet(
+            "background-color: #0284c7; color: white; font-weight: bold; padding: 4px 10px;"
+        )
+        btn_open.setToolTip(
+            "Open Gaussian / ORCA IRC calculation output or multi-frame IRC XYZ file"
+        )
         btn_open.clicked.connect(self._on_open_file_dialog)
         thermo_layout.addWidget(btn_open)
 
         main_layout.addWidget(self.grp_thermo)
 
         # 2. Matplotlib Canvas
-        face = "#ffffff" if self.viewer and getattr(self.viewer, "bg_color_mode", "") == "white" else "#18181b"
+        face = (
+            "#ffffff"
+            if self.viewer and getattr(self.viewer, "bg_color_mode", "") == "white"
+            else "#18181b"
+        )
         self.fig = Figure(figsize=(8, 4), dpi=100, facecolor=face)
         self.canvas = FigureCanvas(self.fig)
         self.toolbar = NavigationToolbar(self.canvas, self)
@@ -204,17 +214,23 @@ class IRCReactionSweeperDialog(QtWidgets.QDialog):
         r2.addWidget(QtWidgets.QLabel("<b>Landmark Jumps:</b>"))
 
         btn_jump_r = QtWidgets.QPushButton("🌿 Reactant (R)")
-        btn_jump_r.setStyleSheet("background-color: #15803d; color: white; font-weight: bold; padding: 2px 8px;")
+        btn_jump_r.setStyleSheet(
+            "background-color: #15803d; color: white; font-weight: bold; padding: 2px 8px;"
+        )
         btn_jump_r.clicked.connect(self._on_jump_reactant)
         r2.addWidget(btn_jump_r)
 
         btn_jump_ts = QtWidgets.QPushButton("⚛️ Transition State (TS ‡)")
-        btn_jump_ts.setStyleSheet("background-color: #d97706; color: white; font-weight: bold; padding: 2px 8px;")
+        btn_jump_ts.setStyleSheet(
+            "background-color: #d97706; color: white; font-weight: bold; padding: 2px 8px;"
+        )
         btn_jump_ts.clicked.connect(self._on_jump_ts)
         r2.addWidget(btn_jump_ts)
 
         btn_jump_p = QtWidgets.QPushButton("🔷 Product (P)")
-        btn_jump_p.setStyleSheet("background-color: #0284c7; color: white; font-weight: bold; padding: 2px 8px;")
+        btn_jump_p.setStyleSheet(
+            "background-color: #0284c7; color: white; font-weight: bold; padding: 2px 8px;"
+        )
         btn_jump_p.clicked.connect(self._on_jump_product)
         r2.addWidget(btn_jump_p)
 
@@ -230,24 +246,36 @@ class IRCReactionSweeperDialog(QtWidgets.QDialog):
         r2.addWidget(self.combo_units)
 
         self.btn_adopt = QtWidgets.QPushButton("📌 Adopt Current Step")
-        self.btn_adopt.setStyleSheet("background-color: #059669; color: white; font-weight: bold; padding: 3px 10px;")
-        self.btn_adopt.setToolTip("Chemcraft style: Adopt the currently selected reaction coordinate geometry into the Z-Matrix editor")
+        self.btn_adopt.setStyleSheet(
+            "background-color: #059669; color: white; font-weight: bold; padding: 3px 10px;"
+        )
+        self.btn_adopt.setToolTip(
+            "Chemcraft style: Adopt the currently selected reaction coordinate geometry into the Z-Matrix editor"
+        )
         self.btn_adopt.clicked.connect(self._on_adopt_current_geometry)
         r2.addWidget(self.btn_adopt)
 
         self.btn_adopt_ts = QtWidgets.QPushButton("⚛️ Adopt TS (‡)")
-        self.btn_adopt_ts.setStyleSheet("background-color: #b45309; color: white; font-weight: bold; padding: 3px 10px;")
-        self.btn_adopt_ts.setToolTip("Adopt the saddle-point Transition State geometry into the Z-Matrix editor")
+        self.btn_adopt_ts.setStyleSheet(
+            "background-color: #b45309; color: white; font-weight: bold; padding: 3px 10px;"
+        )
+        self.btn_adopt_ts.setToolTip(
+            "Adopt the saddle-point Transition State geometry into the Z-Matrix editor"
+        )
         self.btn_adopt_ts.clicked.connect(self._on_adopt_ts_geometry)
         r2.addWidget(self.btn_adopt_ts)
 
         self.btn_export_csv = QtWidgets.QPushButton("💾 Export CSV")
-        self.btn_export_csv.setToolTip("Export publication-ready reaction coordinate profile to CSV")
+        self.btn_export_csv.setToolTip(
+            "Export publication-ready reaction coordinate profile to CSV"
+        )
         self.btn_export_csv.clicked.connect(self._on_export_csv)
         r2.addWidget(self.btn_export_csv)
 
         self.btn_export_xyz = QtWidgets.QPushButton("🎬 Export Movie (XYZ)")
-        self.btn_export_xyz.setToolTip("Export the continuous reaction path as a multi-frame XYZ movie")
+        self.btn_export_xyz.setToolTip(
+            "Export the continuous reaction path as a multi-frame XYZ movie"
+        )
         self.btn_export_xyz.clicked.connect(self._on_export_xyz)
         r2.addWidget(self.btn_export_xyz)
 
@@ -332,8 +360,14 @@ class IRCReactionSweeperDialog(QtWidgets.QDialog):
 
         if not self.pathway or self.pathway.n_points == 0:
             self.ax.text(
-                0.5, 0.5, "No IRC Pathway loaded.\nOpen a Gaussian, ORCA, or XYZ IRC calculation file.",
-                ha="center", va="center", color="#64748b", transform=self.ax.transAxes, fontsize=10,
+                0.5,
+                0.5,
+                "No IRC Pathway loaded.\nOpen a Gaussian, ORCA, or XYZ IRC calculation file.",
+                ha="center",
+                va="center",
+                color="#64748b",
+                transform=self.ax.transAxes,
+                fontsize=10,
             )
             self.canvas.draw()
             return
@@ -353,17 +387,22 @@ class IRCReactionSweeperDialog(QtWidgets.QDialog):
         if len(s_arr) >= 4:
             try:
                 from scipy.interpolate import make_interp_spline
+
                 s_dense = np.linspace(s_arr[0], s_arr[-1], 350)
                 spl = make_interp_spline(s_arr, y_vals, k=3)
                 y_dense = spl(s_dense)
-                self.ax.plot(s_dense, y_dense, color="#818cf8", lw=2.2, label="MEP Reaction Profile")
+                self.ax.plot(
+                    s_dense, y_dense, color="#818cf8", lw=2.2, label="MEP Reaction Profile"
+                )
             except Exception:
                 self.ax.plot(s_arr, y_vals, color="#818cf8", lw=2.2)
         else:
             self.ax.plot(s_arr, y_vals, color="#818cf8", lw=2.2)
 
         # Plot all intermediate points
-        self.ax.scatter(s_arr, y_vals, color="#38bdf8", s=32, edgecolors="#0f172a", linewidth=0.8, zorder=4)
+        self.ax.scatter(
+            s_arr, y_vals, color="#38bdf8", s=32, edgecolors="#0f172a", linewidth=0.8, zorder=4
+        )
 
         # Highlight landmark points: Reactant (Green), TS (Amber), Product (Blue)
         r_idx = p.reactant_index
@@ -371,23 +410,85 @@ class IRCReactionSweeperDialog(QtWidgets.QDialog):
         p_idx = p.product_index
 
         if 0 <= r_idx < len(s_arr):
-            self.ax.scatter([s_arr[r_idx]], [y_vals[r_idx]], color="#22c55e", s=90, edgecolors="#ffffff", linewidth=1.5, zorder=6, label="Reactant (R)")
-            self.ax.annotate("R", (s_arr[r_idx], y_vals[r_idx]), textcoords="offset points", xytext=(0, -16), ha="center", color="#86efac", fontsize=9, fontweight="bold")
+            self.ax.scatter(
+                [s_arr[r_idx]],
+                [y_vals[r_idx]],
+                color="#22c55e",
+                s=90,
+                edgecolors="#ffffff",
+                linewidth=1.5,
+                zorder=6,
+                label="Reactant (R)",
+            )
+            self.ax.annotate(
+                "R",
+                (s_arr[r_idx], y_vals[r_idx]),
+                textcoords="offset points",
+                xytext=(0, -16),
+                ha="center",
+                color="#86efac",
+                fontsize=9,
+                fontweight="bold",
+            )
 
         if 0 <= ts_idx < len(s_arr):
-            self.ax.scatter([s_arr[ts_idx]], [y_vals[ts_idx]], color="#f59e0b", s=130, edgecolors="#ffffff", linewidth=2.0, zorder=7, label="TS (‡)")
-            self.ax.annotate("TS ‡", (s_arr[ts_idx], y_vals[ts_idx]), textcoords="offset points", xytext=(0, 14), ha="center", color="#fde047", fontsize=10, fontweight="bold")
+            self.ax.scatter(
+                [s_arr[ts_idx]],
+                [y_vals[ts_idx]],
+                color="#f59e0b",
+                s=130,
+                edgecolors="#ffffff",
+                linewidth=2.0,
+                zorder=7,
+                label="TS (‡)",
+            )
+            self.ax.annotate(
+                "TS ‡",
+                (s_arr[ts_idx], y_vals[ts_idx]),
+                textcoords="offset points",
+                xytext=(0, 14),
+                ha="center",
+                color="#fde047",
+                fontsize=10,
+                fontweight="bold",
+            )
 
         if 0 <= p_idx < len(s_arr):
-            self.ax.scatter([s_arr[p_idx]], [y_vals[p_idx]], color="#0ea5e9", s=90, edgecolors="#ffffff", linewidth=1.5, zorder=6, label="Product (P)")
-            self.ax.annotate("P", (s_arr[p_idx], y_vals[p_idx]), textcoords="offset points", xytext=(0, -16), ha="center", color="#7dd3fc", fontsize=9, fontweight="bold")
+            self.ax.scatter(
+                [s_arr[p_idx]],
+                [y_vals[p_idx]],
+                color="#0ea5e9",
+                s=90,
+                edgecolors="#ffffff",
+                linewidth=1.5,
+                zorder=6,
+                label="Product (P)",
+            )
+            self.ax.annotate(
+                "P",
+                (s_arr[p_idx], y_vals[p_idx]),
+                textcoords="offset points",
+                xytext=(0, -16),
+                ha="center",
+                color="#7dd3fc",
+                fontsize=9,
+                fontweight="bold",
+            )
 
         # Current active step indicator
         if 0 <= self.current_step < len(s_arr):
             act_s = s_arr[self.current_step]
             act_y = y_vals[self.current_step]
             self.ax.axvline(act_s, color="#e0e7ff", linestyle=":", lw=1.2, alpha=0.8)
-            self.ax.scatter([act_s], [act_y], color="#ec4899", s=140, edgecolors="#ffffff", linewidth=2.2, zorder=8)
+            self.ax.scatter(
+                [act_s],
+                [act_y],
+                color="#ec4899",
+                s=140,
+                edgecolors="#ffffff",
+                linewidth=2.2,
+                zorder=8,
+            )
             pt = p.points[self.current_step]
             self.ax.annotate(
                 f"Step {self.current_step + 1}: {pt.reaction_coord:+.3f} {p.coord_unit}\nΔE = {act_y:+.2f}",
@@ -398,12 +499,21 @@ class IRCReactionSweeperDialog(QtWidgets.QDialog):
                 color="#fbcfe8",
                 fontsize=8,
                 fontweight="bold",
-                bbox=dict(boxstyle="round,pad=0.2", facecolor="#831843", edgecolor="#f472b6", alpha=0.85),
+                bbox=dict(
+                    boxstyle="round,pad=0.2", facecolor="#831843", edgecolor="#f472b6", alpha=0.85
+                ),
             )
 
-        self.ax.set_xlabel(f"Intrinsic Reaction Coordinate s ({p.coord_unit})", fontsize=9, fontweight="bold")
+        self.ax.set_xlabel(
+            f"Intrinsic Reaction Coordinate s ({p.coord_unit})", fontsize=9, fontweight="bold"
+        )
         self.ax.set_ylabel(unit_label, fontsize=9, fontweight="bold")
-        self.ax.set_title("Intrinsic Reaction Coordinate (IRC) Minimum Energy Path", color="#a5b4fc", fontsize=10, fontweight="bold")
+        self.ax.set_title(
+            "Intrinsic Reaction Coordinate (IRC) Minimum Energy Path",
+            color="#a5b4fc",
+            fontsize=10,
+            fontweight="bold",
+        )
         self.ax.legend(loc="best", fontsize=8, framealpha=0.6)
         self.fig.tight_layout()
         self.canvas.draw()
@@ -458,7 +568,12 @@ class IRCReactionSweeperDialog(QtWidgets.QDialog):
         self.set_active_step(best_idx)
 
     def _on_canvas_motion(self, event):
-        if event.button == 1 and event.xdata is not None and self.pathway and self.pathway.n_points > 0:
+        if (
+            event.button == 1
+            and event.xdata is not None
+            and self.pathway
+            and self.pathway.n_points > 0
+        ):
             s_arr = np.array(self.pathway.get_reaction_coords())
             best_idx = int(np.argmin(np.abs(s_arr - event.xdata)))
             if best_idx != self.current_step:
@@ -478,7 +593,9 @@ class IRCReactionSweeperDialog(QtWidgets.QDialog):
             self.timer.stop()
             self.is_playing = False
             self.btn_play.setText("▶ Play")
-            self.btn_play.setStyleSheet("background-color: #6366f1; color: white; font-weight: bold;")
+            self.btn_play.setStyleSheet(
+                "background-color: #6366f1; color: white; font-weight: bold;"
+            )
         else:
             if not self.pathway or self.pathway.n_points <= 1:
                 return
@@ -486,7 +603,9 @@ class IRCReactionSweeperDialog(QtWidgets.QDialog):
             self.timer.start(ms)
             self.is_playing = True
             self.btn_play.setText("⏸ Pause")
-            self.btn_play.setStyleSheet("background-color: #e11d48; color: white; font-weight: bold;")
+            self.btn_play.setStyleSheet(
+                "background-color: #e11d48; color: white; font-weight: bold;"
+            )
 
     def _on_timer_tick(self):
         if not self.pathway or self.pathway.n_points <= 1:
@@ -564,6 +683,7 @@ class IRCReactionSweeperDialog(QtWidgets.QDialog):
         if parent and hasattr(parent, "_push_undo_state") and hasattr(parent, "zatoms"):
             parent._push_undo_state()
             from .bonding import detect_connectivity
+
             detected_bonds = detect_connectivity(symbols, coords, strict=False)
             parent.zatoms = parent._cartesian_to_zatoms(symbols, coords, detected_bonds)
             parent._update_zmatrix_table()
@@ -598,14 +718,19 @@ class IRCReactionSweeperDialog(QtWidgets.QDialog):
         if not self.pathway or self.pathway.n_points == 0:
             return
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Export IRC Profile to CSV", "irc_reaction_profile.csv", "CSV Files (*.csv);;All Files (*)"
+            self,
+            "Export IRC Profile to CSV",
+            "irc_reaction_profile.csv",
+            "CSV Files (*.csv);;All Files (*)",
         )
         if not path:
             return
         try:
             with open(path, "w", encoding="utf-8") as f:
                 f.write(self.pathway.export_csv())
-            QtWidgets.QMessageBox.information(self, "Exported", f"Successfully exported CSV to {os.path.basename(path)}.")
+            QtWidgets.QMessageBox.information(
+                self, "Exported", f"Successfully exported CSV to {os.path.basename(path)}."
+            )
         except Exception as e:
             QtWidgets.QMessageBox.critical(self, "Export Error", f"Failed to export CSV: {e}")
 
@@ -613,14 +738,19 @@ class IRCReactionSweeperDialog(QtWidgets.QDialog):
         if not self.pathway or self.pathway.n_points == 0:
             return
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Export IRC Reaction Movie", "irc_reaction_pathway.xyz", "XYZ Files (*.xyz);;All Files (*)"
+            self,
+            "Export IRC Reaction Movie",
+            "irc_reaction_pathway.xyz",
+            "XYZ Files (*.xyz);;All Files (*)",
         )
         if not path:
             return
         try:
             with open(path, "w", encoding="utf-8") as f:
                 f.write(self.pathway.export_xyz())
-            QtWidgets.QMessageBox.information(self, "Exported", f"Successfully exported XYZ movie to {os.path.basename(path)}.")
+            QtWidgets.QMessageBox.information(
+                self, "Exported", f"Successfully exported XYZ movie to {os.path.basename(path)}."
+            )
         except Exception as e:
             QtWidgets.QMessageBox.critical(self, "Export Error", f"Failed to export XYZ: {e}")
 

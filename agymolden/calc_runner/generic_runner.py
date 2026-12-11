@@ -194,7 +194,10 @@ class GenericQMRunner(BaseCalcRunner):
             self._out_fh = None
 
         self._setup_process(exe, args, self.work_dir, extra_env=extra_env)
-        self._set_status(JobStatus.RUNNING, f"Running {os.path.basename(exe)} on {os.path.basename(input_file)}...")
+        self._set_status(
+            JobStatus.RUNNING,
+            f"Running {os.path.basename(exe)} on {os.path.basename(input_file)}...",
+        )
         return True
 
     def _on_process_finished(self, exit_code: int, exit_status: QtCore.QProcess.ExitStatus):
@@ -226,7 +229,13 @@ class GenericQMRunner(BaseCalcRunner):
                         if formchk_bin:
                             fchk_out = f"{stem}.fchk"
                             import subprocess
-                            subprocess.run([formchk_bin, chk_cand, fchk_out], cwd=self.work_dir, capture_output=True, timeout=30)
+
+                            subprocess.run(
+                                [formchk_bin, chk_cand, fchk_out],
+                                cwd=self.work_dir,
+                                capture_output=True,
+                                timeout=30,
+                            )
                         break
             except (subprocess.SubprocessError, OSError) as e:
                 log.debug(f"formchk post-processing warning: {e}")
@@ -258,7 +267,9 @@ class GenericQMRunner(BaseCalcRunner):
                 self.step_updated.emit(step)
             return
 
-        m_g_post = re.search(r"(?:EUMP2|E\(CORR\)|CCSD\(T\)?)\s*=\s*([+-]?\d+\.\d+)", s, re.IGNORECASE)
+        m_g_post = re.search(
+            r"(?:EUMP2|E\(CORR\)|CCSD\(T\)?)\s*=\s*([+-]?\d+\.\d+)", s, re.IGNORECASE
+        )
         if m_g_post:
             self._curr_energy = float(m_g_post.group(1))
             if self.steps:
@@ -271,7 +282,11 @@ class GenericQMRunner(BaseCalcRunner):
             return
 
         # PySCF: "converged SCF energy = -76.026760675509" or "SCF Total Energy: -76.0267"
-        m_pyscf = re.search(r"(?:converged\s+SCF\s+energy\s*=|SCF\s+Total\s+Energy:)\s*([+-]?\d+\.\d+)", s, re.IGNORECASE)
+        m_pyscf = re.search(
+            r"(?:converged\s+SCF\s+energy\s*=|SCF\s+Total\s+Energy:)\s*([+-]?\d+\.\d+)",
+            s,
+            re.IGNORECASE,
+        )
         if m_pyscf:
             self._curr_energy = float(m_pyscf.group(1))
             self._curr_cycle += 1
@@ -291,7 +306,11 @@ class GenericQMRunner(BaseCalcRunner):
             return
 
         # openLOWDIN: "TOTAL ENERGY = -76.026760675" or "Total Energy: -76.0267"
-        m_lowdin = re.search(r"(?:TOTAL\s+ENERGY\s*=|Total\s+Energy\s*[:=]|E\(TOTAL\)\s*=)\s*([+-]?\d+\.\d+)", s, re.IGNORECASE)
+        m_lowdin = re.search(
+            r"(?:TOTAL\s+ENERGY\s*=|Total\s+Energy\s*[:=]|E\(TOTAL\)\s*=)\s*([+-]?\d+\.\d+)",
+            s,
+            re.IGNORECASE,
+        )
         if m_lowdin:
             self._curr_energy = float(m_lowdin.group(1))
             self._curr_cycle += 1
@@ -340,7 +359,9 @@ class GenericQMRunner(BaseCalcRunner):
             parts = s.split()
             if len(parts) >= 6 and parts[0].isdigit() and parts[1].isdigit():
                 at_num = int(parts[1])
-                sym = next((k for k, v in ELEMENT_DATA.items() if v.get("atomic_number") == at_num), "C")
+                sym = next(
+                    (k for k, v in ELEMENT_DATA.items() if v.get("atomic_number") == at_num), "C"
+                )
                 try:
                     fx, fy, fz = float(parts[3]), float(parts[4]), float(parts[5])
                     self._geom_buffer.append((sym, fx, fy, fz))

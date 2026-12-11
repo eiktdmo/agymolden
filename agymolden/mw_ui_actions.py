@@ -13,7 +13,6 @@ from .zmatrix import (
 log = logging.getLogger(__name__)
 
 
-
 class UIActionsAndCompanionMixin:
     def _create_toolbar(self):
         toolbar = QtWidgets.QToolBar("File & Editing")
@@ -28,15 +27,21 @@ class UIActionsAndCompanionMixin:
 
         btn_open = QtWidgets.QToolButton()
         btn_open.setText("📂 Open")
-        btn_open.setToolTip("Open any supported file sorted newest-first: .out, .log, .xyz, .molden.input, .molden, .gbw, .cube, .zmat (Ctrl+O)")
+        btn_open.setToolTip(
+            "Open any supported file sorted newest-first: .out, .log, .xyz, .molden.input, .molden, .gbw, .cube, .zmat (Ctrl+O)"
+        )
         btn_open.clicked.connect(self._on_open_universal_file)
         toolbar.addWidget(btn_open)
 
         self.btn_agemacs_menu = QtWidgets.QToolButton()
         self.btn_agemacs_menu.setText("🚀 Agemacs ▾")
         self.btn_agemacs_menu.setPopupMode(QtWidgets.QToolButton.ToolButtonPopupMode.InstantPopup)
-        self.btn_agemacs_menu.setToolTip("Open or export inputs, outputs, XYZ, Z-Matrix, or any file directly into Agemacs (Alt+Shift+A)")
-        self.btn_agemacs_menu.setStyleSheet("background-color: #0d9488; color: #ffffff; font-weight: bold; padding: 2px 8px; border-radius: 4px;")
+        self.btn_agemacs_menu.setToolTip(
+            "Open or export inputs, outputs, XYZ, Z-Matrix, or any file directly into Agemacs (Alt+Shift+A)"
+        )
+        self.btn_agemacs_menu.setStyleSheet(
+            "background-color: #0d9488; color: #ffffff; font-weight: bold; padding: 2px 8px; border-radius: 4px;"
+        )
         menu_agemacs = QtWidgets.QMenu(self)
         for label, handler in (
             ("📄 Open Active File / Geometry in Agemacs", self._on_open_in_agemacs),
@@ -44,11 +49,15 @@ class UIActionsAndCompanionMixin:
             ("📋 Export Z-Matrix to Agemacs", self._on_send_zmat_to_agemacs),
             ("📊 Open Active QM Log / Molden in Agemacs", self._on_send_qm_output_to_agemacs),
         ):
-            menu_agemacs.addAction(label, lambda _checked=False, fn=handler: QtCore.QTimer.singleShot(0, fn))
+            menu_agemacs.addAction(
+                label, lambda _checked=False, fn=handler: QtCore.QTimer.singleShot(0, fn)
+            )
         menu_agemacs.addSeparator()
         menu_agemacs.addAction(
             "📂 Browse & Open Any File in Agemacs...",
-            lambda _checked=False, fn=self._on_send_any_file_to_agemacs: QtCore.QTimer.singleShot(0, fn),
+            lambda _checked=False, fn=self._on_send_any_file_to_agemacs: QtCore.QTimer.singleShot(
+                0, fn
+            ),
         )
         self.btn_agemacs_menu.setMenu(menu_agemacs)
         toolbar.addWidget(self.btn_agemacs_menu)
@@ -56,7 +65,9 @@ class UIActionsAndCompanionMixin:
         btn_export = QtWidgets.QToolButton()
         btn_export.setText("📤 Export ▾")
         btn_export.setPopupMode(QtWidgets.QToolButton.ToolButtonPopupMode.InstantPopup)
-        btn_export.setToolTip("Save Z-Matrix or export XYZ, high-resolution PNG, or interactive 3D HTML")
+        btn_export.setToolTip(
+            "Save Z-Matrix or export XYZ, high-resolution PNG, or interactive 3D HTML"
+        )
         export_menu = QtWidgets.QMenu(btn_export)
         export_menu.addAction("💾 Save ZMAT...", self._on_save_zmat)
         export_menu.addSeparator()
@@ -94,13 +105,17 @@ class UIActionsAndCompanionMixin:
         self.btn_preflight_badge.setStyleSheet(
             "background-color: #15803d; color: #ffffff; font-size: 11px; font-weight: bold; border-radius: 3px; padding: 2px 4px;"
         )
-        self.btn_preflight_badge.setToolTip("Pre-flight status: Checks for steric clashes and electron parity before launching calculations.")
+        self.btn_preflight_badge.setToolTip(
+            "Pre-flight status: Checks for steric clashes and electron parity before launching calculations."
+        )
         self.btn_preflight_badge.clicked.connect(self._on_open_preflight_check_dialog)
         toolbar_qm.addWidget(self.btn_preflight_badge)
 
         btn_qm = QtWidgets.QToolButton()
         btn_qm.setText("⚛️ QM Setup")
-        btn_qm.setToolTip("Generate calculation input for Gaussian, ORCA, PySCF, openLOWDIN, xTB (Ctrl+G)")
+        btn_qm.setToolTip(
+            "Generate calculation input for Gaussian, ORCA, PySCF, openLOWDIN, xTB (Ctrl+G)"
+        )
         btn_qm.clicked.connect(self._on_open_qm_dialog)
         toolbar_qm.addWidget(btn_qm)
         self.btn_toolbar_qm_setup = btn_qm
@@ -117,7 +132,9 @@ class UIActionsAndCompanionMixin:
         btn_analyze = QtWidgets.QToolButton()
         btn_analyze.setText("🔬 Analyze ▾")
         btn_analyze.setPopupMode(QtWidgets.QToolButton.ToolButtonPopupMode.InstantPopup)
-        btn_analyze.setToolTip("Open Orbitals/Grid, ESP Map, Vibrations, Symmetry, or Character Table")
+        btn_analyze.setToolTip(
+            "Open Orbitals/Grid, ESP Map, Vibrations, Symmetry, or Character Table"
+        )
         analyze_menu = QtWidgets.QMenu(btn_analyze)
         analyze_menu.addAction("🌐 Orbitals / Grid...", self._on_open_volumetric_dialog)
         analyze_menu.addAction("🌈 ESP Map", self._on_quick_view_esp_map)
@@ -132,7 +149,9 @@ class UIActionsAndCompanionMixin:
 
         self.btn_unit_conv_tb = QtWidgets.QToolButton()
         self.btn_unit_conv_tb.setText("⚡ Units")
-        self.btn_unit_conv_tb.setToolTip("Quantum Chemistry Unit Converter (Hartree, eV, kcal/mol, kJ/mol, cm⁻¹, Bohr, Å, Debye) (Ctrl+U)")
+        self.btn_unit_conv_tb.setToolTip(
+            "Quantum Chemistry Unit Converter (Hartree, eV, kcal/mol, kJ/mol, cm⁻¹, Bohr, Å, Debye) (Ctrl+U)"
+        )
         self.btn_unit_conv_tb.clicked.connect(self._open_unit_converter)
         toolbar_qm.addWidget(self.btn_unit_conv_tb)
 
@@ -152,7 +171,9 @@ class UIActionsAndCompanionMixin:
         btn_cmd_palette = QtWidgets.QToolButton()
         btn_cmd_palette.setText("⚡ Command Palette")
         btn_cmd_palette.setToolTip("Search all tools, calculation engines, and dialogs (Ctrl+K)")
-        btn_cmd_palette.setStyleSheet("background-color: #4f46e5; color: #ffffff; font-weight: bold; padding: 2px 8px; border: 1px solid #4338ca; border-radius: 4px;")
+        btn_cmd_palette.setStyleSheet(
+            "background-color: #4f46e5; color: #ffffff; font-weight: bold; padding: 2px 8px; border: 1px solid #4338ca; border-radius: 4px;"
+        )
         btn_cmd_palette.clicked.connect(self._on_open_command_palette)
         toolbar_qm.addWidget(btn_cmd_palette)
 
@@ -160,7 +181,9 @@ class UIActionsAndCompanionMixin:
 
         # Workspace Mode Switcher (Action 2: Modern Build / Calculate / Analyze workflows)
         lbl_mode = QtWidgets.QLabel("Mode:")
-        lbl_mode.setStyleSheet("font-size: 11px; font-weight: bold; color: #94a3b8; margin-left: 4px;")
+        lbl_mode.setStyleSheet(
+            "font-size: 11px; font-weight: bold; color: #94a3b8; margin-left: 4px;"
+        )
         toolbar_qm.addWidget(lbl_mode)
 
         self.combo_workspace_mode = QtWidgets.QComboBox()
@@ -190,7 +213,9 @@ class UIActionsAndCompanionMixin:
 
         # Permanent Active Engine / Python Environment Badge on Status Bar
         self.lbl_active_env = QtWidgets.QLabel("QM: Ready")
-        self.lbl_active_env.setToolTip("Active Quantum Chemistry Engine & Python Environment. Click to configure routes.")
+        self.lbl_active_env.setToolTip(
+            "Active Quantum Chemistry Engine & Python Environment. Click to configure routes."
+        )
         self.lbl_active_env.setStyleSheet(
             "background-color: #0f172a; color: #10b981; border: 1px solid #334155; "
             "border-radius: 3px; padding: 1px 6px; font-weight: bold; font-size: 11px; margin-right: 6px;"
@@ -203,7 +228,9 @@ class UIActionsAndCompanionMixin:
         self.btn_status_theme.setToolTip("Toggle between White (light) and Dark color themes")
         self.btn_status_theme.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
         self.btn_status_theme.clicked.connect(
-            lambda: self.set_color_theme("dark" if getattr(self.viewer, "bg_color_mode", "white") == "white" else "white")
+            lambda: self.set_color_theme(
+                "dark" if getattr(self.viewer, "bg_color_mode", "white") == "white" else "white"
+            )
         )
         self.statusBar().addPermanentWidget(self.btn_status_theme)
 
@@ -233,7 +260,9 @@ class UIActionsAndCompanionMixin:
         layout.setSpacing(8)
 
         search_edit = QtWidgets.QLineEdit()
-        search_edit.setPlaceholderText("🔍 Type a command (e.g. 'orca', 'symmetry', 'smiles', 'esp', 'outline', 'copy')...")
+        search_edit.setPlaceholderText(
+            "🔍 Type a command (e.g. 'orca', 'symmetry', 'smiles', 'esp', 'outline', 'copy')..."
+        )
         layout.addWidget(search_edit)
 
         list_widget = QtWidgets.QListWidget()
@@ -304,7 +333,7 @@ class UIActionsAndCompanionMixin:
         if not hasattr(self, "tabs"):
             return
 
-        is_student = (mode_data == "student")
+        is_student = mode_data == "student"
         for adv_btn_attr in ("btn_toolbar_brorsen", "btn_toolbar_qm_setup"):
             btn = getattr(self, adv_btn_attr, None)
             if btn is not None:
@@ -338,7 +367,9 @@ class UIActionsAndCompanionMixin:
                     self.tabs.setCurrentIndex(idx)
             else:
                 self.tabs.setCurrentIndex(0)
-            self.statusBar().showMessage("Workspace switched to: Build & Edit (Z-Matrix, 3D Builder)", 3500)
+            self.statusBar().showMessage(
+                "Workspace switched to: Build & Edit (Z-Matrix, 3D Builder)", 3500
+            )
 
         elif mode_data == "calculate":
             # Focus on calculation or symmetry
@@ -347,7 +378,9 @@ class UIActionsAndCompanionMixin:
                 idx = self.tabs.indexOf(sym_tab)
                 if idx >= 0:
                     self.tabs.setCurrentIndex(idx)
-            self.statusBar().showMessage("Workspace switched to: Calculate (QM Setup, ORCA, Pre-flight)", 3500)
+            self.statusBar().showMessage(
+                "Workspace switched to: Calculate (QM Setup, ORCA, Pre-flight)", 3500
+            )
 
         elif mode_data == "analyze":
             # Focus on vibrations or MOs
@@ -361,7 +394,9 @@ class UIActionsAndCompanionMixin:
                 idx = self.tabs.indexOf(mo_tab)
                 if idx >= 0:
                     self.tabs.setCurrentIndex(idx)
-            self.statusBar().showMessage("Workspace switched to: Analyze (Vibrations, Spectra, Orbitals)", 3500)
+            self.statusBar().showMessage(
+                "Workspace switched to: Analyze (Vibrations, Spectra, Orbitals)", 3500
+            )
 
     def _on_show_shortcuts_cheat_sheet(self):
         """Show a concise keyboard & mouse shortcuts cheat sheet."""
@@ -383,10 +418,19 @@ class UIActionsAndCompanionMixin:
     def _on_test_qm_setup(self):
         """Check ORCA and xTB executable availability for students."""
         from .qm_detect import detect_qm_executable
+
         orca = detect_qm_executable("orca")
         xtb = detect_qm_executable("xtb")
-        orca_line = f"🟢 <b>ORCA:</b> Found ({orca.resolved_path})" if orca.found else "🔴 <b>ORCA:</b> Not found (use File → Configure QM Engines)"
-        xtb_line = f"🟢 <b>xTB:</b> Found ({xtb.resolved_path})" if xtb.found else "🟡 <b>xTB:</b> Not found (optional; UFF/MMFF94 still works)"
+        orca_line = (
+            f"🟢 <b>ORCA:</b> Found ({orca.resolved_path})"
+            if orca.found
+            else "🔴 <b>ORCA:</b> Not found (use File → Configure QM Engines)"
+        )
+        xtb_line = (
+            f"🟢 <b>xTB:</b> Found ({xtb.resolved_path})"
+            if xtb.found
+            else "🟡 <b>xTB:</b> Not found (optional; UFF/MMFF94 still works)"
+        )
         QtWidgets.QMessageBox.information(self, "QM Setup Check", f"{orca_line}<br><br>{xtb_line}")
 
     def _on_copy_methods_paragraph(self):
@@ -434,6 +478,7 @@ class UIActionsAndCompanionMixin:
     def _on_open_lab_exercise(self):
         """Open the self-contained Interactive Lab Exercise (.agylab) dialog."""
         from .dialog_lab_mode import LabExerciseDialog
+
         dlg = LabExerciseDialog(self)
         dlg.show()
 
@@ -450,19 +495,25 @@ class UIActionsAndCompanionMixin:
                 if os.path.isfile(cur_s):
                     if not send_to_agemacs([cur_s], self):
                         QtWidgets.QMessageBox.information(
-                            self, "Open in agemacs",
+                            self,
+                            "Open in agemacs",
                             f"Could not find 'agemacs' on PATH or in standard project folders.\n\nFile ready to open:\n{cur_s}",
                         )
                     return
 
-        if getattr(self, "zatoms", None) and getattr(self, "coords", None) is not None and len(self.coords) > 0:
+        if (
+            getattr(self, "zatoms", None)
+            and getattr(self, "coords", None) is not None
+            and len(self.coords) > 0
+        ):
             lines = [f"{len(self.zatoms)}", "Exported from AgyMol"]
             for atom, xyz in zip(self.zatoms, self.coords):
                 sym = getattr(atom, "symbol", getattr(atom, "element", "X"))
                 lines.append(f"{sym:<3s} {xyz[0]:14.8f} {xyz[1]:14.8f} {xyz[2]:14.8f}")
             if not send_text_to_agemacs("agymolden_export.xyz", "\n".join(lines) + "\n", self):
                 QtWidgets.QMessageBox.information(
-                    self, "Open in agemacs",
+                    self,
+                    "Open in agemacs",
                     "Could not find 'agemacs' on PATH or in standard project folders.",
                 )
             return
@@ -495,14 +546,21 @@ class UIActionsAndCompanionMixin:
                 self.viewer.symmetry_elements = []
             self.viewer.update()
         if hasattr(self, "statusBar"):
-            self.statusBar().showMessage("Cleared 3D orbital surfaces, vibrational arrows, and overlays.", 3500)
+            self.statusBar().showMessage(
+                "Cleared 3D orbital surfaces, vibrational arrows, and overlays.", 3500
+            )
 
     def _on_send_xyz_to_agemacs(self):
         """Export current Cartesian XYZ coordinates directly to agemacs."""
         from .companion import send_text_to_agemacs
 
         txt = self.text_raw_xyz.toPlainText().strip() if hasattr(self, "text_raw_xyz") else ""
-        if not txt and getattr(self, "zatoms", None) and getattr(self, "coords", None) is not None and len(self.coords) > 0:
+        if (
+            not txt
+            and getattr(self, "zatoms", None)
+            and getattr(self, "coords", None) is not None
+            and len(self.coords) > 0
+        ):
             lines = [f"{len(self.zatoms)}", "Exported from AgyMol"]
             for atom, xyz in zip(self.zatoms, self.coords):
                 sym = getattr(atom, "symbol", getattr(atom, "element", "X"))
@@ -512,7 +570,9 @@ class UIActionsAndCompanionMixin:
             QtWidgets.QMessageBox.information(self, "Export XYZ to Agemacs", "No molecule loaded.")
             return
         if not send_text_to_agemacs("agymolden_structure.xyz", txt + "\n", self):
-            QtWidgets.QMessageBox.information(self, "Open in agemacs", "Could not launch 'agemacs'.")
+            QtWidgets.QMessageBox.information(
+                self, "Open in agemacs", "Could not launch 'agemacs'."
+            )
 
     def _on_open_trajectory_pes_dialog(self):
         """Open (or raise) the non-modal Trajectory / Scan PES energy profile window."""
@@ -527,12 +587,15 @@ class UIActionsAndCompanionMixin:
             cur_path = getattr(self, "current_file_path", None)
             if cur_path and os.path.isfile(cur_path):
                 import re
+
                 try:
                     with open(cur_path, "r", encoding="utf-8", errors="replace") as f:
                         for idx_line, line in enumerate(f):
                             if idx_line > 400:
                                 break
-                            m_scan = re.search(r"\b([BAD])\s+(\d+)\s+(\d+)(?:\s+(\d+))?(?:\s+(\d+))?\s*=", line)
+                            m_scan = re.search(
+                                r"\b([BAD])\s+(\d+)\s+(\d+)(?:\s+(\d+))?(?:\s+(\d+))?\s*=", line
+                            )
                             if m_scan:
                                 selected = [int(g) for g in m_scan.groups()[1:] if g is not None]
                                 break
@@ -565,10 +628,14 @@ class UIActionsAndCompanionMixin:
         if not txt and getattr(self, "zatoms", None):
             txt = format_zmatrix_text(self.zatoms).strip()
         if not txt:
-            QtWidgets.QMessageBox.information(self, "Export Z-Matrix to Agemacs", "No Z-Matrix available.")
+            QtWidgets.QMessageBox.information(
+                self, "Export Z-Matrix to Agemacs", "No Z-Matrix available."
+            )
             return
         if not send_text_to_agemacs("agymolden_structure.zmat", txt + "\n", self):
-            QtWidgets.QMessageBox.information(self, "Open in agemacs", "Could not launch 'agemacs'.")
+            QtWidgets.QMessageBox.information(
+                self, "Open in agemacs", "Could not launch 'agemacs'."
+            )
 
     def _on_send_qm_output_to_agemacs(self):
         """Open active QM output log or Molden file in agemacs."""
@@ -593,7 +660,9 @@ class UIActionsAndCompanionMixin:
                     candidates.append(p_s)
 
         monitors = []
-        if hasattr(self, "dock_manager") and "job_monitor" in getattr(self.dock_manager, "docks", {}):
+        if hasattr(self, "dock_manager") and "job_monitor" in getattr(
+            self.dock_manager, "docks", {}
+        ):
             monitors.append(self.dock_manager.docks["job_monitor"].monitor)
         if getattr(self, "_job_monitor_dlg", None) is not None:
             monitors.append(self._job_monitor_dlg)
@@ -604,9 +673,13 @@ class UIActionsAndCompanionMixin:
 
         for p in candidates:
             if not send_to_agemacs([p], self):
-                QtWidgets.QMessageBox.information(self, "Open in agemacs", f"Could not launch 'agemacs'.\n\nFile: {p}")
+                QtWidgets.QMessageBox.information(
+                    self, "Open in agemacs", f"Could not launch 'agemacs'.\n\nFile: {p}"
+                )
             return
-        QtWidgets.QMessageBox.information(self, "Open QM Log in Agemacs", "No QM output, log, or Molden file is currently loaded.")
+        QtWidgets.QMessageBox.information(
+            self, "Open QM Log in Agemacs", "No QM output, log, or Molden file is currently loaded."
+        )
 
     def _on_send_any_file_to_agemacs(self):
         """Browse for any input, output, or coordinate file and open it in agemacs."""
@@ -620,7 +693,8 @@ class UIActionsAndCompanionMixin:
             "Chemistry Files (*.inp *.gjf *.com *.out *.log *.xyz *.zmat *.molden *.molden.input);;All Files (*)",
         )
         if path and not send_to_agemacs([path], self):
-            QtWidgets.QMessageBox.information(self, "Open in agemacs", f"Could not launch 'agemacs'.\n\nFile: {path}")
-
+            QtWidgets.QMessageBox.information(
+                self, "Open in agemacs", f"Could not launch 'agemacs'.\n\nFile: {path}"
+            )
 
     # Core logic

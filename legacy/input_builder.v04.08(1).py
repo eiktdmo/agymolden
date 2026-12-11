@@ -35,8 +35,10 @@ RELEASED = True
 
 # ==== v04.08 UI: option table, lexer, static checks (stdlib only; above the numpy/pyscf imports) ====
 
+
 class UIOpt:
     """One %directive for the input builder: completion, help and value checks."""
+
     __slots__ = ("name", "aliases", "value", "default", "sector", "doc", "choices")
 
     def __init__(self, name, aliases, value, default, sector, doc, choices=None):
@@ -52,55 +54,163 @@ UI_OPTIONS = [
     UIOpt("charge", (), "int", "0", None, "electronic charge (positrons are not counted)"),
     UIOpt("mult", ("multiplicity",), "int", "1", None, "multiplicity 2S+1"),
     UIOpt("spin", (), "int", "0", None, "2S; sets %mult = spin + 1"),
-    UIOpt("coords", ("coord_units", "units"), "choice", "angstrom", None,
-          "units of this stage's geometry block", ("angstrom", "bohr", "angs", "bohrs", "au")),
+    UIOpt(
+        "coords",
+        ("coord_units", "units"),
+        "choice",
+        "angstrom",
+        None,
+        "units of this stage's geometry block",
+        ("angstrom", "bohr", "angs", "bohrs", "au"),
+    ),
     UIOpt("nprocs", ("threads", "cores"), "int", "4", None, "threads used by PySCF"),
     UIOpt("memory", (), "memory", "4000", None, "PySCF memory target in MB (16GB accepted)"),
     UIOpt("df_mem_cap", (), "float", "min(32, RAM/2)", None, "GB cap for blocked DF intermediates"),
     UIOpt("verbose", (), "int", "quiet", None, "PySCF verbosity"),
     # electronic
-    UIOpt("basis", ("e_basis",), "text", "cc-pvdz", None, "electron basis set",
-          ("cc-pvdz", "cc-pvtz", "cc-pvqz", "aug-cc-pvdz", "aug-cc-pvtz", "aug-cc-pvqz", "aug-cc-pv5z",
-           "def2-svp", "def2-tzvp")),
-    UIOpt("frozen", (), "text", "0", None, "frozen-core orbitals: auto or an integer", ("auto", "0")),
-    UIOpt("jkfit_aux_e", (), "text", "matched to %basis", None, "JK-fit set for the mean field, or auto"),
+    UIOpt(
+        "basis",
+        ("e_basis",),
+        "text",
+        "cc-pvdz",
+        None,
+        "electron basis set",
+        (
+            "cc-pvdz",
+            "cc-pvtz",
+            "cc-pvqz",
+            "aug-cc-pvdz",
+            "aug-cc-pvtz",
+            "aug-cc-pvqz",
+            "aug-cc-pv5z",
+            "def2-svp",
+            "def2-tzvp",
+        ),
+    ),
+    UIOpt(
+        "frozen", (), "text", "0", None, "frozen-core orbitals: auto or an integer", ("auto", "0")
+    ),
+    UIOpt(
+        "jkfit_aux_e",
+        (),
+        "text",
+        "matched to %basis",
+        None,
+        "JK-fit set for the mean field, or auto",
+    ),
     UIOpt("auxbasis_e", (), "text", "<basis>-ri", None, "correlation fitting set, or default"),
     UIOpt("df_aux", (), "text", "{}", None, "per-element auxbasis_e (Python dict)"),
-    UIOpt("xc", (), "text", "b3lyp", None, "DFT functional", ("b3lyp", "pbe0", "pbe", "wb97x", "m06-2x")),
-    UIOpt("epc", (), "choice", "17-2", None, "electron-proton correlation functional",
-          ("17-1", "17-2", "18-1", "18-2", "none")),
+    UIOpt(
+        "xc",
+        (),
+        "text",
+        "b3lyp",
+        None,
+        "DFT functional",
+        ("b3lyp", "pbe0", "pbe", "wb97x", "m06-2x"),
+    ),
+    UIOpt(
+        "epc",
+        (),
+        "choice",
+        "17-2",
+        None,
+        "electron-proton correlation functional",
+        ("17-1", "17-2", "18-1", "18-2", "none"),
+    ),
     UIOpt("compute_eee", (), "bool", "true", None, "compute the e-e-e three-body terms", _B),
     UIOpt("compute_t2e1p", (), "bool", "true", None, "compute the T2 e-1p terms", _B),
     UIOpt("block_size_a", (), "int", "library default", None, "block size of the DF contractions"),
     # positron
     UIOpt("n_pos", (), "int", "1", "POSITRON", "number of positrons"),
-    UIOpt("pos_basis", ("positron_basis",), "text", "PSX-TZ", "POSITRON", "positron basis set",
-          ("PSX-DZ", "PSX-TZ", "PSX-QZ", "PSX-5Z", "PSX-6Z", "MATCH")),
+    UIOpt(
+        "pos_basis",
+        ("positron_basis",),
+        "text",
+        "PSX-TZ",
+        "POSITRON",
+        "positron basis set",
+        ("PSX-DZ", "PSX-TZ", "PSX-QZ", "PSX-5Z", "PSX-6Z", "MATCH"),
+    ),
     UIOpt("psx_set", (), "text", "", "POSITRON", "PSX basis family selector"),
-    UIOpt("pos_atom", (), "text", "all atoms", "POSITRON", "atoms carrying positron functions (symbols or numbers)"),
+    UIOpt(
+        "pos_atom",
+        (),
+        "text",
+        "all atoms",
+        "POSITRON",
+        "atoms carrying positron functions (symbols or numbers)",
+    ),
     UIOpt("pos_basis_map", (), "block", "", "POSITRON", "block: element basis ... end"),
     # any non-negative integer is valid (not just a closed-shell pair's 1/3 or 0/2): %n_pos 3 %pos_mult 4
     # is the spin-orbital POSSO route (odd/higher-spin positron counts), a real, supported code path.
-    UIOpt("pos_mult", (), "int", "1", "POSITRON", "positron multiplicity (1, 3, 4, ... depending on n_pos)"),
+    UIOpt(
+        "pos_mult",
+        (),
+        "int",
+        "1",
+        "POSITRON",
+        "positron multiplicity (1, 3, 4, ... depending on n_pos)",
+    ),
     UIOpt("pos_spin", (), "int", "0", "POSITRON", "positron 2S (0, 2, 3, ... depending on n_pos)"),
-    UIOpt("mp2_partition", (), "bool", "false", "POSITRON",
-          "CC stage: also a DF-MP2 row in the electronic / positronic energy partition", _B),
+    UIOpt(
+        "mp2_partition",
+        (),
+        "bool",
+        "false",
+        "POSITRON",
+        "CC stage: also a DF-MP2 row in the electronic / positronic energy partition",
+        _B,
+    ),
     UIOpt("pos_aux", (), "text", "etb", "POSITRON", "positron fitting recipe", ("etb",)),
-    UIOpt("pos_mass", ("particle", "particle_mass"), "text", "positron", "POSITRON",
-          "light particle: name or mass in electron masses",
-          ("positron", "antimuon", "proton", "deuteron", "triton", "muonic_helium")),
-    UIOpt("quantum_site", (), "int", "none", "POSITRON", "atom number (1-based) of an H made quantum"),
+    UIOpt(
+        "pos_mass",
+        ("particle", "particle_mass"),
+        "text",
+        "positron",
+        "POSITRON",
+        "light particle: name or mass in electron masses",
+        ("positron", "antimuon", "proton", "deuteron", "triton", "muonic_helium"),
+    ),
+    UIOpt(
+        "quantum_site", (), "int", "none", "POSITRON", "atom number (1-based) of an H made quantum"
+    ),
     # proton / NEO
-    UIOpt("nuc_basis", ("proton_basis",), "text", "pb4f1", "PROTON", "nuclear basis set", ("pb4f1", "pb4d")),
+    UIOpt(
+        "nuc_basis",
+        ("proton_basis",),
+        "text",
+        "pb4f1",
+        "PROTON",
+        "nuclear basis set",
+        ("pb4f1", "pb4d"),
+    ),
     UIOpt("quantum_nuc", (), "text", "0", "PROTON", "0-based quantum nuclei, comma-separated"),
     UIOpt("nuc_mass", (), "text", "library table", "PROTON", "one mass per %quantum_nuc entry"),
     UIOpt("cneo", (), "bool", "false", "PROTON", "constrained NEO", _B),
     UIOpt("cneo_variant", (), "choice", "ccd", None, "CNEO variant", ("ccd", "ucd")),
     # optimization
-    UIOpt("opt_engine", ("optimizer",), "choice", "AUTO", None, "optimizer",
-          ("AUTO", "INTRINSIC", "GEOMETRIC", "WOPT", "WRAPPER", "BFGS", "ZOPT", "ZMAT")),
-    UIOpt("opt_max_cycles", ("max_opt_cycles", "max_steps"), "int", "50", None, "optimization cycles"),
-    UIOpt("conv_check", (), "bool", "false", None, "DF-vs-CONV check of the final, reported OPT stage", _B),
+    UIOpt(
+        "opt_engine",
+        ("optimizer",),
+        "choice",
+        "AUTO",
+        None,
+        "optimizer",
+        ("AUTO", "INTRINSIC", "GEOMETRIC", "WOPT", "WRAPPER", "BFGS", "ZOPT", "ZMAT"),
+    ),
+    UIOpt(
+        "opt_max_cycles", ("max_opt_cycles", "max_steps"), "int", "50", None, "optimization cycles"
+    ),
+    UIOpt(
+        "conv_check",
+        (),
+        "bool",
+        "false",
+        None,
+        "DF-vs-CONV check of the final, reported OPT stage",
+        _B,
+    ),
     UIOpt("constraints", (), "block", "", None, "block of constraints ... end"),
     UIOpt("pin", ("pinning",), "text", "", None, "atoms fixed in place: 1,2"),
     UIOpt("pinnings", (), "block", "", None, "block: atom axis value ... end"),
@@ -116,34 +226,105 @@ UI_OPTIONS = [
     UIOpt("zopt_final_gradient", (), "bool", "false", None, "gradient at the ZOPT result", _B),
     UIOpt("zopt_restart", (), "bool", "true", None, "restart ZOPT from its checkpoint", _B),
     # scan
-    UIOpt("scan", (), "scan", "", None,
-          "scan: 'bond i j | angle i j k | dihedral i j k l | <zmat variable>' + 'start end n' or "
-          "'[v1 v2 ...]' on one line, or the coordinate alone then segment rows ... end"),
-    UIOpt("scan_fit", ("fit",), "choice", "none", None, "fit of the scan points",
-          ("morse", "harmonic", "harm", "none", "false", "off", "no")),
-    UIOpt("scan_print", (), "choice", "none", None, "extra per-point file: eda = every energy component",
-          ("eda", "none")),
+    UIOpt(
+        "scan",
+        (),
+        "scan",
+        "",
+        None,
+        "scan: 'bond i j | angle i j k | dihedral i j k l | <zmat variable>' + 'start end n' or "
+        "'[v1 v2 ...]' on one line, or the coordinate alone then segment rows ... end",
+    ),
+    UIOpt(
+        "scan_fit",
+        ("fit",),
+        "choice",
+        "none",
+        None,
+        "fit of the scan points",
+        ("morse", "harmonic", "harm", "none", "false", "off", "no"),
+    ),
+    UIOpt(
+        "scan_print",
+        (),
+        "choice",
+        "none",
+        None,
+        "extra per-point file: eda = every energy component",
+        ("eda", "none"),
+    ),
     # frequencies, TS, IRC, NEB
     UIOpt("freq_step", (), "float", "0.005", None, "finite-difference step (bohr)"),
-    UIOpt("ts_mode", ("ts_type", "ts_search"), "choice", "ts", None, "transition-state calculation",
-          ("ts", "prfo", "irc", "neb", "ci_neb")),
-    UIOpt("ts_hessian", (), "text", "auto", None, "auto / first / each / never / stride:N / file:path",
-          ("auto", "first", "each", "never")),
+    UIOpt(
+        "ts_mode",
+        ("ts_type", "ts_search"),
+        "choice",
+        "ts",
+        None,
+        "transition-state calculation",
+        ("ts", "prfo", "irc", "neb", "ci_neb"),
+    ),
+    UIOpt(
+        "ts_hessian",
+        (),
+        "text",
+        "auto",
+        None,
+        "auto / first / each / never / stride:N / file:path",
+        ("auto", "first", "each", "never"),
+    ),
     UIOpt("ts_freq", (), "bool", "true", None, "frequency check of the TS", _B),
-    UIOpt("irc_direction", (), "choice", "both", None, "IRC direction", ("both", "forward", "backward")),
+    UIOpt(
+        "irc_direction",
+        (),
+        "choice",
+        "both",
+        None,
+        "IRC direction",
+        ("both", "forward", "backward"),
+    ),
     UIOpt("neb_product", (), "block", "", None, "block: product geometry (xyz lines) ... end"),
     UIOpt("neb_images", (), "int", "11", None, "NEB images (5-50)"),
     UIOpt("neb_optimize_ends", (), "bool", "false", None, "optimize the NEB end points", _B),
     # output
-    UIOpt("molden", (), "bool", "false", None, "write molden files (HF/MP2/CCSD; CCSD natural orbitals)", _B),
+    UIOpt(
+        "molden",
+        (),
+        "bool",
+        "false",
+        None,
+        "write molden files (HF/MP2/CCSD; CCSD natural orbitals)",
+        _B,
+    ),
     UIOpt("cube", (), "bool", "false", None, "write density cube files", _B),
     UIOpt("cube_points", (), "int", "80", None, "cube grid points (10-400)"),
     UIOpt("chelpg", (), "bool", "false", None, "CHELPG charges", _B),
-    UIOpt("density_map", (), "text", "false", None, "one line per map: electron/positron/both/esp ...",
-          ("electron", "positron", "both", "esp")),
-    UIOpt("density_map_plane", (), "choice", "AUTO", None, "plane of the density maps", ("AUTO", "XY", "XZ", "YZ")),
-    UIOpt("density_map_combine", (), "text", "false", None,
-          "one figure of maps of earlier stages: job[:electron|positron] ... [level=hf|ccsd] [scale=shared|own]"),
+    UIOpt(
+        "density_map",
+        (),
+        "text",
+        "false",
+        None,
+        "one line per map: electron/positron/both/esp ...",
+        ("electron", "positron", "both", "esp"),
+    ),
+    UIOpt(
+        "density_map_plane",
+        (),
+        "choice",
+        "AUTO",
+        None,
+        "plane of the density maps",
+        ("AUTO", "XY", "XZ", "YZ"),
+    ),
+    UIOpt(
+        "density_map_combine",
+        (),
+        "text",
+        "false",
+        None,
+        "one figure of maps of earlier stages: job[:electron|positron] ... [level=hf|ccsd] [scale=shared|own]",
+    ),
 ]
 UI_KEYS = {}
 for _o in UI_OPTIONS:
@@ -152,51 +333,87 @@ for _o in UI_OPTIONS:
         UI_KEYS[_a] = _o
 UI_BLOCK_KEYS = {"constraints", "pinnings", "equivalences", "pos_basis_map", "neb_product"}
 UI_BOOL_WORDS = {"true", "yes", "1", "on", "t", "y", "false", "no", "0", "off", "f", "n"}
-UI_POSITRON_KEYS = {"pos_basis", "n_pos", "pos_atom", "pos_aux", "pos_mass", "quantum_site", "pos_spin", "pos_mult",
-                    "pos_basis_map", "pos_charge"}
+UI_POSITRON_KEYS = {
+    "pos_basis",
+    "n_pos",
+    "pos_atom",
+    "pos_aux",
+    "pos_mass",
+    "quantum_site",
+    "pos_spin",
+    "pos_mult",
+    "pos_basis_map",
+    "pos_charge",
+}
 UI_PROTON_KEYS = {"nuc_basis", "quantum_nuc", "nuc_mass", "cneo"}
 
 # '!' words: word -> (group, canonical, one-line doc). Same groups as _bang_group further down.
 UI_BANG = {}
 for _words, _grp, _canon, _doc in (
-        (("SP", "SP_ENERGY", "ENERGY"), "run type", "SP_ENERGY", "single-point energy (default)"),
-        (("GRADIENT", "GRAD", "SP_GRAD"), "run type", "GRADIENT", "energy gradient"),
-        (("OPT", "GEOMOPT", "OPTIMIZATION"), "run type", "OPT", "geometry optimization (optimizer: %opt_engine)"),
-        (("FREQ", "FREQUENCIES", "HESSIAN"), "run type", "FREQ", "frequencies (analytic Hessian where possible)"),
-        (("ANFREQ",), "run type", "FREQ", "frequencies, analytic Hessian only"),
-        (("NUMFREQ",), "run type", "FREQ", "frequencies, numerical Hessian"),
-        (("TS", "OPTTS"), "run type", "TS", "transition state family (choose with %ts_mode)"),
-        (("SCAN",), "run type", "SCAN", "potential-energy scan (needs %scan)"),
-        (("ELECTRONIC", "ELEC"), "sector", "ELECTRONIC", "electrons only (default)"),
-        (("POSITRON", "POS"), "sector", "POSITRON", "electrons + positron(s)"),
-        (("PROTON", "NEO"), "sector", "PROTON", "quantum protons (NEO)"),
-        (("CNEO",), "sector", "PROTON", "constrained NEO (PROTON with %cneo true)"),
-        (("CDFT",), "sector", "PROTON", "constrained NEO-DFT (PROTON, DFT, %cneo true)"),
-        (("HF",), "method", "HF", "Hartree-Fock (default)"),
-        (("DFT",), "method", "DFT", "density functional theory (%xc)"),
-        (("MP2",), "method", "MP2", "MP2"),
-        (("CCSD",), "method", "CCSD", "CCSD"),
-        (("CCSD(T)",), "method", "CCSD(T)", "CCSD(T)"),
-        (("DF", "RI"), "integrals", "DF", "density-fitted integrals (default)"),
-        (("CONV", "EXACT"), "integrals", "CONV", "conventional integrals"),
-        (("ANGS", "ANGSTROM", "ANGSTROMS", "ANG"), "units", "ANGSTROM", "geometry in Angstrom (default)"),
-        (("BOHR", "BOHRS", "AU", "A.U."), "units", "BOHR", "geometry in Bohr")):
+    (("SP", "SP_ENERGY", "ENERGY"), "run type", "SP_ENERGY", "single-point energy (default)"),
+    (("GRADIENT", "GRAD", "SP_GRAD"), "run type", "GRADIENT", "energy gradient"),
+    (
+        ("OPT", "GEOMOPT", "OPTIMIZATION"),
+        "run type",
+        "OPT",
+        "geometry optimization (optimizer: %opt_engine)",
+    ),
+    (
+        ("FREQ", "FREQUENCIES", "HESSIAN"),
+        "run type",
+        "FREQ",
+        "frequencies (analytic Hessian where possible)",
+    ),
+    (("ANFREQ",), "run type", "FREQ", "frequencies, analytic Hessian only"),
+    (("NUMFREQ",), "run type", "FREQ", "frequencies, numerical Hessian"),
+    (("TS", "OPTTS"), "run type", "TS", "transition state family (choose with %ts_mode)"),
+    (("SCAN",), "run type", "SCAN", "potential-energy scan (needs %scan)"),
+    (("ELECTRONIC", "ELEC"), "sector", "ELECTRONIC", "electrons only (default)"),
+    (("POSITRON", "POS"), "sector", "POSITRON", "electrons + positron(s)"),
+    (("PROTON", "NEO"), "sector", "PROTON", "quantum protons (NEO)"),
+    (("CNEO",), "sector", "PROTON", "constrained NEO (PROTON with %cneo true)"),
+    (("CDFT",), "sector", "PROTON", "constrained NEO-DFT (PROTON, DFT, %cneo true)"),
+    (("HF",), "method", "HF", "Hartree-Fock (default)"),
+    (("DFT",), "method", "DFT", "density functional theory (%xc)"),
+    (("MP2",), "method", "MP2", "MP2"),
+    (("CCSD",), "method", "CCSD", "CCSD"),
+    (("CCSD(T)",), "method", "CCSD(T)", "CCSD(T)"),
+    (("DF", "RI"), "integrals", "DF", "density-fitted integrals (default)"),
+    (("CONV", "EXACT"), "integrals", "CONV", "conventional integrals"),
+    (
+        ("ANGS", "ANGSTROM", "ANGSTROMS", "ANG"),
+        "units",
+        "ANGSTROM",
+        "geometry in Angstrom (default)",
+    ),
+    (("BOHR", "BOHRS", "AU", "A.U."), "units", "BOHR", "geometry in Bohr"),
+):
     for _w in _words:
         UI_BANG[_w] = (_grp, _canon, _doc)
 UI_REMOVED_BANG = {
-    "IRC": "'! TS' with '%ts_mode irc'", "NEB": "'! TS' with '%ts_mode neb'", "CI_NEB": "'! TS' with '%ts_mode neb'",
-    "SADDLE": "'! TS'", "TS_OPT": "'! TS'",
-    "MORSE_SCAN": "'! SCAN' with '%scan_fit morse'", "MORSESCAN": "'! SCAN' with '%scan_fit morse'",
-    "HARMONIC_SCAN": "'! SCAN' with '%scan_fit harmonic'", "HARM_SCAN": "'! SCAN' with '%scan_fit harmonic'",
+    "IRC": "'! TS' with '%ts_mode irc'",
+    "NEB": "'! TS' with '%ts_mode neb'",
+    "CI_NEB": "'! TS' with '%ts_mode neb'",
+    "SADDLE": "'! TS'",
+    "TS_OPT": "'! TS'",
+    "MORSE_SCAN": "'! SCAN' with '%scan_fit morse'",
+    "MORSESCAN": "'! SCAN' with '%scan_fit morse'",
+    "HARMONIC_SCAN": "'! SCAN' with '%scan_fit harmonic'",
+    "HARM_SCAN": "'! SCAN' with '%scan_fit harmonic'",
     "HARMONICSCAN": "'! SCAN' with '%scan_fit harmonic'",
-    "WOPT": "'! OPT' with '%opt_engine wopt'", "WRAPPER_OPT": "'! OPT' with '%opt_engine wopt'",
-    "INTRINSIC_OPT": "'! OPT' with '%opt_engine geometric'", "ZOPT": "'! OPT' with '%opt_engine zopt'",
-    "ZMAT_OPT": "'! OPT' with '%opt_engine zopt'"}
+    "WOPT": "'! OPT' with '%opt_engine wopt'",
+    "WRAPPER_OPT": "'! OPT' with '%opt_engine wopt'",
+    "INTRINSIC_OPT": "'! OPT' with '%opt_engine geometric'",
+    "ZOPT": "'! OPT' with '%opt_engine zopt'",
+    "ZMAT_OPT": "'! OPT' with '%opt_engine zopt'",
+}
 UI_FREQ_PAIRS = ({"OPT", "FREQ"}, {"TS", "FREQ"})
-_UI_ELEMENTS = ("H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr "
-                "Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm "
-                "Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No "
-                "Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og").split()
+_UI_ELEMENTS = (
+    "H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr "
+    "Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm "
+    "Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No "
+    "Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og"
+).split()
 UI_Z = {s.upper(): i + 1 for i, s in enumerate(_UI_ELEMENTS)}
 
 
@@ -218,36 +435,109 @@ UI_TEMPLATE_HEAD = """\
 #   geometry : F2 starts the builder; '%next' starts a stage that continues this one
 # ==============================================================================
 """
-UI_TPL_BANG = ["SP", "GRADIENT", "OPT", "FREQ", "TS", "SCAN", "ELECTRONIC", "POSITRON", "PROTON", "CNEO",
-               "HF", "DFT", "MP2", "CCSD", "CCSD(T)", "DF", "CONV"]       # units: %coords, not '!' words
+UI_TPL_BANG = [
+    "SP",
+    "GRADIENT",
+    "OPT",
+    "FREQ",
+    "TS",
+    "SCAN",
+    "ELECTRONIC",
+    "POSITRON",
+    "PROTON",
+    "CNEO",
+    "HF",
+    "DFT",
+    "MP2",
+    "CCSD",
+    "CCSD(T)",
+    "DF",
+    "CONV",
+]  # units: %coords, not '!' words
 # v04.08: %pos_basis takes atoms directly ('%pos_basis PSX-TZ H PSX-DZ'), folding in %pos_atom and
 # %pos_basis_map (MANUAL 8.2 'Atoms on the basis line'); USER_GUIDE.md no longer documents either. The
 # engine still accepts both, so they stay in UI_OPTIONS/UI_KEYS and still parse and validate - just not
 # offered in the template or completion (ui_suggest_keys, UI_TPL_SKIP below).
 UI_DEPRECATED_KEYS = {"pos_atom", "pos_basis_map"}
-UI_TPL_SKIP = {"charge", "mult", "spin", "psx_set"} | UI_DEPRECATED_KEYS  # set by the geometry header, or legacy
+UI_TPL_SKIP = {
+    "charge",
+    "mult",
+    "spin",
+    "psx_set",
+} | UI_DEPRECATED_KEYS  # set by the geometry header, or legacy
 # example values (syntax) for options whose default is not a literal value
-UI_VALUE_SYNTAX = {"jobname": "job", "pin": "1,2", "equivalence": "1,2,3,4", "pos_atom": "1 2",
-                   "quantum_nuc": "0", "nuc_mass": "default", "quantum_site": "2", "density_map": "electron",
-                   "df_aux": "{'auxbasis_e': 'aug-cc-pvtz-ri'}", "jkfit_aux_e": "auto", "auxbasis_e": "default",
-                   "scan": "2.0 4.0 9", "df_mem_cap": "32", "block_size_a": "20", "verbose": "4",
-                   "frozen": "auto", "ts_hessian": "auto"}
+UI_VALUE_SYNTAX = {
+    "jobname": "job",
+    "pin": "1,2",
+    "equivalence": "1,2,3,4",
+    "pos_atom": "1 2",
+    "quantum_nuc": "0",
+    "nuc_mass": "default",
+    "quantum_site": "2",
+    "density_map": "electron",
+    "df_aux": "{'auxbasis_e': 'aug-cc-pvtz-ri'}",
+    "jkfit_aux_e": "auto",
+    "auxbasis_e": "default",
+    "scan": "2.0 4.0 9",
+    "df_mem_cap": "32",
+    "block_size_a": "20",
+    "verbose": "4",
+    "frozen": "auto",
+    "ts_hessian": "auto",
+}
 # block options: the syntax rows shown (gray) under them
 UI_BLOCK_SYNTAX = {
-    "constraints": ["bond 1 2 1.10          # bond i j [A]; angle i j k [deg]; dihedral i j k l [deg]"],
+    "constraints": [
+        "bond 1 2 1.10          # bond i j [A]; angle i j k [deg]; dihedral i j k l [deg]"
+    ],
     "pinnings": ["1 z 0.0                 # atom axis(x/y/z or 0/1/2) value: set, then hold"],
-    "equivalences": ["2 1 1.0 1.0 -1.0       # target source sx sy sz (mirror/copy of the source atom)"],
-    "pos_basis_map": [],   # no example row: a wrong element/basis guess here would silently ship as real
+    "equivalences": [
+        "2 1 1.0 1.0 -1.0       # target source sx sy sz (mirror/copy of the source atom)"
+    ],
+    "pos_basis_map": [],  # no example row: a wrong element/basis guess here would silently ship as real
     "neb_product": ["H 0.0 0.0 0.0           # product geometry: same atoms, same order"],
-    "scan": ["bond 1 2 1.5 3.0 9      # bond i j start end n | translate i k axis start end n | "
-             "sym_zmat var start end n  (v04.08: or '%scan bond 1 2' then 'start end n' rows)"],
+    "scan": [
+        "bond 1 2 1.5 3.0 9      # bond i j start end n | translate i k axis start end n | "
+        "sym_zmat var start end n  (v04.08: or '%scan bond 1 2' then 'start end n' rows)"
+    ],
 }
-_UI_OPT_KEYS = {"opt_engine", "opt_max_cycles", "conv_check", "constraints", "pin", "pinnings", "equivalence",
-                "equivalences", "zopt_max_evals", "zopt_etol", "zopt_step_bond", "zopt_step_angle", "zopt_tol_bond",
-                "zopt_tol_angle", "zopt_gradient_every", "zopt_final_gradient", "zopt_restart"}
-_UI_TS_KEYS = {"ts_mode", "ts_hessian", "ts_freq", "irc_direction", "neb_product", "neb_images",
-               "neb_optimize_ends"}
-_UI_DF_KEYS = {"jkfit_aux_e", "auxbasis_e", "df_aux", "df_mem_cap", "block_size_a", "pos_aux", "conv_check"}
+_UI_OPT_KEYS = {
+    "opt_engine",
+    "opt_max_cycles",
+    "conv_check",
+    "constraints",
+    "pin",
+    "pinnings",
+    "equivalence",
+    "equivalences",
+    "zopt_max_evals",
+    "zopt_etol",
+    "zopt_step_bond",
+    "zopt_step_angle",
+    "zopt_tol_bond",
+    "zopt_tol_angle",
+    "zopt_gradient_every",
+    "zopt_final_gradient",
+    "zopt_restart",
+}
+_UI_TS_KEYS = {
+    "ts_mode",
+    "ts_hessian",
+    "ts_freq",
+    "irc_direction",
+    "neb_product",
+    "neb_images",
+    "neb_optimize_ends",
+}
+_UI_DF_KEYS = {
+    "jkfit_aux_e",
+    "auxbasis_e",
+    "df_aux",
+    "df_mem_cap",
+    "block_size_a",
+    "pos_aux",
+    "conv_check",
+}
 
 
 def ui_value_example(o):
@@ -256,9 +546,13 @@ def ui_value_example(o):
     if o.name in UI_VALUE_SYNTAX:
         return UI_VALUE_SYNTAX[o.name]
     d = o.default or ""
-    if o.value == "bool":                 # on/off: writing the default changes nothing, so offer the other value
+    if o.value == "bool":  # on/off: writing the default changes nothing, so offer the other value
         return "false" if d.lower() == "true" else "true"
-    if not d or d.startswith(("<", "Stage_", "library", "min(", "all ", "matched", "quiet", "none")) or " " in d:
+    if (
+        not d
+        or d.startswith(("<", "Stage_", "library", "min(", "all ", "matched", "quiet", "none"))
+        or " " in d
+    ):
         return (o.choices or ("",))[0]
     return d
 
@@ -279,19 +573,30 @@ def ui_option_line(name, value, note):
 # Options shown only once another one is chosen: child -> (parent, values of the parent that show it, or None
 # for "any value once the parent is kept").
 UI_TPL_DEPENDS = {
-    "irc_direction": ("ts_mode", {"irc"}), "neb_product": ("ts_mode", {"neb"}),
-    "neb_images": ("ts_mode", {"neb"}), "neb_optimize_ends": ("ts_mode", {"neb"}),
-    "zopt_max_evals": ("opt_engine", {"zopt"}), "zopt_etol": ("opt_engine", {"zopt"}),
-    "zopt_step_bond": ("opt_engine", {"zopt"}), "zopt_step_angle": ("opt_engine", {"zopt"}),
-    "zopt_tol_bond": ("opt_engine", {"zopt"}), "zopt_tol_angle": ("opt_engine", {"zopt"}),
-    "zopt_gradient_every": ("opt_engine", {"zopt"}), "zopt_final_gradient": ("opt_engine", {"zopt"}),
+    "irc_direction": ("ts_mode", {"irc"}),
+    "neb_product": ("ts_mode", {"neb"}),
+    "neb_images": ("ts_mode", {"neb"}),
+    "neb_optimize_ends": ("ts_mode", {"neb"}),
+    "zopt_max_evals": ("opt_engine", {"zopt"}),
+    "zopt_etol": ("opt_engine", {"zopt"}),
+    "zopt_step_bond": ("opt_engine", {"zopt"}),
+    "zopt_step_angle": ("opt_engine", {"zopt"}),
+    "zopt_tol_bond": ("opt_engine", {"zopt"}),
+    "zopt_tol_angle": ("opt_engine", {"zopt"}),
+    "zopt_gradient_every": ("opt_engine", {"zopt"}),
+    "zopt_final_gradient": ("opt_engine", {"zopt"}),
     "zopt_restart": ("opt_engine", {"zopt"}),
-    "scan_fit": ("scan", None), "scan_print": ("scan", None), "cube_points": ("cube", {"true"}), "density_map_plane": ("density_map", None),
+    "scan_fit": ("scan", None),
+    "scan_print": ("scan", None),
+    "cube_points": ("cube", {"true"}),
+    "density_map_plane": ("density_map", None),
     "density_map_combine": ("density_map", None),
     # offered whenever %n_pos is kept at all, not just at exactly 2: n_pos >= 2 with any pos_mult/pos_spin
     # (odd counts included, e.g. %n_pos 3 %pos_mult 4) is a real, supported code path, not just the
     # closed-shell pair's 1/3 (or 0/2); the real validator warns if pos_mult/pos_spin is set with n_pos == 1.
-    "pos_mult": ("n_pos", None), "pos_spin": ("n_pos", None), "nuc_mass": ("quantum_nuc", None),
+    "pos_mult": ("n_pos", None),
+    "pos_spin": ("n_pos", None),
+    "nuc_mass": ("quantum_nuc", None),
     "cneo_variant": ("cneo", {"true"}),
 }
 # Basis-set-like options each sector needs to consciously set rather than silently accept the default for
@@ -302,25 +607,44 @@ UI_TPL_DEPENDS = {
 UI_TPL_NEEDED = {"basis", "pos_basis", "nuc_basis", "quantum_nuc"}
 # Options offered as one gray line per choice (Tab on one keeps it and removes the others).
 UI_TPL_ALTERNATIVES = {
-    "ts_mode": [("ts", "transition-state search (P-RFO)"), ("irc", "IRC from a transition state"),
-                ("neb", "nudged elastic band (needs %neb_product)")],
+    "ts_mode": [
+        ("ts", "transition-state search (P-RFO)"),
+        ("irc", "IRC from a transition state"),
+        ("neb", "nudged elastic band (needs %neb_product)"),
+    ],
 }
 # Values offered (with what they mean) when completing an option's value, like the basis sets.
 UI_CHOICE_DOCS = {
-    "opt_engine": [("AUTO", "the wrapper chooses (default)"), ("GEOMETRIC", "geomeTRIC, analytic gradients"),
-                   ("WOPT", "the wrapper's BFGS (works with numerical gradients)"),
-                   ("ZOPT", "Z-matrix, gradient-free (needs a * zmat block)")],
+    "opt_engine": [
+        ("AUTO", "the wrapper chooses (default)"),
+        ("GEOMETRIC", "geomeTRIC, analytic gradients"),
+        ("WOPT", "the wrapper's BFGS (works with numerical gradients)"),
+        ("ZOPT", "Z-matrix, gradient-free (needs a * zmat block)"),
+    ],
     "coords": [("angstrom", "geometry in Angstrom (default)"), ("bohr", "geometry in Bohr")],
-    "ts_mode": [("ts", "transition-state search, P-RFO (default)"), ("irc", "IRC from a transition state"),
-                ("neb", "nudged elastic band (needs %neb_product)")],
+    "ts_mode": [
+        ("ts", "transition-state search, P-RFO (default)"),
+        ("irc", "IRC from a transition state"),
+        ("neb", "nudged elastic band (needs %neb_product)"),
+    ],
 }
-_UI_NORM_VALUE = {"ts_mode": {"prfo": "ts", "search": "ts", "saddle": "ts", "optts": "ts", "ci_neb": "neb",
-                              "cineb": "neb"},
-                  "opt_engine": {"zmat": "zopt", "geometric": "intrinsic", "wrapper": "wopt", "bfgs": "wopt"}}
-UI_TPL_GEOMETRY = ["* xyz 0 1               # example geometry (H2): edit it, or F2 builds your own",
-                   "H  0.000 0.000 0.000    # example atom",
-                   "H  0.000 0.000 0.740    # example atom",
-                   "*                       # end of the example geometry"]
+_UI_NORM_VALUE = {
+    "ts_mode": {
+        "prfo": "ts",
+        "search": "ts",
+        "saddle": "ts",
+        "optts": "ts",
+        "ci_neb": "neb",
+        "cineb": "neb",
+    },
+    "opt_engine": {"zmat": "zopt", "geometric": "intrinsic", "wrapper": "wopt", "bfgs": "wopt"},
+}
+UI_TPL_GEOMETRY = [
+    "* xyz 0 1               # example geometry (H2): edit it, or F2 builds your own",
+    "H  0.000 0.000 0.000    # example atom",
+    "H  0.000 0.000 0.740    # example atom",
+    "*                       # end of the example geometry",
+]
 _UI_WORD_OF = {"SP_ENERGY": "SP", "ANGSTROM": "ANGS"}
 
 
@@ -342,8 +666,11 @@ def ui_tpl_order(geom_first=True):
     for o in UI_OPTIONS:
         if o.name in UI_TPL_SKIP or o.name in UI_TPL_DEPENDS:
             continue
-        ids += [f"{o.name}={v}" for v, _ in UI_TPL_ALTERNATIVES[o.name]] if o.name in UI_TPL_ALTERNATIVES \
+        ids += (
+            [f"{o.name}={v}" for v, _ in UI_TPL_ALTERNATIVES[o.name]]
+            if o.name in UI_TPL_ALTERNATIVES
             else [o.name]
+        )
         ids += [c for c, (p, _) in UI_TPL_DEPENDS.items() if p == o.name]
     return ids if geom_first else ids + ["geometry"]
 
@@ -372,8 +699,16 @@ def ui_tpl_new(stage_no=1, prev=None, geom_first=True):
                 w = _UI_WORD_OF.get(c, c)
                 if w in words:
                     hl.add(w)
-    return {"stage_ord": stage_no - 1, "stage_no": stage_no, "items": {}, "hl": set(), "bang": set(words),
-            "bang_hl": hl, "prev": prev, "geom_first": geom_first}
+    return {
+        "stage_ord": stage_no - 1,
+        "stage_no": stage_no,
+        "items": {},
+        "hl": set(),
+        "bang": set(words),
+        "bang_hl": hl,
+        "prev": prev,
+        "geom_first": geom_first,
+    }
 
 
 def ui_tpl_chosen(lines, tpl):
@@ -393,7 +728,9 @@ def ui_tpl_chosen(lines, tpl):
     if tpl.get("prev"):
         for grp, canon in tpl["prev"]["bang"].items():
             if grp not in got and not (grp == "run type" and canon == "SCAN"):
-                got[grp] = list(tpl["prev"].get("runs") or [canon]) if grp == "run type" else [canon]
+                got[grp] = (
+                    list(tpl["prev"].get("runs") or [canon]) if grp == "run type" else [canon]
+                )
     return got
 
 
@@ -406,8 +743,10 @@ def ui_tpl_option_fits(name, chosen):
     o = UI_KEYS.get(name)
     if sector and o is not None and o.sector and o.sector != sector:
         return False
-    if name in ("compute_eee", "compute_t2e1p") and not (method == "CCSD(T)" and sector in (None, "POSITRON")):
-        return False                    # only for CCSD(T) (positron triples terms)
+    if name in ("compute_eee", "compute_t2e1p") and not (
+        method == "CCSD(T)" and sector in (None, "POSITRON")
+    ):
+        return False  # only for CCSD(T) (positron triples terms)
     if sector and name in ("cneo_variant", "epc") and sector != "PROTON":
         return False
     if method and name == "xc" and method != "DFT":
@@ -416,9 +755,15 @@ def ui_tpl_option_fits(name, chosen):
         return False
     if integ == "CONV" and name in _UI_DF_KEYS:
         return False
-    if name in ("density_map", "density_map_plane", "density_map_combine", "molden", "cube", "cube_points",
-                "chelpg") and (
-            sector == "PROTON" or (runs and "SCAN" in runs)):
+    if name in (
+        "density_map",
+        "density_map_plane",
+        "density_map_combine",
+        "molden",
+        "cube",
+        "cube_points",
+        "chelpg",
+    ) and (sector == "PROTON" or (runs and "SCAN" in runs)):
         return False
     if runs:
         if name in _UI_OPT_KEYS and "OPT" not in runs:
@@ -449,8 +794,12 @@ def ui_stage_chosen(stage):
     `ui_tpl_option_fits` can gate the live '%' completion menu the same way it gates the new-stage template."""
     if stage is None:
         return {}
-    return {"run type": sorted(stage.run_types) or [stage.run_type], "sector": [stage.sector],
-            "method": [stage.method], "integrals": [stage.bang.get("integrals", "DF")]}
+    return {
+        "run type": sorted(stage.run_types) or [stage.run_type],
+        "sector": [stage.sector],
+        "method": [stage.method],
+        "integrals": [stage.bang.get("integrals", "DF")],
+    }
 
 
 def _ui_real_options(lines, rng, ghost_rows):
@@ -485,8 +834,12 @@ def ui_tpl_desired(lines, tpl):
     # defaults to what the wrapper itself defaults to (HF, ELECTRONIC, SP, DF), so a brand-new template does
     # not show every sector's/method's options at once - unlike `chosen` itself, which some callers (the
     # gutter's missing-basis-option nudge) need to see as truly empty until a word is actually kept.
-    chosen_fits = {"run type": chosen.get("run type") or ["SP_ENERGY"], "sector": chosen.get("sector") or ["ELECTRONIC"],
-                   "method": chosen.get("method") or ["HF"], "integrals": chosen.get("integrals") or ["DF"]}
+    chosen_fits = {
+        "run type": chosen.get("run type") or ["SP_ENERGY"],
+        "sector": chosen.get("sector") or ["ELECTRONIC"],
+        "method": chosen.get("method") or ["HF"],
+        "integrals": chosen.get("integrals") or ["DF"],
+    }
     prev = tpl.get("prev") or {"keys": {}, "jobname": None, "bang": {}}
     vals = dict(prev["keys"])
     vals.update(real)
@@ -507,19 +860,36 @@ def ui_tpl_desired(lines, tpl):
             continue
         if name in UI_TPL_DEPENDS:
             parent, need = UI_TPL_DEPENDS[name]
-            if parent not in vals or (need is not None and _ui_norm(parent, vals[parent]) not in need):
+            if parent not in vals or (
+                need is not None and _ui_norm(parent, vals[parent]) not in need
+            ):
                 continue
         o = UI_KEYS[name]
         before = prev["keys"].get(name)
         if alt:
             note = dict(UI_TPL_ALTERNATIVES[name])[alt]
             hl = before is not None and _ui_norm(name, before) == _ui_norm(name, alt)
-            out.append((iid, [ui_option_line(name, alt, note + ("  (stage before)" if hl else ""))], hl))
+            out.append(
+                (iid, [ui_option_line(name, alt, note + ("  (stage before)" if hl else ""))], hl)
+            )
         elif name == "jobname" and prev.get("jobname"):
-            out.append((iid, [ui_option_line(name, f"{prev['jobname']}_{tpl['stage_no']}",
-                                             "this stage's output files")], False))
+            out.append(
+                (
+                    iid,
+                    [
+                        ui_option_line(
+                            name,
+                            f"{prev['jobname']}_{tpl['stage_no']}",
+                            "this stage's output files",
+                        )
+                    ],
+                    False,
+                )
+            )
         elif before not in (None, "") and o.value not in ("block", "scan"):
-            out.append((iid, [ui_option_line(name, before, f"as in stage {tpl['stage_no'] - 1}")], True))
+            out.append(
+                (iid, [ui_option_line(name, before, f"as in stage {tpl['stage_no'] - 1}")], True)
+            )
         else:
             out.append((iid, ui_option_lines(o), False))
     return out
@@ -529,10 +899,24 @@ def _ui_anchor_end(lines, i, rng):
     """Last row of the real thing that starts at row i (a block's 'end', a geometry's '*')."""
     code = _ui_strip_comment(lines[i]).strip().lower()
     if code.startswith("*"):
-        return next((j for j in range(i + 1, rng[1]) if _ui_strip_comment(lines[j]).strip() in ("*", "end")), i)
+        return next(
+            (
+                j
+                for j in range(i + 1, rng[1])
+                if _ui_strip_comment(lines[j]).strip() in ("*", "end")
+            ),
+            i,
+        )
     m = re.match(r"^%\s*(\w+)\s*$", code)
     if m and (m.group(1) in UI_BLOCK_KEYS or m.group(1) == "scan"):
-        return next((j for j in range(i + 1, rng[1]) if _ui_strip_comment(lines[j]).strip().lower() == "end"), i)
+        return next(
+            (
+                j
+                for j in range(i + 1, rng[1])
+                if _ui_strip_comment(lines[j]).strip().lower() == "end"
+            ),
+            i,
+        )
     return i
 
 
@@ -548,7 +932,9 @@ def ui_tpl_reconcile(lines, tpl, cursor_row=0):
     keep = [(i, l) for i, l in enumerate(lines) if i not in ghost_rows]
     cur = next((k for k, (i, _) in enumerate(keep) if i >= cursor_row), len(keep) - 1)
     lines = [l for _, l in keep]
-    tpl = dict(tpl, items={iid: ls for iid, ls, _ in desired}, hl={iid for iid, _, h in desired if h})
+    tpl = dict(
+        tpl, items={iid: ls for iid, ls, _ in desired}, hl={iid for iid, _, h in desired if h}
+    )
     rng = ui_tpl_stage_range(lines, tpl["stage_ord"])
     # 2. anchors: real lines of the stage that belong to an item id (option lines, geometry)
     order = ui_tpl_order(tpl.get("geom_first", True))
@@ -570,7 +956,9 @@ def ui_tpl_reconcile(lines, tpl, cursor_row=0):
     last_end = base
     for iid in order:
         if iid in anchors:
-            last_end = max(last_end, _ui_anchor_end(lines, anchors[iid], (rng[0], rng[1] + inserted)))
+            last_end = max(
+                last_end, _ui_anchor_end(lines, anchors[iid], (rng[0], rng[1] + inserted))
+            )
             continue
         item = next((ls for d, ls, _ in desired if d == iid), None)
         if item is None:
@@ -609,8 +997,9 @@ def ui_tpl_accept(lines, row, col, tpl):
     if row == bang and tpl["bang"]:
         line = lines[row]
         spans = [(m.start(), m.end(), m.group()) for m in re.finditer(r"[^\s!]+", line)]
-        pick = next((sp for sp in spans if sp[0] <= col <= sp[1] and sp[2].upper() in tpl["bang"]), None) or \
-            next((sp for sp in spans if sp[0] >= col and sp[2].upper() in tpl["bang"]), None)
+        pick = next(
+            (sp for sp in spans if sp[0] <= col <= sp[1] and sp[2].upper() in tpl["bang"]), None
+        ) or next((sp for sp in spans if sp[0] >= col and sp[2].upper() in tpl["bang"]), None)
         if pick is None:
             return None
         word = pick[2].upper()
@@ -631,14 +1020,20 @@ def ui_tpl_accept(lines, row, col, tpl):
         lines, tpl, r = ui_tpl_reconcile(lines, tpl, row)
         new = lines[r]
         p = new.find(pick[2])
-        nxt = next((m.start() for m in re.finditer(r"[^\s!]+", new)
-                    if m.group().upper() in tpl["bang"] and m.start() > p), p)
+        nxt = next(
+            (
+                m.start()
+                for m in re.finditer(r"[^\s!]+", new)
+                if m.group().upper() in tpl["bang"] and m.start() > p
+            ),
+            p,
+        )
         return lines, tpl, (r, nxt)
     ghost_rows = ui_tpl_ghost_rows(lines, tpl)
     iid = ghost_rows.get(row)
     if iid is None:
         return None
-    tpl["items"].pop(iid)                     # its lines stay, now real
+    tpl["items"].pop(iid)  # its lines stay, now real
     tpl["hl"] = set(tpl["hl"]) - {iid}
     lines, tpl, r = ui_tpl_reconcile(lines, tpl, row)
     gr = ui_tpl_ghost_rows(lines, tpl)
@@ -670,7 +1065,7 @@ def ui_tpl_realize_edited(lines, tpl):
     """Items with some of their lines edited become real (all of them); items whose lines were all deleted
     are dismissed (not offered again in this stage). Returns tpl."""
     rng = ui_tpl_stage_range(lines, tpl["stage_ord"])
-    present = set(lines[rng[0]:rng[1]])
+    present = set(lines[rng[0] : rng[1]])
     items, gone = {}, set()
     for iid, ls in tpl["items"].items():
         if all(l in present for l in ls):
@@ -699,8 +1094,13 @@ def ui_tpl_effective(text, tpl, blank=False):
             continue
         if i == bang:
             if blank:
-                l = re.sub(r"[^\s!]+", lambda m: " " * len(m.group()) if m.group().upper() in tpl["bang"]
-                           else m.group(), l)
+                l = re.sub(
+                    r"[^\s!]+",
+                    lambda m: (
+                        " " * len(m.group()) if m.group().upper() in tpl["bang"] else m.group()
+                    ),
+                    l,
+                )
             else:
                 words = [w for w in l.lstrip()[1:].split() if w.upper() not in tpl["bang"]]
                 if not words:
@@ -730,7 +1130,7 @@ def ui_prev_stage_info(effective_text):
             if st_.keys.get("jobname"):
                 job = st_.keys["jobname"]
                 break
-    runs = []                                    # every run-type word the stage wrote (OPT FREQ: both)
+    runs = []  # every run-type word the stage wrote (OPT FREQ: both)
     for l in s.lines:
         if l.kind == "bang":
             for w in _ui_strip_comment(l.text).lstrip()[1:].split():
@@ -740,22 +1140,76 @@ def ui_prev_stage_info(effective_text):
     return {"bang": dict(s.bang), "keys": keys, "jobname": job, "runs": runs or None}
 
 
-UI_COMMON_BANG = ["OPT CCSD(T) POSITRON DF", "SP CCSD(T) POSITRON DF", "OPT CCSD POSITRON DF",
-                  "SP CCSD(T) POSITRON CONV", "SP CCSD POSITRON DF", "SP CCSD(T) ELECTRONIC DF",
-                  "OPT HF POSITRON DF", "OPT MP2 POSITRON DF", "OPT CCSD(T) ELECTRONIC DF",
-                  "OPT CCSD POSITRON CONV", "OPT CCSD(T) POSITRON CONV", "SP CCSD ELECTRONIC DF",
-                  "OPT CCSD ELECTRONIC DF", "SP MP2 POSITRON DF", "OPT FREQ HF ELECTRONIC DF",
-                  "SCAN CCSD(T) ELECTRONIC DF", "OPT HF PROTON CONV"]
-UI_COMMON_KEYS = ["basis", "jobname", "memory", "frozen", "nprocs", "pos_basis", "charge", "mult", "n_pos",
-                  "conv_check", "molden", "jkfit_aux_e", "auxbasis_e", "pinnings", "verbose"]
-UI_COMMON_VALUES = {"basis": "aug-cc-pvtz", "nuc_basis": "pb4d", "memory": "8000", "frozen": "auto", "nprocs": "4",
-                    "pos_basis": "PSX-TZ", "charge": "-2", "mult": "1", "n_pos": "1", "conv_check": "true",
-                    "molden": "true", "verbose": "4"}
+UI_COMMON_BANG = [
+    "OPT CCSD(T) POSITRON DF",
+    "SP CCSD(T) POSITRON DF",
+    "OPT CCSD POSITRON DF",
+    "SP CCSD(T) POSITRON CONV",
+    "SP CCSD POSITRON DF",
+    "SP CCSD(T) ELECTRONIC DF",
+    "OPT HF POSITRON DF",
+    "OPT MP2 POSITRON DF",
+    "OPT CCSD(T) ELECTRONIC DF",
+    "OPT CCSD POSITRON CONV",
+    "OPT CCSD(T) POSITRON CONV",
+    "SP CCSD ELECTRONIC DF",
+    "OPT CCSD ELECTRONIC DF",
+    "SP MP2 POSITRON DF",
+    "OPT FREQ HF ELECTRONIC DF",
+    "SCAN CCSD(T) ELECTRONIC DF",
+    "OPT HF PROTON CONV",
+]
+UI_COMMON_KEYS = [
+    "basis",
+    "jobname",
+    "memory",
+    "frozen",
+    "nprocs",
+    "pos_basis",
+    "charge",
+    "mult",
+    "n_pos",
+    "conv_check",
+    "molden",
+    "jkfit_aux_e",
+    "auxbasis_e",
+    "pinnings",
+    "verbose",
+]
+UI_COMMON_VALUES = {
+    "basis": "aug-cc-pvtz",
+    "nuc_basis": "pb4d",
+    "memory": "8000",
+    "frozen": "auto",
+    "nprocs": "4",
+    "pos_basis": "PSX-TZ",
+    "charge": "-2",
+    "mult": "1",
+    "n_pos": "1",
+    "conv_check": "true",
+    "molden": "true",
+    "verbose": "4",
+}
 
 
 _UI_BASIS_CACHE = {}
-UI_COMMON_E_BASIS = ["aug-cc-pvdz", "aug-cc-pvtz", "aug-cc-pvqz", "aug-cc-pv5z", "cc-pvdz", "cc-pvtz", "cc-pvqz",
-                     "cc-pv5z", "def2-svp", "def2-tzvp", "def2-qzvp", "6-31g", "6-31g*", "6-311g**", "sto-3g"]
+UI_COMMON_E_BASIS = [
+    "aug-cc-pvdz",
+    "aug-cc-pvtz",
+    "aug-cc-pvqz",
+    "aug-cc-pv5z",
+    "cc-pvdz",
+    "cc-pvtz",
+    "cc-pvqz",
+    "cc-pv5z",
+    "def2-svp",
+    "def2-tzvp",
+    "def2-qzvp",
+    "6-31g",
+    "6-31g*",
+    "6-311g**",
+    "sto-3g",
+]
 UI_PSX_BASIS = ["PSX-DZ", "PSX-TZ", "PSX-QZ", "PSX-5Z", "PSX-6Z", "MATCH"]
 
 
@@ -775,13 +1229,14 @@ def ui_basis_names(kind):
     if kind in _UI_BASIS_CACHE:
         return _UI_BASIS_CACHE[kind]
     import importlib.util
+
     names = []
     if kind in ("e", "pos", "aux"):
         try:
             loc = importlib.util.find_spec("pyscf").submodule_search_locations[0]
             src = open(os.path.join(loc, "gto", "basis", "__init__.py"), encoding="utf-8").read()
-            table = src[src.index("ALIAS = {"):]
-            table = table[:table.index("\n}")]
+            table = src[src.index("ALIAS = {") :]
+            table = table[: table.index("\n}")]
             names = [_ui_pretty_basis(n) for n in re.findall(r"^\s*'([^']+)'\s*:", table, re.M)]
         except (AttributeError, ImportError, OSError, ValueError, TypeError):
             names = []
@@ -790,8 +1245,14 @@ def ui_basis_names(kind):
     elif kind == "nuc":
         try:
             loc = importlib.util.find_spec("pyscf_neo_cc").submodule_search_locations[0]
-            out = sorted((f[:-4] for f in os.listdir(os.path.join(loc, "_neo", "basis")) if f.endswith(".dat")),
-                         key=lambda n: (not n.startswith("pb"), n))
+            out = sorted(
+                (
+                    f[:-4]
+                    for f in os.listdir(os.path.join(loc, "_neo", "basis"))
+                    if f.endswith(".dat")
+                ),
+                key=lambda n: (not n.startswith("pb"), n),
+            )
         except (AttributeError, ImportError, OSError, TypeError):
             out = ["pb4d", "pb4f1", "pb4f2", "pb5d", "pb5f", "pb5g", "pb6d", "pb6f", "pb6g", "pb6h"]
     else:
@@ -802,7 +1263,13 @@ def ui_basis_names(kind):
     return _UI_BASIS_CACHE[kind]
 
 
-UI_BASIS_KEYS = {"basis": "e", "pos_basis": "pos", "nuc_basis": "nuc", "jkfit_aux_e": "aux", "auxbasis_e": "aux"}
+UI_BASIS_KEYS = {
+    "basis": "e",
+    "pos_basis": "pos",
+    "nuc_basis": "nuc",
+    "jkfit_aux_e": "aux",
+    "auxbasis_e": "aux",
+}
 
 
 def ui_value_completable(name):
@@ -810,8 +1277,11 @@ def ui_value_completable(name):
     gray template line (not a block/scan, and either a basis-set family, a documented choice list, or a
     plain choices tuple)."""
     o = UI_KEYS.get(name)
-    return o is not None and o.value not in ("block", "scan") and bool(o.choices or name in UI_BASIS_KEYS
-                                                                        or name in UI_CHOICE_DOCS)
+    return (
+        o is not None
+        and o.value not in ("block", "scan")
+        and bool(o.choices or name in UI_BASIS_KEYS or name in UI_CHOICE_DOCS)
+    )
 
 
 _UI_BASIS_FILE_CACHE = {}
@@ -826,10 +1296,11 @@ def _ui_basis_path(name):
     path = None
     try:
         import importlib.util
+
         loc = importlib.util.find_spec("pyscf").submodule_search_locations[0]
         src = open(os.path.join(loc, "gto", "basis", "__init__.py"), encoding="utf-8").read()
-        table = src[src.index("ALIAS = {"):]
-        table = table[:table.index("\n}")]
+        table = src[src.index("ALIAS = {") :]
+        table = table[: table.index("\n}")]
         m = re.search(r"^\s*'%s'\s*:\s*(.+?),?\s*(?:#.*)?$" % re.escape(key), table, re.M)
         if m:
             val = m.group(1).strip()
@@ -884,7 +1355,9 @@ def ui_basis_name_unknown(key, value):
     if not v:
         return None
     if _ui_basis_path(v) is None:
-        return f"%{key} {v} is not a basis name PySCF knows (check the spelling, e.g. a missing 'z')"
+        return (
+            f"%{key} {v} is not a basis name PySCF knows (check the spelling, e.g. a missing 'z')"
+        )
     return None
 
 
@@ -976,8 +1449,11 @@ def ui_auto_jobname(stage):
     counts = {}
     for e in elements:
         counts[e] = counts.get(e, 0) + 1
-    order = (["C"] if "C" in counts else []) + (["H"] if "H" in counts else []) + \
-        sorted(e for e in counts if e not in ("C", "H"))
+    order = (
+        (["C"] if "C" in counts else [])
+        + (["H"] if "H" in counts else [])
+        + sorted(e for e in counts if e not in ("C", "H"))
+    )
     formula = "".join(e + (str(counts[e]) if counts[e] > 1 else "") for e in order)
     method = stage.method.replace("(T)", "t")
     charge = stage.charge if stage.charge is not None else 0
@@ -989,8 +1465,9 @@ def ui_auto_jobname(stage):
     elif groups:
         # '%basis B1 H B2 ...' (v04.07): the fallback (the basis without atoms, if any covers "the rest"),
         # else every distinct basis joined - either beats a jobname with spaces/atom numbers in it.
-        basis_name = next((b for b, sel in groups if not sel), None) or \
-            "+".join(dict.fromkeys(b for b, _ in groups))
+        basis_name = next((b for b, sel in groups if not sel), None) or "+".join(
+            dict.fromkeys(b for b, _ in groups)
+        )
     else:
         basis_name = basis_val
     basis = re.sub(r"[-_]", "", basis_name).lower()
@@ -1007,7 +1484,7 @@ def ui_suggest_text(line):
             return (" " if s == "!" else "") + UI_COMMON_BANG[0]
         for combo in UI_COMMON_BANG:
             if combo.upper().startswith(typed.upper()) and len(combo) > len(typed):
-                return combo[len(typed):]
+                return combo[len(typed) :]
         return None
     m = re.match(r"^%(\w*)$", s)
     if m:
@@ -1017,10 +1494,12 @@ def ui_suggest_text(line):
         for k in UI_COMMON_KEYS + [o.name for o in UI_OPTIONS]:
             if k.startswith(prefix) and k != prefix and k in UI_KEYS:
                 o = UI_KEYS[k]
-                if o.value == "block" or (o.value == "scan" and k in UI_BLOCK_SYNTAX and prefix != "scan"):
-                    return k[len(prefix):]
+                if o.value == "block" or (
+                    o.value == "scan" and k in UI_BLOCK_SYNTAX and prefix != "scan"
+                ):
+                    return k[len(prefix) :]
                 v = ui_value_example(o)
-                return k[len(prefix):] + (" " + v if v else "")
+                return k[len(prefix) :] + (" " + v if v else "")
         return None
     m = re.match(r"^%(\w+)\s+$", s)
     if m and m.group(1).lower() in UI_KEYS:
@@ -1053,6 +1532,7 @@ def ui_element(label):
 class UILine:
     """One input line as the lexer sees it. kind: blank, comment, next, bang, directive, block_open, block_row,
     block_end, geom_header, geom_row, geom_end, end, unknown."""
+
     __slots__ = ("n", "text", "kind", "stage", "key", "value", "block")
 
     def __init__(self, n, text, kind, stage, key=None, value=None, block=None):
@@ -1060,8 +1540,8 @@ class UILine:
         self.key, self.value, self.block = key, value, block
 
 
-_UI_DIRECTIVE_RE = re.compile(r'^([A-Za-z_][A-Za-z0-9_]*)\s*(?:=\s*|\s+|$)(.*)$')
-_UI_SPLIT_RE = re.compile(r'^\s*%(next|newjob)\b', re.IGNORECASE)
+_UI_DIRECTIVE_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)\s*(?:=\s*|\s+|$)(.*)$")
+_UI_SPLIT_RE = re.compile(r"^\s*%(next|newjob)\b", re.IGNORECASE)
 
 
 def _ui_strip_comment(line):
@@ -1072,7 +1552,7 @@ def _ui_strip_comment(line):
                 quote = None
         elif ch in ("'", '"'):
             quote = ch
-        elif ch == '#':
+        elif ch == "#":
             break
         out.append(ch)
     return "".join(out)
@@ -1116,14 +1596,18 @@ def ui_lex(text):
         elif code.startswith("*"):
             parts = code[1:].split()
             kind = parts[0].lower() if parts else ""
-            kind = "zmat" if kind in ("zmat", "int", "internal") else "xyz" if kind == "xyz" else None
+            kind = (
+                "zmat" if kind in ("zmat", "int", "internal") else "xyz" if kind == "xyz" else None
+            )
             lines.append(UILine(n, raw, "geom_header", stage, key=kind, value=parts[1:]))
             mode = kind
         elif code.startswith("%"):
             m = _UI_DIRECTIVE_RE.match(code[1:].strip())
             key, val = (m.group(1).lower(), m.group(2).strip()) if m else (None, code[1:])
-            if key and ((not val and (key in UI_BLOCK_KEYS or key == "scan"))
-                        or (key == "scan" and _ui_scan_header_only(val))):
+            if key and (
+                (not val and (key in UI_BLOCK_KEYS or key == "scan"))
+                or (key == "scan" and _ui_scan_header_only(val))
+            ):
                 lines.append(UILine(n, raw, "block_open", stage, key=key, value=""))
                 mode = key
             else:
@@ -1146,8 +1630,11 @@ def _ui_scan_header_only(val):
         return len(toks) == 1 + n and all(re.fullmatch(r"-?\d+", t) for t in toks[1:])
     if toks[0].lower() == "sym_zmat":
         return len(toks) == 2
-    return (len(toks) == 1 and toks[0].lower() not in ("translate", "fragment")
-            and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", toks[0]) is not None)
+    return (
+        len(toks) == 1
+        and toks[0].lower() not in ("translate", "fragment")
+        and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", toks[0]) is not None
+    )
 
 
 class UIStage:
@@ -1156,15 +1643,17 @@ class UIStage:
     def __init__(self, number):
         self.number = number
         self.lines = []
-        self.bang = {}            # group -> canonical word (effective)
-        self.keys = {}            # canonical key -> value (effective)
+        self.bang = {}  # group -> canonical word (effective)
+        self.keys = {}  # canonical key -> value (effective)
         self.own_keys = set()
-        self.geometry = None      # "xyz" / "zmat" / None (inherited or missing)
+        self.geometry = None  # "xyz" / "zmat" / None (inherited or missing)
         self.geometry_rows = []
         self.charge = self.mult = None
         self.inherited_from = None
         self.sector_explicit = False
-        self.run_types = set()    # every run-type canon on this stage's own '! ...' line, e.g. {"OPT", "FREQ"}
+        self.run_types = (
+            set()
+        )  # every run-type canon on this stage's own '! ...' line, e.g. {"OPT", "FREQ"}
 
     @property
     def sector(self):
@@ -1200,7 +1689,11 @@ def ui_stages(lines):
             st.run_types = set(prev.run_types) - {"SCAN"}
             if st.bang.get("run type") == "SCAN":
                 del st.bang["run type"]
-            st.keys = {k: v for k, v in prev.keys.items() if k not in ("jobname", "coords", "scan", "neb_product")}
+            st.keys = {
+                k: v
+                for k, v in prev.keys.items()
+                if k not in ("jobname", "coords", "scan", "neb_product")
+            }
             if st.keys.get("ts_mode", "").lower() in ("neb", "ci_neb"):
                 st.keys["ts_mode"] = "ts"
             st.sector_explicit = prev.sector_explicit
@@ -1316,15 +1809,29 @@ def _ui_missing_next_check(lines):
         geoms = [l for l in own if l.kind == "geom_header"]
         if len(bangs) > 1:
             code = _ui_strip_comment(bangs[1].text).rstrip()
-            out.append(UIDiag(bangs[1].n, 0, len(code), "error",
-                              f"a second '!' line without %next before it (first one: line {bangs[0].n + 1}); "
-                              f"it silently overwrites the first instead of starting a new stage - add %next"))
+            out.append(
+                UIDiag(
+                    bangs[1].n,
+                    0,
+                    len(code),
+                    "error",
+                    f"a second '!' line without %next before it (first one: line {bangs[0].n + 1}); "
+                    f"it silently overwrites the first instead of starting a new stage - add %next",
+                )
+            )
         if len(geoms) > 1:
             code = _ui_strip_comment(geoms[1].text).rstrip()
-            out.append(UIDiag(geoms[1].n, 0, len(code), "error",
-                              f"a second geometry block without %next before it (first one: line "
-                              f"{geoms[0].n + 1}); it silently replaces the first instead of starting a "
-                              f"new stage - add %next"))
+            out.append(
+                UIDiag(
+                    geoms[1].n,
+                    0,
+                    len(code),
+                    "error",
+                    f"a second geometry block without %next before it (first one: line "
+                    f"{geoms[0].n + 1}); it silently replaces the first instead of starting a "
+                    f"new stage - add %next",
+                )
+            )
     return out
 
 
@@ -1346,8 +1853,15 @@ def ui_check(text):
                     up = w.upper()
                     grp = ui_bang_group(up)
                     if up in UI_REMOVED_BANG:
-                        diags.append(UIDiag(l.n, start, pos, "error",
-                                            f"'! {w}' was removed in v04.05: write {UI_REMOVED_BANG[up]}"))
+                        diags.append(
+                            UIDiag(
+                                l.n,
+                                start,
+                                pos,
+                                "error",
+                                f"'! {w}' was removed in v04.05: write {UI_REMOVED_BANG[up]}",
+                            )
+                        )
                     elif grp is None:
                         diags.append(UIDiag(l.n, start, pos, "error", f"unknown '!' word '{w}'"))
                         continue
@@ -1355,14 +1869,27 @@ def ui_check(text):
                         pair = {UI_BANG.get(seen[grp], ("", ""))[1], UI_BANG.get(up, ("", ""))[1]}
                         if grp == "run type" and pair in UI_FREQ_PAIRS:
                             continue
-                        diags.append(UIDiag(l.n, start, pos, "error",
-                                            f"'{seen[grp]}' and '{w}' are both {grp} words: keep one"
-                                            + (" (use %next for a second calculation)" if grp == "run type" else "")))
+                        diags.append(
+                            UIDiag(
+                                l.n,
+                                start,
+                                pos,
+                                "error",
+                                f"'{seen[grp]}' and '{w}' are both {grp} words: keep one"
+                                + (
+                                    " (use %next for a second calculation)"
+                                    if grp == "run type"
+                                    else ""
+                                ),
+                            )
+                        )
                     seen.setdefault(grp, up)
             elif l.kind in ("directive", "block_open"):
                 s, e = _ui_span(code, "%" + (l.key or ""))
                 if l.key is None:
-                    diags.append(UIDiag(l.n, 0, len(code), "error", "directive line not understood"))
+                    diags.append(
+                        UIDiag(l.n, 0, len(code), "error", "directive line not understood")
+                    )
                     continue
                 opt = UI_KEYS.get(l.key)
                 if opt is None:
@@ -1372,12 +1899,22 @@ def ui_check(text):
                     continue
                 if opt.value == "block":
                     if l.value:
-                        diags.append(UIDiag(l.n, s, e, "error",
-                                            f"%{l.key} is a block: write '%{l.key}' alone, then one "
-                                            f"'element basis' row per line, then 'end' (not a value on "
-                                            f"the same line)"
-                                            + (" - to select atoms instead, use %pos_atom"
-                                               if l.key == "pos_basis_map" else "")))
+                        diags.append(
+                            UIDiag(
+                                l.n,
+                                s,
+                                e,
+                                "error",
+                                f"%{l.key} is a block: write '%{l.key}' alone, then one "
+                                f"'element basis' row per line, then 'end' (not a value on "
+                                f"the same line)"
+                                + (
+                                    " - to select atoms instead, use %pos_atom"
+                                    if l.key == "pos_basis_map"
+                                    else ""
+                                ),
+                            )
+                        )
                     continue
                 v = l.value
                 vs, ve = _ui_span(code, v, e) if v else (e, e)
@@ -1390,7 +1927,9 @@ def ui_check(text):
                     bad = f"%{l.key} expects a number"
                 elif opt.value == "bool" and v.lower() not in UI_BOOL_WORDS:
                     bad = f"%{l.key} expects true/false"
-                elif opt.value == "choice" and _ui_choice_word(v) not in {c.lower() for c in opt.choices}:
+                elif opt.value == "choice" and _ui_choice_word(v) not in {
+                    c.lower() for c in opt.choices
+                }:
                     bad = f"%{l.key} expects one of: {', '.join(opt.choices)}"
                 elif opt.value == "memory" and not re.match(r"^\d+(\.\d+)?\s*(mb|gb)?$", v.lower()):
                     bad = f"%{l.key} expects MB (or e.g. 16GB)"
@@ -1410,98 +1949,203 @@ def ui_check(text):
                             if unknown:
                                 diags.append(UIDiag(l.n, vs, ve, "error", unknown))
                 if opt.sector and not st.sector_explicit:
-                    diags.append(UIDiag(l.n, s, e, "error",
-                                        f"%{opt.name} is a {opt.sector.lower()} setting: add {opt.sector} to the '!' "
-                                        f"line (the default sector is ELECTRONIC)"))
+                    diags.append(
+                        UIDiag(
+                            l.n,
+                            s,
+                            e,
+                            "error",
+                            f"%{opt.name} is a {opt.sector.lower()} setting: add {opt.sector} to the '!' "
+                            f"line (the default sector is ELECTRONIC)",
+                        )
+                    )
                 elif opt.sector and st.sector != opt.sector:
-                    diags.append(UIDiag(l.n, s, e, "warning",
-                                        f"%{opt.name} has no effect in the {st.sector} sector"))
+                    diags.append(
+                        UIDiag(
+                            l.n,
+                            s,
+                            e,
+                            "warning",
+                            f"%{opt.name} has no effect in the {st.sector} sector",
+                        )
+                    )
             elif l.kind == "geom_header":
                 if l.key is None:
-                    diags.append(UIDiag(l.n, 0, len(code), "error", "geometry block: use '* xyz <charge> <mult>' "
-                                                                    "or '* zmat <charge> <mult>'"))
+                    diags.append(
+                        UIDiag(
+                            l.n,
+                            0,
+                            len(code),
+                            "error",
+                            "geometry block: use '* xyz <charge> <mult>' "
+                            "or '* zmat <charge> <mult>'",
+                        )
+                    )
                 elif any(_ui_int(v, None) is None for v in l.value[:2]):
-                    diags.append(UIDiag(l.n, 0, len(code), "error", "charge and multiplicity must be integers"))
+                    diags.append(
+                        UIDiag(
+                            l.n, 0, len(code), "error", "charge and multiplicity must be integers"
+                        )
+                    )
             elif l.kind == "geom_row" and l.block == "xyz":
                 toks = code.split()
                 if "," in code and re.search(r"\d,\d", code):
-                    diags.append(UIDiag(l.n, 0, len(code), "error",
-                                        "decimal comma in coordinates: input numbers use a decimal point"))
+                    diags.append(
+                        UIDiag(
+                            l.n,
+                            0,
+                            len(code),
+                            "error",
+                            "decimal comma in coordinates: input numbers use a decimal point",
+                        )
+                    )
                 elif len(toks) < 4 or not all(_ui_float(t) for t in toks[1:4]):
                     diags.append(UIDiag(l.n, 0, len(code), "error", "xyz row: Element x y z"))
                 elif ui_element(toks[0])[0] is None:
-                    diags.append(UIDiag(l.n, 0, len(toks[0]), "error", f"unknown element '{toks[0]}'"))
+                    diags.append(
+                        UIDiag(l.n, 0, len(toks[0]), "error", f"unknown element '{toks[0]}'")
+                    )
             elif l.kind == "unknown":
-                diags.append(UIDiag(l.n, 0, len(code.rstrip()), "warning", "line not understood (ignored)"))
+                diags.append(
+                    UIDiag(l.n, 0, len(code.rstrip()), "warning", "line not understood (ignored)")
+                )
         diags.extend(_ui_stage_rules(st))
     return diags
 
 
 def _ui_stage_rules(st):
     out = []
-    first = next((l.n for l in st.lines if l.kind == "bang"),
-                 next((l.n for l in st.lines if l.kind not in ("blank", "comment", "next")), 0))
+    first = next(
+        (l.n for l in st.lines if l.kind == "bang"),
+        next((l.n for l in st.lines if l.kind not in ("blank", "comment", "next")), 0),
+    )
 
     def at_key(key):
-        return next((l.n for l in st.lines if l.kind in ("directive", "block_open")
-                     and l.key in UI_KEYS and UI_KEYS[l.key].name == key), first)
+        return next(
+            (
+                l.n
+                for l in st.lines
+                if l.kind in ("directive", "block_open")
+                and l.key in UI_KEYS
+                and UI_KEYS[l.key].name == key
+            ),
+            first,
+        )
 
     if st.geometry is None and st.inherited_from is None:
         # a note while the input is being written (the geometry usually comes last); the wrapper's check
         # at save time still refuses an input without one
-        out.append(UIDiag(first, 0, 0, "warning", "no geometry yet: F2 builds one, or keep the gray example"))
+        out.append(
+            UIDiag(
+                first, 0, 0, "warning", "no geometry yet: F2 builds one, or keep the gray example"
+            )
+        )
     rt = st.run_type
     if rt == "SCAN" and "scan" not in st.own_keys:
         out.append(UIDiag(first, 0, 0, "error", "'! SCAN' needs a %scan line or block"))
     if "scan" in st.own_keys and rt != "SCAN":
-        out.append(UIDiag(at_key("scan"), 0, 0, "warning", "%scan is ignored: the run type is not SCAN"))
+        out.append(
+            UIDiag(at_key("scan"), 0, 0, "warning", "%scan is ignored: the run type is not SCAN")
+        )
     if "scan_fit" in st.own_keys and rt != "SCAN":
-        out.append(UIDiag(at_key("scan_fit"), 0, 0, "warning", "%scan_fit is ignored outside SCAN stages"))
+        out.append(
+            UIDiag(at_key("scan_fit"), 0, 0, "warning", "%scan_fit is ignored outside SCAN stages")
+        )
     eng = st.keys.get("opt_engine", "").strip().upper()
     if rt == "OPT" and eng in ("ZOPT", "ZMAT"):
         geom = st.geometry or st.inherited_geometry
         if geom != "zmat":
-            out.append(UIDiag(at_key("opt_engine"), 0, 0, "error",
-                              "%opt_engine zopt needs a '* zmat' geometry block (own or from the previous stage)"))
+            out.append(
+                UIDiag(
+                    at_key("opt_engine"),
+                    0,
+                    0,
+                    "error",
+                    "%opt_engine zopt needs a '* zmat' geometry block (own or from the previous stage)",
+                )
+            )
     mode = st.keys.get("ts_mode", "").strip().lower()
     if rt == "TS" and mode in ("neb", "ci_neb") and "neb_product" not in st.own_keys:
-        out.append(UIDiag(at_key("ts_mode"), 0, 0, "error", "%ts_mode neb needs a %neb_product block"))
+        out.append(
+            UIDiag(at_key("ts_mode"), 0, 0, "error", "%ts_mode neb needs a %neb_product block")
+        )
     # Fires once a sector is explicit (the moment the template opens, before one is chosen, is exempt), OR
     # for any non-inherited stage (st.inherited_from is None): a stage with its own fresh geometry never
     # inherits settings from the previous one (only a stage that continues without a geometry does), so
     # it is exactly these silently-defaulting stages that most need the warning, even with no '!' line yet.
     if st.sector_explicit or st.inherited_from is None:
         if "basis" not in st.keys:
-            out.append(UIDiag(first, 0, 0, "warning", "%basis is needed (default cc-pvdz used if not set)"))
+            out.append(
+                UIDiag(first, 0, 0, "warning", "%basis is needed (default cc-pvdz used if not set)")
+            )
         if st.sector == "POSITRON" and "pos_basis" not in st.keys:
-            out.append(UIDiag(first, 0, 0, "warning",
-                              "POSITRON needs %pos_basis (default PSX-TZ used if not set)"))
+            out.append(
+                UIDiag(
+                    first,
+                    0,
+                    0,
+                    "warning",
+                    "POSITRON needs %pos_basis (default PSX-TZ used if not set)",
+                )
+            )
         if st.sector == "PROTON":
             if "nuc_basis" not in st.keys:
-                out.append(UIDiag(first, 0, 0, "warning",
-                                  "PROTON needs %nuc_basis (default pb4f1 used if not set)"))
+                out.append(
+                    UIDiag(
+                        first,
+                        0,
+                        0,
+                        "warning",
+                        "PROTON needs %nuc_basis (default pb4f1 used if not set)",
+                    )
+                )
             if "quantum_nuc" not in st.keys:
-                out.append(UIDiag(first, 0, 0, "warning",
-                                  "PROTON needs %quantum_nuc (default '0', the first atom, used if not set)"))
+                out.append(
+                    UIDiag(
+                        first,
+                        0,
+                        0,
+                        "warning",
+                        "PROTON needs %quantum_nuc (default '0', the first atom, used if not set)",
+                    )
+                )
     if st.inherited_from is None and st.number > 1 and not st.bang:
-        out.append(UIDiag(first, 0, 0, "warning",
-                          "new geometry, no '!' line or settings here: settings are not inherited between "
-                          "stages (only a stage that continues without its own geometry inherits them) - "
-                          "this stage runs SP_ENERGY/ELECTRONIC/HF/cc-pvdz unless you restate what you need"))
+        out.append(
+            UIDiag(
+                first,
+                0,
+                0,
+                "warning",
+                "new geometry, no '!' line or settings here: settings are not inherited between "
+                "stages (only a stage that continues without its own geometry inherits them) - "
+                "this stage runs SP_ENERGY/ELECTRONIC/HF/cc-pvdz unless you restate what you need",
+            )
+        )
     if rt == "GRADIENT" and st.sector == "POSITRON" and st.method == "DFT":
         out.append(UIDiag(first, 0, 0, "error", "POSITRON DFT has no gradient"))
     basis = st.keys.get("basis")
     if basis and st.geometry_rows:
         kind = st.geometry or getattr(st, "inherited_geometry", None)
-        syms = ui_zmat_symbols(st.geometry_rows) if kind == "zmat" else [r.split()[0] for r in st.geometry_rows]
+        syms = (
+            ui_zmat_symbols(st.geometry_rows)
+            if kind == "zmat"
+            else [r.split()[0] for r in st.geometry_rows]
+        )
         groups, grp_err = ui_parse_basis_groups(basis)
         if grp_err or not groups:
             missing = [] if grp_err else ui_basis_missing_elements(basis, syms)
             if missing:
                 alt = ui_wide_basis_suggestion(syms)
                 suffix = f"; {alt} covers them" if alt else ""
-                out.append(UIDiag(at_key("basis"), 0, 0, "warning",
-                                  f"%basis {basis} has no {', '.join(missing)}{suffix}"))
+                out.append(
+                    UIDiag(
+                        at_key("basis"),
+                        0,
+                        0,
+                        "warning",
+                        f"%basis {basis} has no {', '.join(missing)}{suffix}",
+                    )
+                )
         else:
             # '%basis B1 H B2 ...' (v04.07): check each basis only against the atoms it is actually
             # assigned to (assign_basis_groups), and require every atom to end up with one, same as the
@@ -1512,27 +2156,51 @@ def _ui_stage_rules(st):
             bare = [f"{s}{i + 1}" for i, (s, b) in enumerate(zip(syms, per)) if b is None]
             if bare:
                 flat = " ".join(t for b, sel in groups for t in [b, *sel])
-                out.append(UIDiag(at_key("basis"), 0, 0, "error",
-                                  f"%basis: {'atoms' if len(bare) > 1 else 'atom'} {', '.join(bare)} "
-                                  f"{'have' if len(bare) > 1 else 'has'} no electron basis; add a basis "
-                                  f"without atoms for all the others (e.g. %basis {flat} cc-pvdz)"))
+                out.append(
+                    UIDiag(
+                        at_key("basis"),
+                        0,
+                        0,
+                        "error",
+                        f"%basis: {'atoms' if len(bare) > 1 else 'atom'} {', '.join(bare)} "
+                        f"{'have' if len(bare) > 1 else 'has'} no electron basis; add a basis "
+                        f"without atoms for all the others (e.g. %basis {flat} cc-pvdz)",
+                    )
+                )
             for b in sorted({b for b in per if b is not None}):
                 b_syms = [s for s, x in zip(syms, per) if x == b]
                 missing = ui_basis_missing_elements(b, b_syms)
                 if missing:
                     alt = ui_wide_basis_suggestion(b_syms)
                     suffix = f"; {alt} covers them" if alt else ""
-                    out.append(UIDiag(at_key("basis"), 0, 0, "warning",
-                                      f"%basis {b} has no {', '.join(missing)}{suffix}"))
+                    out.append(
+                        UIDiag(
+                            at_key("basis"),
+                            0,
+                            0,
+                            "warning",
+                            f"%basis {b} has no {', '.join(missing)}{suffix}",
+                        )
+                    )
     pos_basis = st.keys.get("pos_basis")
     # Legacy dict/raw-shell literals ('%pos_basis {'H': 'PSX-TZ'}' or '[[0,[exp,1.0]],...]') are not the
     # v04.07 grouped form - same guard the engine uses before calling parse_basis_groups.
-    if pos_basis and st.geometry_rows and not (pos_basis[:1] == "[" or (pos_basis[:1] == "{" and ":" in pos_basis)):
+    if (
+        pos_basis
+        and st.geometry_rows
+        and not (pos_basis[:1] == "[" or (pos_basis[:1] == "{" and ":" in pos_basis))
+    ):
         kind = st.geometry or getattr(st, "inherited_geometry", None)
-        syms = ui_zmat_symbols(st.geometry_rows) if kind == "zmat" else [r.split()[0] for r in st.geometry_rows]
+        syms = (
+            ui_zmat_symbols(st.geometry_rows)
+            if kind == "zmat"
+            else [r.split()[0] for r in st.geometry_rows]
+        )
         groups, grp_err = ui_parse_basis_groups(pos_basis)
         if grp_err:
-            out.append(UIDiag(at_key("pos_basis"), 0, 0, "error", f"%pos_basis {pos_basis}: {grp_err}"))
+            out.append(
+                UIDiag(at_key("pos_basis"), 0, 0, "error", f"%pos_basis {pos_basis}: {grp_err}")
+            )
         elif groups:
             # Selector problems only (unknown element, atom past the end, two bases on one atom) - unlike
             # %basis, an atom with no positron basis is not an error (it just gets no positron functions),
@@ -1543,8 +2211,15 @@ def _ui_stage_rules(st):
     if st.geometry == "xyz" and st.geometry_rows and st.mult:
         ne = _ui_electrons(st.geometry_rows, st.charge or 0)
         if ne is not None and (ne % 2) == (st.mult % 2):
-            out.append(UIDiag(next((l.n for l in st.lines if l.kind == "geom_header"), first), 0, 0, "error",
-                              f"{ne} electrons do not fit multiplicity {st.mult}"))
+            out.append(
+                UIDiag(
+                    next((l.n for l in st.lines if l.kind == "geom_header"), first),
+                    0,
+                    0,
+                    "error",
+                    f"{ne} electrons do not fit multiplicity {st.mult}",
+                )
+            )
     return out
 
 
@@ -1558,7 +2233,7 @@ def ui_suggest_bang(line_text):
     out = []
     for w, (g, canon, doc) in UI_BANG.items():
         if g == "units":
-            continue                        # units go in %coords (the '!' words still work in old inputs)
+            continue  # units go in %coords (the '!' words still work in old inputs)
         if g in used and not (g == "run type" and {used[g], canon} in UI_FREQ_PAIRS):
             continue
         out.append((w, g, doc))
@@ -1571,10 +2246,13 @@ def ui_suggest_keys(stage, show_hidden=False):
     and still validates (they stay in UI_OPTIONS/UI_KEYS), just not suggested, unless `show_hidden`
     (F4 toggle) asks to see them too."""
     sector = stage.sector if stage else "ELECTRONIC"
-    opts = UI_OPTIONS if show_hidden else [o for o in UI_OPTIONS if o.name not in UI_DEPRECATED_KEYS]
+    opts = (
+        UI_OPTIONS if show_hidden else [o for o in UI_OPTIONS if o.name not in UI_DEPRECATED_KEYS]
+    )
     first = [o for o in opts if o.sector in (None, sector)]
     last = [o for o in opts if o.sector not in (None, sector)]
     return first, last
+
 
 # ==== end of UI core ====
 
@@ -1584,10 +2262,15 @@ def ui_suggest_keys(stage, show_hidden=False):
 UI_CONFIG = os.path.join(os.path.expanduser("~"), ".config", "newbrorsen", "ui.toml")
 UI_KEYMAPS = ("vim", "emacs", "plain")
 UI_NAME_RE = re.compile(r"^[A-Za-z0-9._][A-Za-z0-9._-]*$")
-UI_VIEW_EXT = (".molden", ".molden.input", ".cube", ".cub")   # kept in sync with _VIEW_EXT near run_viewer;
-                                                               # duplicated here so the fast --ui path (before
-                                                               # numpy/pyscf are imported) can recognize these
-                                                               # files without importing the viewer itself
+UI_VIEW_EXT = (
+    ".molden",
+    ".molden.input",
+    ".cube",
+    ".cub",
+)  # kept in sync with _VIEW_EXT near run_viewer;
+# duplicated here so the fast --ui path (before
+# numpy/pyscf are imported) can recognize these
+# files without importing the viewer itself
 
 
 def ui_is_view_file(path):
@@ -1607,6 +2290,7 @@ def ui_load_heavy(engine_path):
     guard does not fire), returning every name bound at its module level."""
     if _UI_HEAVY_CACHE.get("path") != engine_path:
         import runpy
+
         _UI_HEAVY_CACHE["ns"] = runpy.run_path(engine_path, run_name="_newbrorsen_ui_heavy")
         _UI_HEAVY_CACHE["path"] = engine_path
     return _UI_HEAVY_CACHE["ns"]
@@ -1621,9 +2305,13 @@ def ui_term_image_protocol():
     it (foot: no; Konsole: unreliable/partial) but both support Sixel, which is used for them instead."""
     env = os.environ
     term = env.get("TERM", "")
-    if (env.get("KITTY_WINDOW_ID") or term.startswith("xterm-kitty") or
-            env.get("WEZTERM_EXECUTABLE") or env.get("TERM_PROGRAM") == "WezTerm" or
-            env.get("GHOSTTY_RESOURCES_DIR")):
+    if (
+        env.get("KITTY_WINDOW_ID")
+        or term.startswith("xterm-kitty")
+        or env.get("WEZTERM_EXECUTABLE")
+        or env.get("TERM_PROGRAM") == "WezTerm"
+        or env.get("GHOSTTY_RESOURCES_DIR")
+    ):
         return "kitty"
     if env.get("TERM_PROGRAM") == "iTerm.app" or env.get("LC_TERMINAL") == "iTerm2":
         return "iterm2"
@@ -1636,11 +2324,13 @@ def ui_sixel_converter():
     """The ImageMagick binary to render a PNG as Sixel (no dedicated img2sixel on this machine's envs), or
     None if neither is installed."""
     import shutil
+
     return shutil.which("magick") or shutil.which("img2sixel") or shutil.which("convert")
 
 
 def ui_chafa_available():
     import shutil
+
     return shutil.which("chafa") is not None
 
 
@@ -1667,12 +2357,16 @@ def ui_chafa_text(png_path, cols, rows):
     already handle kitty/iTerm2/Sixel ourselves). None if chafa is missing or fails."""
     import shutil
     import subprocess
+
     chafa = shutil.which("chafa")
     if not chafa:
         return None
     try:
-        res = subprocess.run([chafa, "--format", "symbols", "--size", f"{cols}x{rows}", png_path],
-                             capture_output=True, timeout=30)
+        res = subprocess.run(
+            [chafa, "--format", "symbols", "--size", f"{cols}x{rows}", png_path],
+            capture_output=True,
+            timeout=30,
+        )
     except (OSError, subprocess.SubprocessError):
         return None
     if res.returncode != 0 or not res.stdout:
@@ -1689,23 +2383,30 @@ def ui_image_escape(protocol, png_path, cols, rows, pixel_width=800):
         if not conv:
             return None
         import subprocess
-        cmd = [conv, "-w", str(pixel_width), png_path] if conv.endswith("img2sixel") else \
-              [conv, png_path, "-geometry", f"{pixel_width}x", "sixel:-"]
+
+        cmd = (
+            [conv, "-w", str(pixel_width), png_path]
+            if conv.endswith("img2sixel")
+            else [conv, png_path, "-geometry", f"{pixel_width}x", "sixel:-"]
+        )
         try:
             res = subprocess.run(cmd, capture_output=True, timeout=30)
         except (OSError, subprocess.SubprocessError):
             return None
         if res.returncode != 0 or not res.stdout:
             return None
-        return res.stdout.decode("latin-1")    # sixel data is single-byte control/data, never multibyte UTF-8
+        return res.stdout.decode(
+            "latin-1"
+        )  # sixel data is single-byte control/data, never multibyte UTF-8
     import base64
+
     with open(png_path, "rb") as fh:
         b64 = base64.b64encode(fh.read()).decode("ascii")
     if protocol == "iterm2":
         return f"\x1b]1337;File=inline=1;width={cols};height={rows};preserveAspectRatio=0:{b64}\a"
     # kitty graphics protocol: chunked (<=4096 B of base64 per chunk), a=T (transmit+display), f=100 (PNG),
     # m=0/1 (last/more chunks to come), c/r: size in terminal cells.
-    chunks = [b64[i:i + 4096] for i in range(0, len(b64), 4096)] or [""]
+    chunks = [b64[i : i + 4096] for i in range(0, len(b64), 4096)] or [""]
     out = []
     for i, chunk in enumerate(chunks):
         first, last = i == 0, i == len(chunks) - 1
@@ -1726,7 +2427,7 @@ def ui_load_settings(path=UI_CONFIG):
     except OSError:
         return cfg
     for line in text.splitlines():
-        m = re.match(r'^\s*(\w+)\s*=\s*(.+?)\s*$', line)
+        m = re.match(r"^\s*(\w+)\s*=\s*(.+?)\s*$", line)
         if not m:
             continue
         key, val = m.groups()
@@ -1751,10 +2452,12 @@ def ui_save_settings(cfg, path=UI_CONFIG):
         if os.path.dirname(path):
             os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
-            f.write(f'keymap = {json.dumps(cfg["keymap"])}\nmouse = {"true" if cfg["mouse"] else "false"}\n'
-                    f'engine = {json.dumps(cfg.get("engine", ""))}\n'
-                    f'geometry = {json.dumps(cfg.get("geometry", "top"))}\n'
-                    f'recent = {json.dumps(cfg["recent"][:5])}\n')
+            f.write(
+                f"keymap = {json.dumps(cfg['keymap'])}\nmouse = {'true' if cfg['mouse'] else 'false'}\n"
+                f"engine = {json.dumps(cfg.get('engine', ''))}\n"
+                f"geometry = {json.dumps(cfg.get('geometry', 'top'))}\n"
+                f"recent = {json.dumps(cfg['recent'][:5])}\n"
+            )
     except OSError:
         pass
 
@@ -1798,7 +2501,11 @@ def ui_folder_clash(path):
     """Reasons why running `path` in its folder would mix two jobs (one job per folder; fixed run.log)."""
     folder, base = os.path.dirname(os.path.abspath(path)), os.path.basename(path)
     stem = os.path.splitext(base)[0]
-    reasons = [f"another input: {f}" for f in sorted(os.listdir(folder)) if f.endswith(".inp") and f != base]
+    reasons = [
+        f"another input: {f}"
+        for f in sorted(os.listdir(folder))
+        if f.endswith(".inp") and f != base
+    ]
     for f in ("run.log", "rc.txt", stem + ".out"):
         if os.path.exists(os.path.join(folder, f)):
             reasons.append(f"existing {f}")
@@ -1823,17 +2530,26 @@ def ui_launch(path, wrapper, python=None):
     """Start the engine on `path` in its own folder, detached, without a shell. `wrapper` is the engine
     script's path (see ui_engine_path). Writes pid.txt; returns the pid."""
     import subprocess
+
     folder, base = os.path.dirname(os.path.abspath(path)), os.path.basename(path)
     if not ui_name_ok(base):
         raise ValueError(f"file name {base!r}: use letters, digits, '.', '_' and '-' only")
     if not wrapper:
-        raise RuntimeError("No engine script found. Set its path from the start screen's Settings > Engine path.")
+        raise RuntimeError(
+            "No engine script found. Set its path from the start screen's Settings > Engine path."
+        )
     if _ui_pid_alive(os.path.join(folder, "pid.txt")):
         raise RuntimeError("a job is already running in this folder")
     argv = [python or sys.executable, "-W", "ignore", wrapper, base, "--decimal-comma"]
     with open(os.path.join(folder, "nohup.out"), "w") as log:
-        proc = subprocess.Popen(argv, cwd=folder, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                                start_new_session=True)
+        proc = subprocess.Popen(
+            argv,
+            cwd=folder,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            stdin=subprocess.DEVNULL,
+            start_new_session=True,
+        )
     with open(os.path.join(folder, "pid.txt"), "w") as f:
         f.write(f"{proc.pid}\n")
     return proc.pid
@@ -1843,14 +2559,22 @@ def ui_dry_run(text, wrapper, python=None):
     """--dry-run on a copy in a temporary folder (the user's folder is never touched). `wrapper` is the
     engine script's path (see ui_engine_path). Returns (rc, output)."""
     if not wrapper:
-        return 1, "No engine script found. Set its path from the start screen's Settings > Engine path."
+        return (
+            1,
+            "No engine script found. Set its path from the start screen's Settings > Engine path.",
+        )
     import subprocess
+
     with tempfile.TemporaryDirectory() as tmp:
         p = os.path.join(tmp, "dryrun.inp")
         with open(p, "w") as f:
             f.write(text)
-        r = subprocess.run([python or sys.executable, "-W", "ignore", wrapper, p,
-                            "--dry-run", "--decimal-comma"], cwd=tmp, capture_output=True, text=True)
+        r = subprocess.run(
+            [python or sys.executable, "-W", "ignore", wrapper, p, "--dry-run", "--decimal-comma"],
+            cwd=tmp,
+            capture_output=True,
+            text=True,
+        )
     return r.returncode, (r.stdout + r.stderr).replace(tmp + os.sep, "")
 
 
@@ -1858,16 +2582,34 @@ def ui_deep_check(text, wrapper, python=None):
     """The engine's own parser and validator on `text` (subprocess, writes no files). `wrapper` is the
     engine script's path (see ui_engine_path). Returns a list of dicts."""
     if not wrapper:
-        return [{"stage": None, "line": None, "severity": "error",
-                 "msg": "No engine script found. Set its path from the start screen's Settings > Engine path."}]
+        return [
+            {
+                "stage": None,
+                "line": None,
+                "severity": "error",
+                "msg": "No engine script found. Set its path from the start screen's Settings > Engine path.",
+            }
+        ]
     import subprocess
-    r = subprocess.run([python or sys.executable, "-W", "ignore", wrapper,
-                        "--parse-text-json"], input=text, capture_output=True, text=True)
+
+    r = subprocess.run(
+        [python or sys.executable, "-W", "ignore", wrapper, "--parse-text-json"],
+        input=text,
+        capture_output=True,
+        text=True,
+    )
     try:
         return json.loads(r.stdout.strip().splitlines()[-1])
     except (ValueError, IndexError):
-        return [{"stage": None, "line": None, "severity": "error",
-                 "msg": "the engine check failed: " + (r.stderr.strip().splitlines() or ["no output"])[-1]}]
+        return [
+            {
+                "stage": None,
+                "line": None,
+                "severity": "error",
+                "msg": "the engine check failed: "
+                + (r.stderr.strip().splitlines() or ["no output"])[-1],
+            }
+        ]
 
 
 _UI_MANUAL_CACHE = {}
@@ -1889,7 +2631,7 @@ def ui_help_text(token, manual=None):
         for i, l in enumerate(lines):
             if l.startswith(prefix):
                 out = [l]
-                for m in lines[i + 1:]:
+                for m in lines[i + 1 :]:
                     if m.startswith("## "):
                         break
                     out.append(m)
@@ -1904,8 +2646,12 @@ def ui_help_text(token, manual=None):
         for l in lines:
             if l.startswith("### "):
                 heading = l
-            if l.startswith("| `%") and any(f"`%{n}`" in l.split("|")[1] or f"`%{n} " in l.split("|")[1]
-                                             or f"`%{n}`" in l.split("|")[2] for n in names):
+            if l.startswith("| `%") and any(
+                f"`%{n}`" in l.split("|")[1]
+                or f"`%{n} " in l.split("|")[1]
+                or f"`%{n}`" in l.split("|")[2]
+                for n in names
+            ):
                 cells = [c.strip() for c in l.strip().strip("|").split("|")]
                 labels = ["Directive", "Aliases", "Value", "Default", "Notes"]
                 body = "\n".join(f"{lab}: {c}" for lab, c in zip(labels, cells) if c)
@@ -1950,7 +2696,9 @@ def ui_read_xyz(path):
     for l in lines:
         t = l.split()
         if len(t) >= 4 and all(_ui_float(x) for x in t[1:4]):
-            rows.append(f"{t[0]:<4s} {float(t[1]):>14.8f} {float(t[2]):>14.8f} {float(t[3]):>14.8f}")
+            rows.append(
+                f"{t[0]:<4s} {float(t[1]):>14.8f} {float(t[2]):>14.8f} {float(t[3]):>14.8f}"
+            )
     if not rows:
         raise ValueError(f"no 'Sym x y z' rows in {path}")
     return rows
@@ -1983,7 +2731,14 @@ def ui_geometry_from_text(text, kind=None):
         text = text.replace(";", "\n")
     lines = [l.rstrip() for l in text.splitlines()]
     q = m = None
-    head = next((i for i, l in enumerate(lines) if re.match(r"^\s*\*\s*(xyz|zmat|int|internal)\b", l, re.I)), None)
+    head = next(
+        (
+            i
+            for i, l in enumerate(lines)
+            if re.match(r"^\s*\*\s*(xyz|zmat|int|internal)\b", l, re.I)
+        ),
+        None,
+    )
     if head is not None:
         nums = re.findall(r"-?\d+", _ui_strip_comment(lines[head]))
         q = int(nums[0]) if nums else None
@@ -1991,13 +2746,13 @@ def ui_geometry_from_text(text, kind=None):
         if kind is None and re.search(r"zmat|int", lines[head], re.I):
             kind = "zmat"
         body = []
-        for l in lines[head + 1:]:
+        for l in lines[head + 1 :]:
             if l.strip() in ("*", "end"):
                 break
             body.append(l)
     else:
         body = lines
-        if body and body[0].strip().isdigit():               # .xyz: count line, then a comment line
+        if body and body[0].strip().isdigit():  # .xyz: count line, then a comment line
             comment = body[1] if len(body) > 1 else ""
             mq = re.search(r"charge\s*[=:]\s*(-?\d+)", comment, re.I)
             mm = re.search(r"(?:mult(?:iplicity)?|spin)\s*[=:]\s*(\d+)", comment, re.I)
@@ -2011,8 +2766,10 @@ def ui_geometry_from_text(text, kind=None):
     if kind is None:
         kind = "xyz" if body and len(cart) == len(body) else "zmat"
     if kind == "xyz":
-        rows = [f"{t[0]:<4s} {float(t[1]):>14.8f} {float(t[2]):>14.8f} {float(t[3]):>14.8f}"
-                for t in (l.split() for l in cart)]
+        rows = [
+            f"{t[0]:<4s} {float(t[1]):>14.8f} {float(t[2]):>14.8f} {float(t[3]):>14.8f}"
+            for t in (l.split() for l in cart)
+        ]
     else:
         rows = [l.strip() for l in body]
     if not rows:
@@ -2053,140 +2810,1421 @@ def ui_zmat_symbols(rows):
 # data, no image library needed at runtime (no-new-python-libraries-matplotlib-exception).
 
 UI_EASTER_CHRIST = (
-    (('ansiyellow', '+=++'), ('', '--:='), ('ansiyellow', '+*##%%#@%%%%%####%###%%%@%%%%%*='), ('', '---'), ('ansicyan', '+'), ('', '+#*'), ('ansiyellow', '*')),
-    (('ansiyellow', '='), ('', '+=:.'), ('ansired', ':'), ('ansiyellow', '*##%%%#%%%##@'), ('ansibrightyellow', '@@'), ('ansiyellow', '%%%%@%#%%%@%@%@%%'), ('ansibrightyellow', '%'), ('ansiyellow', '%#+'), ('', '=.==*#')),
-    (('', '+'), ('ansiyellow', '='), ('ansired', '=-'), ('ansiyellow', '+####%%#%%'), ('ansibrightyellow', '@'), ('ansiyellow', '%*+*'), ('', '==---==='), ('ansiyellow', '+##%'), ('ansibrightyellow', '@%'), ('ansiyellow', '@%@%@'), ('ansibrightyellow', '@%'), ('ansiyellow', '%'), ('ansibrightyellow', '%'), ('ansiyellow', '#='), ('', '..=+')),
-    (('ansiblue', ':'), ('', '.'), ('ansiyellow', '+###%%%#%%%*-'), ('', ':.    ...... ...'), ('ansired', '-'), ('ansiyellow', '*%@%%'), ('ansibrightyellow', '@%'), ('ansiyellow', '%%%%%*'), ('', '. :')),
-    (('', ':'), ('ansiyellow', '*##%#%#%'), ('ansibrightyellow', '%'), ('ansiyellow', '%='), ('', '. . . .. .::::..    .:'), ('ansiyellow', '*%%%'), ('ansibrightyellow', '@'), ('ansiyellow', '%%%#%%#'), ('', ':.')),
-    (('ansiyellow', '*##%##'), ('ansibrightyellow', '%'), ('ansiyellow', '%#*'), ('', '. ......   . .....   . . :'), ('ansiyellow', '#%%%%%%%#%%=')),
-    (('ansiyellow', '#*#%#%%%*'), ('', '  . ... .:'), ('ansired', '-'), ('ansiyellow', '**'), ('ansired', '-'), ('', '--:..  .  .. :'), ('ansiyellow', '#%%%%%%%%#*')),
-    (('ansiyellow', '*######*'), ('', '. . .. :'), ('ansiyellow', '*%'), ('ansibrightyellow', '@@'), ('', '@@'), ('ansibrightyellow', '@'), ('ansiyellow', '@#*'), ('ansired', '='), ('', '..      . .'), ('ansiyellow', '#%%%#%###*')),
-    (('ansiyellow', '#####%#'), ('ansired', '-'), ('', '   . .'), ('ansiyellow', '+'), ('ansibrightyellow', '@@@@'), ('', '@'), ('ansibrightyellow', '@@@@'), ('ansiyellow', '@@#*'), ('ansired', '-'), ('', ':.       :'), ('ansiyellow', '%####%#%#')),
-    (('ansiyellow', '*####%*'), ('', '   . :'), ('ansiyellow', '#'), ('ansibrightyellow', '@'), ('ansiyellow', '%#'), ('', '#%'), ('ansibrightyellow', '@@@@'), ('ansiyellow', '@%*++*'), ('ansired', '='), ('', '...      '), ('ansiyellow', '+%%%####%')),
-    (('ansiyellow', '####%#+'), ('', '     '), ('ansiyellow', '##+'), ('ansired', '==-='), ('ansiyellow', '*@'), ('ansibrightyellow', '%'), ('ansiyellow', '+'), ('ansired', '--=='), ('ansiyellow', '++='), ('ansired', '-'), ('', '.       '), ('ansired', '-'), ('ansiyellow', '%##**#%%')),
-    (('ansiyellow', '######='), ('', ' . ..'), ('ansiyellow', '#+=+'), ('ansired', ':'), ('ansiyellow', '++#'), ('ansibrightyellow', '@'), ('ansiyellow', '#++='), ('ansired', ':'), ('', ':'), ('ansired', ':'), ('ansiyellow', '+#+'), ('', ':.      :'), ('ansiyellow', '%#######')),
-    (('ansiyellow', '#####%='), ('', '    '), ('ansired', ':'), ('ansibrightyellow', '@'), ('', '@@'), ('ansiyellow', '%#%%@'), ('ansibrightyellow', '@'), ('ansiyellow', '*'), ('ansired', '='), ('ansiyellow', '%%**#%'), ('ansibrightyellow', '%'), ('ansiyellow', '+'), ('', ':...    :'), ('ansiyellow', '#*##%###')),
-    (('ansiyellow', '##%#%%*'), ('', '.  .'), ('ansired', ':'), ('ansiyellow', '#'), ('ansibrightyellow', '@@@@@@@@'), ('ansiyellow', '#'), ('ansired', '-'), ('ansiyellow', '#@@%%%*'), ('ansired', '--='), ('', ':     '), ('ansired', '='), ('ansiyellow', '##*#%%%#')),
-    (('ansiyellow', '###%###'), ('ansired', ':'), ('', '  '), ('ansired', '-'), ('ansiyellow', '*'), ('ansired', '-'), ('ansiyellow', '*@'), ('ansibrightyellow', '@@@@'), ('ansiyellow', '#%#'), ('ansired', '='), ('ansiyellow', '+'), ('ansibrightyellow', '@'), ('ansiyellow', '@%#'), ('ansired', '+:'), ('', '.'), ('ansired', '--'), ('', '..    '), ('ansiyellow', '*###%%%##')),
-    (('ansiyellow', '+######='), ('', '   .:'), ('ansired', ':'), ('ansiyellow', '+%'), ('ansibrightyellow', '@'), ('ansiyellow', '#+'), ('ansired', '-=:'), ('', ':'), ('ansired', '-'), ('ansiyellow', '+%#'), ('ansired', '=:'), ('', '.'), ('ansired', ':'), ('', '..     '), ('ansired', '-'), ('ansiyellow', '%%%%#%*#*')),
-    (('ansiyellow', '+**%%%##'), ('ansired', ':'), ('', '   '), ('ansired', ':'), ('', '.'), ('ansiyellow', '=#*'), ('ansired', '-='), ('ansiyellow', '+*'), ('ansired', '=-::'), ('ansiyellow', '+%'), ('ansired', '-'), ('', '..'), ('ansired', '.'), ('', ':     .'), ('ansiyellow', '*%##%%#%#'), ('', '.')),
-    (('', ':'), ('ansiyellow', '+##%%%##'), ('ansired', '-'), ('', '  '), ('ansired', '::-'), ('ansiyellow', '+'), ('ansired', '='), ('ansiyellow', '+*+'), ('ansired', '-:-'), ('ansiyellow', '++'), ('ansired', '-'), ('ansiyellow', '+'), ('ansired', '-'), ('', ' .'), ('ansired', ':'), ('', '.     '), ('ansiyellow', '+##%%##%#'), ('', '::')),
-    (('ansired', '-'), ('', '-'), ('ansiyellow', '***##%##+'), ('', ':.'), ('ansired', '::'), ('', '.'), ('ansired', '--'), ('ansiyellow', '+**+++'), ('ansired', '--:'), ('', '..... .   '), ('ansiyellow', '###%##'), ('ansibrightyellow', '@'), ('ansiyellow', '*'), ('', ':-'), ('ansiyellow', '=')),
-    (('ansiyellow', '++'), ('', '=::'), ('ansiyellow', '+#*####'), ('ansired', '::'), ('ansiyellow', '+'), ('', '..:'), ('ansired', ':--=--'), ('', ':.. .'), ('ansired', ':'), ('', '...    '), ('ansired', '-'), ('ansiyellow', '%%###*'), ('', '---'), ('ansiyellow', '+')),
-    (('ansiyellow', '=#'), ('', '==:'), ('ansiyellow', '+###+'), ('ansired', '-'), ('', '. .'), ('ansiyellow', '%#'), ('ansired', ':'), ('', '. .....  .'), ('ansired', ':::'), ('', '. .. .  '), ('ansiyellow', '+='), ('ansired', '--'), ('', ':-='), ('ansiyellow', '-=+')),
-    (('ansiyellow', '*=++'), ('ansired', '=-'), ('ansiyellow', '=='), ('ansired', '-'), ('', '    '), ('ansired', '-'), ('ansiyellow', '%%%*'), ('ansired', '-'), ('', '.     .'), ('ansired', '::-:'), ('', '..  ....  .-='), ('ansiyellow', '=+*#*')),
-    (('ansiyellow', '*'), ('ansired', '-'), ('ansiyellow', '=+='), ('ansired', '-:'), ('', '.  .'), ('ansired', '-'), ('ansiyellow', '%%#%@@#*='), ('ansired', '=--::::-:'), ('', '. ...    .. ....:'), ('ansired', ':')),
-    (('ansiyellow', '+==+'), ('ansired', '-'), ('', '....'), ('ansired', '-'), ('ansiyellow', '#%%%##%%%%%***'), ('ansired', '-----'), ('', '... . . . . .  ... ')),
-    (('ansiyellow', '='), ('ansired', '--'), ('', ':.. .'), ('ansiyellow', '+#@%%%%#*#*#*++*='), ('ansired', '-=:'), ('', '. .. .   . ........ ')),
-    (('', ':.. . . ..'), ('ansired', ':'), ('ansiyellow', '+*%%#*++*+'), ('ansired', '='), ('ansiyellow', '=++='), ('', '.  . ..  .   . . .    ')),
-    (('', '......       :'), ('ansiyellow', '+*#%##*##*+'), ('', '. .  ..                ')),
-    (('', '.. .'), ('ansired', '.:'), ('', '   .. .  .----'), ('ansired', '=--'), ('', ':    .          . ..  .  ')),
-    (('', ' ....'), ('ansired', ':'), ('', '.       .        . ..  .          .       ')),
-    (('', '    '), ('ansired', '::='), ('', '.        . .  .  . .    ....:'), ('ansired', '::---=-=='), ('ansiyellow', '=+=')),
-    (('', '.. .'), ('ansired', '.---'), ('', '   .        .      .'), ('ansired', ':='), ('ansiyellow', '='), ('ansired', '=-'), ('ansiyellow', '+'), ('ansired', '=-'), ('ansiyellow', '='), ('ansired', '=='), ('ansiyellow', '+++='), ('ansired', '=='), ('ansiyellow', '=='), ('ansired', '-')),
-    (('', '  ..'), ('ansired', ':--=:'), ('', '.   .'), ('ansired', ':.'), ('', '.   .    .'), ('ansired', '-'), ('ansiyellow', '**#*=+'), ('ansired', ':'), ('', '..'), ('ansired', '-:'), ('', '.'), ('ansired', '='), ('ansiyellow', '='), ('ansired', '-'), ('', ':.'), ('ansired', '-==-')),
-    (('', '   .'), ('ansired', ':-=--:'), ('', '.'), ('ansired', '--::.'), ('', '   .   :'), ('ansired', '-'), ('ansiyellow', '*#*#*+=='), ('ansired', ':'), ('', '.'), ('ansired', '==='), ('ansiyellow', '=+='), ('ansired', '=--'), ('ansiyellow', '='), ('ansired', '='), ('ansiyellow', '==')),
-    (('', '   .'), ('ansired', '.----=--:.'), ('', '... .   .'), ('ansired', '='), ('ansiyellow', '**+*#*==+'), ('', '.'), ('ansired', '.==='), ('ansiyellow', '+=='), ('ansired', '--=='), ('ansiyellow', '='), ('ansired', '=-')),
-    (('', '  ..'), ('ansired', ':::-:--::'), ('', '..  .    .'), ('ansired', '='), ('ansiyellow', '*++*#*'), ('ansired', '='), ('ansiyellow', '=='), ('', '.'), ('ansired', ':=='), ('ansiyellow', '=*+'), ('ansired', '=-'), ('', ' '), ('ansired', ':-'), ('ansiyellow', '***')),
-    (('', '  . '), ('ansired', ':'), ('ansiyellow', '='), ('ansired', '==-----:-:'), ('', '    . '), ('ansired', ':'), ('ansiyellow', '=*==**+'), ('ansired', '==='), ('', '.'), ('ansired', ':-'), ('ansiyellow', '+*+*+'), ('ansired', ':'), ('', '.'), ('ansired', ':+'), ('ansiyellow', '+'), ('ansired', '='), ('ansiyellow', '=')),
-    (('', '    '), ('ansired', '='), ('ansiyellow', '*+'), ('ansired', '==----:-:'), ('', '   .  '), ('ansired', ':'), ('ansiyellow', '=++=++='), ('ansired', '---=-==---='), ('', '. .'), ('ansired', ':'), ('', '.'), ('ansired', ':=')),
-    (('', '    '), ('ansiyellow', '+*'), ('ansired', '=--:-:::-:'), ('', '   .  '), ('ansired', '-'), ('ansiyellow', '=+=+*#+'), ('ansired', '='), ('ansiyellow', '=='), ('ansired', ':---=:::'), ('', ' ..'), ('ansired', '-.:=')),
-    (('', ' .  '), ('ansired', ':=-::.:==-::'), ('', '      '), ('ansired', '-'), ('ansiyellow', '==+=*#+'), ('ansired', '='), ('ansiyellow', '='), ('ansired', '='), ('', '.'), ('ansired', '-=--==='), ('', ':.'), ('ansired', '='), ('ansiyellow', '+*+=')),
-    (('', '     '), ('ansired', '-'), ('ansiyellow', '**'), ('ansired', '-::==-:.'), ('', '      '), ('ansired', '-='), ('ansiyellow', '=+=*#+'), ('ansired', '=-'), ('ansiyellow', '=='), ('ansired', '=='), ('ansiyellow', '=+*'), ('ansired', '=:'), ('', '..'), ('ansired', '-'), ('ansiyellow', '**++')),
-    (('', '  .  .'), ('ansiyellow', '+*'), ('ansired', '=::--:.'), ('', ' .    .'), ('ansired', ':='), ('ansiyellow', '=+=*+='), ('ansired', '==---='), ('ansiyellow', '++*'), ('ansired', '=:'), ('', ' .'), ('ansired', '--=--')),
-    (('', ' . .  .'), ('ansired', '--::::'), ('', '        .'), ('ansired', '-'), ('ansiyellow', '=++=+'), ('ansired', '==-='), ('', '..'), ('ansired', '-=='), ('ansiyellow', '=+'), ('ansired', '--'), ('', '..'), ('ansired', '----'), ('ansiyellow', '=')),
-    (('', '    .  .'), ('ansired', ':::'), ('', '. . .  . .'), ('ansired', '--==-==-=-'), ('ansiyellow', '='), ('', '.'), ('ansired', ':'), ('ansiyellow', '+=+'), ('ansired', '='), ('ansiyellow', '='), ('ansired', '=-'), ('', '.'), ('ansired', ':---==')),
+    (
+        ("ansiyellow", "+=++"),
+        ("", "--:="),
+        ("ansiyellow", "+*##%%#@%%%%%####%###%%%@%%%%%*="),
+        ("", "---"),
+        ("ansicyan", "+"),
+        ("", "+#*"),
+        ("ansiyellow", "*"),
+    ),
+    (
+        ("ansiyellow", "="),
+        ("", "+=:."),
+        ("ansired", ":"),
+        ("ansiyellow", "*##%%%#%%%##@"),
+        ("ansibrightyellow", "@@"),
+        ("ansiyellow", "%%%%@%#%%%@%@%@%%"),
+        ("ansibrightyellow", "%"),
+        ("ansiyellow", "%#+"),
+        ("", "=.==*#"),
+    ),
+    (
+        ("", "+"),
+        ("ansiyellow", "="),
+        ("ansired", "=-"),
+        ("ansiyellow", "+####%%#%%"),
+        ("ansibrightyellow", "@"),
+        ("ansiyellow", "%*+*"),
+        ("", "==---==="),
+        ("ansiyellow", "+##%"),
+        ("ansibrightyellow", "@%"),
+        ("ansiyellow", "@%@%@"),
+        ("ansibrightyellow", "@%"),
+        ("ansiyellow", "%"),
+        ("ansibrightyellow", "%"),
+        ("ansiyellow", "#="),
+        ("", "..=+"),
+    ),
+    (
+        ("ansiblue", ":"),
+        ("", "."),
+        ("ansiyellow", "+###%%%#%%%*-"),
+        ("", ":.    ...... ..."),
+        ("ansired", "-"),
+        ("ansiyellow", "*%@%%"),
+        ("ansibrightyellow", "@%"),
+        ("ansiyellow", "%%%%%*"),
+        ("", ". :"),
+    ),
+    (
+        ("", ":"),
+        ("ansiyellow", "*##%#%#%"),
+        ("ansibrightyellow", "%"),
+        ("ansiyellow", "%="),
+        ("", ". . . .. .::::..    .:"),
+        ("ansiyellow", "*%%%"),
+        ("ansibrightyellow", "@"),
+        ("ansiyellow", "%%%#%%#"),
+        ("", ":."),
+    ),
+    (
+        ("ansiyellow", "*##%##"),
+        ("ansibrightyellow", "%"),
+        ("ansiyellow", "%#*"),
+        ("", ". ......   . .....   . . :"),
+        ("ansiyellow", "#%%%%%%%#%%="),
+    ),
+    (
+        ("ansiyellow", "#*#%#%%%*"),
+        ("", "  . ... .:"),
+        ("ansired", "-"),
+        ("ansiyellow", "**"),
+        ("ansired", "-"),
+        ("", "--:..  .  .. :"),
+        ("ansiyellow", "#%%%%%%%%#*"),
+    ),
+    (
+        ("ansiyellow", "*######*"),
+        ("", ". . .. :"),
+        ("ansiyellow", "*%"),
+        ("ansibrightyellow", "@@"),
+        ("", "@@"),
+        ("ansibrightyellow", "@"),
+        ("ansiyellow", "@#*"),
+        ("ansired", "="),
+        ("", "..      . ."),
+        ("ansiyellow", "#%%%#%###*"),
+    ),
+    (
+        ("ansiyellow", "#####%#"),
+        ("ansired", "-"),
+        ("", "   . ."),
+        ("ansiyellow", "+"),
+        ("ansibrightyellow", "@@@@"),
+        ("", "@"),
+        ("ansibrightyellow", "@@@@"),
+        ("ansiyellow", "@@#*"),
+        ("ansired", "-"),
+        ("", ":.       :"),
+        ("ansiyellow", "%####%#%#"),
+    ),
+    (
+        ("ansiyellow", "*####%*"),
+        ("", "   . :"),
+        ("ansiyellow", "#"),
+        ("ansibrightyellow", "@"),
+        ("ansiyellow", "%#"),
+        ("", "#%"),
+        ("ansibrightyellow", "@@@@"),
+        ("ansiyellow", "@%*++*"),
+        ("ansired", "="),
+        ("", "...      "),
+        ("ansiyellow", "+%%%####%"),
+    ),
+    (
+        ("ansiyellow", "####%#+"),
+        ("", "     "),
+        ("ansiyellow", "##+"),
+        ("ansired", "==-="),
+        ("ansiyellow", "*@"),
+        ("ansibrightyellow", "%"),
+        ("ansiyellow", "+"),
+        ("ansired", "--=="),
+        ("ansiyellow", "++="),
+        ("ansired", "-"),
+        ("", ".       "),
+        ("ansired", "-"),
+        ("ansiyellow", "%##**#%%"),
+    ),
+    (
+        ("ansiyellow", "######="),
+        ("", " . .."),
+        ("ansiyellow", "#+=+"),
+        ("ansired", ":"),
+        ("ansiyellow", "++#"),
+        ("ansibrightyellow", "@"),
+        ("ansiyellow", "#++="),
+        ("ansired", ":"),
+        ("", ":"),
+        ("ansired", ":"),
+        ("ansiyellow", "+#+"),
+        ("", ":.      :"),
+        ("ansiyellow", "%#######"),
+    ),
+    (
+        ("ansiyellow", "#####%="),
+        ("", "    "),
+        ("ansired", ":"),
+        ("ansibrightyellow", "@"),
+        ("", "@@"),
+        ("ansiyellow", "%#%%@"),
+        ("ansibrightyellow", "@"),
+        ("ansiyellow", "*"),
+        ("ansired", "="),
+        ("ansiyellow", "%%**#%"),
+        ("ansibrightyellow", "%"),
+        ("ansiyellow", "+"),
+        ("", ":...    :"),
+        ("ansiyellow", "#*##%###"),
+    ),
+    (
+        ("ansiyellow", "##%#%%*"),
+        ("", ".  ."),
+        ("ansired", ":"),
+        ("ansiyellow", "#"),
+        ("ansibrightyellow", "@@@@@@@@"),
+        ("ansiyellow", "#"),
+        ("ansired", "-"),
+        ("ansiyellow", "#@@%%%*"),
+        ("ansired", "--="),
+        ("", ":     "),
+        ("ansired", "="),
+        ("ansiyellow", "##*#%%%#"),
+    ),
+    (
+        ("ansiyellow", "###%###"),
+        ("ansired", ":"),
+        ("", "  "),
+        ("ansired", "-"),
+        ("ansiyellow", "*"),
+        ("ansired", "-"),
+        ("ansiyellow", "*@"),
+        ("ansibrightyellow", "@@@@"),
+        ("ansiyellow", "#%#"),
+        ("ansired", "="),
+        ("ansiyellow", "+"),
+        ("ansibrightyellow", "@"),
+        ("ansiyellow", "@%#"),
+        ("ansired", "+:"),
+        ("", "."),
+        ("ansired", "--"),
+        ("", "..    "),
+        ("ansiyellow", "*###%%%##"),
+    ),
+    (
+        ("ansiyellow", "+######="),
+        ("", "   .:"),
+        ("ansired", ":"),
+        ("ansiyellow", "+%"),
+        ("ansibrightyellow", "@"),
+        ("ansiyellow", "#+"),
+        ("ansired", "-=:"),
+        ("", ":"),
+        ("ansired", "-"),
+        ("ansiyellow", "+%#"),
+        ("ansired", "=:"),
+        ("", "."),
+        ("ansired", ":"),
+        ("", "..     "),
+        ("ansired", "-"),
+        ("ansiyellow", "%%%%#%*#*"),
+    ),
+    (
+        ("ansiyellow", "+**%%%##"),
+        ("ansired", ":"),
+        ("", "   "),
+        ("ansired", ":"),
+        ("", "."),
+        ("ansiyellow", "=#*"),
+        ("ansired", "-="),
+        ("ansiyellow", "+*"),
+        ("ansired", "=-::"),
+        ("ansiyellow", "+%"),
+        ("ansired", "-"),
+        ("", ".."),
+        ("ansired", "."),
+        ("", ":     ."),
+        ("ansiyellow", "*%##%%#%#"),
+        ("", "."),
+    ),
+    (
+        ("", ":"),
+        ("ansiyellow", "+##%%%##"),
+        ("ansired", "-"),
+        ("", "  "),
+        ("ansired", "::-"),
+        ("ansiyellow", "+"),
+        ("ansired", "="),
+        ("ansiyellow", "+*+"),
+        ("ansired", "-:-"),
+        ("ansiyellow", "++"),
+        ("ansired", "-"),
+        ("ansiyellow", "+"),
+        ("ansired", "-"),
+        ("", " ."),
+        ("ansired", ":"),
+        ("", ".     "),
+        ("ansiyellow", "+##%%##%#"),
+        ("", "::"),
+    ),
+    (
+        ("ansired", "-"),
+        ("", "-"),
+        ("ansiyellow", "***##%##+"),
+        ("", ":."),
+        ("ansired", "::"),
+        ("", "."),
+        ("ansired", "--"),
+        ("ansiyellow", "+**+++"),
+        ("ansired", "--:"),
+        ("", "..... .   "),
+        ("ansiyellow", "###%##"),
+        ("ansibrightyellow", "@"),
+        ("ansiyellow", "*"),
+        ("", ":-"),
+        ("ansiyellow", "="),
+    ),
+    (
+        ("ansiyellow", "++"),
+        ("", "=::"),
+        ("ansiyellow", "+#*####"),
+        ("ansired", "::"),
+        ("ansiyellow", "+"),
+        ("", "..:"),
+        ("ansired", ":--=--"),
+        ("", ":.. ."),
+        ("ansired", ":"),
+        ("", "...    "),
+        ("ansired", "-"),
+        ("ansiyellow", "%%###*"),
+        ("", "---"),
+        ("ansiyellow", "+"),
+    ),
+    (
+        ("ansiyellow", "=#"),
+        ("", "==:"),
+        ("ansiyellow", "+###+"),
+        ("ansired", "-"),
+        ("", ". ."),
+        ("ansiyellow", "%#"),
+        ("ansired", ":"),
+        ("", ". .....  ."),
+        ("ansired", ":::"),
+        ("", ". .. .  "),
+        ("ansiyellow", "+="),
+        ("ansired", "--"),
+        ("", ":-="),
+        ("ansiyellow", "-=+"),
+    ),
+    (
+        ("ansiyellow", "*=++"),
+        ("ansired", "=-"),
+        ("ansiyellow", "=="),
+        ("ansired", "-"),
+        ("", "    "),
+        ("ansired", "-"),
+        ("ansiyellow", "%%%*"),
+        ("ansired", "-"),
+        ("", ".     ."),
+        ("ansired", "::-:"),
+        ("", "..  ....  .-="),
+        ("ansiyellow", "=+*#*"),
+    ),
+    (
+        ("ansiyellow", "*"),
+        ("ansired", "-"),
+        ("ansiyellow", "=+="),
+        ("ansired", "-:"),
+        ("", ".  ."),
+        ("ansired", "-"),
+        ("ansiyellow", "%%#%@@#*="),
+        ("ansired", "=--::::-:"),
+        ("", ". ...    .. ....:"),
+        ("ansired", ":"),
+    ),
+    (
+        ("ansiyellow", "+==+"),
+        ("ansired", "-"),
+        ("", "...."),
+        ("ansired", "-"),
+        ("ansiyellow", "#%%%##%%%%%***"),
+        ("ansired", "-----"),
+        ("", "... . . . . .  ... "),
+    ),
+    (
+        ("ansiyellow", "="),
+        ("ansired", "--"),
+        ("", ":.. ."),
+        ("ansiyellow", "+#@%%%%#*#*#*++*="),
+        ("ansired", "-=:"),
+        ("", ". .. .   . ........ "),
+    ),
+    (
+        ("", ":.. . . .."),
+        ("ansired", ":"),
+        ("ansiyellow", "+*%%#*++*+"),
+        ("ansired", "="),
+        ("ansiyellow", "=++="),
+        ("", ".  . ..  .   . . .    "),
+    ),
+    (("", "......       :"), ("ansiyellow", "+*#%##*##*+"), ("", ". .  ..                ")),
+    (
+        ("", ".. ."),
+        ("ansired", ".:"),
+        ("", "   .. .  .----"),
+        ("ansired", "=--"),
+        ("", ":    .          . ..  .  "),
+    ),
+    (("", " ...."), ("ansired", ":"), ("", ".       .        . ..  .          .       ")),
+    (
+        ("", "    "),
+        ("ansired", "::="),
+        ("", ".        . .  .  . .    ....:"),
+        ("ansired", "::---=-=="),
+        ("ansiyellow", "=+="),
+    ),
+    (
+        ("", ".. ."),
+        ("ansired", ".---"),
+        ("", "   .        .      ."),
+        ("ansired", ":="),
+        ("ansiyellow", "="),
+        ("ansired", "=-"),
+        ("ansiyellow", "+"),
+        ("ansired", "=-"),
+        ("ansiyellow", "="),
+        ("ansired", "=="),
+        ("ansiyellow", "+++="),
+        ("ansired", "=="),
+        ("ansiyellow", "=="),
+        ("ansired", "-"),
+    ),
+    (
+        ("", "  .."),
+        ("ansired", ":--=:"),
+        ("", ".   ."),
+        ("ansired", ":."),
+        ("", ".   .    ."),
+        ("ansired", "-"),
+        ("ansiyellow", "**#*=+"),
+        ("ansired", ":"),
+        ("", ".."),
+        ("ansired", "-:"),
+        ("", "."),
+        ("ansired", "="),
+        ("ansiyellow", "="),
+        ("ansired", "-"),
+        ("", ":."),
+        ("ansired", "-==-"),
+    ),
+    (
+        ("", "   ."),
+        ("ansired", ":-=--:"),
+        ("", "."),
+        ("ansired", "--::."),
+        ("", "   .   :"),
+        ("ansired", "-"),
+        ("ansiyellow", "*#*#*+=="),
+        ("ansired", ":"),
+        ("", "."),
+        ("ansired", "==="),
+        ("ansiyellow", "=+="),
+        ("ansired", "=--"),
+        ("ansiyellow", "="),
+        ("ansired", "="),
+        ("ansiyellow", "=="),
+    ),
+    (
+        ("", "   ."),
+        ("ansired", ".----=--:."),
+        ("", "... .   ."),
+        ("ansired", "="),
+        ("ansiyellow", "**+*#*==+"),
+        ("", "."),
+        ("ansired", ".==="),
+        ("ansiyellow", "+=="),
+        ("ansired", "--=="),
+        ("ansiyellow", "="),
+        ("ansired", "=-"),
+    ),
+    (
+        ("", "  .."),
+        ("ansired", ":::-:--::"),
+        ("", "..  .    ."),
+        ("ansired", "="),
+        ("ansiyellow", "*++*#*"),
+        ("ansired", "="),
+        ("ansiyellow", "=="),
+        ("", "."),
+        ("ansired", ":=="),
+        ("ansiyellow", "=*+"),
+        ("ansired", "=-"),
+        ("", " "),
+        ("ansired", ":-"),
+        ("ansiyellow", "***"),
+    ),
+    (
+        ("", "  . "),
+        ("ansired", ":"),
+        ("ansiyellow", "="),
+        ("ansired", "==-----:-:"),
+        ("", "    . "),
+        ("ansired", ":"),
+        ("ansiyellow", "=*==**+"),
+        ("ansired", "==="),
+        ("", "."),
+        ("ansired", ":-"),
+        ("ansiyellow", "+*+*+"),
+        ("ansired", ":"),
+        ("", "."),
+        ("ansired", ":+"),
+        ("ansiyellow", "+"),
+        ("ansired", "="),
+        ("ansiyellow", "="),
+    ),
+    (
+        ("", "    "),
+        ("ansired", "="),
+        ("ansiyellow", "*+"),
+        ("ansired", "==----:-:"),
+        ("", "   .  "),
+        ("ansired", ":"),
+        ("ansiyellow", "=++=++="),
+        ("ansired", "---=-==---="),
+        ("", ". ."),
+        ("ansired", ":"),
+        ("", "."),
+        ("ansired", ":="),
+    ),
+    (
+        ("", "    "),
+        ("ansiyellow", "+*"),
+        ("ansired", "=--:-:::-:"),
+        ("", "   .  "),
+        ("ansired", "-"),
+        ("ansiyellow", "=+=+*#+"),
+        ("ansired", "="),
+        ("ansiyellow", "=="),
+        ("ansired", ":---=:::"),
+        ("", " .."),
+        ("ansired", "-.:="),
+    ),
+    (
+        ("", " .  "),
+        ("ansired", ":=-::.:==-::"),
+        ("", "      "),
+        ("ansired", "-"),
+        ("ansiyellow", "==+=*#+"),
+        ("ansired", "="),
+        ("ansiyellow", "="),
+        ("ansired", "="),
+        ("", "."),
+        ("ansired", "-=--==="),
+        ("", ":."),
+        ("ansired", "="),
+        ("ansiyellow", "+*+="),
+    ),
+    (
+        ("", "     "),
+        ("ansired", "-"),
+        ("ansiyellow", "**"),
+        ("ansired", "-::==-:."),
+        ("", "      "),
+        ("ansired", "-="),
+        ("ansiyellow", "=+=*#+"),
+        ("ansired", "=-"),
+        ("ansiyellow", "=="),
+        ("ansired", "=="),
+        ("ansiyellow", "=+*"),
+        ("ansired", "=:"),
+        ("", ".."),
+        ("ansired", "-"),
+        ("ansiyellow", "**++"),
+    ),
+    (
+        ("", "  .  ."),
+        ("ansiyellow", "+*"),
+        ("ansired", "=::--:."),
+        ("", " .    ."),
+        ("ansired", ":="),
+        ("ansiyellow", "=+=*+="),
+        ("ansired", "==---="),
+        ("ansiyellow", "++*"),
+        ("ansired", "=:"),
+        ("", " ."),
+        ("ansired", "--=--"),
+    ),
+    (
+        ("", " . .  ."),
+        ("ansired", "--::::"),
+        ("", "        ."),
+        ("ansired", "-"),
+        ("ansiyellow", "=++=+"),
+        ("ansired", "==-="),
+        ("", ".."),
+        ("ansired", "-=="),
+        ("ansiyellow", "=+"),
+        ("ansired", "--"),
+        ("", ".."),
+        ("ansired", "----"),
+        ("ansiyellow", "="),
+    ),
+    (
+        ("", "    .  ."),
+        ("ansired", ":::"),
+        ("", ". . .  . ."),
+        ("ansired", "--==-==-=-"),
+        ("ansiyellow", "="),
+        ("", "."),
+        ("ansired", ":"),
+        ("ansiyellow", "+=+"),
+        ("ansired", "="),
+        ("ansiyellow", "="),
+        ("ansired", "=-"),
+        ("", "."),
+        ("ansired", ":---=="),
+    ),
 )
 
 
 UI_EASTER_MICHAEL = (
-    (('ansired', '+='), ('', '.--:.::..:.  ................:.:::::::::..    ')),
-    (('ansired', '=='), ('', ':....:::.:.   ............:.:.:..:::::::.     ')),
-    (('', '.+'), ('ansired', '++*='), ('', '-...:... ................:.:...:....      ')),
-    (('', ' :='), ('ansired', '-*'), ('ansiyellow', '#%*'), ('ansired', '+-'), ('', '::. .........:-'), ('ansired', '-===-'), ('', ':::.::.::... .    ')),
-    (('', '  :-.:'), ('ansired', '=*'), ('ansiyellow', '##'), ('ansired', '+='), ('', '-:+='), ('ansired', '+::-'), ('', ':...:'), ('ansired', '-=+'), ('ansiyellow', '**'), ('ansired', '+'), ('', '-.:..:..:..     .')),
-    (('', '   -:  ..:'), ('ansired', '--'), ('', '===*#'), ('ansiyellow', '#'), ('ansired', '+-=:'), ('', '. ..'), ('ansired', '-='), ('ansiyellow', '*%#*'), ('ansired', '-'), ('', ':::::... ..:::.')),
-    (('', '.   -:     --:-:---:.'), ('ansired', ':'), ('', '. :'), ('ansired', ':+*+'), ('ansiyellow', '#'), ('ansired', '+=-'), ('', ':::::.. .--::..')),
-    (('', '.    -: . .. ..     ..:::'), ('ansired', ':+++-'), ('', ':-:::.. ..--:.:...')),
-    (('', ':..   -:          .:::::.:'), ('ansired', ':=-==-'), ('', '::.::-'), ('ansired', '-='), ('', '::...   ')),
-    (('', '.:::.. -.  .      .: ..::.:+'), ('ansiyellow', '#'), ('', '#%'), ('ansiyellow', '%#'), ('', '++##'), ('ansired', '+'), ('', '-:.... .  ')),
-    (('', ':::'), ('ansired', '::'), ('', '.  -.      .  '), ('ansired', '-'), ('', '-..--'), ('ansiblue', '+*'), ('', '+-+**#**++=....      ')),
-    (('', '::'), ('ansired', '::-:'), ('', '   -.      . :'), ('ansimagenta', '%'), ('ansiblue', '+=**+-'), ('', '. :==:-=+='), ('ansired', '='), ('', ': .       ')),
-    (('', ':'), ('ansired', '::--::::.'), ('', '-.   .. ..:'), ('ansimagenta', '#+'), ('ansiblue', '-=+'), ('', ':   .::'), ('ansired', '-++--=-'), ('', '..      ')),
-    (('', '.:'), ('ansired', ':::------=:'), ('', ' . ....'), ('ansiblue', '-'), ('', ':'), ('ansimagenta', '*#*'), ('ansiblue', '='), ('', ': ..'), ('ansired', '.::=--:--==-'), ('', '.     ')),
-    (('', '..'), ('ansired', ':-:-:-:--=-'), ('', '...  ..:'), ('ansiblue', '-:'), ('', '='), ('ansimagenta', '*'), ('ansired', '='), ('', '..'), ('ansired', '.:::-:---=---:'), ('', ':... .')),
-    (('', '.:'), ('ansired', '.-:::---::'), ('', '. ....:'), ('ansiblue', '-=+'), ('ansicyan', '*#'), ('ansimagenta', '#+'), ('ansired', '-'), ('', '.'), ('ansired', ':==:------::'), ('', '..      ')),
-    (('', '.'), ('ansired', '.:--:--:::'), ('', '. ...'), ('ansiblue', '-'), ('', '.'), ('ansiblue', '-'), ('ansicyan', '*'), ('ansimagenta', '#'), ('ansicyan', '#%'), ('ansimagenta', '@%'), ('ansicyan', '%'), ('ansimagenta', '+'), ('ansired', '+:=+.:.:'), ('', '.   ...-'), ('ansired', '+'), ('', ':   ')),
-    (('', '.'), ('ansired', ':-------:'), ('', ' .::..::.'), ('ansiblue', '=+'), ('ansicyan', '#'), ('ansimagenta', '*%'), ('', '%@'), ('ansimagenta', '%'), ('ansiyellow', '@'), ('ansired', '=='), ('', ':..        ..'), ('ansired', '-'), ('ansiyellow', '*'), ('ansired', '+'), ('', '-:')),
-    (('', ' '), ('ansired', '--=---==+*-'), ('', ':--:....'), ('ansiblue', '-+'), ('ansimagenta', '#'), ('', '#@'), ('ansimagenta', '@'), ('ansiyellow', '@'), ('', '%%#+==----:.     .'), ('ansired', '-+*')),
-    (('', '.'), ('ansired', '---=-+'), ('ansibrightred', '#++##'), ('ansired', '='), ('', '-'), ('ansired', '='), ('', '=-:::-=+#'), ('ansiyellow', '%@'), ('', '#%@@@#**++**'), ('ansiblue', '='), ('', '. . .    ')),
-    (('', ' '), ('ansired', ':=---'), ('ansibrightred', '**+*#'), ('ansiyellow', '%%'), ('ansired', '*'), ('', '===:::-.'), ('ansired', '=='), ('ansiyellow', '%'), ('ansimagenta', '%'), ('', '#%%*%'), ('ansiyellow', '@'), ('', '%##'), ('ansimagenta', '*'), ('ansiblue', '++'), ('', ':  ..::   ')),
-    (('', '  '), ('ansired', ':---:-'), ('ansibrightred', '===*'), ('ansiyellow', '@@#'), ('ansired', '-='), ('', '-.=:..'), ('ansired', '-'), ('ansiyellow', '@'), ('ansimagenta', '*'), ('', '-###%'), ('ansiyellow', '%@%'), ('', '+'), ('ansiblue', '+'), ('', ':.  .:::.   ')),
-    (('', '   ..'), ('ansired', ':='), ('ansibrightred', '='), ('ansired', '=-==='), ('ansibrightred', '#'), ('ansiyellow', '@%'), ('ansired', '='), ('', '*=..=..'), ('ansired', '+'), ('ansiyellow', '%'), ('ansired', '='), ('', '-'), ('ansicyan', '#'), ('', '#'), ('ansiyellow', '#@@%'), ('', ':  .:'), ('ansired', '-='), ('', '-      ')),
-    (('', '    .'), ('ansired', '+'), ('ansibrightred', '+=='), ('ansired', '-'), ('ansibrightred', '==='), ('ansired', '-'), ('ansibrightred', '*#'), ('ansired', '+'), ('', '-.-=. :.:'), ('ansired', '+'), ('', ':'), ('ansiblue', '-'), ('ansired', '-='), ('ansiyellow', '*#%%'), ('ansired', '-'), ('', '-'), ('ansired', '=+'), ('', '-        ')),
-    (('', '  :'), ('ansired', '='), ('ansibrightred', '*#++++++**+'), ('ansired', '='), ('', '...-:  -: .::.:'), ('ansired', '-=+'), ('ansiyellow', '%%'), ('ansired', '='), ('', '           ')),
-    (('', ' .'), ('ansibrightred', '#'), ('ansiyellow', '%'), ('ansibrightred', '%#**+*##*'), ('ansired', '+:'), ('', '..:::.......     .'), ('ansired', ':='), ('ansiyellow', '*@*'), ('', ':         ')),
-    (('', '  '), ('ansired', '-'), ('ansibrightred', '####*+++='), ('ansired', '='), ('', '. :'), ('ansired', ':--:'), ('', '.   .         .'), ('ansired', '='), ('ansiyellow', '*@%'), ('', ':        ')),
-    (('', '. '), ('ansired', '='), ('ansibrightred', '#%@#%*+'), ('ansired', '=::'), ('', '   '), ('ansired', ':----'), ('', '              '), ('ansired', '-+*'), ('ansiyellow', '#%'), ('', '-       ')),
-    (('', ' .'), ('ansired', '-*+===:'), ('', '.      :'), ('ansired', '+=='), ('', ':      . .:.    :'), ('ansired', '+**'), ('ansiyellow', '*'), ('', '-.     ')),
-    (('', '         . .    :'), ('ansired', '=+=:'), ('', '         .:     .-'), ('ansiblue', '-'), ('ansired', '+*'), ('', '     .')),
-    (('', '      .         :'), ('ansired', '==+=-'), ('', '                .'), ('ansired', '-='), ('ansiyellow', '%'), ('ansired', '='), ('', '.'), ('ansired', '---'), ('', '.')),
-    (('', '  ..             '), ('ansired', ':=+=-'), ('', ':.         .:'), ('ansired', ':-++=-+'), ('ansiyellow', '%'), ('ansired', '*'), ('ansiyellow', '*'), ('ansired', '*++')),
-    (('', '..... ..    .    .'), ('ansired', ':-=-:'), ('', '...      ...'), ('ansired', '--:==*:-+'), ('ansiyellow', '*'), ('ansired', '*'), ('ansiyellow', '*#')),
-    (('', '....   ..:. ..     ::'), ('ansired', '='), ('', '-:    ...:'), ('ansired', ':-==+=:::'), ('', ':   .'), ('ansired', '+-')),
-    (('', ' ..       ::....    .'), ('ansired', '-*-'), ('', ' ......'), ('ansired', '-+'), ('ansiyellow', '#%#'), ('ansired', '*=:'), ('', '.  ..:'), ('ansired', '=+-')),
-    (('', '           ....      .'), ('ansired', '='), ('ansiyellow', '#'), ('', '.  ...'), ('ansired', ':.+'), ('ansiyellow', '%'), ('ansired', '*+-'), ('', '..   :.....')),
-    (('', '  .       ...         '), ('ansired', '='), ('ansiyellow', '%'), ('ansired', '+'), ('', '    ..:'), ('ansired', ':--:'), ('', ':.     .    ')),
-    (('', '  ..       .::.      .'), ('ansired', '+'), ('ansiyellow', '%'), ('ansired', '+'), ('', '   .'), ('ansired', ':'), ('', '.'), ('ansired', '::'), ('', '.   .          ')),
+    (("ansired", "+="), ("", ".--:.::..:.  ................:.:::::::::..    ")),
+    (("ansired", "=="), ("", ":....:::.:.   ............:.:.:..:::::::.     ")),
+    (("", ".+"), ("ansired", "++*="), ("", "-...:... ................:.:...:....      ")),
+    (
+        ("", " :="),
+        ("ansired", "-*"),
+        ("ansiyellow", "#%*"),
+        ("ansired", "+-"),
+        ("", "::. .........:-"),
+        ("ansired", "-===-"),
+        ("", ":::.::.::... .    "),
+    ),
+    (
+        ("", "  :-.:"),
+        ("ansired", "=*"),
+        ("ansiyellow", "##"),
+        ("ansired", "+="),
+        ("", "-:+="),
+        ("ansired", "+::-"),
+        ("", ":...:"),
+        ("ansired", "-=+"),
+        ("ansiyellow", "**"),
+        ("ansired", "+"),
+        ("", "-.:..:..:..     ."),
+    ),
+    (
+        ("", "   -:  ..:"),
+        ("ansired", "--"),
+        ("", "===*#"),
+        ("ansiyellow", "#"),
+        ("ansired", "+-=:"),
+        ("", ". .."),
+        ("ansired", "-="),
+        ("ansiyellow", "*%#*"),
+        ("ansired", "-"),
+        ("", ":::::... ..:::."),
+    ),
+    (
+        ("", ".   -:     --:-:---:."),
+        ("ansired", ":"),
+        ("", ". :"),
+        ("ansired", ":+*+"),
+        ("ansiyellow", "#"),
+        ("ansired", "+=-"),
+        ("", ":::::.. .--::.."),
+    ),
+    (("", ".    -: . .. ..     ..:::"), ("ansired", ":+++-"), ("", ":-:::.. ..--:.:...")),
+    (
+        ("", ":..   -:          .:::::.:"),
+        ("ansired", ":=-==-"),
+        ("", "::.::-"),
+        ("ansired", "-="),
+        ("", "::...   "),
+    ),
+    (
+        ("", ".:::.. -.  .      .: ..::.:+"),
+        ("ansiyellow", "#"),
+        ("", "#%"),
+        ("ansiyellow", "%#"),
+        ("", "++##"),
+        ("ansired", "+"),
+        ("", "-:.... .  "),
+    ),
+    (
+        ("", ":::"),
+        ("ansired", "::"),
+        ("", ".  -.      .  "),
+        ("ansired", "-"),
+        ("", "-..--"),
+        ("ansiblue", "+*"),
+        ("", "+-+**#**++=....      "),
+    ),
+    (
+        ("", "::"),
+        ("ansired", "::-:"),
+        ("", "   -.      . :"),
+        ("ansimagenta", "%"),
+        ("ansiblue", "+=**+-"),
+        ("", ". :==:-=+="),
+        ("ansired", "="),
+        ("", ": .       "),
+    ),
+    (
+        ("", ":"),
+        ("ansired", "::--::::."),
+        ("", "-.   .. ..:"),
+        ("ansimagenta", "#+"),
+        ("ansiblue", "-=+"),
+        ("", ":   .::"),
+        ("ansired", "-++--=-"),
+        ("", "..      "),
+    ),
+    (
+        ("", ".:"),
+        ("ansired", ":::------=:"),
+        ("", " . ...."),
+        ("ansiblue", "-"),
+        ("", ":"),
+        ("ansimagenta", "*#*"),
+        ("ansiblue", "="),
+        ("", ": .."),
+        ("ansired", ".::=--:--==-"),
+        ("", ".     "),
+    ),
+    (
+        ("", ".."),
+        ("ansired", ":-:-:-:--=-"),
+        ("", "...  ..:"),
+        ("ansiblue", "-:"),
+        ("", "="),
+        ("ansimagenta", "*"),
+        ("ansired", "="),
+        ("", ".."),
+        ("ansired", ".:::-:---=---:"),
+        ("", ":... ."),
+    ),
+    (
+        ("", ".:"),
+        ("ansired", ".-:::---::"),
+        ("", ". ....:"),
+        ("ansiblue", "-=+"),
+        ("ansicyan", "*#"),
+        ("ansimagenta", "#+"),
+        ("ansired", "-"),
+        ("", "."),
+        ("ansired", ":==:------::"),
+        ("", "..      "),
+    ),
+    (
+        ("", "."),
+        ("ansired", ".:--:--:::"),
+        ("", ". ..."),
+        ("ansiblue", "-"),
+        ("", "."),
+        ("ansiblue", "-"),
+        ("ansicyan", "*"),
+        ("ansimagenta", "#"),
+        ("ansicyan", "#%"),
+        ("ansimagenta", "@%"),
+        ("ansicyan", "%"),
+        ("ansimagenta", "+"),
+        ("ansired", "+:=+.:.:"),
+        ("", ".   ...-"),
+        ("ansired", "+"),
+        ("", ":   "),
+    ),
+    (
+        ("", "."),
+        ("ansired", ":-------:"),
+        ("", " .::..::."),
+        ("ansiblue", "=+"),
+        ("ansicyan", "#"),
+        ("ansimagenta", "*%"),
+        ("", "%@"),
+        ("ansimagenta", "%"),
+        ("ansiyellow", "@"),
+        ("ansired", "=="),
+        ("", ":..        .."),
+        ("ansired", "-"),
+        ("ansiyellow", "*"),
+        ("ansired", "+"),
+        ("", "-:"),
+    ),
+    (
+        ("", " "),
+        ("ansired", "--=---==+*-"),
+        ("", ":--:...."),
+        ("ansiblue", "-+"),
+        ("ansimagenta", "#"),
+        ("", "#@"),
+        ("ansimagenta", "@"),
+        ("ansiyellow", "@"),
+        ("", "%%#+==----:.     ."),
+        ("ansired", "-+*"),
+    ),
+    (
+        ("", "."),
+        ("ansired", "---=-+"),
+        ("ansibrightred", "#++##"),
+        ("ansired", "="),
+        ("", "-"),
+        ("ansired", "="),
+        ("", "=-:::-=+#"),
+        ("ansiyellow", "%@"),
+        ("", "#%@@@#**++**"),
+        ("ansiblue", "="),
+        ("", ". . .    "),
+    ),
+    (
+        ("", " "),
+        ("ansired", ":=---"),
+        ("ansibrightred", "**+*#"),
+        ("ansiyellow", "%%"),
+        ("ansired", "*"),
+        ("", "===:::-."),
+        ("ansired", "=="),
+        ("ansiyellow", "%"),
+        ("ansimagenta", "%"),
+        ("", "#%%*%"),
+        ("ansiyellow", "@"),
+        ("", "%##"),
+        ("ansimagenta", "*"),
+        ("ansiblue", "++"),
+        ("", ":  ..::   "),
+    ),
+    (
+        ("", "  "),
+        ("ansired", ":---:-"),
+        ("ansibrightred", "===*"),
+        ("ansiyellow", "@@#"),
+        ("ansired", "-="),
+        ("", "-.=:.."),
+        ("ansired", "-"),
+        ("ansiyellow", "@"),
+        ("ansimagenta", "*"),
+        ("", "-###%"),
+        ("ansiyellow", "%@%"),
+        ("", "+"),
+        ("ansiblue", "+"),
+        ("", ":.  .:::.   "),
+    ),
+    (
+        ("", "   .."),
+        ("ansired", ":="),
+        ("ansibrightred", "="),
+        ("ansired", "=-==="),
+        ("ansibrightred", "#"),
+        ("ansiyellow", "@%"),
+        ("ansired", "="),
+        ("", "*=..=.."),
+        ("ansired", "+"),
+        ("ansiyellow", "%"),
+        ("ansired", "="),
+        ("", "-"),
+        ("ansicyan", "#"),
+        ("", "#"),
+        ("ansiyellow", "#@@%"),
+        ("", ":  .:"),
+        ("ansired", "-="),
+        ("", "-      "),
+    ),
+    (
+        ("", "    ."),
+        ("ansired", "+"),
+        ("ansibrightred", "+=="),
+        ("ansired", "-"),
+        ("ansibrightred", "==="),
+        ("ansired", "-"),
+        ("ansibrightred", "*#"),
+        ("ansired", "+"),
+        ("", "-.-=. :.:"),
+        ("ansired", "+"),
+        ("", ":"),
+        ("ansiblue", "-"),
+        ("ansired", "-="),
+        ("ansiyellow", "*#%%"),
+        ("ansired", "-"),
+        ("", "-"),
+        ("ansired", "=+"),
+        ("", "-        "),
+    ),
+    (
+        ("", "  :"),
+        ("ansired", "="),
+        ("ansibrightred", "*#++++++**+"),
+        ("ansired", "="),
+        ("", "...-:  -: .::.:"),
+        ("ansired", "-=+"),
+        ("ansiyellow", "%%"),
+        ("ansired", "="),
+        ("", "           "),
+    ),
+    (
+        ("", " ."),
+        ("ansibrightred", "#"),
+        ("ansiyellow", "%"),
+        ("ansibrightred", "%#**+*##*"),
+        ("ansired", "+:"),
+        ("", "..:::.......     ."),
+        ("ansired", ":="),
+        ("ansiyellow", "*@*"),
+        ("", ":         "),
+    ),
+    (
+        ("", "  "),
+        ("ansired", "-"),
+        ("ansibrightred", "####*+++="),
+        ("ansired", "="),
+        ("", ". :"),
+        ("ansired", ":--:"),
+        ("", ".   .         ."),
+        ("ansired", "="),
+        ("ansiyellow", "*@%"),
+        ("", ":        "),
+    ),
+    (
+        ("", ". "),
+        ("ansired", "="),
+        ("ansibrightred", "#%@#%*+"),
+        ("ansired", "=::"),
+        ("", "   "),
+        ("ansired", ":----"),
+        ("", "              "),
+        ("ansired", "-+*"),
+        ("ansiyellow", "#%"),
+        ("", "-       "),
+    ),
+    (
+        ("", " ."),
+        ("ansired", "-*+===:"),
+        ("", ".      :"),
+        ("ansired", "+=="),
+        ("", ":      . .:.    :"),
+        ("ansired", "+**"),
+        ("ansiyellow", "*"),
+        ("", "-.     "),
+    ),
+    (
+        ("", "         . .    :"),
+        ("ansired", "=+=:"),
+        ("", "         .:     .-"),
+        ("ansiblue", "-"),
+        ("ansired", "+*"),
+        ("", "     ."),
+    ),
+    (
+        ("", "      .         :"),
+        ("ansired", "==+=-"),
+        ("", "                ."),
+        ("ansired", "-="),
+        ("ansiyellow", "%"),
+        ("ansired", "="),
+        ("", "."),
+        ("ansired", "---"),
+        ("", "."),
+    ),
+    (
+        ("", "  ..             "),
+        ("ansired", ":=+=-"),
+        ("", ":.         .:"),
+        ("ansired", ":-++=-+"),
+        ("ansiyellow", "%"),
+        ("ansired", "*"),
+        ("ansiyellow", "*"),
+        ("ansired", "*++"),
+    ),
+    (
+        ("", "..... ..    .    ."),
+        ("ansired", ":-=-:"),
+        ("", "...      ..."),
+        ("ansired", "--:==*:-+"),
+        ("ansiyellow", "*"),
+        ("ansired", "*"),
+        ("ansiyellow", "*#"),
+    ),
+    (
+        ("", "....   ..:. ..     ::"),
+        ("ansired", "="),
+        ("", "-:    ...:"),
+        ("ansired", ":-==+=:::"),
+        ("", ":   ."),
+        ("ansired", "+-"),
+    ),
+    (
+        ("", " ..       ::....    ."),
+        ("ansired", "-*-"),
+        ("", " ......"),
+        ("ansired", "-+"),
+        ("ansiyellow", "#%#"),
+        ("ansired", "*=:"),
+        ("", ".  ..:"),
+        ("ansired", "=+-"),
+    ),
+    (
+        ("", "           ....      ."),
+        ("ansired", "="),
+        ("ansiyellow", "#"),
+        ("", ".  ..."),
+        ("ansired", ":.+"),
+        ("ansiyellow", "%"),
+        ("ansired", "*+-"),
+        ("", "..   :....."),
+    ),
+    (
+        ("", "  .       ...         "),
+        ("ansired", "="),
+        ("ansiyellow", "%"),
+        ("ansired", "+"),
+        ("", "    ..:"),
+        ("ansired", ":--:"),
+        ("", ":.     .    "),
+    ),
+    (
+        ("", "  ..       .::.      ."),
+        ("ansired", "+"),
+        ("ansiyellow", "%"),
+        ("ansired", "+"),
+        ("", "   ."),
+        ("ansired", ":"),
+        ("", "."),
+        ("ansired", "::"),
+        ("", ".   .          "),
+    ),
 )
 
 
 UI_EASTER_MARY = (
-    (('ansired', '---='), ('', '='), ('ansired', '='), ('ansiyellow', '+'), ('', '+'), ('ansiyellow', '#'), ('ansired', '=:::'), ('', '.'), ('ansired', ':'), ('', '::'), ('ansired', '-'), ('', '=='), ('ansired', '+'), ('ansiyellow', '='), ('', '='), ('ansired', '+'), ('', '....'), ('ansired', '-:'), ('', '.'), ('ansired', ':='), ('ansiyellow', '+++++='), ('ansired', '=::.:-::=')),
-    (('', '..:'), ('ansired', ':'), ('', '.'), ('ansired', '='), ('ansiyellow', '**'), ('ansired', '=:.::'), ('', ':'), ('ansired', ':-'), ('', '='), ('ansiyellow', '*'), ('', '**'), ('ansiyellow', '%%'), ('', '#'), ('ansiyellow', '*='), ('ansired', '-:'), ('', '.  .'), ('ansired', '.:'), ('ansiyellow', '=++'), ('ansired', '-::::::-===-')),
-    (('', ' . :.'), ('ansired', ':==--='), ('ansiyellow', '+*******#%%#**++'), ('ansired', '=--:..'), ('', ':  .'), ('ansired', '.:::--::-=+')),
-    (('', ':.'), ('ansired', '---'), ('ansiyellow', '**+******+***##%@#*+*+++'), ('ansired', '=.:.'), ('', '.     .'), ('ansired', '.::..'), ('', '  '), ('ansired', ':')),
-    (('ansiyellow', '*'), ('ansired', ':='), ('ansiyellow', '*++***+*******#*#%%***++*+'), ('ansired', '='), ('', '  .         '), ('ansired', '.:-:::')),
-    (('ansiyellow', '++'), ('ansired', ':'), ('ansiyellow', '+++*#********##%%@%##*#*+*'), ('ansired', '::'), ('', '.         . ..'), ('ansired', ':::')),
-    (('ansiyellow', '+#='), ('ansired', ':'), ('ansiyellow', '++***#++**###*'), ('ansired', '-'), ('', ':'), ('ansired', ':::::-'), ('ansiyellow', '*##='), ('ansired', '--'), ('', '           ..'), ('ansired', ':'), ('', '..')),
-    (('ansiyellow', '+*#'), ('ansired', '-'), ('', '.'), ('ansiyellow', '****+***###'), ('ansired', '-:'), ('', '.'), ('ansired', '.-'), ('ansiyellow', '+'), ('ansired', '-:'), ('', '   '), ('ansired', '-'), ('ansiyellow', '#*'), ('ansired', '--.'), ('', '             .:')),
-    (('ansired', '='), ('ansiyellow', '+**'), ('', ':'), ('ansired', '.'), ('ansiyellow', '*#*++****'), ('ansired', '-'), ('', '..'), ('ansired', '='), ('ansiyellow', '%@@@#'), ('ansired', '='), ('', '. .'), ('ansired', ':'), ('ansiyellow', '#+'), ('ansired', ':-'), ('', '               ')),
-    (('', ' .'), ('ansired', '-'), ('ansiyellow', '++'), ('', ':'), ('ansired', ':'), ('ansiyellow', '*%**++**'), ('', '. .'), ('ansiyellow', '***#+'), ('ansired', '==-'), ('', '.  '), ('ansired', '='), ('ansiyellow', '#'), ('ansired', '-.-'), ('', '  .           ')),
-    (('', '    .'), ('ansired', ':'), ('', '.'), ('ansired', '--'), ('ansiyellow', '+*****'), ('ansired', ':'), ('', ' '), ('ansired', '-'), ('ansiyellow', '*'), ('ansired', '='), ('ansiyellow', '+%++'), ('ansired', '=-:'), ('', '.  '), ('ansiyellow', '*+'), ('', '.'), ('ansired', '.-'), ('', '.            ')),
-    (('', '     . .. '), ('ansired', '='), ('ansiyellow', '*+*#'), ('ansired', '='), ('', ' .'), ('ansiyellow', '*#@#'), ('ansired', '='), ('ansiyellow', '+#'), ('ansired', '=:'), ('', '. '), ('ansired', '-'), ('ansiyellow', '**'), ('ansired', '-'), ('', '. '), ('ansired', ':'), ('', '            ')),
-    (('', '        ..'), ('ansired', '-'), ('ansiyellow', '*****'), ('ansired', '-'), ('', ' '), ('ansired', ':'), ('ansiyellow', '***'), ('ansired', '====.'), ('', ' :'), ('ansiyellow', '#**+'), ('ansired', '+:'), ('', '.       . .. ')),
-    (('', '       . '), ('ansired', ':'), ('', ':'), ('ansired', ':-='), ('ansiyellow', '+*'), ('', '#'), ('ansiyellow', '='), ('ansired', ':'), ('ansiyellow', '++++'), ('ansired', '==='), ('', ' :'), ('ansiyellow', '+@#=+++'), ('ansired', '=--'), ('', '.  . .. ..')),
-    (('', '         .'), ('ansired', ':'), ('', '  ..'), ('ansiyellow', '*@#@@%+'), ('ansired', '=-=-'), ('', ' '), ('ansired', '-'), ('ansiyellow', '#@#'), ('ansired', '='), ('ansiyellow', '+'), ('ansired', '===+-'), ('', '.. .  .   ')),
-    (('', '          .:'), ('ansiblue', '::-'), ('', '='), ('ansiyellow', '#@%@@%##*'), ('ansired', '='), ('', '.'), ('ansired', '='), ('ansiyellow', '%'), ('', '@'), ('ansiyellow', '#+'), ('ansired', '=-=='), ('', '.    .      ')),
-    (('', '        .::'), ('ansiblue', '::---'), ('', '-'), ('ansiyellow', '+#@'), ('ansibrightyellow', '@'), ('ansiyellow', '@%#*'), ('ansired', '+:'), ('ansiyellow', '+@'), ('', '@'), ('ansiyellow', '%=*'), ('', ' ..            ')),
-    (('', '       ..:'), ('ansiblue', ':'), ('', '.:.:'), ('ansiblue', '::'), ('', '.'), ('ansired', '-'), ('ansiyellow', '#%@%##+'), ('ansired', '--='), ('ansiyellow', '@@#'), ('', '#'), ('ansired', ':'), ('', '              ')),
-    (('', '     ..'), ('ansiblue', '::::'), ('', '..:.'), ('ansiblue', ':-:'), ('', '.'), ('ansired', '=='), ('ansiyellow', '+####+'), ('ansired', '=.='), ('ansiyellow', '%#*'), ('ansired', '='), ('', '  .           ')),
-    (('', '    .'), ('ansiblue', ':::'), ('', '.'), ('ansiblue', ':::'), ('', ':'), ('ansiblue', '::'), ('', '.'), ('ansiblue', ':-'), ('', '-'), ('ansiyellow', '+++#*##*'), ('ansired', '=-::'), ('ansiyellow', '***'), ('', '- .           ')),
-    (('', '  .'), ('ansiblue', ':'), ('', '. ....::.-:-'), ('ansiyellow', '%'), ('ansibrightyellow', '@@@'), ('ansiyellow', '@%%##+++'), ('ansired', ':--:+'), ('ansiyellow', '#*'), ('', '. ..         ')),
-    (('', '  .......:'), ('ansired', '--+'), ('ansimagenta', '*'), ('ansired', '+=='), ('ansiyellow', '%#'), ('ansired', '=-'), ('ansiyellow', '===++='), ('ansired', '=-'), ('', ': . '), ('ansired', '+'), ('ansiyellow', '+'), ('', '.   .        ')),
-    (('', '...:'), ('ansiblue', ':--'), ('', ':.:'), ('ansired', '=+='), ('ansimagenta', '*+'), ('ansired', '='), ('', '..        ..     ..  .    ..    ')),
-    (('ansiblue', '-:'), ('', ':'), ('ansiblue', ':--:'), ('', '.'), ('ansiblue', '::'), ('ansired', '-'), ('ansimagenta', '*'), ('ansired', ':'), ('ansimagenta', '*'), ('ansired', '=+'), ('', '.        .            .    '), ('ansired', '-'), ('', '.   ')),
-    (('ansiblue', ':-:-:-'), ('', '. .::'), ('ansired', '=-:=='), ('', '.   ....  '), ('ansired', '::'), ('', '.'), ('ansired', ':'), ('', '.       .    '), ('ansired', ':'), ('', '    ')),
-    (('ansiblue', ':-::::'), ('', '. .'), ('ansiblue', ':'), ('', '. '), ('ansired', '=:=:'), ('', '      ...  '), ('ansired', ':.:...'), ('', '     .   .'), ('ansired', ':'), ('', ' .. ')),
-    (('', ':'), ('ansiblue', '::'), ('', ':'), ('ansiblue', ':'), ('', '.  .'), ('ansiblue', '-'), ('', ' .'), ('ansired', '+=-'), ('', '.       ..'), ('ansiblue', ':'), ('', '  '), ('ansired', '.'), ('', ' '), ('ansired', '..'), ('', '     . .  '), ('ansired', '::'), ('', ' .'), ('ansired', '::')),
-    (('', '..'), ('ansiblue', ':'), ('', '.    :. '), ('ansired', '--=-'), ('', '.       .  ..   .      ..  '), ('ansired', '.-'), ('', '  '), ('ansired', '==')),
-    (('', ' ..    .: ....       ..    .  . .          .'), ('ansired', ':'), ('', '.'), ('ansired', '=-')),
-    (('', '..    :.          ..     .. .  ............  .'), ('ansired', ':=')),
-    (('', '.    .      .....:..:.... .  ...........:.  .. '), ('ansired', ':')),
-    (('', '   .   ..:'), ('ansiblue', ':-::::::::--:--:-::'), ('', ':... .   .. . . ...')),
-    (('', '     :'), ('ansiblue', '::::-----:::::::-:--::---'), ('', ' .'), ('ansiblue', ':'), ('', '   .'), ('ansiblue', ':------:'), ('', ':.')),
+    (
+        ("ansired", "---="),
+        ("", "="),
+        ("ansired", "="),
+        ("ansiyellow", "+"),
+        ("", "+"),
+        ("ansiyellow", "#"),
+        ("ansired", "=:::"),
+        ("", "."),
+        ("ansired", ":"),
+        ("", "::"),
+        ("ansired", "-"),
+        ("", "=="),
+        ("ansired", "+"),
+        ("ansiyellow", "="),
+        ("", "="),
+        ("ansired", "+"),
+        ("", "...."),
+        ("ansired", "-:"),
+        ("", "."),
+        ("ansired", ":="),
+        ("ansiyellow", "+++++="),
+        ("ansired", "=::.:-::="),
+    ),
+    (
+        ("", "..:"),
+        ("ansired", ":"),
+        ("", "."),
+        ("ansired", "="),
+        ("ansiyellow", "**"),
+        ("ansired", "=:.::"),
+        ("", ":"),
+        ("ansired", ":-"),
+        ("", "="),
+        ("ansiyellow", "*"),
+        ("", "**"),
+        ("ansiyellow", "%%"),
+        ("", "#"),
+        ("ansiyellow", "*="),
+        ("ansired", "-:"),
+        ("", ".  ."),
+        ("ansired", ".:"),
+        ("ansiyellow", "=++"),
+        ("ansired", "-::::::-===-"),
+    ),
+    (
+        ("", " . :."),
+        ("ansired", ":==--="),
+        ("ansiyellow", "+*******#%%#**++"),
+        ("ansired", "=--:.."),
+        ("", ":  ."),
+        ("ansired", ".:::--::-=+"),
+    ),
+    (
+        ("", ":."),
+        ("ansired", "---"),
+        ("ansiyellow", "**+******+***##%@#*+*+++"),
+        ("ansired", "=.:."),
+        ("", ".     ."),
+        ("ansired", ".::.."),
+        ("", "  "),
+        ("ansired", ":"),
+    ),
+    (
+        ("ansiyellow", "*"),
+        ("ansired", ":="),
+        ("ansiyellow", "*++***+*******#*#%%***++*+"),
+        ("ansired", "="),
+        ("", "  .         "),
+        ("ansired", ".:-:::"),
+    ),
+    (
+        ("ansiyellow", "++"),
+        ("ansired", ":"),
+        ("ansiyellow", "+++*#********##%%@%##*#*+*"),
+        ("ansired", "::"),
+        ("", ".         . .."),
+        ("ansired", ":::"),
+    ),
+    (
+        ("ansiyellow", "+#="),
+        ("ansired", ":"),
+        ("ansiyellow", "++***#++**###*"),
+        ("ansired", "-"),
+        ("", ":"),
+        ("ansired", ":::::-"),
+        ("ansiyellow", "*##="),
+        ("ansired", "--"),
+        ("", "           .."),
+        ("ansired", ":"),
+        ("", ".."),
+    ),
+    (
+        ("ansiyellow", "+*#"),
+        ("ansired", "-"),
+        ("", "."),
+        ("ansiyellow", "****+***###"),
+        ("ansired", "-:"),
+        ("", "."),
+        ("ansired", ".-"),
+        ("ansiyellow", "+"),
+        ("ansired", "-:"),
+        ("", "   "),
+        ("ansired", "-"),
+        ("ansiyellow", "#*"),
+        ("ansired", "--."),
+        ("", "             .:"),
+    ),
+    (
+        ("ansired", "="),
+        ("ansiyellow", "+**"),
+        ("", ":"),
+        ("ansired", "."),
+        ("ansiyellow", "*#*++****"),
+        ("ansired", "-"),
+        ("", ".."),
+        ("ansired", "="),
+        ("ansiyellow", "%@@@#"),
+        ("ansired", "="),
+        ("", ". ."),
+        ("ansired", ":"),
+        ("ansiyellow", "#+"),
+        ("ansired", ":-"),
+        ("", "               "),
+    ),
+    (
+        ("", " ."),
+        ("ansired", "-"),
+        ("ansiyellow", "++"),
+        ("", ":"),
+        ("ansired", ":"),
+        ("ansiyellow", "*%**++**"),
+        ("", ". ."),
+        ("ansiyellow", "***#+"),
+        ("ansired", "==-"),
+        ("", ".  "),
+        ("ansired", "="),
+        ("ansiyellow", "#"),
+        ("ansired", "-.-"),
+        ("", "  .           "),
+    ),
+    (
+        ("", "    ."),
+        ("ansired", ":"),
+        ("", "."),
+        ("ansired", "--"),
+        ("ansiyellow", "+*****"),
+        ("ansired", ":"),
+        ("", " "),
+        ("ansired", "-"),
+        ("ansiyellow", "*"),
+        ("ansired", "="),
+        ("ansiyellow", "+%++"),
+        ("ansired", "=-:"),
+        ("", ".  "),
+        ("ansiyellow", "*+"),
+        ("", "."),
+        ("ansired", ".-"),
+        ("", ".            "),
+    ),
+    (
+        ("", "     . .. "),
+        ("ansired", "="),
+        ("ansiyellow", "*+*#"),
+        ("ansired", "="),
+        ("", " ."),
+        ("ansiyellow", "*#@#"),
+        ("ansired", "="),
+        ("ansiyellow", "+#"),
+        ("ansired", "=:"),
+        ("", ". "),
+        ("ansired", "-"),
+        ("ansiyellow", "**"),
+        ("ansired", "-"),
+        ("", ". "),
+        ("ansired", ":"),
+        ("", "            "),
+    ),
+    (
+        ("", "        .."),
+        ("ansired", "-"),
+        ("ansiyellow", "*****"),
+        ("ansired", "-"),
+        ("", " "),
+        ("ansired", ":"),
+        ("ansiyellow", "***"),
+        ("ansired", "====."),
+        ("", " :"),
+        ("ansiyellow", "#**+"),
+        ("ansired", "+:"),
+        ("", ".       . .. "),
+    ),
+    (
+        ("", "       . "),
+        ("ansired", ":"),
+        ("", ":"),
+        ("ansired", ":-="),
+        ("ansiyellow", "+*"),
+        ("", "#"),
+        ("ansiyellow", "="),
+        ("ansired", ":"),
+        ("ansiyellow", "++++"),
+        ("ansired", "==="),
+        ("", " :"),
+        ("ansiyellow", "+@#=+++"),
+        ("ansired", "=--"),
+        ("", ".  . .. .."),
+    ),
+    (
+        ("", "         ."),
+        ("ansired", ":"),
+        ("", "  .."),
+        ("ansiyellow", "*@#@@%+"),
+        ("ansired", "=-=-"),
+        ("", " "),
+        ("ansired", "-"),
+        ("ansiyellow", "#@#"),
+        ("ansired", "="),
+        ("ansiyellow", "+"),
+        ("ansired", "===+-"),
+        ("", ".. .  .   "),
+    ),
+    (
+        ("", "          .:"),
+        ("ansiblue", "::-"),
+        ("", "="),
+        ("ansiyellow", "#@%@@%##*"),
+        ("ansired", "="),
+        ("", "."),
+        ("ansired", "="),
+        ("ansiyellow", "%"),
+        ("", "@"),
+        ("ansiyellow", "#+"),
+        ("ansired", "=-=="),
+        ("", ".    .      "),
+    ),
+    (
+        ("", "        .::"),
+        ("ansiblue", "::---"),
+        ("", "-"),
+        ("ansiyellow", "+#@"),
+        ("ansibrightyellow", "@"),
+        ("ansiyellow", "@%#*"),
+        ("ansired", "+:"),
+        ("ansiyellow", "+@"),
+        ("", "@"),
+        ("ansiyellow", "%=*"),
+        ("", " ..            "),
+    ),
+    (
+        ("", "       ..:"),
+        ("ansiblue", ":"),
+        ("", ".:.:"),
+        ("ansiblue", "::"),
+        ("", "."),
+        ("ansired", "-"),
+        ("ansiyellow", "#%@%##+"),
+        ("ansired", "--="),
+        ("ansiyellow", "@@#"),
+        ("", "#"),
+        ("ansired", ":"),
+        ("", "              "),
+    ),
+    (
+        ("", "     .."),
+        ("ansiblue", "::::"),
+        ("", "..:."),
+        ("ansiblue", ":-:"),
+        ("", "."),
+        ("ansired", "=="),
+        ("ansiyellow", "+####+"),
+        ("ansired", "=.="),
+        ("ansiyellow", "%#*"),
+        ("ansired", "="),
+        ("", "  .           "),
+    ),
+    (
+        ("", "    ."),
+        ("ansiblue", ":::"),
+        ("", "."),
+        ("ansiblue", ":::"),
+        ("", ":"),
+        ("ansiblue", "::"),
+        ("", "."),
+        ("ansiblue", ":-"),
+        ("", "-"),
+        ("ansiyellow", "+++#*##*"),
+        ("ansired", "=-::"),
+        ("ansiyellow", "***"),
+        ("", "- .           "),
+    ),
+    (
+        ("", "  ."),
+        ("ansiblue", ":"),
+        ("", ". ....::.-:-"),
+        ("ansiyellow", "%"),
+        ("ansibrightyellow", "@@@"),
+        ("ansiyellow", "@%%##+++"),
+        ("ansired", ":--:+"),
+        ("ansiyellow", "#*"),
+        ("", ". ..         "),
+    ),
+    (
+        ("", "  .......:"),
+        ("ansired", "--+"),
+        ("ansimagenta", "*"),
+        ("ansired", "+=="),
+        ("ansiyellow", "%#"),
+        ("ansired", "=-"),
+        ("ansiyellow", "===++="),
+        ("ansired", "=-"),
+        ("", ": . "),
+        ("ansired", "+"),
+        ("ansiyellow", "+"),
+        ("", ".   .        "),
+    ),
+    (
+        ("", "...:"),
+        ("ansiblue", ":--"),
+        ("", ":.:"),
+        ("ansired", "=+="),
+        ("ansimagenta", "*+"),
+        ("ansired", "="),
+        ("", "..        ..     ..  .    ..    "),
+    ),
+    (
+        ("ansiblue", "-:"),
+        ("", ":"),
+        ("ansiblue", ":--:"),
+        ("", "."),
+        ("ansiblue", "::"),
+        ("ansired", "-"),
+        ("ansimagenta", "*"),
+        ("ansired", ":"),
+        ("ansimagenta", "*"),
+        ("ansired", "=+"),
+        ("", ".        .            .    "),
+        ("ansired", "-"),
+        ("", ".   "),
+    ),
+    (
+        ("ansiblue", ":-:-:-"),
+        ("", ". .::"),
+        ("ansired", "=-:=="),
+        ("", ".   ....  "),
+        ("ansired", "::"),
+        ("", "."),
+        ("ansired", ":"),
+        ("", ".       .    "),
+        ("ansired", ":"),
+        ("", "    "),
+    ),
+    (
+        ("ansiblue", ":-::::"),
+        ("", ". ."),
+        ("ansiblue", ":"),
+        ("", ". "),
+        ("ansired", "=:=:"),
+        ("", "      ...  "),
+        ("ansired", ":.:..."),
+        ("", "     .   ."),
+        ("ansired", ":"),
+        ("", " .. "),
+    ),
+    (
+        ("", ":"),
+        ("ansiblue", "::"),
+        ("", ":"),
+        ("ansiblue", ":"),
+        ("", ".  ."),
+        ("ansiblue", "-"),
+        ("", " ."),
+        ("ansired", "+=-"),
+        ("", ".       .."),
+        ("ansiblue", ":"),
+        ("", "  "),
+        ("ansired", "."),
+        ("", " "),
+        ("ansired", ".."),
+        ("", "     . .  "),
+        ("ansired", "::"),
+        ("", " ."),
+        ("ansired", "::"),
+    ),
+    (
+        ("", ".."),
+        ("ansiblue", ":"),
+        ("", ".    :. "),
+        ("ansired", "--=-"),
+        ("", ".       .  ..   .      ..  "),
+        ("ansired", ".-"),
+        ("", "  "),
+        ("ansired", "=="),
+    ),
+    (
+        ("", " ..    .: ....       ..    .  . .          ."),
+        ("ansired", ":"),
+        ("", "."),
+        ("ansired", "=-"),
+    ),
+    (("", "..    :.          ..     .. .  ............  ."), ("ansired", ":=")),
+    (("", ".    .      .....:..:.... .  ...........:.  .. "), ("ansired", ":")),
+    (("", "   .   ..:"), ("ansiblue", ":-::::::::--:--:-::"), ("", ":... .   .. . . ...")),
+    (
+        ("", "     :"),
+        ("ansiblue", "::::-----:::::::-:--::---"),
+        ("", " ."),
+        ("ansiblue", ":"),
+        ("", "   ."),
+        ("ansiblue", ":------:"),
+        ("", ":."),
+    ),
 )
 
 UI_EASTER_PAGES = (
     (None, None, None, None),
-    (UI_EASTER_MARY, "To the Blessed Virgin Mary, Seat of Wisdom",
-     ("Behold, I am the handmaid of the Lord;", "let it be to me according to your word."), "Luke 1:38"),
-    (UI_EASTER_CHRIST, None,
-     ("For by him all things were created...", "visible and invisible...",
-      "and in him all things hold together."), "Colossians 1:16-17"),
-    (UI_EASTER_MICHAEL, "To Saint Michael the Archangel",
-     ("And there was war in heaven: Michael and his angels", "fought against the dragon..."),
-     "Revelation 12:7"),
+    (
+        UI_EASTER_MARY,
+        "To the Blessed Virgin Mary, Seat of Wisdom",
+        ("Behold, I am the handmaid of the Lord;", "let it be to me according to your word."),
+        "Luke 1:38",
+    ),
+    (
+        UI_EASTER_CHRIST,
+        None,
+        (
+            "For by him all things were created...",
+            "visible and invisible...",
+            "and in him all things hold together.",
+        ),
+        "Colossians 1:16-17",
+    ),
+    (
+        UI_EASTER_MICHAEL,
+        "To Saint Michael the Archangel",
+        ("And there was war in heaven: Michael and his angels", "fought against the dragon..."),
+        "Revelation 12:7",
+    ),
 )
 
 
@@ -2197,11 +4235,19 @@ def ui_easter_page_lines(i):
     so it is testable on its own; ui_easter_plain_text(i) gives the plain-text form for that."""
     i = i % len(UI_EASTER_PAGES)
     if i == 0:
-        return tuple((("", t),) for t in (
-            "newBRORSEN input builder", "",
-            "To Claude (the AI that helped build this).", "",
-            "To diruiz <diruiz@unal.edu.co>", "To areyesv <areyesv@unal.edu.co>", "",
-            "And to all the QCC students who helped develop and test it."))
+        return tuple(
+            (("", t),)
+            for t in (
+                "newBRORSEN input builder",
+                "",
+                "To Claude (the AI that helped build this).",
+                "",
+                "To diruiz <diruiz@unal.edu.co>",
+                "To areyesv <areyesv@unal.edu.co>",
+                "",
+                "And to all the QCC students who helped develop and test it.",
+            )
+        )
     art, title, verse, cite = UI_EASTER_PAGES[i]
     w = sum(len(t) for _, t in art[0])
     border = (("", "+" + "-" * (w + 2) + "+"),)
@@ -2224,7 +4270,9 @@ def ui_easter_plain_text(i):
     """Plain text of ui_easter_page_lines(i), one string per line - for tests and width checks."""
     return ["".join(t for _, t in line) for line in ui_easter_page_lines(i)]
 
+
 # ==== v04.08 UI: the prompt_toolkit application (imported only under --ui) ====
+
 
 def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=None):
     """Build the input-builder Application. Returns (app, state); state is a dict the tests can inspect."""
@@ -2237,9 +4285,18 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
     from prompt_toolkit.key_binding import KeyBindings
     from prompt_toolkit.key_binding.bindings.focus import focus_next, focus_previous
     from prompt_toolkit.key_binding.vi_state import InputMode
-    from prompt_toolkit.layout import (ConditionalContainer, DynamicContainer, Float, FloatContainer, HSplit,
-                                       HorizontalAlign,
-                                       Layout, VSplit, Window, WindowAlign)
+    from prompt_toolkit.layout import (
+        ConditionalContainer,
+        DynamicContainer,
+        Float,
+        FloatContainer,
+        HSplit,
+        HorizontalAlign,
+        Layout,
+        VSplit,
+        Window,
+        WindowAlign,
+    )
     from prompt_toolkit.layout.controls import BufferControl, FormattedTextControl
     from prompt_toolkit.layout.dimension import D
     from prompt_toolkit.layout.menus import CompletionsMenu
@@ -2251,9 +4308,22 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
     from prompt_toolkit.search import start_search
 
     cfg = cfg if cfg is not None else ui_load_settings(cfg_path)
-    st = {"screen": "start", "path": None, "saved_text": "", "diags": [], "by_line": {}, "lexed": [],
-          "stages": [], "message": "", "help": None, "cmd": False, "floats_focus": [], "viewer": None,
-          "view": None, "show_hidden": False}
+    st = {
+        "screen": "start",
+        "path": None,
+        "saved_text": "",
+        "diags": [],
+        "by_line": {},
+        "lexed": [],
+        "stages": [],
+        "message": "",
+        "help": None,
+        "cmd": False,
+        "floats_focus": [],
+        "viewer": None,
+        "view": None,
+        "show_hidden": False,
+    }
 
     # ---------- editor buffer, lexer, completer ----------
     def effective(blank=False, text=None):
@@ -2263,8 +4333,11 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         syn = st.get("syntax_rows") or set()
         if syn:
             lines = text.split("\n")
-            text = "\n".join(("" if l in syn else l) for l in lines) if blank else \
-                "\n".join(l for l in lines if l not in syn)
+            text = (
+                "\n".join(("" if l in syn else l) for l in lines)
+                if blank
+                else "\n".join(l for l in lines if l not in syn)
+            )
         return text
 
     def analyse(text):
@@ -2279,7 +4352,10 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
             # rows or a Z-matrix - finish_paste figures that out from F2 on), so its rows are not real xyz
             # rows yet either way and should not be flagged as invalid ones while the user is still pasting
             lines = text.split("\n")
-            end = next((r for r in range(row + 1, len(lines)) if lines[r].strip() in ("*", "end")), len(lines))
+            end = next(
+                (r for r in range(row + 1, len(lines)) if lines[r].strip() in ("*", "end")),
+                len(lines),
+            )
             diags = [d for d in diags if not (row < d.line < end)]
         st["diags"] = diags
         by = {}
@@ -2301,16 +4377,25 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
             # prompt_toolkit reuses the coloring while the text is unchanged; keeping a gray line with Tab
             # changes only the template state, so that state is part of the key
             tpl = st.get("tpl")
-            return (id(tpl), tuple(sorted(tpl["items"])) if tpl else (), frozenset(tpl["bang"]) if tpl else (),
-                    frozenset(tpl["hl"]) if tpl else (), frozenset(st.get("syntax_rows") or ()),
-                    id(st.get("by_line")))
+            return (
+                id(tpl),
+                tuple(sorted(tpl["items"])) if tpl else (),
+                frozenset(tpl["bang"]) if tpl else (),
+                frozenset(tpl["hl"]) if tpl else (),
+                frozenset(st.get("syntax_rows") or ()),
+                id(st.get("by_line")),
+            )
 
         def lex_document(self, document):
             lexed, by = st["lexed"], st["by_line"]
             tpl = st.get("tpl")
             dl = document.lines
             grows = ui_tpl_ghost_rows(dl, tpl) if tpl else {}
-            brow = ui_tpl_bang_row(dl, ui_tpl_stage_range(dl, tpl["stage_ord"])) if tpl and tpl["bang"] else None
+            brow = (
+                ui_tpl_bang_row(dl, ui_tpl_stage_range(dl, tpl["stage_ord"]))
+                if tpl and tpl["bang"]
+                else None
+            )
             syn = st.get("syntax_rows") or set()
 
             def get_line(i):
@@ -2326,9 +4411,18 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
                     for m in re.finditer(r"\s+|[^\s]+", text):
                         w = m.group()
                         up = w.upper()
-                        out.append(("class:ghost.hl" if up in tpl["bang"] and up in tpl["bang_hl"] else
-                                    "class:ghost" if up in tpl["bang"] else
-                                    "class:bang" if w.strip() and w != "!" else "", w))
+                        out.append(
+                            (
+                                "class:ghost.hl"
+                                if up in tpl["bang"] and up in tpl["bang_hl"]
+                                else "class:ghost"
+                                if up in tpl["bang"]
+                                else "class:bang"
+                                if w.strip() and w != "!"
+                                else "",
+                                w,
+                            )
+                        )
                     return out
                 styles = [""] * len(text)
                 code_len = len(_ui_strip_comment(text))
@@ -2372,44 +4466,58 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
                 if buf:
                     out.append((cur, buf))
                 return out
+
             return get_line
 
     class InputCompleter(Completer):
         def get_completions(self, document, complete_event):
             if st.get("suppress_complete"):
-                return                       # right after %next: no popup until the user types again
+                return  # right after %next: no popup until the user types again
             line = document.current_line_before_cursor
             stripped = line.lstrip()
             word = re.search(r"[^\s=]*$", line).group()
             if stripped.startswith("!"):
                 prefix = word.lstrip("!").upper()
-                rest = line[:len(line) - len(word)]
+                rest = line[: len(line) - len(word)]
                 shown = set()
                 for w, g, doc in ui_suggest_bang(rest):
                     if not w.startswith(prefix) or (not prefix and (g, doc) in shown):
-                        continue                        # empty prefix: one word per meaning, not every alias
+                        continue  # empty prefix: one word per meaning, not every alias
                     shown.add((g, doc))
-                    yield Completion(w, start_position=-len(word.lstrip("!")), display_meta=f"{g}: {doc}")
+                    yield Completion(
+                        w, start_position=-len(word.lstrip("!")), display_meta=f"{g}: {doc}"
+                    )
                 return
             if stripped.startswith("%"):
                 m = re.match(r"^\s*%(\w*)$", line)
-                if m:                                   # completing the key
+                if m:  # completing the key
                     prefix = m.group(1).lower()
                     stage = stage_at(document.cursor_position_row)
                     first, last = ui_suggest_keys(stage, show_hidden=st.get("show_hidden", False))
                     chosen = ui_stage_chosen(stage)
-                    if "next".startswith(prefix) and stage is not None and (stage.geometry or stage.inherited_from):
-                        yield Completion("next", start_position=-len(prefix), display_meta="start a new stage")
+                    if (
+                        "next".startswith(prefix)
+                        and stage is not None
+                        and (stage.geometry or stage.inherited_from)
+                    ):
+                        yield Completion(
+                            "next", start_position=-len(prefix), display_meta="start a new stage"
+                        )
                     for o in first + last:
-                        if not ui_tpl_option_fits(o.name, chosen) or not ui_option_dep_fits(o.name, stage):
-                            continue        # not applicable to this stage's run type / sector / method yet
+                        if not ui_tpl_option_fits(o.name, chosen) or not ui_option_dep_fits(
+                            o.name, stage
+                        ):
+                            continue  # not applicable to this stage's run type / sector / method yet
                         hidden = o.name in UI_DEPRECATED_KEYS
                         for n in (o.name,) + tuple(o.aliases):
                             if n.startswith(prefix) and (n == o.name or prefix):
                                 meta = f"{o.default} (default) - {o.doc}" if o.default else o.doc
-                                yield Completion(n, start_position=-len(prefix),
-                                                 display_meta=f"[deprecated] {meta}" if hidden else meta,
-                                                 style="class:dim" if (hidden or o not in first) else "")
+                                yield Completion(
+                                    n,
+                                    start_position=-len(prefix),
+                                    display_meta=f"[deprecated] {meta}" if hidden else meta,
+                                    style="class:dim" if (hidden or o not in first) else "",
+                                )
                     return
                 m = re.match(r"^\s*%(\w+)\s*(?:=\s*|\s+)(\S*)$", line)
                 if m and m.group(1).lower() in UI_KEYS:  # completing the value
@@ -2419,13 +4527,20 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
                     # usually the default itself, which would otherwise be the one exact (and useless,
                     # "does nothing") match, hiding the menu instead of letting the user browse alternatives.
                     show_all = complete_event is not None and complete_event.completion_requested
-                    if o.name in UI_BASIS_KEYS:          # basis sets that PySCF / pyscf_neo_cc ship
-                        typed = "" if show_all else m.group(2).lower().replace("-", "").replace("_", "")
+                    if o.name in UI_BASIS_KEYS:  # basis sets that PySCF / pyscf_neo_cc ship
+                        typed = (
+                            "" if show_all else m.group(2).lower().replace("-", "").replace("_", "")
+                        )
                         n = 0
                         for c in ui_basis_names(UI_BASIS_KEYS[o.name]):
                             if c.lower().replace("-", "").replace("_", "").startswith(typed):
-                                yield Completion(c, start_position=-len(m.group(2)),
-                                                 display_meta="default" if c.lower() == o.default.lower() else "")
+                                yield Completion(
+                                    c,
+                                    start_position=-len(m.group(2)),
+                                    display_meta="default"
+                                    if c.lower() == o.default.lower()
+                                    else "",
+                                )
                                 n += 1
                                 if n >= 60:
                                     break
@@ -2433,25 +4548,39 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
                     if o.name in UI_CHOICE_DOCS:
                         for c, doc in UI_CHOICE_DOCS[o.name]:
                             if show_all or c.lower().startswith(m.group(2).lower()):
-                                yield Completion(c, start_position=-len(m.group(2)), display_meta=doc)
+                                yield Completion(
+                                    c, start_position=-len(m.group(2)), display_meta=doc
+                                )
                         return
                     for c in o.choices or ():
                         if show_all or c.lower().startswith(m.group(2).lower()):
-                            yield Completion(c, start_position=-len(m.group(2)),
-                                             display_meta="default" if c.lower() == o.default.lower() else "")
+                            yield Completion(
+                                c,
+                                start_position=-len(m.group(2)),
+                                display_meta="default" if c.lower() == o.default.lower() else "",
+                            )
                 return
             row = document.cursor_position_row
-            if row < len(st["lexed"]) and st["lexed"][row].kind == "geom_row" and " " not in stripped and stripped:
+            if (
+                row < len(st["lexed"])
+                and st["lexed"][row].kind == "geom_row"
+                and " " not in stripped
+                and stripped
+            ):
                 for s in _UI_ELEMENTS:
                     if s.lower().startswith(stripped.lower()):
                         yield Completion(s, start_position=-len(stripped))
-            elif (row < len(st["lexed"]) and st["lexed"][row].kind == "block_row"
-                  and st["lexed"][row].block == "pos_basis_map" and stripped):
-                if " " not in stripped:                   # first token: the element
+            elif (
+                row < len(st["lexed"])
+                and st["lexed"][row].kind == "block_row"
+                and st["lexed"][row].block == "pos_basis_map"
+                and stripped
+            ):
+                if " " not in stripped:  # first token: the element
                     for s in _UI_ELEMENTS:
                         if s.lower().startswith(stripped.lower()):
                             yield Completion(s, start_position=-len(stripped))
-                else:                                      # second token: a positron basis set
+                else:  # second token: a positron basis set
                     typed = word.lower().replace("-", "").replace("_", "")
                     n = 0
                     for c in ui_basis_names("pos"):
@@ -2466,12 +4595,15 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         stage), or None. Computed on the spot, so what Tab / Right inserts is always what is shown."""
         if document.current_line_after_cursor.strip():
             return None
-        if get_app().vi_state.input_mode == InputMode.NAVIGATION and cfg["keymap"] == "vim" \
-                and document.current_line.strip():
-            return None                     # normal mode: the cursor sits on a character, not after the text
+        if (
+            get_app().vi_state.input_mode == InputMode.NAVIGATION
+            and cfg["keymap"] == "vim"
+            and document.current_line.strip()
+        ):
+            return None  # normal mode: the cursor sits on a character, not after the text
         before = document.current_line_before_cursor.strip()
         if before in ("", "%", "%n", "%ne", "%nex") and next_is_due(document):
-            return "%next"[len(before):] or None
+            return "%next"[len(before) :] or None
         if not before:
             return None
         return ui_suggest_text(document.current_line_before_cursor)
@@ -2479,6 +4611,7 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
     class GhostText(Processor):
         """Draws the suggestion after the cursor on the cursor's line (prompt_toolkit's own AutoSuggest only
         draws on the last line of the document)."""
+
         def apply_transformation(self, ti):
             doc = ti.document
             if ti.lineno == doc.cursor_position_row and get_app().layout.has_focus(editor):
@@ -2491,9 +4624,12 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         """A '%next' suggestion fits here: the stage above has its '!' line and a finished geometry block (or
         continues the previous stage), and the next non-empty line (if any) is not already a '%next'."""
         row = document.cursor_position_row
-        lines = effective(True, document.text).split("\n") if (st.get("tpl") or st.get("syntax_rows")) \
+        lines = (
+            effective(True, document.text).split("\n")
+            if (st.get("tpl") or st.get("syntax_rows"))
             else document.lines
-        later = [l.strip().lower() for l in lines[row + 1:] if l.strip()]
+        )
+        later = [l.strip().lower() for l in lines[row + 1 :] if l.strip()]
         if later and later[0].startswith(("%next", "%newjob")):
             return False
         above = next((l.strip().lower() for l in reversed(lines[:row]) if l.strip()), "")
@@ -2505,7 +4641,9 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
             return False
         cur = stages[-1]
         has_bang = any(l.kind == "bang" for l in cur.lines)
-        closed = any(l.kind == "geom_end" for l in cur.lines) or (cur.inherited_from is not None and has_bang)
+        closed = any(l.kind == "geom_end" for l in cur.lines) or (
+            cur.inherited_from is not None and has_bang
+        )
         last = next((l for l in reversed(lexed) if l.kind not in ("blank", "comment")), None)
         excluded = ("geom_row", "block_row", "block_open", "geom_header")
         if cfg.get("geometry", "top") == "top":
@@ -2523,15 +4661,28 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         tpl = st.get("tpl")
         # only once a sector has actually been chosen (! POSITRON/ELECTRONIC/PROTON kept, or inherited by a
         # continuation stage) -- not from the moment the template opens, before anything is picked
-        if (tpl and ui_tpl_ghost_rows(editor.document.lines, tpl).get(i) in UI_TPL_NEEDED and
-                ui_tpl_chosen(editor.document.lines, tpl).get("sector")):
+        if (
+            tpl
+            and ui_tpl_ghost_rows(editor.document.lines, tpl).get(i) in UI_TPL_NEEDED
+            and ui_tpl_chosen(editor.document.lines, tpl).get("sector")
+        ):
             return [("class:gutter.warning", "W")]
         return [("", " ")]
 
     search_bar = SearchToolbar(ignore_case=True)
-    editor = TextArea(multiline=True, scrollbar=True, line_numbers=True, wrap_lines=False, focus_on_click=True,
-                      lexer=InputLexer(), completer=InputCompleter(), complete_while_typing=True,
-                      input_processors=[GhostText()], search_field=search_bar, get_line_prefix=gutter)
+    editor = TextArea(
+        multiline=True,
+        scrollbar=True,
+        line_numbers=True,
+        wrap_lines=False,
+        focus_on_click=True,
+        lexer=InputLexer(),
+        completer=InputCompleter(),
+        complete_while_typing=True,
+        input_processors=[GhostText()],
+        search_field=search_bar,
+        get_line_prefix=gutter,
+    )
 
     # TextArea wraps its lexer in a DynamicLexer whose cache key ignores ours; give the control the lexer
     # itself, so a line kept with Tab (text unchanged, template state changed) is redrawn in its new colors
@@ -2542,15 +4693,17 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
 
     def on_change(_buf):
         if not st.get("applying"):
-            st["suppress_complete"] = False   # a real keystroke: the %next popup-suppression is over
+            st["suppress_complete"] = False  # a real keystroke: the %next popup-suppression is over
             snap = st.setdefault("snap", {}).get(editor.text)
-            if snap is not None:                  # undo / redo back to a template state: restore it
+            if snap is not None:  # undo / redo back to a template state: restore it
                 st["tpl"], st["syntax_rows"] = copy.deepcopy(snap[0]), set(snap[1])
             elif st.get("tpl"):
                 st["tpl"] = ui_tpl_realize_edited(editor.document.lines, st["tpl"])
                 want = {iid for iid, _, _ in ui_tpl_desired(editor.document.lines, st["tpl"])}
                 if want != set(st["tpl"]["items"]) and not st.get("rebuild_pending"):
-                    st["rebuild_pending"] = True          # e.g. '%opt_engine zopt' typed: its options appear
+                    st["rebuild_pending"] = (
+                        True  # e.g. '%opt_engine zopt' typed: its options appear
+                    )
                     asyncio.get_event_loop().call_soon(rebuild_template)
         analyse(editor.text)
         if st.get("auto_jobname") is not None and not st.get("jobname_pending"):
@@ -2567,12 +4720,14 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
             return
         lines = editor.document.lines
         start, end = ui_tpl_stage_range(lines, 0)
-        row = next((i for i in range(start, end) if re.match(r"^\s*%jobname\b", lines[i], re.I)), None)
+        row = next(
+            (i for i in range(start, end) if re.match(r"^\s*%jobname\b", lines[i], re.I)), None
+        )
         if row is None:
             return
         m = re.match(r"^\s*%jobname\s*=?\s*(\S*)", lines[row], re.I)
         if (m.group(1) if m else "") != auto:
-            st["auto_jobname"] = None             # the user changed it: stop managing it from now on
+            st["auto_jobname"] = None  # the user changed it: stop managing it from now on
             return
         stages = st.get("stages") or []
         if not stages:
@@ -2633,6 +4788,7 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
 
     def remember_state():
         st.setdefault("snap", {})[editor.text] = snapshot()
+
     editor.buffer.on_text_changed += on_change
 
     cmdline = TextArea(height=1, multiline=False, prompt=":", style="class:cmdline")
@@ -2640,6 +4796,7 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
     class UIPathCompleter(Completer):
         """File and folder names: folders end in '/', so completing one goes straight into it; files are
         limited to `exts`; hidden entries only when the name typed starts with '.'."""
+
         def __init__(self, exts=None):
             self.exts = tuple(exts) if exts else None
 
@@ -2650,8 +4807,9 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
                 names = sorted(os.listdir(folder or "."))
             except OSError:
                 return
-            hits = [n for n in names if n.startswith(prefix)] or \
-                [n for n in names if n.lower().startswith(prefix.lower())]
+            hits = [n for n in names if n.startswith(prefix)] or [
+                n for n in names if n.lower().startswith(prefix.lower())
+            ]
             for n in hits:
                 if n.startswith(".") and not prefix.startswith("."):
                     continue
@@ -2668,26 +4826,30 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         if comp is None or not doc.text.strip() or not doc.is_cursor_at_the_end:
             return None
         from prompt_toolkit.completion import CompleteEvent
+
         try:
             first = next(iter(comp.get_completions(doc, CompleteEvent())), None)
         except Exception:
             return None
         if first is None:
             return None
-        replaced = doc.text_before_cursor[len(doc.text_before_cursor) + first.start_position:]
+        replaced = doc.text_before_cursor[len(doc.text_before_cursor) + first.start_position :]
         if not first.text.lower().startswith(replaced.lower()) or len(first.text) <= len(replaced):
             return None
-        return first.text[len(replaced):]
+        return first.text[len(replaced) :]
 
     class FieldGhost(Processor):
         """Gray rest of the first completion after the cursor of a one-line field (Tab / Right takes it)."""
+
         def __init__(self, get_field):
             self.get_field = get_field
 
         def apply_transformation(self, ti):
             f = self.get_field()
             text = field_suggestion(f) if f is not None and get_app().layout.has_focus(f) else None
-            return Transformation(ti.fragments + ([("class:auto-suggestion", text)] if text else []))
+            return Transformation(
+                ti.fragments + ([("class:auto-suggestion", text)] if text else [])
+            )
 
     def field_keys(get_field):
         fkb = KeyBindings()
@@ -2700,6 +4862,7 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
             text = field_suggestion(f)
             f.buffer.cancel_completion()
             f.buffer.insert_text(text)
+
         return fkb
 
     # ---------- dialogs ----------
@@ -2713,22 +4876,33 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
 
         def make(v):
             return lambda: fut.done() or fut.set_result(v)
-        btns = [Button(text=lab, handler=make(val), width=max(len(lab) + 4, 8)) for lab, val in buttons]
+
+        btns = [
+            Button(text=lab, handler=make(val), width=max(len(lab) + 4, 8)) for lab, val in buttons
+        ]
         kb = KeyBindings()
         rows = [dialog_body]
         if btns:
             rows += [Window(height=1), VSplit(btns, padding=1, align=HorizontalAlign.CENTER)]
         # the frame itself is modal and carries the keys: bindings of containers around a modal one are ignored
-        dlg = Frame(Box(HSplit(rows), padding_left=1, padding_right=1, padding_top=0, padding_bottom=0),
-                    title=title, width=width, modal=True, key_bindings=kb, style="class:dialog.body")
+        dlg = Frame(
+            Box(HSplit(rows), padding_left=1, padding_right=1, padding_top=0, padding_bottom=0),
+            title=title,
+            width=width,
+            modal=True,
+            key_bindings=kb,
+            style="class:dialog.body",
+        )
         st["dialog"] = title
 
         @kb.add("escape", eager=True)
         def _(e):
             fut.done() or fut.set_result(None)
 
-        not_typing = Condition(lambda: not isinstance(get_app().layout.current_control, BufferControl))
-        kb.add("down")(focus_next)                 # arrows move between fields and buttons; Enter presses
+        not_typing = Condition(
+            lambda: not isinstance(get_app().layout.current_control, BufferControl)
+        )
+        kb.add("down")(focus_next)  # arrows move between fields and buttons; Enter presses
         kb.add("up")(focus_previous)
         kb.add("tab")(focus_next)
         kb.add("s-tab")(focus_previous)
@@ -2738,8 +4912,8 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         app = get_app()
         prev = app.layout.current_window
         prev_mode = app.vi_state.input_mode
-        app.vi_state.input_mode = InputMode.INSERT        # text fields in dialogs take typing in vim mode
-        root.floats.insert(max(0, len(root.floats) - 1), fl)      # below the completion menu
+        app.vi_state.input_mode = InputMode.INSERT  # text fields in dialogs take typing in vim mode
+        root.floats.insert(max(0, len(root.floats) - 1), fl)  # below the completion menu
         app.layout.focus(dlg)
         app.invalidate()
         try:
@@ -2762,15 +4936,27 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         box = {}
         btns = []
         for lab, val in items:
-            btns.append(Button(text=lab, handler=(lambda v=val: box["set"](v)), width=width or 44,
-                               left_symbol=" ", right_symbol=" "))
+            btns.append(
+                Button(
+                    text=lab,
+                    handler=(lambda v=val: box["set"](v)),
+                    width=width or 44,
+                    left_symbol=" ",
+                    right_symbol=" ",
+                )
+            )
         body = HSplit(([Label(text), Window(height=1)] if text else []) + btns)
         return await show(body, title, [], width=D(preferred=(width or 44) + 6), box=box)
 
     async def ask_text(title, label, default="", completer=None):
         ref = {}
-        field = TextArea(text=default, multiline=False, completer=completer, complete_while_typing=True,
-                         input_processors=[FieldGhost(lambda: ref.get("f"))])
+        field = TextArea(
+            text=default,
+            multiline=False,
+            completer=completer,
+            complete_while_typing=True,
+            input_processors=[FieldGhost(lambda: ref.get("f"))],
+        )
         ref["f"] = field
         field.buffer.cursor_position = len(default)
         box = {}
@@ -2778,9 +4964,15 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         def accept(_b):
             box["set"](True)
             return True
+
         field.accept_handler = accept
-        v = await show(HSplit([Label(label), HSplit([field], key_bindings=field_keys(lambda: field))]), title,
-                       [("OK", True), ("Cancel", False)], width=D(preferred=70, max=100), box=box)
+        v = await show(
+            HSplit([Label(label), HSplit([field], key_bindings=field_keys(lambda: field))]),
+            title,
+            [("OK", True), ("Cancel", False)],
+            width=D(preferred=70, max=100),
+            box=box,
+        )
         return field.text.strip() if v else None
 
     def run_bg(coro):
@@ -2790,7 +4982,7 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
     def load(p):
         text = open(p, encoding="utf-8", errors="replace").read()
         if not text.endswith("\n"):
-            text += "\n"                     # an empty last line, where '%next' is offered
+            text += "\n"  # an empty last line, where '%next' is offered
         st["tpl"], st["syntax_rows"], st["snap"] = None, set(), {}
         editor.buffer.set_document(Document(text, len(text)), bypass_readonly=True)
         st["path"], st["saved_text"] = os.path.abspath(p), text
@@ -2799,7 +4991,9 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         ui_save_settings(cfg, cfg_path)
         open_editor()
         remember_state()
-        st["message"] = "Opened. At the end, Tab takes '%next' and shows the template of a new stage."
+        st["message"] = (
+            "Opened. At the end, Tab takes '%next' and shows the template of a new stage."
+        )
 
     def keep_essentials(lines, tpl):
         """%basis, %memory, %nprocs, %verbose pre-kept as real lines (their template default), not gray
@@ -2832,20 +5026,26 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         text = "\n".join(lines)
         st["tpl"], st["syntax_rows"], st["snap"] = tpl, set(), {}
         row = next(i for i, l in enumerate(lines) if l.startswith("# Description:"))
-        editor.buffer.set_document(Document(text, sum(len(l) + 1 for l in lines[:row]) + len(lines[row])),
-                                   bypass_readonly=True)
+        editor.buffer.set_document(
+            Document(text, sum(len(l) + 1 for l in lines[:row]) + len(lines[row])),
+            bypass_readonly=True,
+        )
         st["path"], st["paste_row"], st["from_disk"], st["saved_once"] = None, None, False, False
         st["auto_jobname"] = "Stage_1"
         open_editor()
         st["saved_text"] = effective()
         remember_state()
-        st["message"] = "Gray = template. Tab on a gray '!' word or line keeps it; the rest is dropped on save."
+        st["message"] = (
+            "Gray = template. Tab on a gray '!' word or line keeps it; the rest is dropped on save."
+        )
 
     def new_from_geometry(p, text=None):
         """New input whose geometry comes from an .xyz / .zmat file (or text given with --ui): the template as
         usual, with this geometry (real) where the gray example would be. Charge and multiplicity are asked
         when not given."""
-        kind, rows, q, m = ui_geometry_from_text(text) if text is not None else ui_geometry_from_file(p)
+        kind, rows, q, m = (
+            ui_geometry_from_text(text) if text is not None else ui_geometry_from_file(p)
+        )
         new_input()
         tpl = st["tpl"]
         lines = list(editor.document.lines)
@@ -2861,18 +5061,22 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         text = "\n".join(lines)
         st["applying"] = True
         try:
-            editor.buffer.set_document(Document(text, sum(len(l) + 1 for l in lines[:desc]) + len(lines[desc])),
-                                       bypass_readonly=True)
+            editor.buffer.set_document(
+                Document(text, sum(len(l) + 1 for l in lines[:desc]) + len(lines[desc])),
+                bypass_readonly=True,
+            )
         finally:
             st["applying"] = False
-        editor.buffer.reset(document=editor.buffer.document)          # no undo back to the empty template
+        editor.buffer.reset(document=editor.buffer.document)  # no undo back to the empty template
         st["snap"] = {}
         analyse(editor.text)
         st["saved_text"] = effective()
         remember_state()
         syms = [r.split()[0] for r in rows] if kind == "xyz" else ui_zmat_symbols(rows)
         src = "the command line" if text is not None else os.path.basename(p)
-        st["message"] = f"Geometry from {src}: {len(syms)} atoms ({kind}). Choose the options above it."
+        st["message"] = (
+            f"Geometry from {src}: {len(syms)} atoms ({kind}). Choose the options above it."
+        )
         if q is None or m is None:
             run_bg(finish_header(header, kind, syms))
 
@@ -2903,7 +5107,11 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         tpl = st.get("tpl")
         syn = st.get("syntax_rows") or set()
         gr = ui_tpl_ghost_rows(lines, tpl) if tpl else {}
-        brow = ui_tpl_bang_row(lines, ui_tpl_stage_range(lines, tpl["stage_ord"])) if tpl and tpl["bang"] else None
+        brow = (
+            ui_tpl_bang_row(lines, ui_tpl_stage_range(lines, tpl["stage_ord"]))
+            if tpl and tpl["bang"]
+            else None
+        )
         out, new_row = [], 0
         for i, l in enumerate(lines):
             if i == row:
@@ -2943,15 +5151,21 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         remember_state()
         lines, row = finalize_rows(doc.lines, doc.cursor_position_row)
         st["tpl"], st["syntax_rows"] = None, set()
-        stage_no = 1 + sum(1 for l in lines[:row + 1] if re.match(r"^\s*%(next|newjob)\b", l, re.I))
+        stage_no = 1 + sum(
+            1 for l in lines[: row + 1] if re.match(r"^\s*%(next|newjob)\b", l, re.I)
+        )
         prev = ui_prev_stage_info("\n".join(lines[:row]))
-        lines, tpl, brow = ui_tpl_start(lines, row, stage_no, prev, geom_first=cfg.get("geometry", "top") == "top")
+        lines, tpl, brow = ui_tpl_start(
+            lines, row, stage_no, prev, geom_first=cfg.get("geometry", "top") == "top"
+        )
         st["tpl"] = tpl
-        st["suppress_complete"] = True        # don't pop the '!' completions menu right after %next
+        st["suppress_complete"] = True  # don't pop the '!' completions menu right after %next
         apply_lines(lines, brow, 2)
         editor.buffer.cancel_completion()
-        st["message"] = (f"Stage {stage_no}: cyan = what stage {stage_no - 1} used (inherited if left as is). "
-                         f"Shift-Tab (or Tab Tab) keeps them all; Tab keeps one; choose another word to change it.")
+        st["message"] = (
+            f"Stage {stage_no}: cyan = what stage {stage_no - 1} used (inherited if left as is). "
+            f"Shift-Tab (or Tab Tab) keeps them all; Tab keeps one; choose another word to change it."
+        )
 
     def open_editor():
         st["screen"] = "editor"
@@ -2959,7 +5173,7 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         apply_keymap()
         get_app().layout.focus(editor)
         if cfg["keymap"] == "vim":
-            get_app().vi_state.input_mode = InputMode.NAVIGATION     # vim starts in normal mode
+            get_app().vi_state.input_mode = InputMode.NAVIGATION  # vim starts in normal mode
 
     def default_name():
         m = re.search(r"^\s*%jobname\s*=?\s*(\S+)", editor.text, re.M | re.I)
@@ -2968,54 +5182,82 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
     async def save_flow(name=None, then_quit=False):
         if name is None and st["path"] and st.get("from_disk") and not st.get("saved_once"):
             base = os.path.basename(st["path"])
-            how = await pick("Save", [(f"Replace {base}", "replace"),
-                                      ("Save as a new file in the same folder", "new"), ("Cancel", None)],
-                             width=max(44, len(base) + 12))
+            how = await pick(
+                "Save",
+                [
+                    (f"Replace {base}", "replace"),
+                    ("Save as a new file in the same folder", "new"),
+                    ("Cancel", None),
+                ],
+                width=max(44, len(base) + 12),
+            )
             if how is None:
                 return False
             if how == "new":
                 stem, ext = os.path.splitext(base)
-                new = await ask_text("Save as", f"New name in {os.path.dirname(st['path'])}:",
-                                     f"{stem}_2{ext or '.inp'}", UIPathCompleter((".inp", ".txt")))
+                new = await ask_text(
+                    "Save as",
+                    f"New name in {os.path.dirname(st['path'])}:",
+                    f"{stem}_2{ext or '.inp'}",
+                    UIPathCompleter((".inp", ".txt")),
+                )
                 if not new:
                     return False
                 name = os.path.join(os.path.dirname(st["path"]), os.path.basename(new))
         target = name or st["path"]
         if not target:
-            target = await ask_text("Save input", "File name (saved in the current folder):",
-                                    default_name(), UIPathCompleter((".inp", ".txt")))
+            target = await ask_text(
+                "Save input",
+                "File name (saved in the current folder):",
+                default_name(),
+                UIPathCompleter((".inp", ".txt")),
+            )
             if not target:
                 return False
         if not target.endswith((".inp", ".txt")):
             target += ".inp"
         if not ui_name_ok(target):
-            await message("Save", "Use letters, digits, '.', '_' and '-' in the file name (no leading '-').")
+            await message(
+                "Save", "Use letters, digits, '.', '_' and '-' in the file name (no leading '-')."
+            )
             return False
         st["message"] = "Checking the input with the wrapper..."
         get_app().invalidate()
         text = effective()
-        diags = await asyncio.get_running_loop().run_in_executor(None, ui_deep_check, text, ui_engine_path(cfg))
+        diags = await asyncio.get_running_loop().run_in_executor(
+            None, ui_deep_check, text, ui_engine_path(cfg)
+        )
         errs = [d for d in diags if d["severity"] == "error"]
         st["message"] = ""
         if diags:
-            listing = "\n".join(f"{'ERROR' if d['severity'] == 'error' else 'warn '} "
-                                f"{'line ' + str(d['line']) if d['line'] else 'stage ' + str(d['stage'])}: "
-                                f"{d['msg']}" for d in diags[:15])
+            listing = "\n".join(
+                f"{'ERROR' if d['severity'] == 'error' else 'warn '} "
+                f"{'line ' + str(d['line']) if d['line'] else 'stage ' + str(d['stage'])}: "
+                f"{d['msg']}"
+                for d in diags[:15]
+            )
             if errs:
-                ok = await show(Label(listing), "The wrapper reports errors",
-                                [("Save anyway", True), ("Back to editor", False)], width=D(preferred=90))
+                ok = await show(
+                    Label(listing),
+                    "The wrapper reports errors",
+                    [("Save anyway", True), ("Back to editor", False)],
+                    width=D(preferred=90),
+                )
                 if not ok:
                     return False
             else:
                 await message("Warnings", listing)
         target = os.path.abspath(target)
         if target != st["path"] and os.path.exists(target):
-            if not await show(Label(f"{target} exists. Overwrite it?"), "Save",
-                              [("Overwrite", True), ("Cancel", False)]):
+            if not await show(
+                Label(f"{target} exists. Overwrite it?"),
+                "Save",
+                [("Overwrite", True), ("Cancel", False)],
+            ):
                 return False
         with open(target, "w", encoding="utf-8") as f:
             f.write(text)
-        tpl_finish()                            # the gray template lines are gone from the editor too
+        tpl_finish()  # the gray template lines are gone from the editor too
         st["path"], st["saved_text"], st["saved_once"] = target, text, True
         ui_add_recent(cfg, target)
         ui_save_settings(cfg, cfg_path)
@@ -3027,13 +5269,17 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         return True
 
     async def run_prompt():
-        choice = await show(Label(f"Saved {os.path.basename(st['path'])}. Run it?"), "Run",
-                            [("Dry-run", "dry"), ("Run in background", "run"), ("Not now", None)])
+        choice = await show(
+            Label(f"Saved {os.path.basename(st['path'])}. Run it?"),
+            "Run",
+            [("Dry-run", "dry"), ("Run in background", "run"), ("Not now", None)],
+        )
         if choice == "dry":
             st["message"] = "Dry-run..."
             get_app().invalidate()
-            rc, out = await asyncio.get_running_loop().run_in_executor(None, ui_dry_run, effective(),
-                                                                       ui_engine_path(cfg))
+            rc, out = await asyncio.get_running_loop().run_in_executor(
+                None, ui_dry_run, effective(), ui_engine_path(cfg)
+            )
             st["message"] = ""
             show_viewer(f"Dry-run (exit code {rc})", text=out)
         elif choice == "run":
@@ -3044,10 +5290,17 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         reasons = ui_folder_clash(p)
         if reasons:
             jobdir = os.path.join(os.path.dirname(p), os.path.splitext(os.path.basename(p))[0])
-            ok = await show(Label("This folder already holds another job:\n  " + "\n  ".join(reasons) +
-                                  f"\n\nThe wrapper writes a fixed run.log, so each job needs its own folder.\n"
-                                  f"Move the input to {jobdir}/ and run it there?"), "One job per folder",
-                            [("Move and run", True), ("Cancel", False)], width=D(preferred=90))
+            ok = await show(
+                Label(
+                    "This folder already holds another job:\n  "
+                    + "\n  ".join(reasons)
+                    + f"\n\nThe wrapper writes a fixed run.log, so each job needs its own folder.\n"
+                    f"Move the input to {jobdir}/ and run it there?"
+                ),
+                "One job per folder",
+                [("Move and run", True), ("Cancel", False)],
+                width=D(preferred=90),
+            )
             if not ok:
                 return
             try:
@@ -3065,10 +5318,20 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
             await message("Not started", str(err))
             return
         out = os.path.splitext(p)[0] + ".out"
-        nxt = await show(Label(f"Started PID {pid} in {os.path.dirname(p)}\nLog: {out}\n"
-                               f"Follow it with: tail -f {out}"), "Running",
-                         [("View .out", "view"), ("Keep editing", "edit"), ("New input", "new"),
-                          ("Start screen", "start")], width=D(preferred=90))
+        nxt = await show(
+            Label(
+                f"Started PID {pid} in {os.path.dirname(p)}\nLog: {out}\n"
+                f"Follow it with: tail -f {out}"
+            ),
+            "Running",
+            [
+                ("View .out", "view"),
+                ("Keep editing", "edit"),
+                ("New input", "new"),
+                ("Start screen", "start"),
+            ],
+            width=D(preferred=90),
+        )
         if nxt == "view":
             show_viewer(os.path.basename(out), follow=out)
         elif nxt == "new":
@@ -3101,9 +5364,12 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
             text = f"(waiting for {p})"
         if text != viewer.text:
             at_end = force_end or viewer.buffer.cursor_position >= len(viewer.text) - 1
-            viewer.buffer.set_document(Document(text, len(text) if at_end else
-                                                min(viewer.buffer.cursor_position, len(text))),
-                                       bypass_readonly=True)
+            viewer.buffer.set_document(
+                Document(
+                    text, len(text) if at_end else min(viewer.buffer.cursor_position, len(text))
+                ),
+                bypass_readonly=True,
+            )
 
     async def follow_loop():
         while True:
@@ -3119,10 +5385,18 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
     class BarGhost(Processor):
         def apply_transformation(self, ti):
             text = bar_suggestion() if get_app().layout.has_focus(bar) else None
-            return Transformation(ti.fragments + ([("class:auto-suggestion", text)] if text else []))
+            return Transformation(
+                ti.fragments + ([("class:auto-suggestion", text)] if text else [])
+            )
 
-    bar = TextArea(height=1, multiline=False, style="class:cmdline", complete_while_typing=True,
-                   prompt=lambda: [("class:bar.prompt", st.get("bar_prompt", ""))], input_processors=[BarGhost()])
+    bar = TextArea(
+        height=1,
+        multiline=False,
+        style="class:cmdline",
+        complete_while_typing=True,
+        prompt=lambda: [("class:bar.prompt", st.get("bar_prompt", ""))],
+        input_processors=[BarGhost()],
+    )
     bar_state = {"fut": None}
     choice_state = {"items": [], "i": 0, "fut": None, "prompt": ""}
 
@@ -3133,6 +5407,7 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
             out.append(("", " "))
         out.append(("class:hint", "  (arrows, Enter; Esc cancels)"))
         return out
+
     choice_kb = KeyBindings()
 
     @choice_kb.add("left")
@@ -3155,7 +5430,10 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
     def _(e):
         f = choice_state["fut"]
         f.done() or f.set_result(None)
-    choice_win = Window(FormattedTextControl(choice_text, focusable=True, key_bindings=choice_kb), height=1)
+
+    choice_win = Window(
+        FormattedTextControl(choice_text, focusable=True, key_bindings=choice_kb), height=1
+    )
 
     bar_kb = KeyBindings()
 
@@ -3175,6 +5453,7 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         f = bar_state["fut"]
         f is not None and not f.done() and f.set_result(bar.text)
         return False
+
     bar.accept_handler = bar_accept
 
     async def _bar_session(focus_target, setup):
@@ -3197,6 +5476,7 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         def setup(fut):
             choice_state.update(items=items, i=0, fut=fut, prompt=prompt)
             st["bar"] = "choice"
+
         return await _bar_session(choice_win, setup)
 
     async def ask(prompt, default="", completer=None):
@@ -3205,6 +5485,7 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
             bar.completer = completer
             bar.buffer.set_document(Document(default, len(default)))
             bar_state["fut"] = fut
+
         r = await _bar_session(bar, setup)
         return None if r is None else r.strip()
 
@@ -3220,7 +5501,7 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
 
     def set_lines(lines, cursor_row):
         text = "\n".join(lines)
-        pos = len("\n".join(lines[:cursor_row + 1]))
+        pos = len("\n".join(lines[: cursor_row + 1]))
         editor.buffer.set_document(Document(text, min(pos, len(text))))
 
     def geometry_row():
@@ -3236,9 +5517,19 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         grows = ui_tpl_ghost_rows(lines, tpl) if tpl else {}
         drop = {r for r, iid in grows.items() if iid == "geometry" and start <= r < end}
         if not drop:
-            head = next((i for i in range(start, end) if i not in grows
-                         and re.match(r"^\*\s*(xyz|zmat|int|internal)\b", _ui_strip_comment(lines[i]).strip(), re.I)),
-                        None)
+            head = next(
+                (
+                    i
+                    for i in range(start, end)
+                    if i not in grows
+                    and re.match(
+                        r"^\*\s*(xyz|zmat|int|internal)\b",
+                        _ui_strip_comment(lines[i]).strip(),
+                        re.I,
+                    )
+                ),
+                None,
+            )
             if head is not None:
                 stop = head
                 for j in range(head + 1, end):
@@ -3253,7 +5544,9 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         if drop:
             remember_state()
             if tpl and "geometry" in tpl["items"]:
-                st["tpl"] = dict(tpl, items={k: v for k, v in tpl["items"].items() if k != "geometry"})
+                st["tpl"] = dict(
+                    tpl, items={k: v for k, v in tpl["items"].items() if k != "geometry"}
+                )
             apply_lines([l for i, l in enumerate(lines) if i not in drop], min(drop))
             return min(drop)
         last = max([i for i in range(start, end) if lines[i].strip()] or [start - 1])
@@ -3261,7 +5554,9 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
 
     def insertion_row():
         doc = editor.document
-        return doc.cursor_position_row if not doc.current_line.strip() else doc.cursor_position_row + 1
+        return (
+            doc.cursor_position_row if not doc.current_line.strip() else doc.cursor_position_row + 1
+        )
 
     def stage_charge():
         stage = stage_at(editor.document.cursor_position_row)
@@ -3273,16 +5568,27 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         q = _ui_int(q, 0) if q is not None else 0
         ne = ui_count_electrons(symbols, q)
         sm = ui_suggest_mult(ne) or 1
-        m = await ask(f"Multiplicity ({ne} electrons; suggested {sm}): " if ne is not None
-                      else "Multiplicity: ", str(sm))
+        m = await ask(
+            f"Multiplicity ({ne} electrons; suggested {sm}): "
+            if ne is not None
+            else "Multiplicity: ",
+            str(sm),
+        )
         m = _ui_int(m, sm) if m is not None else sm
         lines = lines_now()
         lines[header_row] = f"* {kind} {q} {m}"
-        end = next((r for r in range(header_row + 1, len(lines)) if lines[r].strip() in ("*", "end")), len(lines) - 1)
+        end = next(
+            (r for r in range(header_row + 1, len(lines)) if lines[r].strip() in ("*", "end")),
+            len(lines) - 1,
+        )
         if end + 1 >= len(lines) or lines[end + 1].strip():
-            lines.insert(end + 1, "")                       # an empty line after the block, for '%next'
-        editor.buffer.set_document(Document("\n".join(lines), sum(len(l) + 1 for l in lines[:end + 1])))
-        st["message"] = f"Geometry: {len(symbols)} atoms, charge {q}, multiplicity {m}. Tab/Right takes '%next'."
+            lines.insert(end + 1, "")  # an empty line after the block, for '%next'
+        editor.buffer.set_document(
+            Document("\n".join(lines), sum(len(l) + 1 for l in lines[: end + 1]))
+        )
+        st["message"] = (
+            f"Geometry: {len(symbols)} atoms, charge {q}, multiplicity {m}. Tab/Right takes '%next'."
+        )
         leave_in_normal()
 
     def leave_in_normal():
@@ -3294,8 +5600,11 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
             await finish_paste()
             return
         stage = stage_at(editor.document.cursor_position_row)
-        items = [("Type atoms", "type"), ("Paste xyz rows or a Z-matrix", "paste"),
-                 ("Load .xyz / .zmat file", "file")]
+        items = [
+            ("Type atoms", "type"),
+            ("Paste xyz rows or a Z-matrix", "paste"),
+            ("Load .xyz / .zmat file", "file"),
+        ]
         if stage is not None and stage.number > 1:
             items.append((f"Continue stage {stage.number - 1}", "continue"))
         kind = await choose("Geometry:", items)
@@ -3311,12 +5620,14 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
             lines = lines_now()
             lines[row:row] = ["* xyz 0 1", "", "*"]
             set_lines(lines, row + 1)
-            editor.buffer.cursor_position = len("\n".join(lines[:row + 1])) + 1
+            editor.buffer.cursor_position = len("\n".join(lines[: row + 1])) + 1
             st["paste_row"] = row
             if cfg["keymap"] == "vim":
-                get_app().vi_state.input_mode = InputMode.INSERT        # ready to paste
-            st["message"] = ("Paste xyz rows ('Element x y z') or a Z-matrix on the empty line (count and "
-                              "comment lines are dropped), then F2.")
+                get_app().vi_state.input_mode = InputMode.INSERT  # ready to paste
+            st["message"] = (
+                "Paste xyz rows ('Element x y z') or a Z-matrix on the empty line (count and "
+                "comment lines are dropped), then F2."
+            )
         else:
             await load_geometry_file(row)
 
@@ -3334,7 +5645,9 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         symbols = []
         for i in range(1, n + 1):
             while True:
-                lab = await ask(f"Atom {i}/{n} label (e.g. Cl, C1, ghost-H): ", "", ElementCompleter())
+                lab = await ask(
+                    f"Atom {i}/{n} label (e.g. Cl, C1, ghost-H): ", "", ElementCompleter()
+                )
                 if lab is None:
                     break
                 if ui_element(lab)[0] is not None:
@@ -3343,10 +5656,16 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
             if lab is None:
                 break
             while True:
-                xyz = await ask(f"Atom {i}/{n} {lab}  x y z (Angstrom): ", "0.0 0.0 0.0" if i == 1 else "")
+                xyz = await ask(
+                    f"Atom {i}/{n} {lab}  x y z (Angstrom): ", "0.0 0.0 0.0" if i == 1 else ""
+                )
                 if xyz is None:
                     break
-                toks = xyz.replace(",", " ").split() if xyz.count(",") >= 2 and "." in xyz else xyz.split()
+                toks = (
+                    xyz.replace(",", " ").split()
+                    if xyz.count(",") >= 2 and "." in xyz
+                    else xyz.split()
+                )
                 if len(toks) == 3 and all(_ui_float(t) for t in toks):
                     break
                 st["message"] = "Write three numbers with a decimal point, e.g. 0.0 0.0 1.42"
@@ -3360,7 +5679,7 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
             st["message"] = ""
         if not symbols:
             lines = lines_now()
-            del lines[row:row + 2]
+            del lines[row : row + 2]
             set_lines(lines, max(0, row - 1))
             st["message"] = "Geometry cancelled."
             return
@@ -3371,23 +5690,35 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         row = st.pop("paste_row")
         st["paste_row"] = None
         if row >= len(lines) or not lines[row].strip().lower().startswith("* xyz"):
-            row = next((r for r in range(editor.document.cursor_position_row, -1, -1)
-                        if lines[r].strip().lower().startswith("* xyz")), None)
+            row = next(
+                (
+                    r
+                    for r in range(editor.document.cursor_position_row, -1, -1)
+                    if lines[r].strip().lower().startswith("* xyz")
+                ),
+                None,
+            )
             if row is None:
                 st["message"] = "No pasted-geometry placeholder block above the cursor."
                 return
-        end = next((r for r in range(row + 1, len(lines)) if lines[r].strip() in ("*", "end")), len(lines))
-        pasted = "\n".join(lines[row + 1:end])
+        end = next(
+            (r for r in range(row + 1, len(lines)) if lines[r].strip() in ("*", "end")), len(lines)
+        )
+        pasted = "\n".join(lines[row + 1 : end])
         try:
-            kind, rows, q, m = ui_geometry_from_text(pasted) if pasted.strip() else (None, [], None, None)
+            kind, rows, q, m = (
+                ui_geometry_from_text(pasted) if pasted.strip() else (None, [], None, None)
+            )
         except ValueError:
             kind, rows, q, m = None, [], None, None
         if end == len(lines):
             lines.append("*")
         if not rows:
-            lines[row + 1:end] = []
+            lines[row + 1 : end] = []
             set_lines(lines, row)
-            st["message"] = "No geometry rows (xyz 'Element x y z', or a Z-matrix) found in the pasted text."
+            st["message"] = (
+                "No geometry rows (xyz 'Element x y z', or a Z-matrix) found in the pasted text."
+            )
             return
         lines[row:end] = [f"* {kind} {0 if q is None else q} {1 if m is None else m}"] + rows
         set_lines(lines, row)
@@ -3418,7 +5749,9 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         if header is None:
             await finish_header(row, kind, syms)
         else:
-            st["message"] = f"Loaded {len(rows)} rows from {os.path.basename(p)} (its own header kept)."
+            st["message"] = (
+                f"Loaded {len(rows)} rows from {os.path.basename(p)} (its own header kept)."
+            )
 
     # ---------- help pane ----------
     help_area = TextArea(read_only=True, scrollbar=True, wrap_lines=True, focus_on_click=True)
@@ -3444,7 +5777,9 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
             get_app().layout.focus(editor)
         else:
             st["help"] = token_under_cursor()
-            help_area.buffer.set_document(Document(ui_help_text(st["help"]), 0), bypass_readonly=True)
+            help_area.buffer.set_document(
+                Document(ui_help_text(st["help"]), 0), bypass_readonly=True
+            )
             get_app().layout.focus(help_area)
 
     # ---------- keymaps ----------
@@ -3457,8 +5792,11 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
 
     async def quit_flow(force=False):
         if dirty() and not force:
-            v = await show(Label("The input has unsaved changes."), "Quit",
-                           [("Save", "save"), ("Discard", "discard"), ("Cancel", None)])
+            v = await show(
+                Label("The input has unsaved changes."),
+                "Quit",
+                [("Save", "save"), ("Discard", "discard"), ("Cancel", None)],
+            )
             if v == "save":
                 await save_flow(then_quit=True)
                 return
@@ -3473,8 +5811,11 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
 
     async def leave_editor():
         if dirty():
-            v = await show(Label("The input has unsaved changes."), "Back to the start screen",
-                           [("Save", "save"), ("Discard", "discard"), ("Cancel", None)])
+            v = await show(
+                Label("The input has unsaved changes."),
+                "Back to the start screen",
+                [("Save", "save"), ("Discard", "discard"), ("Cancel", None)],
+            )
             if v == "save" and not await save_flow():
                 return
             if v is None:
@@ -3499,14 +5840,19 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
             return False
         if row in ui_tpl_ghost_rows(lines, tpl):
             return True
-        return bool(tpl["bang"]) and row == ui_tpl_bang_row(lines, ui_tpl_stage_range(lines, tpl["stage_ord"]))
+        return bool(tpl["bang"]) and row == ui_tpl_bang_row(
+            lines, ui_tpl_stage_range(lines, tpl["stage_ord"])
+        )
+
     template_here = Condition(on_template)
     next_written = Condition(lambda: editor.document.current_line.strip().lower() == "%next")
 
     def accept_highlighted():
         tpl = st.get("tpl")
         if not tpl or not ((tpl["bang_hl"] & tpl["bang"]) or (tpl["hl"] & set(tpl["items"]))):
-            st["message"] = "Nothing highlighted to keep here (highlights show the stage before, after %next)."
+            st["message"] = (
+                "Nothing highlighted to keep here (highlights show the stage before, after %next)."
+            )
             return
         remember_state()
         lines, st["tpl"], (r, c) = ui_tpl_accept_highlighted(editor.document.lines, tpl)
@@ -3540,8 +5886,16 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         doc0 = editor.document
         iid0 = ui_tpl_ghost_rows(doc0.lines, tpl0).get(doc0.cursor_position_row) if tpl0 else None
         name0 = iid0.partition("=")[0] if iid0 else None
-        st["pre_tab"] = ((editor.text, copy.deepcopy(tpl0), frozenset(st.get("syntax_rows") or ()),
-                          editor.buffer.cursor_position) if tpl0 and (tpl0["bang_hl"] or tpl0["hl"]) else None)
+        st["pre_tab"] = (
+            (
+                editor.text,
+                copy.deepcopy(tpl0),
+                frozenset(st.get("syntax_rows") or ()),
+                editor.buffer.cursor_position,
+            )
+            if tpl0 and (tpl0["bang_hl"] or tpl0["hl"])
+            else None
+        )
         if not tpl_tab():
             text = suggestion_for(editor.document)
             if text:
@@ -3549,13 +5903,23 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         elif name0 and ui_value_completable(name0):
             # the gray line just became real (its default value already filled in): show the real
             # completions menu for it right away instead of making the user retype the value from scratch
-            row = next((i for i, l in enumerate(editor.document.lines)
-                        if re.match(rf"^\s*%{re.escape(name0)}\b", l, re.I)), None)
+            row = next(
+                (
+                    i
+                    for i, l in enumerate(editor.document.lines)
+                    if re.match(rf"^\s*%{re.escape(name0)}\b", l, re.I)
+                ),
+                None,
+            )
             if row is not None:
                 line = editor.document.lines[row]
                 col = len(_ui_strip_comment(line).rstrip())
-                editor.buffer.cursor_position = sum(len(l) + 1 for l in editor.document.lines[:row]) + col
-                st["suppress_complete"] = False   # override any leftover suppression: this menu is wanted
+                editor.buffer.cursor_position = (
+                    sum(len(l) + 1 for l in editor.document.lines[:row]) + col
+                )
+                st["suppress_complete"] = (
+                    False  # override any leftover suppression: this menu is wanted
+                )
                 editor.buffer.start_completion()
 
     @kb.add("tab", filter=in_editor & next_written & ~suggestion_here & ~template_here)
@@ -3574,10 +5938,16 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
             buf.apply_completion(comp)
         else:
             buf.cancel_completion()
-        st["suppress_complete"] = True   # set after: on_change (fired by apply_completion) would clear it
+        st["suppress_complete"] = (
+            True  # set after: on_change (fired by apply_completion) would clear it
+        )
 
-    @kb.add("right", filter=in_editor & suggestion_here & ~template_here)  # accept the gray suggestion
-    @kb.add("tab", filter=in_editor & suggestion_here & ~template_here)  # (before the completion menu's Tab)
+    @kb.add(
+        "right", filter=in_editor & suggestion_here & ~template_here
+    )  # accept the gray suggestion
+    @kb.add(
+        "tab", filter=in_editor & suggestion_here & ~template_here
+    )  # (before the completion menu's Tab)
     def _(e):
         text = suggestion_for(editor.document)
         if text:
@@ -3609,19 +5979,24 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
             lines = [lines[i] for i in keep]
             tpl = dict(tpl, items={k: v for k, v in tpl["items"].items() if k != o.name})
             st["tpl"] = tpl
-        st["syntax_rows"] = set(st.get("syntax_rows") or ()) | set(rows[:-1])   # the 'end' is real
-        lines = lines[:r + 1] + rows + lines[r + 1:]
+        st["syntax_rows"] = set(st.get("syntax_rows") or ()) | set(rows[:-1])  # the 'end' is real
+        lines = lines[: r + 1] + rows + lines[r + 1 :]
         if st.get("tpl"):
             lines, st["tpl"], r = ui_tpl_reconcile(lines, st["tpl"], r)
         apply_lines(lines, r + 1)
-        st["message"] = f"%{o.name}: the gray rows show the syntax; Tab on them keeps them as a start."
+        st["message"] = (
+            f"%{o.name}: the gray rows show the syntax; Tab on them keeps them as a start."
+        )
 
-    @kb.add("c-s", filter=in_editor & ~emacs_on)       # emacs: C-s is search (C-x C-s saves)
+    @kb.add("c-s", filter=in_editor & ~emacs_on)  # emacs: C-s is search (C-x C-s saves)
     def _(e):
         run_bg(save_flow())
 
-    @kb.add("c-r", filter=in_editor & vim_on & vi_navigation_mode,      # vim: redo (not reverse search);
-            save_before=lambda e: False)                                # saving first would clear the redo stack
+    @kb.add(
+        "c-r",
+        filter=in_editor & vim_on & vi_navigation_mode,  # vim: redo (not reverse search);
+        save_before=lambda e: False,
+    )  # saving first would clear the redo stack
     def _(e):
         editor.buffer.redo()
 
@@ -3629,7 +6004,7 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
     def _(e):
         start_search(editor.control)
 
-    @kb.add("c-q", filter=in_editor & ~vim_on)            # back to the start screen (Quit there exits)
+    @kb.add("c-q", filter=in_editor & ~vim_on)  # back to the start screen (Quit there exits)
     def _(e):
         run_bg(leave_editor())
 
@@ -3674,8 +6049,14 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         """Toggle showing deprecated/hidden %keys (e.g. %pos_atom, %pos_basis_map) in the '%' completion
         menu - they keep validating either way (UI_DEPRECATED_KEYS), this only controls what's suggested."""
         st["show_hidden"] = not st["show_hidden"]
-        st["message"] = "showing hidden options too (F4 to hide)" if st["show_hidden"] else "hidden options hidden again"
-        if e.app.current_buffer is editor.buffer and re.match(r"^\s*%(\w*)$", editor.buffer.document.current_line_before_cursor):
+        st["message"] = (
+            "showing hidden options too (F4 to hide)"
+            if st["show_hidden"]
+            else "hidden options hidden again"
+        )
+        if e.app.current_buffer is editor.buffer and re.match(
+            r"^\s*%(\w*)$", editor.buffer.document.current_line_before_cursor
+        ):
             editor.buffer.start_completion()
 
     viewer_kb = KeyBindings()
@@ -3707,11 +6088,11 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
             run_bg(save_flow(arg))
         elif head in ("wq", "x"):
             run_bg(save_flow(arg, then_quit=True))
-        elif head in ("q", "quit"):                # back to the start screen
+        elif head in ("q", "quit"):  # back to the start screen
             run_bg(leave_editor())
         elif head == "q!":
             go_start()
-        elif head in ("qa", "qall"):               # leave the input builder
+        elif head in ("qa", "qall"):  # leave the input builder
             run_bg(quit_flow())
         elif head == "qa!":
             get_app().exit()
@@ -3726,8 +6107,11 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         elif head == "done":
             tpl_stop()
         else:
-            st["message"] = f"Unknown command ':{c}' (w, w name, wq, q, q!, geom, help, start, done)"
+            st["message"] = (
+                f"Unknown command ':{c}' (w, w name, wq, q, q!, geom, help, start, done)"
+            )
         return False
+
     cmdline.accept_handler = run_command
 
     # ---------- status and hint bars ----------
@@ -3735,61 +6119,119 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         app = get_app()
         mode = ""
         if cfg["keymap"] == "vim":
-            mode = {InputMode.INSERT: " INSERT ", InputMode.NAVIGATION: " NORMAL ",
-                    InputMode.REPLACE: " REPLACE "}.get(app.vi_state.input_mode, " VIM ")
+            mode = {
+                InputMode.INSERT: " INSERT ",
+                InputMode.NAVIGATION: " NORMAL ",
+                InputMode.REPLACE: " REPLACE ",
+            }.get(app.vi_state.input_mode, " VIM ")
         else:
             mode = f" {cfg['keymap'].upper()} "
         row = editor.document.cursor_position_row
         stage = stage_at(row)
         name = os.path.basename(st["path"]) if st["path"] else "[new input]"
-        parts = [("class:status.mode", mode), ("class:status", f" {name}{' *' if dirty() else ''} ")]
+        parts = [
+            ("class:status.mode", mode),
+            ("class:status", f" {name}{' *' if dirty() else ''} "),
+        ]
         if stage is not None:
             info = f"stage {stage.number}/{len(st['stages'])}"
             parts.append(("class:status", f"| {info} "))
             if stage.inherited_from:
                 basis = stage.keys.get("basis", "")
-                parts.append(("class:status.inherited",
-                              f"| inherited from {stage.inherited_from}: {stage.run_type} {stage.method} "
-                              f"{stage.sector}{' ' + basis if basis else ''} "))
+                parts.append(
+                    (
+                        "class:status.inherited",
+                        f"| inherited from {stage.inherited_from}: {stage.run_type} {stage.method} "
+                        f"{stage.sector}{' ' + basis if basis else ''} ",
+                    )
+                )
         msg = st["message"]
         here = st["by_line"].get(row)
         if here:
             d = here[0]
             msg = ("ERROR: " if d.severity == "error" else "warning: ") + d.msg
-            parts.append(("class:status.error" if d.severity == "error" else "class:status.warning", " " + msg))
+            parts.append(
+                (
+                    "class:status.error" if d.severity == "error" else "class:status.warning",
+                    " " + msg,
+                )
+            )
         elif msg:
             parts.append(("class:status", " " + msg))
         return parts
 
     def hints():
         km = cfg["keymap"]
-        save = {"vim": "Esc :w save  :q quit", "emacs": "C-x C-s save  C-x C-c quit",
-                "plain": "Ctrl-S save  Ctrl-Q quit"}[km]
+        save = {
+            "vim": "Esc :w save  :q quit",
+            "emacs": "C-x C-s save  C-x C-c quit",
+            "plain": "Ctrl-S save  Ctrl-Q quit",
+        }[km]
         if on_template():
-            return [("class:hint", " Tab: keep the gray word/line under the cursor   gray parts are dropped on save   "
-                                   "F2 geometry ")]
+            return [
+                (
+                    "class:hint",
+                    " Tab: keep the gray word/line under the cursor   gray parts are dropped on save   "
+                    "F2 geometry ",
+                )
+            ]
         if st.get("paste_row") is not None:
-            return [("class:hint", " Paste xyz rows or a Z-matrix, then F2 to finish the geometry ")]
-        return [("class:hint", f" ! keywords  % options  Right/Tab: accept gray text  F2 geometry  "
-                                f"F4 show hidden options  F1 help  {save} ")]
+            return [
+                ("class:hint", " Paste xyz rows or a Z-matrix, then F2 to finish the geometry ")
+            ]
+        return [
+            (
+                "class:hint",
+                f" ! keywords  % options  Right/Tab: accept gray text  F2 geometry  "
+                f"F4 show hidden options  F1 help  {save} ",
+            )
+        ]
 
     status_bar = Window(FormattedTextControl(status), height=1, style="class:status")
     hint_bar = Window(FormattedTextControl(hints), height=1, style="class:hint")
-    cmd_bar = ConditionalContainer(HSplit([cmdline], key_bindings=cmd_kb), filter=Condition(lambda: st["cmd"]))
-    help_float = Float(content=ConditionalContainer(
-        HSplit([Frame(help_area, title=lambda: f"Help: {st['help']}  (Esc/F1/q close)")], key_bindings=help_kb),
-        filter=Condition(lambda: bool(st["help"]))), right=1, top=1, bottom=3,
-        width=lambda: min(70, max(40, get_app().output.get_size().columns // 2)))
-    bar_box = ConditionalContainer(HSplit([bar], key_bindings=bar_kb), filter=Condition(lambda: st.get("bar") == "text"))
-    choice_box = ConditionalContainer(choice_win, filter=Condition(lambda: st.get("bar") == "choice"))
+    cmd_bar = ConditionalContainer(
+        HSplit([cmdline], key_bindings=cmd_kb), filter=Condition(lambda: st["cmd"])
+    )
+    help_float = Float(
+        content=ConditionalContainer(
+            HSplit(
+                [Frame(help_area, title=lambda: f"Help: {st['help']}  (Esc/F1/q close)")],
+                key_bindings=help_kb,
+            ),
+            filter=Condition(lambda: bool(st["help"])),
+        ),
+        right=1,
+        top=1,
+        bottom=3,
+        width=lambda: min(70, max(40, get_app().output.get_size().columns // 2)),
+    )
+    bar_box = ConditionalContainer(
+        HSplit([bar], key_bindings=bar_kb), filter=Condition(lambda: st.get("bar") == "text")
+    )
+    choice_box = ConditionalContainer(
+        choice_win, filter=Condition(lambda: st.get("bar") == "choice")
+    )
     editor_screen = HSplit([editor, search_bar, status_bar, cmd_bar, bar_box, choice_box, hint_bar])
 
-    viewer_screen = HSplit([
-        Window(FormattedTextControl(lambda: [("class:status.mode", f" {viewer_title['text']} "),
-                                             ("class:status", "  Esc/q back" +
-                                              ("  (follows new output)" if st["viewer"] else ""))]),
-               height=1, style="class:status"),
-        viewer], key_bindings=viewer_kb)
+    viewer_screen = HSplit(
+        [
+            Window(
+                FormattedTextControl(
+                    lambda: [
+                        ("class:status.mode", f" {viewer_title['text']} "),
+                        (
+                            "class:status",
+                            "  Esc/q back" + ("  (follows new output)" if st["viewer"] else ""),
+                        ),
+                    ]
+                ),
+                height=1,
+                style="class:status",
+            ),
+            viewer,
+        ],
+        key_bindings=viewer_kb,
+    )
 
     # ---------- start screen, recent files, settings ----------
     def b_new():
@@ -3803,13 +6245,18 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
 
     def b_open():
         async def go():
-            p = await ask_text("Open", "Input file (Tab / Right completes names and folders):", "",
-                               UIPathCompleter((".inp", ".txt")))
+            p = await ask_text(
+                "Open",
+                "Input file (Tab / Right completes names and folders):",
+                "",
+                UIPathCompleter((".inp", ".txt")),
+            )
             if p:
                 try:
                     load(os.path.expanduser(p))
                 except OSError as err:
                     await message("Open", str(err))
+
         run_bg(go())
 
     def b_recent():
@@ -3817,47 +6264,96 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
             if not cfg["recent"]:
                 await message("Recent files", "No recent files yet.")
                 return
-            p = await pick("Recent files", [(r if len(r) <= 70 else "..." + r[-67:], r) for r in cfg["recent"]],
-                           width=72)
+            p = await pick(
+                "Recent files",
+                [(r if len(r) <= 70 else "..." + r[-67:], r) for r in cfg["recent"]],
+                width=72,
+            )
             if p:
                 try:
                     load(p)
                 except OSError as err:
                     await message("Open", str(err))
+
         run_bg(go())
 
     # ---------- Molden/cube viewer: native screen, numpy/PySCF loaded lazily the moment it is opened ----------
     def view_heavy():
         engine = ui_engine_path(cfg)
         if not engine:
-            raise RuntimeError("No engine script found. Set its path from the start screen's "
-                                "Settings > Engine path.")
+            raise RuntimeError(
+                "No engine script found. Set its path from the start screen's "
+                "Settings > Engine path."
+            )
         return ui_load_heavy(engine)
 
     def view_state():
         if st["view"] is None:
-            st["view"] = {"files": [], "sel": 0, "msg": "", "last_image": None, "_image_dirty": False,
-                          "_image_payload": None, "_image_fragments": None,
-                          "settings": {"what": "electron", "plane": "AUTO", "colors": "", "range_electron": "",
-                                       "range_positron": "", "range_esp": "", "ystep": "", "prefix": "view"}}
+            st["view"] = {
+                "files": [],
+                "sel": 0,
+                "msg": "",
+                "last_image": None,
+                "_image_dirty": False,
+                "_image_payload": None,
+                "_image_fragments": None,
+                "settings": {
+                    "what": "electron",
+                    "plane": "AUTO",
+                    "colors": "",
+                    "range_electron": "",
+                    "range_positron": "",
+                    "range_esp": "",
+                    "ystep": "",
+                    "prefix": "view",
+                },
+            }
         return st["view"]
 
     def view_rows():
         v = view_state()
         rows = [("file", i) for i in range(len(v["files"]))]
         rows.append(("add", None))
-        rows += [("setting", k) for k in ("what", "plane", "range_electron", "range_positron", "range_esp",
-                                          "colors", "ystep", "prefix")]
+        rows += [
+            ("setting", k)
+            for k in (
+                "what",
+                "plane",
+                "range_electron",
+                "range_positron",
+                "range_esp",
+                "colors",
+                "ystep",
+                "prefix",
+            )
+        ]
         rows += [("action", a) for a in ("draw", "compare", "chelpg", "info", "close")]
         return rows
 
-    _VIEW_LABELS = {"what": "Map", "plane": "Plane", "range_electron": "Colour range, electron",
-                    "range_positron": "Colour range, positron", "range_esp": "Colour range, ESP",
-                    "colors": "Colour scheme", "ystep": "Y-axis labels every (bohr)", "prefix": "Output prefix"}
-    _VIEW_DEFAULTS = {"range_electron": "auto (0 to 0.65 a.u.)", "range_positron": "auto (0 to the maximum)",
-                      "range_esp": "auto (-0.1 to 0.1 a.u.)", "colors": "default", "ystep": "auto"}
-    _VIEW_ACTIONS = {"draw": "Draw (electron / positron / both / esp)", "compare": "Compare included files",
-                     "chelpg": "CHELPG charges", "info": "Files info", "close": "Close"}
+    _VIEW_LABELS = {
+        "what": "Map",
+        "plane": "Plane",
+        "range_electron": "Colour range, electron",
+        "range_positron": "Colour range, positron",
+        "range_esp": "Colour range, ESP",
+        "colors": "Colour scheme",
+        "ystep": "Y-axis labels every (bohr)",
+        "prefix": "Output prefix",
+    }
+    _VIEW_DEFAULTS = {
+        "range_electron": "auto (0 to 0.65 a.u.)",
+        "range_positron": "auto (0 to the maximum)",
+        "range_esp": "auto (-0.1 to 0.1 a.u.)",
+        "colors": "default",
+        "ystep": "auto",
+    }
+    _VIEW_ACTIONS = {
+        "draw": "Draw (electron / positron / both / esp)",
+        "compare": "Compare included files",
+        "chelpg": "CHELPG charges",
+        "info": "Files info",
+        "close": "Close",
+    }
 
     def view_text():
         v = view_state()
@@ -3873,8 +6369,13 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
                 f = v["files"][key]
                 box = "x" if f["include"] else " "
                 kindlab = "cube" if f["is_cube"] else "molden"
-                out.append((style, f"  [{box}] {f['label']:<16s}{f['role']:<9s}{kindlab:<7s}"
-                                   f"{os.path.basename(f['path'])}\n"))
+                out.append(
+                    (
+                        style,
+                        f"  [{box}] {f['label']:<16s}{f['role']:<9s}{kindlab:<7s}"
+                        f"{os.path.basename(f['path'])}\n",
+                    )
+                )
             elif kind == "add":
                 out.append((style, "  + Add file...\n"))
             elif kind == "setting":
@@ -3894,8 +6395,14 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         if not v.get("last_image"):
             return [("class:hint", "  Draw or Compare to generate a plot.")]
         if v.get("_image_payload"):
-            return [("class:hint", f"  (shown inline via {preview_mode})\n"), ("", f"  {v['last_image']}")]
-        return [("class:hint", "  (opened in the system image viewer)\n"), ("", f"  {v['last_image']}")]
+            return [
+                ("class:hint", f"  (shown inline via {preview_mode})\n"),
+                ("", f"  {v['last_image']}"),
+            ]
+        return [
+            ("class:hint", "  (opened in the system image viewer)\n"),
+            ("", f"  {v['last_image']}"),
+        ]
 
     def view_move(d):
         rows = view_rows()
@@ -3909,16 +6416,25 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
 
     def view_cycle(key, d):
         H = view_heavy()
-        opts = {"what": ["electron", "positron", "both", "esp"], "plane": ["AUTO", "XY", "XZ", "YZ"],
-                "colors": [""] + list(H["_MAP_SCALES"])}[key]
+        opts = {
+            "what": ["electron", "positron", "both", "esp"],
+            "plane": ["AUTO", "XY", "XZ", "YZ"],
+            "colors": [""] + list(H["_MAP_SCALES"]),
+        }[key]
         v = view_state()
         i = opts.index(v["settings"][key]) if v["settings"][key] in opts else 0
         v["settings"][key] = opts[(i + d) % len(opts)]
 
     async def view_pick_role(basename, default):
-        v = await pick("Load as", [("Electron density", "electron"), ("Positron density", "positron"),
-                                   ("Other (comparison only)", "other")],
-                       text=f"{basename}: what kind of density is this file?")
+        v = await pick(
+            "Load as",
+            [
+                ("Electron density", "electron"),
+                ("Positron density", "positron"),
+                ("Other (comparison only)", "other"),
+            ],
+            text=f"{basename}: what kind of density is this file?",
+        )
         return v or default
 
     async def view_add_file(path, role=None):
@@ -3935,24 +6451,41 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         base = os.path.basename(path)
         if role is None:
             role = await view_pick_role(base, H["_plot_species"](path))
-        label = {"electron": "Electron", "positron": "Positron"}.get(role, os.path.splitext(base)[0])
-        entry = {"path": path, "label": label, "role": role, "include": True, "mol": mol, "data": data,
-                 "is_cube": isinstance(data, H["CubeGrid"])}
+        label = {"electron": "Electron", "positron": "Positron"}.get(
+            role, os.path.splitext(base)[0]
+        )
+        entry = {
+            "path": path,
+            "label": label,
+            "role": role,
+            "include": True,
+            "mol": mol,
+            "data": data,
+            "is_cube": isinstance(data, H["CubeGrid"]),
+        }
         v["files"].append(entry)
         if v["settings"]["prefix"] == "view":
             v["settings"]["prefix"] = os.path.splitext(base)[0]
         v["sel"] = len(v["files"]) - 1
         if entry["is_cube"]:
-            v["msg"] = (f"Loaded {base} ({role}): cube {data.shape[0]}x{data.shape[1]}x{data.shape[2]}, "
-                       f"{len(data.atoms)} atoms, integral {data.integral():.4f}")
+            v["msg"] = (
+                f"Loaded {base} ({role}): cube {data.shape[0]}x{data.shape[1]}x{data.shape[2]}, "
+                f"{len(data.atoms)} atoms, integral {data.integral():.4f}"
+            )
         else:
             n = float(H["np"].einsum("ij,ji", data, mol.intor("int1e_ovlp")))
-            v["msg"] = f"Loaded {base} ({role}): {mol.natm} atoms, {mol.nao} basis functions, {n:.4f} particles"
+            v["msg"] = (
+                f"Loaded {base} ({role}): {mol.natm} atoms, {mol.nao} basis functions, {n:.4f} particles"
+            )
         return True
 
     async def view_add_flow():
-        p = await ask_text("Add file", "File (.molden or .cube; Tab / Right completes):", "",
-                           UIPathCompleter(UI_VIEW_EXT))
+        p = await ask_text(
+            "Add file",
+            "File (.molden or .cube; Tab / Right completes):",
+            "",
+            UIPathCompleter(UI_VIEW_EXT),
+        )
         if not p:
             return
         path = os.path.expanduser(p)
@@ -3970,34 +6503,46 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
 
     async def view_edit_setting(key):
         v = view_state()
-        prompts = {"range_electron": "lower,upper in a.u. (e.g. 0,0.4), or blank for auto:",
-                   "range_positron": "lower,upper in a.u., or blank for auto:",
-                   "range_esp": "lower,upper in a.u., or blank for auto:",
-                   "ystep": "spacing in bohr, or blank for auto:", "prefix": "output file prefix:"}
+        prompts = {
+            "range_electron": "lower,upper in a.u. (e.g. 0,0.4), or blank for auto:",
+            "range_positron": "lower,upper in a.u., or blank for auto:",
+            "range_esp": "lower,upper in a.u., or blank for auto:",
+            "ystep": "spacing in bohr, or blank for auto:",
+            "prefix": "output file prefix:",
+        }
         new = await ask_text("View molden/cube", prompts[key], v["settings"][key])
         if new is not None:
-            v["settings"][key] = new.replace(" ", "") if key != "prefix" else (new or v["settings"][key])
+            v["settings"][key] = (
+                new.replace(" ", "") if key != "prefix" else (new or v["settings"][key])
+            )
 
     def view_open_externally(path):
         import subprocess
+
         opener = "open" if sys.platform == "darwin" else "xdg-open"
         try:
-            subprocess.Popen([opener, path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                             start_new_session=True)
+            subprocess.Popen(
+                [opener, path],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
         except OSError:
             view_state()["msg"] += f"\n(could not open a system image viewer for {path})"
 
     def view_show_image(written):
         v = view_state()
         pngs = [w for w in written if w.endswith(".png")]
-        png = pngs[-1] if pngs else None    # last: the combined side-by-side figure when there is one
+        png = pngs[-1] if pngs else None  # last: the combined side-by-side figure when there is one
         v["_image_payload"], v["_image_fragments"] = None, None
         if not png:
             v["last_image"] = None
             return
         v["last_image"] = os.path.abspath(png)
-        if not preview_mode:    # no supported terminal protocol and no chafa installed: not shown inline,
-            view_open_externally(v["last_image"])    # just opened in the system's own image viewer
+        if (
+            not preview_mode
+        ):  # no supported terminal protocol and no chafa installed: not shown inline,
+            view_open_externally(v["last_image"])  # just opened in the system's own image viewer
             return
         wp = None
         screen = app.renderer.last_rendered_screen
@@ -4010,6 +6555,7 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
                 view_open_externally(v["last_image"])
                 return
             from prompt_toolkit.formatted_text import ANSI
+
             v["_image_fragments"] = ANSI(text).__pt_formatted_text__()
             get_app().invalidate()
             return
@@ -4033,8 +6579,11 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         if pfile:
             files["positron"], species["positron"] = pfile["path"], (pfile["mol"], pfile["data"])
         what = s["what"]
-        missing = [sp for sp in ({"both": ["electron", "positron"], "esp": ["electron"]}.get(what, [what]))
-                   if sp not in files]
+        missing = [
+            sp
+            for sp in ({"both": ["electron", "positron"], "esp": ["electron"]}.get(what, [what]))
+            if sp not in files
+        ]
         if missing:
             v["msg"] = f"The {what} map needs a loaded {' and '.join(missing)} file."
             return
@@ -4050,7 +6599,9 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
                     return
                 sp_all = dict(species)
                 sp_all.setdefault("electron", species.get("positron"))
-                stage._plot_source = "from " + ", ".join(os.path.basename(p) for p in files.values())
+                stage._plot_source = "from " + ", ".join(
+                    os.path.basename(p) for p in files.values()
+                )
                 map_view = H["map_request_view"](stage, stage.density_maps[0])
                 map_view._plot_source = stage._plot_source
                 written = H["report_density_maps"](map_view, "file", sp_all)
@@ -4058,7 +6609,9 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
             v["msg"] = f"{type(err).__name__}: {err}"
             return
         out = buf.getvalue().strip()
-        v["msg"] = (out + "\n" if out else "") + ("Written: " + ", ".join(written) if written else "Nothing written.")
+        v["msg"] = (out + "\n" if out else "") + (
+            "Written: " + ", ".join(written) if written else "Nothing written."
+        )
         view_show_image(written)
 
     async def view_compare():
@@ -4082,11 +6635,18 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         try:
             with contextlib.redirect_stdout(buf):
                 plane, offset = H["density_map_plane"](stage, included[0]["mol"])
-                panels = [H["density_map_panel"](stage, sp, f["mol"], f["data"], plane, offset, label=f["label"])
-                          for f in included]
-                written = H["write_density_map"](stem, panels, f"{sp.capitalize()} density comparison: "
-                                                 f"{s['prefix']}",
-                                                 f"{plane} plane; " + ", ".join(f["label"] for f in included))
+                panels = [
+                    H["density_map_panel"](
+                        stage, sp, f["mol"], f["data"], plane, offset, label=f["label"]
+                    )
+                    for f in included
+                ]
+                written = H["write_density_map"](
+                    stem,
+                    panels,
+                    f"{sp.capitalize()} density comparison: {s['prefix']}",
+                    f"{plane} plane; " + ", ".join(f["label"] for f in included),
+                )
         except Exception as err:
             v["msg"] = f"{type(err).__name__}: {err}"
             return
@@ -4109,16 +6669,23 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
                 lines.append(f"{f['label']} ({f['role']}): {f['path']}")
                 for i in range(mol.natm):
                     x = mol.atom_coord(i) * H["BOHR_TO_ANGSTROM"]
-                    lines.append(f"   {i + 1:3d} {mol.atom_symbol(i):<3s} {x[0]:12.6f} {x[1]:12.6f} {x[2]:12.6f}  A")
+                    lines.append(
+                        f"   {i + 1:3d} {mol.atom_symbol(i):<3s} {x[0]:12.6f} {x[1]:12.6f} {x[2]:12.6f}  A"
+                    )
             await message("Files loaded", "\n".join(lines))
         elif key == "chelpg":
-            efile = next((f for f in reversed(v["files"]) if f["role"] == "electron" and not f["is_cube"]), None)
+            efile = next(
+                (f for f in reversed(v["files"]) if f["role"] == "electron" and not f["is_cube"]),
+                None,
+            )
             if not efile:
                 v["msg"] = "CHELPG needs an electron .molden file."
                 return
             stage = H["JobStage"](1)
             stage.job_name = v["settings"]["prefix"]
-            stage.system_type = "POSITRON" if any(f["role"] == "positron" for f in v["files"]) else "ELECTRONIC"
+            stage.system_type = (
+                "POSITRON" if any(f["role"] == "positron" for f in v["files"]) else "ELECTRONIC"
+            )
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf):
                 H["report_chelpg"](stage, "file", {"electron": (efile["mol"], efile["data"])})
@@ -4135,7 +6702,13 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
             v["files"][key]["include"] = not v["files"][key]["include"]
         elif kind == "add":
             await view_add_flow()
-        elif kind == "setting" and key in ("range_electron", "range_positron", "range_esp", "ystep", "prefix"):
+        elif kind == "setting" and key in (
+            "range_electron",
+            "range_positron",
+            "range_esp",
+            "ystep",
+            "prefix",
+        ):
             await view_edit_setting(key)
         elif kind == "action":
             await view_action(key)
@@ -4203,27 +6776,44 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
     # With none of those, there is nothing to show there, so it is left out of the layout entirely rather
     # than kept as dead, always-empty space; Draw/Compare still work, just always opening the plot externally.
     preview_mode = ui_preview_mode()
-    view_control = FormattedTextControl(view_text, key_bindings=view_kb, focusable=True, show_cursor=False)
-    view_window = Window(view_control, wrap_lines=False, width=(D(preferred=56) if preview_mode else None))
+    view_control = FormattedTextControl(
+        view_text, key_bindings=view_kb, focusable=True, show_cursor=False
+    )
+    view_window = Window(
+        view_control, wrap_lines=False, width=(D(preferred=56) if preview_mode else None)
+    )
     if preview_mode:
-        view_preview_control = FormattedTextControl(view_preview_text, focusable=False, show_cursor=False)
+        view_preview_control = FormattedTextControl(
+            view_preview_text, focusable=False, show_cursor=False
+        )
         view_preview_window = Window(view_preview_control, wrap_lines=True)
-        molden_screen = VSplit([view_window, Window(width=1, char="│", style="class:frame.border"),
-                                view_preview_window])
+        molden_screen = VSplit(
+            [
+                view_window,
+                Window(width=1, char="│", style="class:frame.border"),
+                view_preview_window,
+            ]
+        )
     else:
         view_preview_window = None
         molden_screen = view_window
 
     def view_after_render(app_):
         v = st.get("view")
-        if (not v or view_preview_window is None or st["screen"] != "molden" or
-                not v.get("_image_payload") or not v.get("_image_dirty")):
+        if (
+            not v
+            or view_preview_window is None
+            or st["screen"] != "molden"
+            or not v.get("_image_payload")
+            or not v.get("_image_dirty")
+        ):
             return
         screen = app_.renderer.last_rendered_screen
         wp = screen.visible_windows_to_write_positions.get(view_preview_window) if screen else None
         if wp is None:
-            return    # the preview pane has not rendered yet (e.g. a dialog is covering it); try next render
+            return  # the preview pane has not rendered yet (e.g. a dialog is covering it); try next render
         from prompt_toolkit.data_structures import Point
+
         app_.output.cursor_goto(wp.ypos + 1, wp.xpos + 1)
         app_.output.write_raw(v["_image_payload"])
         # Writing raw bytes bypasses the renderer's own cursor-position bookkeeping (Renderer._cursor_pos),
@@ -4248,8 +6838,12 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
         return f"(auto) {os.path.basename(guess)}" if guess else "(not found - press Enter)"
 
     async def set_engine():
-        p = await ask_text("Engine path", "Path to the newBRORSEN engine script this UI drives:",
-                           cfg.get("engine") or ui_default_engine_guess(), PathCompleter())
+        p = await ask_text(
+            "Engine path",
+            "Path to the newBRORSEN engine script this UI drives:",
+            cfg.get("engine") or ui_default_engine_guess(),
+            PathCompleter(),
+        )
         if p is None:
             return
         if p and not os.path.isfile(p):
@@ -4287,6 +6881,7 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
                 out.extend(line)
                 out.append(("", "\n"))
             return out
+
         ctl = FormattedTextControl(content, focusable=True, key_bindings=rkb, show_cursor=False)
         body = HSplit([Window(ctl), Window(height=1), Label("Left/Right: browse   Enter: close")])
         await show(body, "About", [("Close", True)], width=D(preferred=62), box=box)
@@ -4294,25 +6889,48 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
     def b_settings():
         """Settings: Up/Down move between the rows, Left/Right change the value, Enter or Esc closes
         (Enter on Engine path instead opens a text prompt)."""
+
         async def go():
-            names = {"vim": "vim (starts in normal mode)", "emacs": "emacs", "plain": "plain (Ctrl-S, Ctrl-Q)"}
-            rows = [("Keymap", lambda: names[cfg["keymap"]],
-                     lambda d: cfg.__setitem__("keymap", UI_KEYMAPS[(UI_KEYMAPS.index(cfg["keymap"]) + d)
-                                                                    % len(UI_KEYMAPS)])),
-                    ("Mouse", lambda: "on" if cfg["mouse"] else "off",
-                     lambda d: cfg.__setitem__("mouse", not cfg["mouse"])),
-                    ("Geometry position", lambda: cfg.get("geometry", "top"),
-                     lambda d: cfg.__setitem__("geometry", UI_GEOMETRY_POSITIONS[
-                         (UI_GEOMETRY_POSITIONS.index(cfg.get("geometry", "top")) + d)
-                         % len(UI_GEOMETRY_POSITIONS)])),
-                    ("Engine path", engine_display, None, lambda: run_bg(set_engine())),
-                    ("About", lambda: "", None, lambda: run_bg(b_about()))]
+            names = {
+                "vim": "vim (starts in normal mode)",
+                "emacs": "emacs",
+                "plain": "plain (Ctrl-S, Ctrl-Q)",
+            }
+            rows = [
+                (
+                    "Keymap",
+                    lambda: names[cfg["keymap"]],
+                    lambda d: cfg.__setitem__(
+                        "keymap",
+                        UI_KEYMAPS[(UI_KEYMAPS.index(cfg["keymap"]) + d) % len(UI_KEYMAPS)],
+                    ),
+                ),
+                (
+                    "Mouse",
+                    lambda: "on" if cfg["mouse"] else "off",
+                    lambda d: cfg.__setitem__("mouse", not cfg["mouse"]),
+                ),
+                (
+                    "Geometry position",
+                    lambda: cfg.get("geometry", "top"),
+                    lambda d: cfg.__setitem__(
+                        "geometry",
+                        UI_GEOMETRY_POSITIONS[
+                            (UI_GEOMETRY_POSITIONS.index(cfg.get("geometry", "top")) + d)
+                            % len(UI_GEOMETRY_POSITIONS)
+                        ],
+                    ),
+                ),
+                ("Engine path", engine_display, None, lambda: run_bg(set_engine())),
+                ("About", lambda: "", None, lambda: run_bg(b_about())),
+            ]
             box = {}
             wins = []
             for label, value, change, *rest in rows:
                 on_enter = rest[0] if rest else (lambda: box["set"](True))
                 rkb = KeyBindings()
                 if change is not None:
+
                     @rkb.add("left")
                     def _(e, change=change):
                         change(-1)
@@ -4325,32 +6943,51 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
                     def _(e):
                         box["set"](True)
                 else:
+
                     @rkb.add("enter")
                     def _(e, on_enter=on_enter):
                         on_enter()
+
                 ctl = FormattedTextControl(
-                    lambda label=label, value=value: [("", f"{label:<12s}"), ("class:arrow", " < "),
-                                                      ("class:setting", f"{value():<28s}"), ("class:arrow", " >")],
-                    focusable=True, key_bindings=rkb, show_cursor=False)
+                    lambda label=label, value=value: [
+                        ("", f"{label:<12s}"),
+                        ("class:arrow", " < "),
+                        ("class:setting", f"{value():<28s}"),
+                        ("class:arrow", " >"),
+                    ],
+                    focusable=True,
+                    key_bindings=rkb,
+                    show_cursor=False,
+                )
                 win = Window(ctl, height=1)
-                win.style = (lambda w=win: "reverse" if get_app().layout.has_focus(w) else "")
+                win.style = lambda w=win: "reverse" if get_app().layout.has_focus(w) else ""
                 wins.append(win)
-            body = HSplit([Label("Up/Down: choose a setting   Left/Right: change it   Enter: done"
-                                 " (or edit, for Engine path)"),
-                           Window(height=1)] + wins)
+            body = HSplit(
+                [
+                    Label(
+                        "Up/Down: choose a setting   Left/Right: change it   Enter: done"
+                        " (or edit, for Engine path)"
+                    ),
+                    Window(height=1),
+                ]
+                + wins
+            )
             await show(body, "Settings", [("Done", True)], width=D(preferred=56), box=box)
             ui_save_settings(cfg, cfg_path)
+
         run_bg(go())
 
     def b_quit():
         get_app().exit()
 
-    start_buttons = [Button("New input", handler=b_new, width=24),
-                     Button("Open existing .inp", handler=b_open, width=24),
-                     Button("Recent files", handler=b_recent, width=24),
-                     Button("View molden/cube", handler=b_view, width=24),
-                     Button("Settings", handler=b_settings, width=24),
-                     Button("Quit", handler=b_quit, width=24)]
+    start_buttons = [
+        Button("New input", handler=b_new, width=24),
+        Button("Open existing .inp", handler=b_open, width=24),
+        Button("Recent files", handler=b_recent, width=24),
+        Button("View molden/cube", handler=b_view, width=24),
+        Button("Settings", handler=b_settings, width=24),
+        Button("Quit", handler=b_quit, width=24),
+    ]
     big = Condition(lambda: get_app().output.get_size().rows >= 30)
     start_kb = KeyBindings()
     start_kb.add("down")(focus_next)
@@ -4358,81 +6995,163 @@ def _ui_make_app(path=None, cfg=None, cfg_path=UI_CONFIG, input=None, output=Non
     start_kb.add("up")(focus_previous)
     start_kb.add("s-tab")(focus_previous)
     start_kb.add("q")(lambda e: e.app.exit())
-    menu = HSplit([ConditionalContainer(Window(height=6, char=" ", style="class:logo"), filter=big),  # logo space
-                   Window(FormattedTextControl([("class:title", f"newBRORSEN v{VERSION}")]), height=1,
-                          align=WindowAlign.CENTER),
-                   Window(FormattedTextControl([("class:subtitle", "input builder")]), height=1,
-                          align=WindowAlign.CENTER),
-                   Window(height=1)] + [VSplit([Window(), b, Window()]) for b in start_buttons],
-                  key_bindings=start_kb)
-    start_screen = HSplit([Window(), VSplit([Window(), Box(menu, width=40, padding=0), Window()]), Window()])
-    too_small = Window(FormattedTextControl(lambda: "Terminal too small: newBRORSEN --ui needs 80x24."),
-                       align=WindowAlign.CENTER)
+    menu = HSplit(
+        [
+            ConditionalContainer(
+                Window(height=6, char=" ", style="class:logo"), filter=big
+            ),  # logo space
+            Window(
+                FormattedTextControl([("class:title", f"newBRORSEN v{VERSION}")]),
+                height=1,
+                align=WindowAlign.CENTER,
+            ),
+            Window(
+                FormattedTextControl([("class:subtitle", "input builder")]),
+                height=1,
+                align=WindowAlign.CENTER,
+            ),
+            Window(height=1),
+        ]
+        + [VSplit([Window(), b, Window()]) for b in start_buttons],
+        key_bindings=start_kb,
+    )
+    start_screen = HSplit(
+        [Window(), VSplit([Window(), Box(menu, width=40, padding=0), Window()]), Window()]
+    )
+    too_small = Window(
+        FormattedTextControl(lambda: "Terminal too small: newBRORSEN --ui needs 80x24."),
+        align=WindowAlign.CENTER,
+    )
 
     def current():
         size = get_app().output.get_size()
         if size.columns < 80 or size.rows < 24:
             return too_small
-        return {"start": start_screen, "editor": editor_screen, "viewer": viewer_screen,
-                "molden": molden_screen}[st["screen"]]
+        return {
+            "start": start_screen,
+            "editor": editor_screen,
+            "viewer": viewer_screen,
+            "molden": molden_screen,
+        }[st["screen"]]
 
     root.content = DynamicContainer(current)
-    root.floats.extend([help_float, Float(xcursor=True, ycursor=True,
-                                          content=CompletionsMenu(max_height=12, scroll_offset=1))])
+    root.floats.extend(
+        [
+            help_float,
+            Float(
+                xcursor=True, ycursor=True, content=CompletionsMenu(max_height=12, scroll_offset=1)
+            ),
+        ]
+    )
 
     # Colors: only the terminal's own palette. prompt_toolkit always merges its built-in UI style, which has fixed
     # colors (black menu text, white dialogs, a red focused button, ...); on a dark terminal some of them are
     # unreadable (dark-on-dark completion menu). Every such rule is reset to the terminal's default colors first;
     # focus, input fields and selections are then shown with reverse / bold / underline only.
     from prompt_toolkit.styles.defaults import default_ui_style
-    rules = [(cls, "fg:default bg:default noreverse") for cls, sty in default_ui_style().style_rules
-             if re.search(r"#|bg:|ansi\w", sty) and not cls.startswith("ansi")]
-    rules += list({
-        "bang": "ansicyan bold", "key": "ansiblue bold", "value": "", "struct": "ansimagenta",
-        "element": "ansigreen", "comment": "ansibrightblack italic",
-        "error": "ansired underline bold", "warning": "ansiyellow underline",
-        "gutter.error": "ansired bold", "gutter.warning": "ansiyellow",
-        "status": "reverse", "status.mode": "reverse bold", "status.error": "reverse ansired",
-        "status.warning": "reverse ansiyellow", "status.inherited": "reverse ansibrightblack",
-        "hint": "ansibrightblack", "title": "bold", "subtitle": "ansibrightblack", "dim": "ansibrightblack",
-        "dialog frame.label": "bold", "frame.border": "ansibrightblack",
-        "button.focused": "reverse bold", "dialog.body text-area": "underline",
-        "completion-menu": "reverse", "completion-menu.completion": "reverse",
-        "completion-menu.completion.current": "noreverse bold",
-        "completion-menu.meta.completion": "reverse", "completion-menu.meta.completion.current": "noreverse",
-        "completion-menu.multi-column-meta": "reverse", "completion-toolbar.completion.current": "reverse",
-        "scrollbar.button": "reverse", "search": "reverse", "matching-bracket.cursor": "reverse",
-        "validation-toolbar": "reverse", "window-too-small": "reverse", "menu-bar.selected-item": "reverse",
-        "radio-selected": "bold", "line-number": "ansibrightblack", "arrow": "ansibrightblack",
-        "auto-suggestion": "ansibrightblack italic", "ghost": "ansibrightblack",
-        "ghost.hl": "ansicyan italic underline", "search-toolbar": "bold", "search": "reverse",
-        "search.current": "reverse bold", "bar.prompt": "bold", "bar.current": "reverse bold",
-    }.items())
+
+    rules = [
+        (cls, "fg:default bg:default noreverse")
+        for cls, sty in default_ui_style().style_rules
+        if re.search(r"#|bg:|ansi\w", sty) and not cls.startswith("ansi")
+    ]
+    rules += list(
+        {
+            "bang": "ansicyan bold",
+            "key": "ansiblue bold",
+            "value": "",
+            "struct": "ansimagenta",
+            "element": "ansigreen",
+            "comment": "ansibrightblack italic",
+            "error": "ansired underline bold",
+            "warning": "ansiyellow underline",
+            "gutter.error": "ansired bold",
+            "gutter.warning": "ansiyellow",
+            "status": "reverse",
+            "status.mode": "reverse bold",
+            "status.error": "reverse ansired",
+            "status.warning": "reverse ansiyellow",
+            "status.inherited": "reverse ansibrightblack",
+            "hint": "ansibrightblack",
+            "title": "bold",
+            "subtitle": "ansibrightblack",
+            "dim": "ansibrightblack",
+            "dialog frame.label": "bold",
+            "frame.border": "ansibrightblack",
+            "button.focused": "reverse bold",
+            "dialog.body text-area": "underline",
+            "completion-menu": "reverse",
+            "completion-menu.completion": "reverse",
+            "completion-menu.completion.current": "noreverse bold",
+            "completion-menu.meta.completion": "reverse",
+            "completion-menu.meta.completion.current": "noreverse",
+            "completion-menu.multi-column-meta": "reverse",
+            "completion-toolbar.completion.current": "reverse",
+            "scrollbar.button": "reverse",
+            "search": "reverse",
+            "matching-bracket.cursor": "reverse",
+            "validation-toolbar": "reverse",
+            "window-too-small": "reverse",
+            "menu-bar.selected-item": "reverse",
+            "radio-selected": "bold",
+            "line-number": "ansibrightblack",
+            "arrow": "ansibrightblack",
+            "auto-suggestion": "ansibrightblack italic",
+            "ghost": "ansibrightblack",
+            "ghost.hl": "ansicyan italic underline",
+            "search-toolbar": "bold",
+            "search": "reverse",
+            "search.current": "reverse bold",
+            "bar.prompt": "bold",
+            "bar.current": "reverse bold",
+        }.items()
+    )
     style = Style(rules)
-    app = Application(layout=Layout(root, focused_element=start_buttons[0]), key_bindings=kb, style=style,
-                      full_screen=True, mouse_support=Condition(lambda: cfg["mouse"]), color_depth=ColorDepth.DEPTH_4_BIT,
-                      editing_mode=EditingMode.VI if cfg["keymap"] == "vim" else EditingMode.EMACS,
-                      include_default_pygments_style=False, input=input, output=output,
-                      after_render=view_after_render)
-    app.ttimeoutlen = 0.1          # a lone Esc (vim) is recognized quickly; still enough for escape sequences
+    app = Application(
+        layout=Layout(root, focused_element=start_buttons[0]),
+        key_bindings=kb,
+        style=style,
+        full_screen=True,
+        mouse_support=Condition(lambda: cfg["mouse"]),
+        color_depth=ColorDepth.DEPTH_4_BIT,
+        editing_mode=EditingMode.VI if cfg["keymap"] == "vim" else EditingMode.EMACS,
+        include_default_pygments_style=False,
+        input=input,
+        output=output,
+        after_render=view_after_render,
+    )
+    app.ttimeoutlen = (
+        0.1  # a lone Esc (vim) is recognized quickly; still enough for escape sequences
+    )
 
     def pre_run():
         app.create_background_task(follow_loop())
         if path:
             if ui_is_view_file(path):
-                run_bg(view_open(path))                # --ui job.molden / job.cube: straight into the viewer
+                run_bg(view_open(path))  # --ui job.molden / job.cube: straight into the viewer
             elif ui_looks_like_geometry(path):
-                new_from_geometry(None, path)          # --ui "<xyz or Z-matrix rows>"
+                new_from_geometry(None, path)  # --ui "<xyz or Z-matrix rows>"
             elif os.path.exists(path) and path.lower().endswith((".xyz", ".zmat")):
-                new_from_geometry(path)                # --ui molecule.xyz: a new input with this geometry
+                new_from_geometry(path)  # --ui molecule.xyz: a new input with this geometry
             elif os.path.exists(path):
                 load(path)
             else:
                 new_input()
                 st["path"] = os.path.abspath(path)
-    st.update(app=app, editor=editor, cmdline=cmdline, save_flow=save_flow, launch_flow=launch_flow,
-              geometry_flow=geometry_flow, new_input=new_input, load=load, cfg=cfg, pre_run=pre_run,
-              sugg=suggestion_for)
+
+    st.update(
+        app=app,
+        editor=editor,
+        cmdline=cmdline,
+        save_flow=save_flow,
+        launch_flow=launch_flow,
+        geometry_flow=geometry_flow,
+        new_input=new_input,
+        load=load,
+        cfg=cfg,
+        pre_run=pre_run,
+        sugg=suggestion_for,
+    )
     return app, st
 
 
@@ -4441,8 +7160,11 @@ def _ui_main(argv):
     try:
         import prompt_toolkit  # noqa: F401
     except ImportError:
-        print("newBRORSEN --ui needs prompt_toolkit, which is not installed in this environment.\n"
-              f"Install it with:  {sys.executable} -m pip install prompt_toolkit", file=sys.stderr)
+        print(
+            "newBRORSEN --ui needs prompt_toolkit, which is not installed in this environment.\n"
+            f"Install it with:  {sys.executable} -m pip install prompt_toolkit",
+            file=sys.stderr,
+        )
         return 1
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
         print("newBRORSEN --ui needs an interactive terminal.", file=sys.stderr)
@@ -4452,7 +7174,6 @@ def _ui_main(argv):
     if st.get("message", "").startswith("Saved"):
         print(st["message"])
     return 0
-
 
 
 if __name__ == "__main__":

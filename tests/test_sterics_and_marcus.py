@@ -16,11 +16,13 @@ def test_buried_volume_water_dimer():
     """Test buried volume computation around oxygen in water dimer or coordination toy."""
     # Oxygen at origin, two H's attached
     symbols = ["O", "H", "H"]
-    coords = np.array([
-        [0.0, 0.0, 0.0],
-        [0.95, 0.0, 0.0],
-        [-0.24, 0.92, 0.0],
-    ])
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.0],
+            [0.95, 0.0, 0.0],
+            [-0.24, 0.92, 0.0],
+        ]
+    )
 
     # Buried volume around atom 0 (O) with radius 3.5 Å, excluding O
     res = compute_buried_volume(symbols, coords, center_idx=0, sphere_radius=3.5, mesh_spacing=0.15)
@@ -39,13 +41,15 @@ def test_buried_volume_water_dimer():
 def test_sterimol_methane_c_h():
     """Test Verloop Sterimol (L, B1, B5) along C-H bond."""
     symbols = ["C", "H", "H", "H", "H"]
-    coords = np.array([
-        [0.0, 0.0, 0.0],
-        [1.09, 0.0, 0.0],
-        [-0.36, 1.03, 0.0],
-        [-0.36, -0.51, 0.89],
-        [-0.36, -0.51, -0.89],
-    ])
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.0],
+            [1.09, 0.0, 0.0],
+            [-0.36, 1.03, 0.0],
+            [-0.36, -0.51, 0.89],
+            [-0.36, -0.51, -0.89],
+        ]
+    )
 
     res = compute_sterimol(symbols, coords, atom_base_idx=0, atom_substituent_idx=1)
     # L length along primary axis must be >= 1.09 + vdw(H)

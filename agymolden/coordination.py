@@ -243,7 +243,9 @@ def get_coordination_vectors(
     are returned!
     """
     resolved = resolve_coordination_template(element, template_key)
-    _, coord_num, raw_vecs = COORDINATION_TEMPLATES.get(resolved, COORDINATION_TEMPLATES["tetrahedral"])
+    _, coord_num, raw_vecs = COORDINATION_TEMPLATES.get(
+        resolved, COORDINATION_TEMPLATES["tetrahedral"]
+    )
     if coord_num <= 0 or not raw_vecs:
         return []
 
@@ -339,7 +341,7 @@ def compute_buried_volume(
     ax = np.linspace(-sphere_radius, sphere_radius, n_pts)
     gx, gy, gz = np.meshgrid(ax, ax, ax, indexing="ij")
     pts = np.column_stack([gx.ravel(), gy.ravel(), gz.ravel()])
-    r2_sphere = np.sum(pts ** 2, axis=1)
+    r2_sphere = np.sum(pts**2, axis=1)
     in_sphere = r2_sphere <= (sphere_radius * sphere_radius)
     sphere_pts = pts[in_sphere]
 
@@ -356,7 +358,7 @@ def compute_buried_volume(
     for pt_a, r2_a in zip(atom_pts, atom_r2):
         diff = sphere_pts - pt_a
         dist2 = np.sum(diff * diff, axis=1)
-        buried_mask |= (dist2 <= r2_a)
+        buried_mask |= dist2 <= r2_a
 
     v_bur_pct = 100.0 * float(np.sum(buried_mask)) / float(n_total)
 
@@ -372,7 +374,9 @@ def compute_buried_volume(
     quadrants = {}
     for q_name, q_m in quad_masks.items():
         q_tot = int(np.sum(q_m))
-        quadrants[q_name] = (100.0 * float(np.sum(buried_mask & q_m)) / float(q_tot)) if q_tot > 0 else 0.0
+        quadrants[q_name] = (
+            (100.0 * float(np.sum(buried_mask & q_m)) / float(q_tot)) if q_tot > 0 else 0.0
+        )
 
     return {
         "v_bur_pct": round(v_bur_pct, 2),
@@ -399,7 +403,12 @@ def compute_sterimol_and_cone_angle(
 
     coords_arr = np.asarray(coords, dtype=np.float64)
     n_atoms = len(symbols)
-    if n_atoms < 2 or not (0 <= primary_idx < n_atoms) or not (0 <= attached_idx < n_atoms) or primary_idx == attached_idx:
+    if (
+        n_atoms < 2
+        or not (0 <= primary_idx < n_atoms)
+        or not (0 <= attached_idx < n_atoms)
+        or primary_idx == attached_idx
+    ):
         return {"L": 0.0, "B1": 0.0, "B5": 0.0, "cone_angle_deg": 0.0}
 
     if substituent_indices is None:
@@ -498,7 +507,9 @@ def compute_coordination_geometry_indices(
 
     if neighbor_indices is None:
         bonds = detect_connectivity(symbols, coords_arr, strict=False)
-        nbrs = sorted({v if u == center_idx else u for u, v in bonds if u == center_idx or v == center_idx})
+        nbrs = sorted(
+            {v if u == center_idx else u for u, v in bonds if u == center_idx or v == center_idx}
+        )
     else:
         nbrs = [i for i in neighbor_indices if 0 <= i < n_atoms and i != center_idx]
 
@@ -536,10 +547,16 @@ def compute_coordination_geometry_indices(
         tau4_prime = ((beta - alpha) / (360.0 - theta_t)) + ((180.0 - beta) / (180.0 - theta_t))
         tau4 = max(0.0, min(1.2, tau4))
         tau4_prime = max(0.0, min(1.2, tau4_prime))
-        geom_lbl = "Tetrahedral (Td)" if tau4 >= 0.70 else ("Seesaw / Distorted" if tau4 >= 0.25 else "Square Planar (D4h)")
+        geom_lbl = (
+            "Tetrahedral (Td)"
+            if tau4 >= 0.70
+            else ("Seesaw / Distorted" if tau4 >= 0.25 else "Square Planar (D4h)")
+        )
         out["tau_4"] = round(tau4, 3)
         out["tau_4_prime"] = round(tau4_prime, 3)
-        out["summary"] = f"CN = 4 ({geom_lbl}): τ₄ = {tau4:.3f}, τ₄' = {tau4_prime:.3f} (α={alpha:.1f}°, β={beta:.1f}°)"
+        out["summary"] = (
+            f"CN = 4 ({geom_lbl}): τ₄ = {tau4:.3f}, τ₄' = {tau4_prime:.3f} (α={alpha:.1f}°, β={beta:.1f}°)"
+        )
     elif cn == 5 and len(angles_sorted) >= 2:
         beta, alpha = angles_sorted[0], angles_sorted[1]
         tau5 = max(0.0, min(1.2, (beta - alpha) / 60.0))

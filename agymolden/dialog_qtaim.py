@@ -28,7 +28,9 @@ class QTAIMDialog(QtWidgets.QDialog):
 
     bcp_selected = QtCore.pyqtSignal(object)  # Emits (x, y, z) coord in Angstrom
 
-    def __init__(self, parent: Optional[QtWidgets.QWidget] = None, molden_path: Optional[str] = None):
+    def __init__(
+        self, parent: Optional[QtWidgets.QWidget] = None, molden_path: Optional[str] = None
+    ):
         super().__init__(parent)
         self.setWindowTitle("QTAIM Electron Density Topology & Bond Critical Points (3, -1)")
         self.resize(880, 580)
@@ -53,13 +55,23 @@ class QTAIMDialog(QtWidgets.QDialog):
         h_icon = QtWidgets.QLabel("<span style='font-size: 26px;'>⚛️</span>")
         h_box.addWidget(h_icon)
         h_text = QtWidgets.QVBoxLayout()
-        h_text.addWidget(QtWidgets.QLabel("<b style='color: #38bdf8; font-size: 13px;'>QTAIM Topology Explorer</b>"))
-        h_text.addWidget(QtWidgets.QLabel("<span style='color: #94a3b8; font-size: 11px;'>Locate (3, -1) Bond Critical Points, ρ_BCP, and ∇²ρ_BCP (Bader AIM theory)</span>"))
+        h_text.addWidget(
+            QtWidgets.QLabel(
+                "<b style='color: #38bdf8; font-size: 13px;'>QTAIM Topology Explorer</b>"
+            )
+        )
+        h_text.addWidget(
+            QtWidgets.QLabel(
+                "<span style='color: #94a3b8; font-size: 11px;'>Locate (3, -1) Bond Critical Points, ρ_BCP, and ∇²ρ_BCP (Bader AIM theory)</span>"
+            )
+        )
         h_box.addLayout(h_text)
         h_box.addStretch()
 
         btn_load = QtWidgets.QPushButton("📂 Load Molden...")
-        btn_load.setStyleSheet("background-color: #0284c7; color: white; font-weight: bold; padding: 6px 12px;")
+        btn_load.setStyleSheet(
+            "background-color: #0284c7; color: white; font-weight: bold; padding: 6px 12px;"
+        )
         btn_load.clicked.connect(self._on_load_molden)
         h_box.addWidget(btn_load)
 
@@ -83,7 +95,16 @@ class QTAIMDialog(QtWidgets.QDialog):
 
         # BCP Table
         self.tbl_bcp = QtWidgets.QTableWidget(0, 6)
-        self.tbl_bcp.setHorizontalHeaderLabels(["Bond Pair", "Coords (Å)", "ρ_BCP (e/bohr³)", "∇²ρ_BCP", "Ellipticity ε", "H_BCP (a.u.)"])
+        self.tbl_bcp.setHorizontalHeaderLabels(
+            [
+                "Bond Pair",
+                "Coords (Å)",
+                "ρ_BCP (e/bohr³)",
+                "∇²ρ_BCP",
+                "Ellipticity ε",
+                "H_BCP (a.u.)",
+            ]
+        )
         self.tbl_bcp.horizontalHeader().setStretchLastSection(True)
         self.tbl_bcp.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
         self.tbl_bcp.itemSelectionChanged.connect(self._on_table_selection)
@@ -127,14 +148,20 @@ class QTAIMDialog(QtWidgets.QDialog):
 
         try:
             d_max = self.spin_dist.value()
-            self.result = find_bond_critical_points(self.molden_path, max_bond_distance_angstrom=d_max)
+            self.result = find_bond_critical_points(
+                self.molden_path, max_bond_distance_angstrom=d_max
+            )
         except Exception as exc:
-            QtWidgets.QMessageBox.critical(self, "QTAIM Error", f"Failed to compute QTAIM topology:\n{exc}")
+            QtWidgets.QMessageBox.critical(
+                self, "QTAIM Error", f"Failed to compute QTAIM topology:\n{exc}"
+            )
             self.lbl_status.setText("Error during calculation.")
             return
 
         self._populate_table()
-        self.lbl_status.setText(f"Found {len(self.result.bond_critical_points)} Bond Critical Points.")
+        self.lbl_status.setText(
+            f"Found {len(self.result.bond_critical_points)} Bond Critical Points."
+        )
 
     def _populate_table(self):
         if not self.result:
@@ -145,7 +172,9 @@ class QTAIMDialog(QtWidgets.QDialog):
         self.tbl_bcp.setRowCount(len(bcps))
 
         for r, bcp in enumerate(bcps):
-            pair_name = f"{bcp.atom_a_symbol}{bcp.atom_a_idx + 1} – {bcp.atom_b_symbol}{bcp.atom_b_idx + 1}"
+            pair_name = (
+                f"{bcp.atom_a_symbol}{bcp.atom_a_idx + 1} – {bcp.atom_b_symbol}{bcp.atom_b_idx + 1}"
+            )
             coord_str = f"({bcp.coord_angstrom[0]:.2f}, {bcp.coord_angstrom[1]:.2f}, {bcp.coord_angstrom[2]:.2f})"
 
             self.tbl_bcp.setItem(r, 0, QtWidgets.QTableWidgetItem(pair_name))
@@ -183,12 +212,16 @@ class QTAIMDialog(QtWidgets.QDialog):
         )
         if path:
             with open(path, "w", encoding="utf-8") as f:
-                f.write("pair,atom_a,atom_b,x_ang,y_ang,z_ang,rho_bcp,laplacian_bcp,ellipticity,H_density\n")
+                f.write(
+                    "pair,atom_a,atom_b,x_ang,y_ang,z_ang,rho_bcp,laplacian_bcp,ellipticity,H_density\n"
+                )
                 for bcp in self.result.bond_critical_points:
-                    pair_str = f"{bcp.atom_a_symbol}{bcp.atom_a_idx+1}-{bcp.atom_b_symbol}{bcp.atom_b_idx+1}"
+                    pair_str = f"{bcp.atom_a_symbol}{bcp.atom_a_idx + 1}-{bcp.atom_b_symbol}{bcp.atom_b_idx + 1}"
                     f.write(
-                        f"{pair_str},{bcp.atom_a_idx+1},{bcp.atom_b_idx+1},"
+                        f"{pair_str},{bcp.atom_a_idx + 1},{bcp.atom_b_idx + 1},"
                         f"{bcp.coord_angstrom[0]:.6f},{bcp.coord_angstrom[1]:.6f},{bcp.coord_angstrom[2]:.6f},"
                         f"{bcp.rho_bcp:.6f},{bcp.laplacian_bcp:.6f},{bcp.ellipticity:.6f},{bcp.h_energy_density:.6f}\n"
                     )
-            QtWidgets.QMessageBox.information(self, "Export Complete", f"Saved QTAIM BCPs to:\n{path}")
+            QtWidgets.QMessageBox.information(
+                self, "Export Complete", f"Saved QTAIM BCPs to:\n{path}"
+            )

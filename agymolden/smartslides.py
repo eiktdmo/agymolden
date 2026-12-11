@@ -352,7 +352,10 @@ def invert_chiral_center(
         center = valid[0]
         nbs = adj.get(center, [])
         if len(nbs) < 2:
-            return out, f"Atom {symbols[center]}{center+1} needs at least 2 bonded neighbors to invert."
+            return (
+                out,
+                f"Atom {symbols[center]}{center + 1} needs at least 2 bonded neighbors to invert.",
+            )
 
         # Find acyclic substituent branches attached to `center`
         branches: List[Tuple[int, List[int]]] = []
@@ -371,7 +374,9 @@ def invert_chiral_center(
         elif len(nbs) == 3:
             # Pyramidal umbrella inversion of center along pyramid axis
             p_c = out[center]
-            v_sum = sum((out[nb] - p_c) / max(1e-8, float(np.linalg.norm(out[nb] - p_c))) for nb in nbs)
+            v_sum = sum(
+                (out[nb] - p_c) / max(1e-8, float(np.linalg.norm(out[nb] - p_c))) for nb in nbs
+            )
             norm_v = float(np.linalg.norm(v_sum))
             if norm_v > 1e-5:
                 axis_u = v_sum / norm_v
@@ -379,10 +384,13 @@ def invert_chiral_center(
                 plane_pt = np.mean(out[nbs], axis=0)
                 h_dist = float(np.dot(p_c - plane_pt, axis_u))
                 out[center] = p_c - 2.0 * h_dist * axis_u
-                return out, f"Inverted pyramidal center {symbols[center]}{center+1}"
-            return out, f"Center {symbols[center]}{center+1} is already planar."
+                return out, f"Inverted pyramidal center {symbols[center]}{center + 1}"
+            return out, f"Center {symbols[center]}{center + 1} is already planar."
         else:
-            return out, f"Center {symbols[center]}{center+1} has fewer than 2 acyclic substituent groups to swap."
+            return (
+                out,
+                f"Center {symbols[center]}{center + 1} has fewer than 2 acyclic substituent groups to swap.",
+            )
 
     if center is not None and sub1 is not None and sub2 is not None:
         p_c = out[center].copy()
@@ -411,8 +419,8 @@ def invert_chiral_center(
 
         return (
             out,
-            f"Inverted stereocenter {symbols[center]}{center+1} "
-            f"(swapped substituents {symbols[sub1]}{sub1+1} ↔ {symbols[sub2]}{sub2+1})",
+            f"Inverted stereocenter {symbols[center]}{center + 1} "
+            f"(swapped substituents {symbols[sub1]}{sub1 + 1} ↔ {symbols[sub2]}{sub2 + 1})",
         )
 
     # Fallback: whole-molecule mirror reflection across XZ plane (y -> -y)
@@ -491,7 +499,9 @@ def generate_conformers(
         base_dih = calculate_dihedral(base_c[r1], base_c[u], base_c[v], base_c[r4])
         for step_deg in (60.0, 120.0, 180.0, -120.0, -60.0):
             trial_coords.append(
-                modify_dihedral(symbols, base_c, bonds, r1, u, v, r4, base_dih + step_deg, mode="group")
+                modify_dihedral(
+                    symbols, base_c, bonds, r1, u, v, r4, base_dih + step_deg, mode="group"
+                )
             )
     elif len(rotors) >= 2:
         # Systematic + stochastic torsion combinations across all rotatable bonds
@@ -501,10 +511,16 @@ def generate_conformers(
             for r_i, (r1, u, v, r4) in enumerate(rotors):
                 cur_d = calculate_dihedral(c_work[r1], c_work[u], c_work[v], c_work[r4])
                 if len(rotors) == 2 and s_idx < 8:
-                    delta = shifts[(s_idx + r_i) % len(shifts)] if r_i == 0 else shifts[(s_idx // 2) % len(shifts)]
+                    delta = (
+                        shifts[(s_idx + r_i) % len(shifts)]
+                        if r_i == 0
+                        else shifts[(s_idx // 2) % len(shifts)]
+                    )
                 else:
                     delta = float(rng.choice([-120.0, -60.0, 60.0, 120.0, 180.0]))
-                c_work = modify_dihedral(symbols, c_work, bonds, r1, u, v, r4, cur_d + delta, mode="group")
+                c_work = modify_dihedral(
+                    symbols, c_work, bonds, r1, u, v, r4, cur_d + delta, mode="group"
+                )
             trial_coords.append(c_work)
     else:
         # Ring/non-rotatable system: sample ring puckers / small out-of-plane kicks
@@ -522,14 +538,24 @@ def generate_conformers(
         try:
             if method == "semiempirical":
                 from .semiempirical import optimize_geometry_semiempirical
+
                 opt_c, e_kcal, _ = optimize_geometry_semiempirical(
-                    symbols, cand, user_bonds=bonds, max_iter=80,
-                    user_bond_orders=bo, frozen_indices=frozen
+                    symbols,
+                    cand,
+                    user_bonds=bonds,
+                    max_iter=80,
+                    user_bond_orders=bo,
+                    frozen_indices=frozen,
                 )
             else:
                 opt_c, e_kcal = optimize_geometry_force_field(
-                    symbols, cand, user_bonds=bonds, max_iter=120,
-                    user_bond_orders=bo, method="uff_mmff", frozen_indices=frozen
+                    symbols,
+                    cand,
+                    user_bonds=bonds,
+                    max_iter=120,
+                    user_bond_orders=bo,
+                    method="uff_mmff",
+                    frozen_indices=frozen,
                 )
             results.append((float(e_kcal) * kcal_to_ev, opt_c))
         except (ValueError, RuntimeError, ArithmeticError) as e:

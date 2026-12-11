@@ -30,7 +30,9 @@ class VibrationController:
         """Calculate normal vibrational frequencies and displacements using selected UFF/MMFF94s or Semiempirical QM engine."""
         if len(self.mw.zatoms) < 2:
             QtWidgets.QMessageBox.information(
-                self.mw, "Vibrational Modes", "At least 2 atoms are required to calculate vibrational modes."
+                self.mw,
+                "Vibrational Modes",
+                "At least 2 atoms are required to calculate vibrational modes.",
             )
             return
 
@@ -38,13 +40,19 @@ class VibrationController:
         existing_va = getattr(self.mw, "vibrational_analysis", None)
         if existing_va is not None:
             src = str(getattr(existing_va, "source", "") or "")
-            if src and "force field" not in src.lower() and "uff" not in src.lower() and "mmff" not in src.lower():
+            if (
+                src
+                and "force field" not in src.lower()
+                and "uff" not in src.lower()
+                and "mmff" not in src.lower()
+            ):
                 ans = QtWidgets.QMessageBox.question(
                     self.mw,
                     "QM Frequencies Already Loaded",
                     f"Quantum chemistry frequencies from '{src}' are already loaded.\n\n"
                     "Do you want to overwrite them with approximate Force Field (FF) frequencies?",
-                    QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No,
+                    QtWidgets.QMessageBox.StandardButton.Yes
+                    | QtWidgets.QMessageBox.StandardButton.No,
                     QtWidgets.QMessageBox.StandardButton.No,
                 )
                 if ans != QtWidgets.QMessageBox.StandardButton.Yes:
@@ -58,7 +66,9 @@ class VibrationController:
             method_label = "Semiempirical QM (GFN0-xTB)"
         else:
             method_label = "Analytical UFF/MMFF94s"
-        self.mw.statusBar().showMessage(f"Calculating vibrational Hessian and normal modes ({method_label})...", 4000)
+        self.mw.statusBar().showMessage(
+            f"Calculating vibrational Hessian and normal modes ({method_label})...", 4000
+        )
 
         symbols = [a.symbol for a in self.mw.zatoms]
         user_bonds = self.mw._current_explicit_bonds()
@@ -67,18 +77,32 @@ class VibrationController:
 
         def compute():
             return compute_force_field_vibrations(
-                symbols, start_coords, user_bonds=user_bonds, optimize_first=False,
-                method=eff_method, user_bond_orders=bo
+                symbols,
+                start_coords,
+                user_bonds=user_bonds,
+                optimize_first=False,
+                method=eff_method,
+                user_bond_orders=bo,
             )
 
         def done(result):
             try:
                 self.apply_vibrations(result)
             except Exception as e:
-                dialog_service.error(self.mw, "Vibration Calculation Error", f"Failed to compute vibrations:\n{e}", exc=e)
+                dialog_service.error(
+                    self.mw,
+                    "Vibration Calculation Error",
+                    f"Failed to compute vibrations:\n{e}",
+                    exc=e,
+                )
 
         def failed(exc):
-            dialog_service.error(self.mw, "Vibration Calculation Error", f"Failed to compute vibrations:\n{exc}", exc=exc)
+            dialog_service.error(
+                self.mw,
+                "Vibration Calculation Error",
+                f"Failed to compute vibrations:\n{exc}",
+                exc=exc,
+            )
 
         run_in_background(
             self.mw,
@@ -107,32 +131,47 @@ class VibrationController:
             item_idx.setForeground(QtGui.QBrush(QtGui.QColor("#90caf9")))
 
             item_freq = QtWidgets.QTableWidgetItem(f"{freq:.2f}")
-            item_freq.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
+            item_freq.setTextAlignment(
+                QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter
+            )
 
             scaled_freq = freq * scale_fac
             item_scaled = QtWidgets.QTableWidgetItem(f"{scaled_freq:.2f}")
-            item_scaled.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
+            item_scaled.setTextAlignment(
+                QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter
+            )
             item_scaled.setForeground(QtGui.QBrush(QtGui.QColor("#38bdf8")))
 
             irrep_label = "-"
             if row < len(analysis.displacements):
                 disp = analysis.displacements[row]
-                irrep_label = classify_vibrational_mode_irrep(symbols, self.mw.coords, disp, sym_res)
+                irrep_label = classify_vibrational_mode_irrep(
+                    symbols, self.mw.coords, disp, sym_res
+                )
             item_irrep = QtWidgets.QTableWidgetItem(irrep_label)
             item_irrep.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
-            item_irrep.setForeground(QtGui.QBrush(QtGui.QColor("#f59e0b" if irrep_label != "-" else "#64748b")))
+            item_irrep.setForeground(
+                QtGui.QBrush(QtGui.QColor("#f59e0b" if irrep_label != "-" else "#64748b"))
+            )
             item_irrep.setFont(QtGui.QFont("Monospace", 9, QtGui.QFont.Weight.Bold))
 
             motion_label = ""
             if row < len(analysis.displacements):
                 try:
                     from ..vibrations import assign_normal_mode_motion
-                    motion_label = assign_normal_mode_motion(symbols, self.mw.coords, analysis.displacements[row], freq_cm1=freq)
+
+                    motion_label = assign_normal_mode_motion(
+                        symbols, self.mw.coords, analysis.displacements[row], freq_cm1=freq
+                    )
                 except Exception:
                     motion_label = ""
 
             if freq < -5.0:
-                status_text = f"TS Imaginary ({motion_label})" if motion_label else "Imaginary / Transition State"
+                status_text = (
+                    f"TS Imaginary ({motion_label})"
+                    if motion_label
+                    else "Imaginary / Transition State"
+                )
                 color_status = "#f87171"
             elif abs(freq) <= 15.0:
                 status_text = "Translation / Rotation"
@@ -179,7 +218,8 @@ class VibrationController:
             self.mw.spectrum_widget.set_active_mode(first_vib_row)
 
         self.mw.statusBar().showMessage(
-            f"Calculated {analysis.n_modes} normal modes ({analysis.source}). Select a mode to simulate.", 5000
+            f"Calculated {analysis.n_modes} normal modes ({analysis.source}). Select a mode to simulate.",
+            5000,
         )
 
     def on_spectrum_scale_changed(self, scale_fac: float) -> None:
@@ -193,15 +233,23 @@ class VibrationController:
                 it.setText(f"{scaled_freq:.2f}")
             else:
                 new_it = QtWidgets.QTableWidgetItem(f"{scaled_freq:.2f}")
-                new_it.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
+                new_it.setTextAlignment(
+                    QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter
+                )
                 new_it.setForeground(QtGui.QBrush(QtGui.QColor("#38bdf8")))
                 self.mw.table_vibrations.setItem(row, 2, new_it)
 
     def on_spectrum_mode_clicked(self, mode_idx: int) -> None:
         """Triggered upon clicking an IR/Raman peak in the spectrum widget."""
-        if hasattr(self.mw, "table_vibrations") and 0 <= mode_idx < self.mw.table_vibrations.rowCount():
+        if (
+            hasattr(self.mw, "table_vibrations")
+            and 0 <= mode_idx < self.mw.table_vibrations.rowCount()
+        ):
             self.mw.table_vibrations.selectRow(mode_idx)
-            if self.mw.vibrational_analysis and 0 <= mode_idx < self.mw.vibrational_analysis.n_modes:
+            if (
+                self.mw.vibrational_analysis
+                and 0 <= mode_idx < self.mw.vibrational_analysis.n_modes
+            ):
                 freq = self.mw.vibrational_analysis.frequencies[mode_idx]
                 disp = self.mw.vibrational_analysis.displacements[mode_idx]
                 amp = getattr(self.mw, "slider_vib_amp", None)
@@ -209,13 +257,19 @@ class VibrationController:
                 self.mw.viewer.start_vibration(mode_idx, freq, disp, amplitude=amp_val)
                 if hasattr(self.mw, "btn_play_vibration"):
                     self.mw.btn_play_vibration.setText("⏸ Pause Simulation")
-                    self.mw.btn_play_vibration.setStyleSheet("background-color: #b45309; color: #ffffff; font-weight: bold;")
+                    self.mw.btn_play_vibration.setStyleSheet(
+                        "background-color: #b45309; color: #ffffff; font-weight: bold;"
+                    )
                 if hasattr(self.mw, "btn_stop_vibration"):
                     self.mw.btn_stop_vibration.setEnabled(True)
                 ir_int = ""
-                if self.mw.vibrational_analysis.ir_intensities and mode_idx < len(self.mw.vibrational_analysis.ir_intensities):
+                if self.mw.vibrational_analysis.ir_intensities and mode_idx < len(
+                    self.mw.vibrational_analysis.ir_intensities
+                ):
                     ir_int = f" | IR Int: {self.mw.vibrational_analysis.ir_intensities[mode_idx]:.1f} km/mol"
-                self.mw.statusBar().showMessage(f"Animating Mode #{mode_idx + 1}: {freq:.1f} cm⁻¹{ir_int}", 4000)
+                self.mw.statusBar().showMessage(
+                    f"Animating Mode #{mode_idx + 1}: {freq:.1f} cm⁻¹{ir_int}", 4000
+                )
 
     def on_vibration_mode_selected(self) -> None:
         """Handle normal mode selection in table_vibrations."""
@@ -244,7 +298,9 @@ class VibrationController:
         if self.mw.viewer.vibrating:
             self.mw.viewer.start_vibration(row, freq, disp, amplitude=amp)
             self.mw.btn_play_vibration.setText("⏸ Pause Simulation")
-            self.mw.btn_play_vibration.setStyleSheet("background-color: #b45309; color: #ffffff; font-weight: bold;")
+            self.mw.btn_play_vibration.setStyleSheet(
+                "background-color: #b45309; color: #ffffff; font-weight: bold;"
+            )
             self.mw.btn_stop_vibration.setEnabled(True)
         else:
             self.mw.viewer.set_vibration_mode(row, freq, disp, amplitude=amp)
@@ -269,7 +325,9 @@ class VibrationController:
         if self.mw.viewer.vibrating:
             self.mw.viewer.stop_vibration()
             self.mw.btn_play_vibration.setText("▶ Start Simulation")
-            self.mw.btn_play_vibration.setStyleSheet("background-color: #059669; color: #ffffff; font-weight: bold;")
+            self.mw.btn_play_vibration.setStyleSheet(
+                "background-color: #059669; color: #ffffff; font-weight: bold;"
+            )
             self.mw.btn_stop_vibration.setEnabled(False)
             self.mw.statusBar().showMessage("Paused vibrational mode simulation.", 2500)
         else:
@@ -278,7 +336,9 @@ class VibrationController:
             amp = self.mw.slider_vib_amp.value() / 100.0
             self.mw.viewer.start_vibration(row, freq, disp, amplitude=amp)
             self.mw.btn_play_vibration.setText("⏸ Pause Simulation")
-            self.mw.btn_play_vibration.setStyleSheet("background-color: #b45309; color: #ffffff; font-weight: bold;")
+            self.mw.btn_play_vibration.setStyleSheet(
+                "background-color: #b45309; color: #ffffff; font-weight: bold;"
+            )
             self.mw.btn_stop_vibration.setEnabled(True)
             self.mw.statusBar().showMessage(f"Simulating Mode #{row + 1}: {freq:.1f} cm⁻¹", 4000)
 
@@ -286,9 +346,13 @@ class VibrationController:
         """Stop vibration simulation and restore equilibrium molecular coordinates."""
         self.mw.viewer.stop_vibration()
         self.mw.btn_play_vibration.setText("▶ Start Simulation")
-        self.mw.btn_play_vibration.setStyleSheet("background-color: #059669; color: #ffffff; font-weight: bold;")
+        self.mw.btn_play_vibration.setStyleSheet(
+            "background-color: #059669; color: #ffffff; font-weight: bold;"
+        )
         self.mw.btn_stop_vibration.setEnabled(False)
-        self.mw.statusBar().showMessage("Stopped vibrational simulation. Structure at equilibrium.", 2500)
+        self.mw.statusBar().showMessage(
+            "Stopped vibrational simulation. Structure at equilibrium.", 2500
+        )
 
     def scrub_vibration(self, val: int) -> None:
         """Deform the molecule interactively along the selected normal mode coordinate."""
@@ -296,16 +360,23 @@ class VibrationController:
         if hasattr(self.mw, "lbl_vib_scrub"):
             self.mw.lbl_vib_scrub.setText(f"{frac:+.2f}×")
 
-        if not getattr(self.mw, "vibrational_analysis", None) or self.mw.viewer.vib_displacements is None:
+        if (
+            not getattr(self.mw, "vibrational_analysis", None)
+            or self.mw.viewer.vib_displacements is None
+        ):
             return
 
         if getattr(self.mw.viewer, "vibrating", False):
             self.mw.viewer.stop_vibration()
             if hasattr(self.mw, "btn_play_vibration"):
                 self.mw.btn_play_vibration.setText("▶ Start Simulation")
-                self.mw.btn_play_vibration.setStyleSheet("background-color: #059669; color: #ffffff; font-weight: bold;")
+                self.mw.btn_play_vibration.setStyleSheet(
+                    "background-color: #059669; color: #ffffff; font-weight: bold;"
+                )
 
-        amp = (self.mw.slider_vib_amp.value() / 100.0) if hasattr(self.mw, "slider_vib_amp") else 0.50
+        amp = (
+            (self.mw.slider_vib_amp.value() / 100.0) if hasattr(self.mw, "slider_vib_amp") else 0.50
+        )
         disp = np.asarray(self.mw.viewer.vib_displacements, dtype=np.float64)
         if len(disp) == len(self.mw.coords):
             self.mw.viewer.vib_phase = math.asin(np.clip(frac, -1.0, 1.0))
@@ -314,9 +385,14 @@ class VibrationController:
 
     def adopt_vibrational_displacement(self, sign: float = 1.0) -> None:
         """Adopt displaced geometry along normal mode as new equilibrium coordinates (Undo-supported)."""
-        if not getattr(self.mw, "vibrational_analysis", None) or self.mw.viewer.vib_displacements is None:
+        if (
+            not getattr(self.mw, "vibrational_analysis", None)
+            or self.mw.viewer.vib_displacements is None
+        ):
             QtWidgets.QMessageBox.information(
-                self.mw, "Follow Normal Mode", "Please calculate or load vibrational modes and select a mode in the table first."
+                self.mw,
+                "Follow Normal Mode",
+                "Please calculate or load vibrational modes and select a mode in the table first.",
             )
             return
 
@@ -324,7 +400,9 @@ class VibrationController:
         if len(disp) != len(self.mw.zatoms):
             return
 
-        amp = (self.mw.slider_vib_amp.value() / 100.0) if hasattr(self.mw, "slider_vib_amp") else 0.50
+        amp = (
+            (self.mw.slider_vib_amp.value() / 100.0) if hasattr(self.mw, "slider_vib_amp") else 0.50
+        )
         mode_idx = (self.mw.viewer.vib_mode_idx or 0) + 1
         freq = self.mw.viewer.vib_frequency
 
@@ -353,14 +431,19 @@ class VibrationController:
         """Export one full oscillation cycle of the active normal mode as an animated GIF."""
         if not self.mw.vibrational_analysis or self.mw.viewer.vib_displacements is None:
             QtWidgets.QMessageBox.information(
-                self.mw, "Export Vibrational Animation", "Please calculate or load vibrational modes and select a mode first."
+                self.mw,
+                "Export Vibrational Animation",
+                "Please calculate or load vibrational modes and select a mode first.",
             )
             return
 
         mode_num = (self.mw.viewer.vib_mode_idx or 0) + 1
         default_name = f"vibration_mode_{mode_num}.gif"
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self.mw, "Export Vibrational Animation (GIF)", default_name, "Animated GIF (*.gif);;All Files (*)"
+            self.mw,
+            "Export Vibrational Animation (GIF)",
+            default_name,
+            "Animated GIF (*.gif);;All Files (*)",
         )
         if not path:
             return
@@ -379,7 +462,9 @@ class VibrationController:
                 self.mw.viewer.vib_phase = (2.0 * math.pi * k) / n_frames
                 self.mw.viewer.repaint()
                 if self.mw.viewer.isValid() and self.mw.viewer.context() is not None:
-                    qimg = self.mw.viewer.grabFramebuffer().convertToFormat(QtGui.QImage.Format.Format_RGBA8888)
+                    qimg = self.mw.viewer.grabFramebuffer().convertToFormat(
+                        QtGui.QImage.Format.Format_RGBA8888
+                    )
                 else:
                     w = max(400, self.mw.viewer.width())
                     h = max(300, self.mw.viewer.height())
@@ -393,6 +478,7 @@ class VibrationController:
 
             import matplotlib.animation as mpl_anim
             from matplotlib.figure import Figure
+
             h, w, _ = frames_rgb[0].shape
             fig = Figure(figsize=(w / 100.0, h / 100.0), dpi=100)
             ax = fig.add_axes((0.0, 0.0, 1.0, 1.0))
@@ -403,9 +489,13 @@ class VibrationController:
                 im.set_data(frames_rgb[idx])
                 return [im]
 
-            ani = mpl_anim.FuncAnimation(fig, _update_frame, frames=len(frames_rgb), interval=50, blit=True)
+            ani = mpl_anim.FuncAnimation(
+                fig, _update_frame, frames=len(frames_rgb), interval=50, blit=True
+            )
             ani.save(path, writer="pillow", fps=20)
-            self.mw.statusBar().showMessage(f"Saved vibrational animation GIF to {os.path.basename(path)}", 5000)
+            self.mw.statusBar().showMessage(
+                f"Saved vibrational animation GIF to {os.path.basename(path)}", 5000
+            )
         except Exception as e:
             dialog_service.error(self.mw, "GIF Export Error", f"Could not export GIF:\n{e}", exc=e)
         finally:

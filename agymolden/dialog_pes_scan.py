@@ -75,8 +75,12 @@ class PESScanDialog(QtWidgets.QDialog):
         ribbon.addWidget(self.chk_fit)
 
         self.btn_export_csv = QtWidgets.QPushButton("💾 Export CSV")
-        self.btn_export_csv.setToolTip("Export PES / convergence data (Energy, ΔE, RMSD, Max & RMS Force) to CSV")
-        self.btn_export_csv.setStyleSheet("background-color: #0d9488; color: white; font-weight: bold; padding: 4px 8px;")
+        self.btn_export_csv.setToolTip(
+            "Export PES / convergence data (Energy, ΔE, RMSD, Max & RMS Force) to CSV"
+        )
+        self.btn_export_csv.setStyleSheet(
+            "background-color: #0d9488; color: white; font-weight: bold; padding: 4px 8px;"
+        )
         self.btn_export_csv.clicked.connect(self._on_export_csv_clicked)
         ribbon.addWidget(self.btn_export_csv)
 
@@ -87,7 +91,13 @@ class PESScanDialog(QtWidgets.QDialog):
         layout.addLayout(ribbon)
 
         # Matplotlib Canvas
-        face = "#ffffff" if self.parent() and getattr(self.parent(), "viewer", None) and getattr(self.parent().viewer, "bg_color_mode", "") == "white" else "#1e1e24"
+        face = (
+            "#ffffff"
+            if self.parent()
+            and getattr(self.parent(), "viewer", None)
+            and getattr(self.parent().viewer, "bg_color_mode", "") == "white"
+            else "#1e1e24"
+        )
         self.fig = Figure(figsize=(6, 4), dpi=100, facecolor=face)
         self.canvas = FigureCanvas(self.fig)
         self.toolbar = NavigationToolbar(self.canvas, self)
@@ -99,7 +109,11 @@ class PESScanDialog(QtWidgets.QDialog):
         self.canvas.mpl_connect("button_press_event", self._on_canvas_click)
 
     def _style_axes(self):
-        is_white = self.parent() and getattr(self.parent(), "viewer", None) and getattr(self.parent().viewer, "bg_color_mode", "") == "white"
+        is_white = (
+            self.parent()
+            and getattr(self.parent(), "viewer", None)
+            and getattr(self.parent().viewer, "bg_color_mode", "") == "white"
+        )
         ax_face = "#f8fafc" if is_white else "#141418"
         tick_col = "#475569" if is_white else "#94a3b8"
         lbl_col = "#0f172a" if is_white else "#cbd5e1"
@@ -140,8 +154,10 @@ class PESScanDialog(QtWidgets.QDialog):
 
     def _on_open_scan_file(self):
         path, _ = QtWidgets.QFileDialog.getOpenFileName(
-            self, "Open newBRORSEN PES Scan File", "",
-            "Scan Files (*.scan *_scan_points.txt *.txt);;All Files (*)"
+            self,
+            "Open newBRORSEN PES Scan File",
+            "",
+            "Scan Files (*.scan *_scan_points.txt *.txt);;All Files (*)",
         )
         if not path:
             return
@@ -153,7 +169,9 @@ class PESScanDialog(QtWidgets.QDialog):
         c_label = "Coordinate (Å)"
 
         with open(path, "r", encoding="utf-8", errors="replace") as f:
-            lines = [line.strip() for line in f if line.strip() and not line.strip().startswith("#")]
+            lines = [
+                line.strip() for line in f if line.strip() and not line.strip().startswith("#")
+            ]
 
         if not lines:
             return
@@ -169,7 +187,11 @@ class PESScanDialog(QtWidgets.QDialog):
                 try:
                     r = float(parts[0])
                     # If TSV from write_scan_tsv: Coordinate HF CCSD CCSD(T) Total_Ha
-                    e = float(parts[4]) if len(parts) >= 5 and parts[4] != "nan" else float(parts[1])
+                    e = (
+                        float(parts[4])
+                        if len(parts) >= 5 and parts[4] != "nan"
+                        else float(parts[1])
+                    )
                     coords.append(r)
                     energies.append(e)
                 except ValueError:
@@ -185,8 +207,14 @@ class PESScanDialog(QtWidgets.QDialog):
 
         if not self.coordinates or not self.energies_ha:
             self.ax.text(
-                0.5, 0.5, "No PES scan data loaded.\nOpen a newBRORSEN .scan or _scan_points.txt file.",
-                ha="center", va="center", color="#64748b", transform=self.ax.transAxes, fontsize=9
+                0.5,
+                0.5,
+                "No PES scan data loaded.\nOpen a newBRORSEN .scan or _scan_points.txt file.",
+                ha="center",
+                va="center",
+                color="#64748b",
+                transform=self.ax.transAxes,
+                fontsize=9,
             )
             self.canvas.draw()
             return
@@ -215,7 +243,13 @@ class PESScanDialog(QtWidgets.QDialog):
                 y = np.zeros_like(e_ha)
             y_label = "Step Energy Change |ΔE_step| (kcal/mol)"
             plot_title = "Optimization Step Energy Convergence |ΔE_step|"
-            self.ax.axhline(0.01, color="#22c55e", linestyle=":", linewidth=1.2, label="Tight ΔE Threshold (0.01 kcal/mol)")
+            self.ax.axhline(
+                0.01,
+                color="#22c55e",
+                linestyle=":",
+                linewidth=1.2,
+                label="Tight ΔE Threshold (0.01 kcal/mol)",
+            )
         elif metric_mode == "rmsd":
             if self.trajectory_coords and len(self.trajectory_coords) == len(x):
                 rmsds = [0.0]
@@ -223,7 +257,9 @@ class PESScanDialog(QtWidgets.QDialog):
                     c_prev = np.asarray(self.trajectory_coords[idx - 1], dtype=np.float64)
                     c_curr = np.asarray(self.trajectory_coords[idx], dtype=np.float64)
                     if c_prev.shape == c_curr.shape and c_curr.size > 0:
-                        rmsds.append(float(np.sqrt(np.mean(np.sum((c_curr - c_prev) ** 2, axis=1)))))
+                        rmsds.append(
+                            float(np.sqrt(np.mean(np.sum((c_curr - c_prev) ** 2, axis=1))))
+                        )
                     else:
                         rmsds.append(0.0)
                 if len(rmsds) > 1:
@@ -233,7 +269,13 @@ class PESScanDialog(QtWidgets.QDialog):
                 y = np.zeros_like(x)
             y_label = "Step-to-Step Geometry RMSD (Å)"
             plot_title = "Geometry Step Displacement RMSD (Å)"
-            self.ax.axhline(0.001, color="#22c55e", linestyle=":", linewidth=1.2, label="Convergence RMSD (0.001 Å)")
+            self.ax.axhline(
+                0.001,
+                color="#22c55e",
+                linestyle=":",
+                linewidth=1.2,
+                label="Convergence RMSD (0.001 Å)",
+            )
         elif metric_mode == "forces":
             if self.max_forces and len(self.max_forces) == len(x):
                 y = np.array(self.max_forces, dtype=np.float64)
@@ -246,7 +288,13 @@ class PESScanDialog(QtWidgets.QDialog):
                 y = np.zeros_like(x)
             y_label = "Nuclear Force Norm (Ha/Bohr)"
             plot_title = "Optimization Force Convergence (Max & RMS Force)"
-            self.ax.axhline(0.00045, color="#22c55e", linestyle=":", linewidth=1.2, label="Max Force Threshold (0.00045 Ha/Bohr)")
+            self.ax.axhline(
+                0.00045,
+                color="#22c55e",
+                linestyle=":",
+                linewidth=1.2,
+                label="Max Force Threshold (0.00045 Ha/Bohr)",
+            )
         else:
             min_e = np.min(e_ha)
             if unit_mode == "kcal":
@@ -264,6 +312,7 @@ class PESScanDialog(QtWidgets.QDialog):
         if self.chk_fit.isChecked() and len(x) >= 4 and metric_mode == "energy":
             try:
                 from scipy.interpolate import make_interp_spline
+
                 sort_idx = np.argsort(x)
                 xs = x[sort_idx]
                 ys = y[sort_idx]
@@ -278,7 +327,9 @@ class PESScanDialog(QtWidgets.QDialog):
             self.ax.plot(x, y, color="#38bdf8", lw=1.8, label=lbl_main)
             if y2 is not None:
                 self.ax.plot(x, y2, color="#a855f7", lw=1.5, linestyle="--", label="RMS Force")
-                self.ax.scatter(x, y2, color="#9333ea", s=26, edgecolors="#f8fafc", linewidth=0.8, zorder=4)
+                self.ax.scatter(
+                    x, y2, color="#9333ea", s=26, edgecolors="#f8fafc", linewidth=0.8, zorder=4
+                )
                 self.ax.legend(fontsize=8, framealpha=0.7)
 
         # Discrete points
@@ -288,11 +339,24 @@ class PESScanDialog(QtWidgets.QDialog):
         if 0 <= self.active_step < len(x):
             act_x = x[self.active_step]
             act_y = y[self.active_step]
-            self.ax.scatter([act_x], [act_y], color="#f59e0b", s=110, edgecolors="#ffffff", linewidth=2.0, zorder=6)
+            self.ax.scatter(
+                [act_x],
+                [act_y],
+                color="#f59e0b",
+                s=110,
+                edgecolors="#ffffff",
+                linewidth=2.0,
+                zorder=6,
+            )
             self.ax.annotate(
                 f"Step {self.active_step + 1}\n{act_x:.3f}, {act_y:+.4g}",
-                (act_x, act_y), textcoords="offset points", xytext=(0, 12),
-                ha="center", color="#fef08a", fontsize=8, fontweight="bold"
+                (act_x, act_y),
+                textcoords="offset points",
+                xytext=(0, 12),
+                ha="center",
+                color="#fef08a",
+                fontsize=8,
+                fontweight="bold",
             )
 
         self.ax.set_xlabel(self.coord_label, fontsize=9)
@@ -322,8 +386,14 @@ class PESScanDialog(QtWidgets.QDialog):
         min_e = float(np.min(e_arr))
         rel_arr = (e_arr - min_e) * 627.509474
         w_boltz = np.exp(-np.clip(rel_arr / 0.592484, 0.0, 200.0))
-        boltz_pct = (100.0 * w_boltz / float(np.sum(w_boltz))) if float(np.sum(w_boltz)) > 0 else np.zeros_like(e_arr)
-        lines = ["Step,Coordinate,Energy_Ha,Rel_Energy_kcal_mol,Boltzmann_Pop_298K_pct,Step_dE_kcal_mol,Step_RMSD_Ang,Max_Force_Ha_Bohr,RMS_Force_Ha_Bohr"]
+        boltz_pct = (
+            (100.0 * w_boltz / float(np.sum(w_boltz)))
+            if float(np.sum(w_boltz)) > 0
+            else np.zeros_like(e_arr)
+        )
+        lines = [
+            "Step,Coordinate,Energy_Ha,Rel_Energy_kcal_mol,Boltzmann_Pop_298K_pct,Step_dE_kcal_mol,Step_RMSD_Ang,Max_Force_Ha_Bohr,RMS_Force_Ha_Bohr"
+        ]
         for i, (coord_val, e_ha) in enumerate(zip(self.coordinates, self.energies_ha)):
             rel_kcal = (e_ha - min_e) * 627.509474
             b_pct = float(boltz_pct[i])
@@ -345,11 +415,15 @@ class PESScanDialog(QtWidgets.QDialog):
         if not self.coordinates or not self.energies_ha:
             return
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Export PES / Convergence Data to CSV", "pes_convergence.csv", "CSV Files (*.csv);;All Files (*)"
+            self,
+            "Export PES / Convergence Data to CSV",
+            "pes_convergence.csv",
+            "CSV Files (*.csv);;All Files (*)",
         )
         if not path:
             return
         with open(path, "w", encoding="utf-8") as f:
             f.write(self.get_csv_string())
-        self.lbl_info.setText(f"Exported {len(self.coordinates)} steps to {os.path.basename(path)}.")
-
+        self.lbl_info.setText(
+            f"Exported {len(self.coordinates)} steps to {os.path.basename(path)}."
+        )

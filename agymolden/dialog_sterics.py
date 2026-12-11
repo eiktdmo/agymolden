@@ -50,9 +50,13 @@ class StericsDialog(QtWidgets.QDialog):
 
         # Header Info Banner
         header = QtWidgets.QFrame()
-        header.setStyleSheet("background-color: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px;")
+        header.setStyleSheet(
+            "background-color: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px;"
+        )
         h_lay = QtWidgets.QVBoxLayout(header)
-        h_title = QtWidgets.QLabel("<b>Quantitative Steric Descriptors & Topographic Catalysis Map</b>")
+        h_title = QtWidgets.QLabel(
+            "<b>Quantitative Steric Descriptors & Topographic Catalysis Map</b>"
+        )
         h_title.setStyleSheet("font-size: 14px; color: #38bdf8;")
         h_desc = QtWidgets.QLabel(
             "Evaluate Percent Buried Volume (%V_bur), quadrant steric distribution (SambVca style), "
@@ -110,7 +114,9 @@ class StericsDialog(QtWidgets.QDialog):
         self.tbl_metrics.setHorizontalHeaderLabels(["Descriptor", "Value"])
         self.tbl_metrics.horizontalHeader().setStretchLastSection(True)
         self.tbl_metrics.verticalHeader().setVisible(False)
-        self.tbl_metrics.setStyleSheet("background-color: #020617; color: #f8fafc; gridline-color: #1e293b;")
+        self.tbl_metrics.setStyleSheet(
+            "background-color: #020617; color: #f8fafc; gridline-color: #1e293b;"
+        )
         r_lay.addWidget(self.tbl_metrics)
 
         splitter.addWidget(right_panel)
@@ -142,7 +148,7 @@ class StericsDialog(QtWidgets.QDialog):
         self.combo_sub.clear()
 
         for i, s in enumerate(self.symbols):
-            lbl = f"Atom {i+1}: {s}"
+            lbl = f"Atom {i + 1}: {s}"
             self.combo_center.addItem(lbl, i)
             self.combo_sub.addItem(lbl, i)
 
@@ -174,14 +180,18 @@ class StericsDialog(QtWidgets.QDialog):
         r = self.spin_radius.value()
         z_axis = (c_idx, sub_idx) if (sub_idx is not None and sub_idx != c_idx) else None
 
-        vbur_res = compute_buried_volume(self.symbols, self.coords, center_idx=c_idx, sphere_radius=r, z_axis_atoms=z_axis)
+        vbur_res = compute_buried_volume(
+            self.symbols, self.coords, center_idx=c_idx, sphere_radius=r, z_axis_atoms=z_axis
+        )
         self._last_vbur = vbur_res
 
         # Sterimol
         ster_res = None
         if sub_idx is not None and sub_idx != c_idx:
             try:
-                ster_res = compute_sterimol(self.symbols, self.coords, atom_base_idx=c_idx, atom_substituent_idx=sub_idx)
+                ster_res = compute_sterimol(
+                    self.symbols, self.coords, atom_base_idx=c_idx, atom_substituent_idx=sub_idx
+                )
             except Exception:
                 logging.getLogger(__name__).debug("Ignored exception", exc_info=True)
         self._last_sterimol = ster_res
@@ -211,18 +221,57 @@ class StericsDialog(QtWidgets.QDialog):
 
         # Annotate quadrant percentages
         q = res.quadrants
-        ax.text(ext * 0.5, ext * 0.8, f"NE: {q['Q1_NE']:.1f}%", color="#ffffff", fontweight="bold", fontsize=9, ha="center")
-        ax.text(-ext * 0.5, ext * 0.8, f"NW: {q['Q2_NW']:.1f}%", color="#ffffff", fontweight="bold", fontsize=9, ha="center")
-        ax.text(-ext * 0.5, -ext * 0.85, f"SW: {q['Q3_SW']:.1f}%", color="#ffffff", fontweight="bold", fontsize=9, ha="center")
-        ax.text(ext * 0.5, -ext * 0.85, f"SE: {q['Q4_SE']:.1f}%", color="#ffffff", fontweight="bold", fontsize=9, ha="center")
+        ax.text(
+            ext * 0.5,
+            ext * 0.8,
+            f"NE: {q['Q1_NE']:.1f}%",
+            color="#ffffff",
+            fontweight="bold",
+            fontsize=9,
+            ha="center",
+        )
+        ax.text(
+            -ext * 0.5,
+            ext * 0.8,
+            f"NW: {q['Q2_NW']:.1f}%",
+            color="#ffffff",
+            fontweight="bold",
+            fontsize=9,
+            ha="center",
+        )
+        ax.text(
+            -ext * 0.5,
+            -ext * 0.85,
+            f"SW: {q['Q3_SW']:.1f}%",
+            color="#ffffff",
+            fontweight="bold",
+            fontsize=9,
+            ha="center",
+        )
+        ax.text(
+            ext * 0.5,
+            -ext * 0.85,
+            f"SE: {q['Q4_SE']:.1f}%",
+            color="#ffffff",
+            fontweight="bold",
+            fontsize=9,
+            ha="center",
+        )
 
         # Coordination sphere boundary
-        circle = matplotlib.patches.Circle((0, 0), ext, fill=False, color="#ffffff", linewidth=1.8, linestyle=":")
+        circle = matplotlib.patches.Circle(
+            (0, 0), ext, fill=False, color="#ffffff", linewidth=1.8, linestyle=":"
+        )
         ax.add_patch(circle)
 
         sym = self.symbols[res.center_idx]
-        ax.set_title(f"%V_bur Topographic Steric Map ({sym}{res.center_idx+1}, R={res.sphere_radius:.1f} Å)",
-                     color="#f8fafc", fontweight="bold", fontsize=11, pad=10)
+        ax.set_title(
+            f"%V_bur Topographic Steric Map ({sym}{res.center_idx + 1}, R={res.sphere_radius:.1f} Å)",
+            color="#f8fafc",
+            fontweight="bold",
+            fontsize=11,
+            pad=10,
+        )
         ax.set_xlabel("x (Å)", color="#e2e8f0", fontweight="bold")
         ax.set_ylabel("y (Å)", color="#e2e8f0", fontweight="bold")
         ax.tick_params(colors="#94a3b8")
@@ -234,7 +283,7 @@ class StericsDialog(QtWidgets.QDialog):
 
     def _populate_table(self, vbur: StericBuriedVolumeResult, ster: Optional[SterimolResult]):
         rows = [
-            ("Coordination Center", f"{self.symbols[vbur.center_idx]}{vbur.center_idx+1}"),
+            ("Coordination Center", f"{self.symbols[vbur.center_idx]}{vbur.center_idx + 1}"),
             ("Sphere Radius (R)", f"{vbur.sphere_radius:.2f} Å"),
             ("Percent Buried Volume (%V_bur)", f"<b>{vbur.percent_v_bur:.2f} %</b>"),
             ("Buried Volume (V_bur)", f"{vbur.buried_volume_angstrom3:.2f} Å³"),
@@ -246,11 +295,13 @@ class StericsDialog(QtWidgets.QDialog):
         ]
 
         if ster:
-            rows.extend([
-                ("Sterimol Length (L)", f"<b>{ster.l_value:.2f} Å</b>"),
-                ("Sterimol Min Width (B1)", f"<b>{ster.b1_value:.2f} Å</b>"),
-                ("Sterimol Max Width (B5)", f"<b>{ster.b5_value:.2f} Å</b>"),
-            ])
+            rows.extend(
+                [
+                    ("Sterimol Length (L)", f"<b>{ster.l_value:.2f} Å</b>"),
+                    ("Sterimol Min Width (B1)", f"<b>{ster.b1_value:.2f} Å</b>"),
+                    ("Sterimol Max Width (B5)", f"<b>{ster.b5_value:.2f} Å</b>"),
+                ]
+            )
 
         self.tbl_metrics.setRowCount(len(rows))
         for r, (prop, val) in enumerate(rows):
@@ -273,8 +324,10 @@ class StericsDialog(QtWidgets.QDialog):
 
     def _on_save_map(self):
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Save Topographic Steric Map", "steric_topographic_map.svg",
-            "Scalable Vector Graphics (*.svg);;Portable Network Graphics (*.png);;PDF (*.pdf)"
+            self,
+            "Save Topographic Steric Map",
+            "steric_topographic_map.svg",
+            "Scalable Vector Graphics (*.svg);;Portable Network Graphics (*.png);;PDF (*.pdf)",
         )
         if path:
             self.fig.savefig(path, dpi=300, bbox_inches="tight")

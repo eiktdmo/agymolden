@@ -37,7 +37,7 @@ class TestZMatrix(unittest.TestCase):
         zatoms = [
             ZAtom(symbol="O"),
             ZAtom(symbol="H", ref1=0, dist=0.96),
-            ZAtom(symbol="H", ref1=0, dist=0.96, ref2=1, angle=104.5)
+            ZAtom(symbol="H", ref1=0, dist=0.96, ref2=1, angle=104.5),
         ]
         coords = zmatrix_to_cartesian(zatoms)
         self.assertEqual(coords.shape, (3, 3))
@@ -94,6 +94,7 @@ class TestZMatrix(unittest.TestCase):
 
     def test_add_hydrogens_honors_double_and_triple_bonds(self):
         from agymolden.forcefield import add_hydrogens_to_valence
+
         # Ethylene C=C skeleton: 2 carbons at distance 1.34 A, bond order 2
         symbols = ["C", "C"]
         coords = np.array([[0.0, 0.0, 0.0], [1.34, 0.0, 0.0]])
@@ -126,14 +127,16 @@ class TestZMatrix(unittest.TestCase):
 
         # Methane CH4 plus ghost atom X
         symbols = ["C", "H", "H", "H", "H", "X"]
-        coords = np.array([
-            [0.0, 0.0, 0.0],
-            [1.09, 0.0, 0.0],
-            [-0.36, 1.03, 0.0],
-            [-0.36, -0.51, 0.89],
-            [-0.36, -0.51, -0.89],
-            [2.5, 0.0, 0.0]
-        ])
+        coords = np.array(
+            [
+                [0.0, 0.0, 0.0],
+                [1.09, 0.0, 0.0],
+                [-0.36, 1.03, 0.0],
+                [-0.36, -0.51, 0.89],
+                [-0.36, -0.51, -0.89],
+                [2.5, 0.0, 0.0],
+            ]
+        )
         bonds = [(0, 1), (0, 2), (0, 3), (0, 4)]
         bo = {}
 
@@ -155,24 +158,32 @@ class TestZMatrix(unittest.TestCase):
         does not get auto-detected as triple bonds, and Add Hydrogens produces a complete alkane (butane)."""
         # 4 carbons in a chain with single bonds
         symbols = ["C", "C", "C", "C"]
-        coords = np.array([
-            [0.0, 0.0, 0.0],
-            [1.54, 0.0, 0.0],
-            [2.31, 1.33, 0.0],
-            [3.85, 1.33, 0.0],
-        ])
+        coords = np.array(
+            [
+                [0.0, 0.0, 0.0],
+                [1.54, 0.0, 0.0],
+                [2.31, 1.33, 0.0],
+                [3.85, 1.33, 0.0],
+            ]
+        )
         bonds = [(0, 1), (1, 2), (2, 3)]
         user_bo = {(0, 1): 1, (1, 2): 1, (2, 3): 1}
 
         # Force field optimization should preserve single bond distances ~1.53-1.54 A
-        opt_coords, _ = optimize_geometry_force_field(symbols, coords, user_bonds=bonds, max_iter=100, user_bond_orders=user_bo)
+        opt_coords, _ = optimize_geometry_force_field(
+            symbols, coords, user_bonds=bonds, max_iter=100, user_bond_orders=user_bo
+        )
         for u, v in bonds:
             d = np.linalg.norm(opt_coords[u] - opt_coords[v])
-            self.assertGreater(d, 1.45, f"Bond {u}-{v} distance {d:.3f} was compressed unexpectedly")
+            self.assertGreater(
+                d, 1.45, f"Bond {u}-{v} distance {d:.3f} was compressed unexpectedly"
+            )
             self.assertLess(d, 1.60, f"Bond {u}-{v} distance {d:.3f} was expanded unexpectedly")
 
         # Add hydrogens should add 10 hydrogens (butane: C4H10)
-        h_syms, h_coords, added = add_hydrogens_to_valence(symbols, opt_coords, user_bonds=bonds, user_bond_orders=user_bo)
+        h_syms, h_coords, added = add_hydrogens_to_valence(
+            symbols, opt_coords, user_bonds=bonds, user_bond_orders=user_bo
+        )
         self.assertEqual(added, 10, f"Expected 10 hydrogens for butane, got {added}")
         self.assertEqual(h_syms.count("H"), 10)
         self.assertEqual(h_syms.count("C"), 4)
@@ -182,6 +193,7 @@ class TestZMatrix(unittest.TestCase):
         import os
 
         from PyQt6 import QtCore, QtWidgets
+
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
         from agymolden.main_window import MainWindow
@@ -205,8 +217,8 @@ class TestZMatrix(unittest.TestCase):
         frag = {
             "name": "Methyl",
             "symbols": ["C", "H", "H", "H"],
-            "coords": [(0,0,0), (1,0,0), (0,1,0), (0,0,1)],
-            "bonds": [(0, 1), (0, 2), (0, 3)]
+            "coords": [(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)],
+            "bonds": [(0, 1), (0, 2), (0, 3)],
         }
         win.stored_fragment = frag
         win.last_item_type = "fragment"
@@ -228,6 +240,7 @@ class TestZMatrix(unittest.TestCase):
     def test_region_rotation_vs_whole_system_rotation(self):
         """Verify that when a region is selected (>1 atom), rotating updates selected coords around centroid."""
         import os
+
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
         from agymolden.viewer import MoleculeViewer
@@ -235,11 +248,7 @@ class TestZMatrix(unittest.TestCase):
         viewer = MoleculeViewer()
         # 3 atoms in line along X
         symbols = ["C", "C", "C"]
-        coords = np.array([
-            [0.0, 0.0, 0.0],
-            [1.54, 0.0, 0.0],
-            [3.08, 0.0, 0.0]
-        ], dtype=np.float64)
+        coords = np.array([[0.0, 0.0, 0.0], [1.54, 0.0, 0.0], [3.08, 0.0, 0.0]], dtype=np.float64)
         viewer.set_molecule(symbols, coords)
 
         # No region selected: rotation changes camera angles
@@ -253,7 +262,7 @@ class TestZMatrix(unittest.TestCase):
             QtCore.QPointF(110, 120),
             QtCore.Qt.MouseButton.LeftButton,
             QtCore.Qt.MouseButton.LeftButton,
-            QtCore.Qt.KeyboardModifier.NoModifier
+            QtCore.Qt.KeyboardModifier.NoModifier,
         )
         viewer.mouseMoveEvent(move_event)
         self.assertNotEqual(viewer.rot_x, old_rot_x)
@@ -273,7 +282,7 @@ class TestZMatrix(unittest.TestCase):
             QtCore.QPointF(110, 115),
             QtCore.Qt.MouseButton.LeftButton,
             QtCore.Qt.MouseButton.LeftButton,
-            QtCore.Qt.KeyboardModifier.NoModifier
+            QtCore.Qt.KeyboardModifier.NoModifier,
         )
         viewer.mouseMoveEvent(move_event_plain)
         np.testing.assert_allclose(viewer.coords[1], c1_before)
@@ -284,7 +293,7 @@ class TestZMatrix(unittest.TestCase):
             QtCore.QPointF(115, 125),
             QtCore.Qt.MouseButton.LeftButton,
             QtCore.Qt.MouseButton.LeftButton,
-            QtCore.Qt.KeyboardModifier.AltModifier
+            QtCore.Qt.KeyboardModifier.AltModifier,
         )
         viewer.mouseMoveEvent(move_event2)
         # Atom 0 (unselected) must not move
@@ -300,6 +309,7 @@ class TestZMatrix(unittest.TestCase):
     def test_fragment_attachment_atom_selection(self):
         """Verify attaching fragment using a selected connection atom."""
         import os
+
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
         from agymolden.main_window import MainWindow
@@ -337,6 +347,7 @@ class TestZMatrix(unittest.TestCase):
     def test_ctrl_k_flush_memory(self):
         """Verify that Ctrl+K flushes memory and double-clicking on empty canvas triggers the picker without window crash."""
         import os
+
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
         from agymolden.main_window import MainWindow
@@ -358,6 +369,7 @@ class TestZMatrix(unittest.TestCase):
 
         # Test normalize_symbol and get_color with None/empty/valid values
         from agymolden.elements import normalize_symbol
+
         self.assertEqual(normalize_symbol(None), "C")
         self.assertEqual(normalize_symbol(""), "C")
         self.assertEqual(len(get_color(None)), 3)
@@ -366,6 +378,7 @@ class TestZMatrix(unittest.TestCase):
     def test_bond_double_click_preserves_ring_bonds(self):
         """Verify that double clicking on bond C5-C9 in test19.zmat cycles bond order and keeps all bonds intact."""
         import os
+
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
         from agymolden.main_window import MainWindow
@@ -398,20 +411,24 @@ class TestZMatrix(unittest.TestCase):
     def test_bond_formation_removes_excess_hydrogens(self):
         """Verify that forming a bond between atoms deletes excess hydrogens to fulfill valence without leaving them orphaned."""
         from agymolden.topology import fix_valence_explicit
+
         # Two methane molecules: C1 with 4 H's, C2 with 4 H's
         symbols = ["C", "H", "H", "H", "H", "C", "H", "H", "H", "H"]
-        coords = np.array([
-            [0.0, 0.0, 0.0],
-            [1.0, 0.0, 0.0],
-            [-0.5, 0.8, 0.0],
-            [-0.5, -0.8, 0.0],
-            [0.0, 0.0, 1.0],
-            [3.0, 0.0, 0.0],
-            [2.0, 0.0, 0.0],
-            [3.5, 0.8, 0.0],
-            [3.5, -0.8, 0.0],
-            [3.0, 0.0, 1.0]
-        ], dtype=np.float64)
+        coords = np.array(
+            [
+                [0.0, 0.0, 0.0],
+                [1.0, 0.0, 0.0],
+                [-0.5, 0.8, 0.0],
+                [-0.5, -0.8, 0.0],
+                [0.0, 0.0, 1.0],
+                [3.0, 0.0, 0.0],
+                [2.0, 0.0, 0.0],
+                [3.5, 0.8, 0.0],
+                [3.5, -0.8, 0.0],
+                [3.0, 0.0, 1.0],
+            ],
+            dtype=np.float64,
+        )
         bonds = [(0, 1), (0, 2), (0, 3), (0, 4), (5, 6), (5, 7), (5, 8), (5, 9)]
         bo = {}
 
@@ -436,11 +453,11 @@ class TestZMatrix(unittest.TestCase):
             elif s == "C":
                 self.assertEqual(len(adj[i]), 4)
 
-
     def test_form_bond_on_test21_preserves_valence_and_single_bonds(self):
         """Verify forming bond between end atoms C1 and C6 on test21.zmat forms the single bond,
         removes the needed hydrogen, preserves valence, and keeps all bonds as single bonds."""
         import os
+
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
         from agymolden.main_window import MainWindow
@@ -475,25 +492,30 @@ class TestZMatrix(unittest.TestCase):
 
     def test_bond_order_cycle_to_single_and_selection_order(self):
         import os
+
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
         from agymolden.main_window import MainWindow
 
         win = MainWindow()
         symbols = ["C", "C", "H", "H", "H", "H", "H", "H"]
-        coords = np.array([
-            [0.0, 0.0, 0.0],
-            [1.5, 0.0, 0.0],
-            [-0.5, 0.9, 0.0],
-            [-0.5, -0.9, 0.0],
-            [-0.5, 0.0, 0.9],
-            [2.0, 0.9, 0.0],
-            [2.0, -0.9, 0.0],
-            [2.0, 0.0, 0.9],
-        ])
+        coords = np.array(
+            [
+                [0.0, 0.0, 0.0],
+                [1.5, 0.0, 0.0],
+                [-0.5, 0.9, 0.0],
+                [-0.5, -0.9, 0.0],
+                [-0.5, 0.0, 0.9],
+                [2.0, 0.9, 0.0],
+                [2.0, -0.9, 0.0],
+                [2.0, 0.0, 0.9],
+            ]
+        )
         bonds = [(0, 1), (0, 2), (0, 3), (0, 4), (1, 5), (1, 6), (1, 7)]
         bo = {}
-        win._commit_explicit_structure(symbols, coords, bonds, bo, relax_iters=0, add_h=False, fix_valence=False)
+        win._commit_explicit_structure(
+            symbols, coords, bonds, bo, relax_iters=0, add_h=False, fix_valence=False
+        )
 
         # 1. Double click on bond (0, 1): increases single -> double
         win._on_bond_double_clicked(0, 1)
@@ -521,6 +543,7 @@ class TestZMatrix(unittest.TestCase):
 
     def test_optimize_test22_to_benzene(self):
         import os
+
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
         from agymolden.main_window import MainWindow
@@ -537,7 +560,7 @@ class TestZMatrix(unittest.TestCase):
         # Check all 6 carbon-carbon bond lengths in the benzene ring
         ring = [0, 1, 4, 8, 6, 2]
         for i in range(6):
-            c1, c2 = ring[i], ring[(i+1)%6]
+            c1, c2 = ring[i], ring[(i + 1) % 6]
             d = float(np.linalg.norm(win.coords[c1] - win.coords[c2]))
             self.assertAlmostEqual(d, 1.3927, delta=0.015)
 
@@ -548,6 +571,7 @@ class TestZMatrix(unittest.TestCase):
 
     def test_optimize_test23_to_benzene(self):
         import os
+
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
         from agymolden.main_window import MainWindow
@@ -565,7 +589,7 @@ class TestZMatrix(unittest.TestCase):
         # Check all 6 carbon-carbon bond lengths in the benzene ring
         ring = [0, 1, 4, 8, 6, 2]
         for i in range(6):
-            c1, c2 = ring[i], ring[(i+1)%6]
+            c1, c2 = ring[i], ring[(i + 1) % 6]
             d = float(np.linalg.norm(win.coords[c1] - win.coords[c2]))
             self.assertAlmostEqual(d, 1.3927, delta=0.015)
 
@@ -580,6 +604,7 @@ class TestZMatrix(unittest.TestCase):
 
     def test_optimize_test24_to_benzene(self):
         import os
+
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
         from agymolden.main_window import MainWindow
@@ -597,7 +622,7 @@ class TestZMatrix(unittest.TestCase):
         # Check all 6 carbon-carbon bond lengths in the benzene ring
         ring = [0, 1, 4, 8, 6, 2]
         for i in range(6):
-            c1, c2 = ring[i], ring[(i+1)%6]
+            c1, c2 = ring[i], ring[(i + 1) % 6]
             d = float(np.linalg.norm(win.coords[c1] - win.coords[c2]))
             self.assertAlmostEqual(d, 1.3927, delta=0.015)
 
@@ -613,6 +638,7 @@ class TestZMatrix(unittest.TestCase):
     def test_targeted_reorder_by_selection(self):
         """Verify targeted reordering of 2nd atom for 2 selected, 3rd atom for 3 selected, and 4th atom for 4 selected."""
         import os
+
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
         from agymolden.main_window import MainWindow
@@ -626,10 +652,10 @@ class TestZMatrix(unittest.TestCase):
         win.set_molecule_from_zatoms(zatoms)
 
         # 1. 2 atoms selected [6, 8] (C7, C9): reorders 2nd atom (C9) to reference 1st atom (C7)
-        self.assertEqual(win.zatoms[8].ref1, 4) # initially C5 (index 4)
+        self.assertEqual(win.zatoms[8].ref1, 4)  # initially C5 (index 4)
         win.viewer.multi_selected = [6, 8]
         win._on_reorder_zmat_clicked()
-        self.assertEqual(win.zatoms[8].ref1, 6) # now C7 (index 6)
+        self.assertEqual(win.zatoms[8].ref1, 6)  # now C7 (index 6)
 
         # 2. 3 atoms selected [0, 6, 8] (C1, C7, C9): reorders 3rd atom (C9) to reference C7 (bond) and C1 (angle)
         win.viewer.multi_selected = [0, 6, 8]
@@ -645,9 +671,9 @@ class TestZMatrix(unittest.TestCase):
         self.assertEqual(win.zatoms[8].ref3, 1)
 
         # 4. Verify bonds and bond orders are strictly preserved under permutation
-        win._on_bond_double_clicked(0, 1) # C1=C2
-        win._on_bond_double_clicked(4, 8) # C5=C9
-        win._on_bond_double_clicked(6, 2) # C7=C3
+        win._on_bond_double_clicked(0, 1)  # C1=C2
+        win._on_bond_double_clicked(4, 8)  # C5=C9
+        win._on_bond_double_clicked(6, 2)  # C7=C3
         self.assertEqual(len(win._current_explicit_bonds()), 12)
         self.assertEqual(len(win._current_bond_orders()), 3)
 
@@ -670,6 +696,7 @@ class TestZMatrix(unittest.TestCase):
         import os
 
         from PyQt6 import QtCore
+
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
         from agymolden.main_window import MainWindow
@@ -723,6 +750,7 @@ class TestZMatrix(unittest.TestCase):
         import os
 
         from agymolden.zmatrix import parse_zmatrix_text
+
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
         from agymolden.main_window import MainWindow
@@ -742,7 +770,9 @@ class TestZMatrix(unittest.TestCase):
         # Dummy atom X has 0 valence and 0 bonds
         bonds = win._current_explicit_bonds()
         self.assertEqual(len(bonds), 18)
-        self.assertFalse(any(win.zatoms[u].symbol == "X" or win.zatoms[v].symbol == "X" for u, v in bonds))
+        self.assertFalse(
+            any(win.zatoms[u].symbol == "X" or win.zatoms[v].symbol == "X" for u, v in bonds)
+        )
 
         # Clicking Add Hydrogens correctly confirms valence is satisfied
         win._on_add_hydrogens()
@@ -754,6 +784,7 @@ class TestZMatrix(unittest.TestCase):
         import os
 
         from agymolden.zmatrix import parse_zmatrix_text
+
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
         from agymolden.main_window import MainWindow
@@ -783,7 +814,7 @@ class TestZMatrix(unittest.TestCase):
             QtCore.QEvent.Type.KeyPress,
             QtCore.Qt.Key.Key_2,
             QtCore.Qt.KeyboardModifier.NoModifier,
-            "2"
+            "2",
         )
         win.keyPressEvent(event_key2)
 
@@ -803,7 +834,7 @@ class TestZMatrix(unittest.TestCase):
             QtCore.QEvent.Type.KeyPress,
             QtCore.Qt.Key.Key_3,
             QtCore.Qt.KeyboardModifier.NoModifier,
-            "3"
+            "3",
         )
         win.keyPressEvent(event_key3)
 
@@ -822,7 +853,7 @@ class TestZMatrix(unittest.TestCase):
             QtCore.QEvent.Type.KeyPress,
             QtCore.Qt.Key.Key_1,
             QtCore.Qt.KeyboardModifier.NoModifier,
-            "1"
+            "1",
         )
         win.keyPressEvent(event_key1)
 
@@ -838,6 +869,7 @@ class TestZMatrix(unittest.TestCase):
         """Verify that clicking 'Symm. Bonds Only' on Benzene creates exactly 2 variables (R1 for C-C, R2 for C-H)
         while leaving all angles and dihedrals as numerical constants."""
         import os
+
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
         from agymolden.main_window import MainWindow
@@ -875,6 +907,7 @@ class TestZMatrix(unittest.TestCase):
         import os
 
         from agymolden.zmatrix import parse_zmatrix_text
+
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
         from agymolden.main_window import MainWindow
@@ -918,6 +951,7 @@ class TestZMatrix(unittest.TestCase):
         import os
 
         from agymolden.zmatrix import parse_zmatrix_text
+
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
         from agymolden.main_window import MainWindow
@@ -938,7 +972,11 @@ class TestZMatrix(unittest.TestCase):
         win._on_attach_fragment()
 
         symbols = [a.symbol for a in win.zatoms]
-        self.assertEqual(len(symbols), 13, f"Expected 13 atoms for phenol (C6H5OH), got {len(symbols)}: {symbols}")
+        self.assertEqual(
+            len(symbols),
+            13,
+            f"Expected 13 atoms for phenol (C6H5OH), got {len(symbols)}: {symbols}",
+        )
         self.assertEqual(symbols.count("C"), 6)
         self.assertEqual(symbols.count("O"), 1)
         self.assertEqual(symbols.count("H"), 6)
@@ -949,7 +987,9 @@ class TestZMatrix(unittest.TestCase):
         self.assertEqual(len(cc_bonds), 6, f"Expected 6 C-C ring bonds, got {len(cc_bonds)}")
         for u, v in cc_bonds:
             d = float(np.linalg.norm(win.coords[u] - win.coords[v]))
-            self.assertAlmostEqual(d, 1.393, delta=0.02, msg=f"C-C bond ({u},{v}) length {d:.4f} is not aromatic")
+            self.assertAlmostEqual(
+                d, 1.393, delta=0.02, msg=f"C-C bond ({u},{v}) length {d:.4f} is not aromatic"
+            )
 
     def test_analytical_uff_mmff_torsions_and_charges(self):
         """Verify that the upgraded Analytical UFF/MMFF94s force field computes Gasteiger partial charges
@@ -965,18 +1005,23 @@ class TestZMatrix(unittest.TestCase):
 
         # 2. Nearly-eclipsed ethane (dihedral ~ 5 deg) should relax to staggered (~60 deg)
         symbols = ["C", "C", "H", "H", "H", "H", "H", "H"]
-        coords = np.array([
-            [0.000, 0.000, 0.000],
-            [1.540, 0.000, 0.000],
-            [-0.360,  1.020,  0.000],
-            [-0.360, -0.510,  0.883],
-            [-0.360, -0.510, -0.883],
-            [1.900,  1.015,  0.090],  # nearly eclipsed with H2 (~5 deg dihedral)
-            [1.900, -0.585,  0.835],
-            [1.900, -0.430, -0.925],
-        ], dtype=np.float64)
+        coords = np.array(
+            [
+                [0.000, 0.000, 0.000],
+                [1.540, 0.000, 0.000],
+                [-0.360, 1.020, 0.000],
+                [-0.360, -0.510, 0.883],
+                [-0.360, -0.510, -0.883],
+                [1.900, 1.015, 0.090],  # nearly eclipsed with H2 (~5 deg dihedral)
+                [1.900, -0.585, 0.835],
+                [1.900, -0.430, -0.925],
+            ],
+            dtype=np.float64,
+        )
         bonds = [(0, 1), (0, 2), (0, 3), (0, 4), (1, 5), (1, 6), (1, 7)]
-        opt_coords, _ = optimize_geometry_force_field(symbols, coords, user_bonds=bonds, max_iter=200, strict_bonds=True)
+        opt_coords, _ = optimize_geometry_force_field(
+            symbols, coords, user_bonds=bonds, max_iter=200, strict_bonds=True
+        )
         dih = abs(calculate_dihedral(opt_coords[2], opt_coords[0], opt_coords[1], opt_coords[5]))
         # Staggered conformation has |dihedral| near 60 degrees (away from 0 eclipsed)
         self.assertGreater(dih, 45.0, f"Expected staggered dihedral (~60 deg), got {dih:.2f} deg")
@@ -986,6 +1031,7 @@ class TestZMatrix(unittest.TestCase):
         """Verify that the pure-Python Semiempirical Tight-Binding QM (GFN0-xTB / SCC-TB) engine
         computes HOMO/LUMO gap, SCC charges, Wiberg bond orders, and optimizes geometry via UI."""
         import os
+
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
         from agymolden.main_window import MainWindow
@@ -1011,7 +1057,3 @@ class TestZMatrix(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-
-
-

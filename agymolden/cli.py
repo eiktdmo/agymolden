@@ -47,8 +47,17 @@ def cmd_parse(args: argparse.Namespace) -> int:
         return 1
 
     final_e = result.trajectory_energies[-1] if result.trajectory_energies else None
-    freqs = list(result.vibrational_analysis.frequencies) if result.vibrational_analysis and getattr(result.vibrational_analysis, "frequencies", None) is not None else []
-    gap_ev = (result.lumo_ev - result.homo_ev) if (result.homo_ev is not None and result.lumo_ev is not None) else None
+    freqs = (
+        list(result.vibrational_analysis.frequencies)
+        if result.vibrational_analysis
+        and getattr(result.vibrational_analysis, "frequencies", None) is not None
+        else []
+    )
+    gap_ev = (
+        (result.lumo_ev - result.homo_ev)
+        if (result.homo_ev is not None and result.lumo_ev is not None)
+        else None
+    )
     normal_term = result.converged or ("Normal termination" in result.comment)
 
     data = {
@@ -56,7 +65,10 @@ def cmd_parse(args: argparse.Namespace) -> int:
         "program": result.program_name or "Unknown",
         "normal_termination": normal_term,
         "n_atoms": len(result.symbols),
-        "formula": "".join(f"{s}{result.symbols.count(s) if result.symbols.count(s) > 1 else ''}" for s in sorted(set(result.symbols))),
+        "formula": "".join(
+            f"{s}{result.symbols.count(s) if result.symbols.count(s) > 1 else ''}"
+            for s in sorted(set(result.symbols))
+        ),
         "final_energy_ha": final_e,
         "energies_trajectory": result.trajectory_energies,
         "n_optimization_steps": len(result.trajectory_coords),
@@ -92,7 +104,9 @@ def cmd_parse(args: argparse.Namespace) -> int:
     if len(result.trajectory_coords) > 1:
         print(f" Optimization Steps:    {len(result.trajectory_coords)} steps")
     if gap_ev is not None:
-        print(f" Frontier Gap:          HOMO: {result.homo_ev:+.2f} eV  |  LUMO: {result.lumo_ev:+.2f} eV  |  ΔE: {gap_ev:.2f} eV")
+        print(
+            f" Frontier Gap:          HOMO: {result.homo_ev:+.2f} eV  |  LUMO: {result.lumo_ev:+.2f} eV  |  ΔE: {gap_ev:.2f} eV"
+        )
     if result.dipole_debye is not None:
         print(f" Dipole Moment:         {result.dipole_debye:.3f} Debye")
     if freqs:
@@ -134,7 +148,9 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     print("============================================================")
     print(" AgyMol Environment & QM Engines Diagnostic (Doctor)")
     print("============================================================")
-    print(f" OS / Platform:         {platform.system()} {platform.release()} ({platform.machine()})")
+    print(
+        f" OS / Platform:         {platform.system()} {platform.release()} ({platform.machine()})"
+    )
     print(f" Python Executable:     {sys.executable}")
     print(f" Python Version:        {platform.python_version()}")
 
@@ -142,6 +158,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     try:
         import PyQt6
         from PyQt6 import QtCore
+
         qt_ver = QtCore.PYQT_VERSION_STR
         print(f" PyQt6:                 ✔ Installed (v{qt_ver})")
     except ImportError as e:
@@ -149,6 +166,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
 
     try:
         import OpenGL
+
         print(f" PyOpenGL:              ✔ Installed (v{OpenGL.__version__})")
     except ImportError as e:
         print(f" PyOpenGL:              ✖ Missing ({e})")
@@ -157,6 +175,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     import matplotlib
     import numpy
     import scipy
+
     print(f" NumPy:                 ✔ Installed (v{numpy.__version__})")
     print(f" SciPy:                 ✔ Installed (v{scipy.__version__})")
     print(f" Matplotlib:            ✔ Installed (v{matplotlib.__version__})")
@@ -196,7 +215,9 @@ def cmd_doctor(args: argparse.Namespace) -> int:
             f"LIBGL_ALWAYS_SOFTWARE={os.environ.get('LIBGL_ALWAYS_SOFTWARE') or 'unset'}"
         )
         mpirun_path = shutil.which("mpirun")
-        print(f" MPI (mpirun):          {mpirun_path if mpirun_path else '○ Not found (needed for parallel ORCA)'}")
+        print(
+            f" MPI (mpirun):          {mpirun_path if mpirun_path else '○ Not found (needed for parallel ORCA)'}"
+        )
 
         missing_libs = []
         for lib_name in ("GL", "EGL", "xcb-cursor", "xkbcommon-x11"):
@@ -208,13 +229,21 @@ def cmd_doctor(args: argparse.Namespace) -> int:
 
         if missing_libs:
             if shutil.which("apt-get"):
-                print(" Fix (Debian/Ubuntu):   sudo apt install -y libgl1 libglx-mesa0 libegl1 libxkbcommon-x11-0 libxcb-cursor0")
+                print(
+                    " Fix (Debian/Ubuntu):   sudo apt install -y libgl1 libglx-mesa0 libegl1 libxkbcommon-x11-0 libxcb-cursor0"
+                )
             elif shutil.which("dnf"):
-                print(" Fix (Fedora/RHEL):     sudo dnf install -y mesa-libGL mesa-libEGL libxkbcommon-x11 xcb-util-cursor")
+                print(
+                    " Fix (Fedora/RHEL):     sudo dnf install -y mesa-libGL mesa-libEGL libxkbcommon-x11 xcb-util-cursor"
+                )
             elif shutil.which("pacman"):
-                print(" Fix (Arch Linux):      sudo pacman -S --needed mesa libxkbcommon-x11 xcb-util-cursor")
+                print(
+                    " Fix (Arch Linux):      sudo pacman -S --needed mesa libxkbcommon-x11 xcb-util-cursor"
+                )
             elif shutil.which("zypper"):
-                print(" Fix (openSUSE):        sudo zypper install -y Mesa-libGL1 Mesa-libEGL1 libxkbcommon-x11-0 libxcb-cursor0")
+                print(
+                    " Fix (openSUSE):        sudo zypper install -y Mesa-libGL1 Mesa-libEGL1 libxkbcommon-x11-0 libxcb-cursor0"
+                )
 
     print("============================================================")
     return 0
@@ -279,7 +308,7 @@ Type=Application
 Name=AgyMol
 Comment=Quantum Chemistry Molecular Builder & Orbitals Viewer
 Exec="{py_exe}" -m agymolden %F
-Icon={icon_path if os.path.isfile(icon_path) else 'applications-science'}
+Icon={icon_path if os.path.isfile(icon_path) else "applications-science"}
 Terminal=false
 Categories=Science;Chemistry;Education;
 MimeType=chemical/x-molden;chemical/x-xyz;chemical/x-pdb;
@@ -302,19 +331,30 @@ StartupNotify=true
         desktop_user_dir = os.path.expanduser("~/Desktop")
         launcher_path = os.path.join(desktop_user_dir, "AgyMol.command")
         content = f"""#!/bin/bash
-cd "{os.path.expanduser('~')}"
+cd "{os.path.expanduser("~")}"
 exec "{py_exe}" -m agymolden "$@"
 """
         with open(launcher_path, "w", encoding="utf-8") as f:
             f.write(content)
-        os.chmod(launcher_path, os.stat(launcher_path).st_mode | stat.S_IXUSR | stat.S_IRUSR | stat.S_IXGRP | stat.S_IXOTH)
+        os.chmod(
+            launcher_path,
+            os.stat(launcher_path).st_mode
+            | stat.S_IXUSR
+            | stat.S_IRUSR
+            | stat.S_IXGRP
+            | stat.S_IXOTH,
+        )
         print(f"✔ Created macOS Launcher on Desktop: {launcher_path}")
         return 0
 
     elif "win" in os_type:
         desktop_user_dir = os.path.expanduser("~/Desktop")
         bat_path = os.path.join(desktop_user_dir, "AgyMol.bat")
-        py_win = py_exe.replace("python.exe", "pythonw.exe") if os.path.isfile(py_exe.replace("python.exe", "pythonw.exe")) else py_exe
+        py_win = (
+            py_exe.replace("python.exe", "pythonw.exe")
+            if os.path.isfile(py_exe.replace("python.exe", "pythonw.exe"))
+            else py_exe
+        )
         content = f"""@echo off\r\nstart "" "{py_win}" -m agymolden %*\r\n"""
         with open(bat_path, "w", encoding="utf-8") as f:
             f.write(content)
@@ -344,7 +384,9 @@ def cmd_gen(args: argparse.Namespace) -> int:
             gen_cls = cls
             break
     if gen_cls is None:
-        sys.stderr.write(f"Error: unrecognized QM code '{args.code}'. Supported: orca, gaussian, pyscf, newbrorsen\n")
+        sys.stderr.write(
+            f"Error: unrecognized QM code '{args.code}'. Supported: orca, gaussian, pyscf, newbrorsen\n"
+        )
         return 1
 
     params = QMCalculationParameters(
@@ -402,13 +444,25 @@ def cmd_check(args: argparse.Namespace) -> int:
     report = validate_qm_calculation(args.code, syms, coords, params)
 
     formula = "".join(f"{s}{syms.count(s) if syms.count(s) > 1 else ''}" for s in sorted(set(syms)))
-    spin_name = "Singlet" if params.multiplicity == 1 else ("Doublet" if params.multiplicity == 2 else ("Triplet" if params.multiplicity == 3 else f"Mult={params.multiplicity}"))
+    spin_name = (
+        "Singlet"
+        if params.multiplicity == 1
+        else (
+            "Doublet"
+            if params.multiplicity == 2
+            else ("Triplet" if params.multiplicity == 3 else f"Mult={params.multiplicity}")
+        )
+    )
     print("============================================================")
     print(f" Pre-Flight Sanity Report: {os.path.basename(args.file)}")
     print("============================================================")
     print(f" Formula:           {formula} ({len(syms)} atoms)")
-    print(f" Electronic State:  {spin_name} (Electrons: {report.total_electrons}, α={report.num_alpha}, β={report.num_beta})")
-    print(f" Status:            {'✔ All Checks Passed' if report.is_valid else '✖ Validation Errors Detected'}")
+    print(
+        f" Electronic State:  {spin_name} (Electrons: {report.total_electrons}, α={report.num_alpha}, β={report.num_beta})"
+    )
+    print(
+        f" Status:            {'✔ All Checks Passed' if report.is_valid else '✖ Validation Errors Detected'}"
+    )
     print("------------------------------------------------------------")
     if not report.issues:
         print(" No issues found. Ready for calculation!")
@@ -440,17 +494,22 @@ def cmd_convert(args: argparse.Namespace) -> int:
     out_lower = args.output.lower()
     if out_lower.endswith(".zmat"):
         from .zmatrix import cartesian_to_zmatrix
+
         zat = zatoms if zatoms else cartesian_to_zmatrix(syms, coords)
         txt = format_zmatrix_text(zat, vars_dict or {})
     elif out_lower.endswith(".xyz"):
-        txt = format_xyz_string(syms, coords, comment=f"Converted by AgyMol from {os.path.basename(args.input)}")
+        txt = format_xyz_string(
+            syms, coords, comment=f"Converted by AgyMol from {os.path.basename(args.input)}"
+        )
     else:
         sys.stderr.write("Error: supported conversion output formats are .xyz and .zmat\n")
         return 1
 
     with open(args.output, "w", encoding="utf-8") as f:
         f.write(txt)
-    print(f"Successfully converted {os.path.basename(args.input)} -> {args.output} ({len(syms)} atoms)")
+    print(
+        f"Successfully converted {os.path.basename(args.input)} -> {args.output} ({len(syms)} atoms)"
+    )
     return 0
 
 
@@ -519,6 +578,7 @@ def cmd_bundle(args: argparse.Namespace) -> int:
 def cmd_mcp(args: argparse.Namespace) -> int:
     """Run ChemMCP JSON-RPC 2.0 stdio server."""
     from .mcp_server import run_mcp_server_stdio
+
     run_mcp_server_stdio()
     return 0
 
@@ -532,28 +592,53 @@ def build_cli_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="subcommand", help="Available subcommands")
 
     # 1. parse
-    p_parse = subparsers.add_parser("parse", help="Parse QM output log and display energy/properties summary")
+    p_parse = subparsers.add_parser(
+        "parse", help="Parse QM output log and display energy/properties summary"
+    )
     p_parse.add_argument("file", help="Path to calculation log file (.log, .out, .molden)")
     p_parse.add_argument("--json", action="store_true", help="Output summary in JSON format")
 
     # 2. gen
     p_gen = subparsers.add_parser("gen", help="Generate quantum chemistry calculation input file")
     p_gen.add_argument("struct", help="Input structure file (.xyz, .zmat)")
-    p_gen.add_argument("--code", default="orca", choices=["orca", "gaussian", "pyscf", "newbrorsen"], help="Target QM package (default: orca)")
+    p_gen.add_argument(
+        "--code",
+        default="orca",
+        choices=["orca", "gaussian", "pyscf", "newbrorsen"],
+        help="Target QM package (default: orca)",
+    )
     p_gen.add_argument("--method", default="B3LYP", help="Functional or method (default: B3LYP)")
     p_gen.add_argument("--basis", default="def2-SVP", help="Basis set (default: def2-SVP)")
-    p_gen.add_argument("--job-type", default="SP", choices=["SP", "Opt", "Freq", "Opt + Freq", "TS", "IRC", "TD-DFT"], help="Job type (default: SP)")
+    p_gen.add_argument(
+        "--job-type",
+        default="SP",
+        choices=["SP", "Opt", "Freq", "Opt + Freq", "TS", "IRC", "TD-DFT"],
+        help="Job type (default: SP)",
+    )
     p_gen.add_argument("--charge", type=int, default=0, help="Molecular net charge (default: 0)")
     p_gen.add_argument("--mult", type=int, default=1, help="Spin multiplicity (default: 1)")
     p_gen.add_argument("--memory", type=int, default=4, help="Memory allocation in GB (default: 4)")
-    p_gen.add_argument("--procs", type=int, default=1, help="Number of CPU cores/threads (default: 1)")
-    p_gen.add_argument("--dispersion", default="None", choices=["None", "D3BJ", "D3Zero", "D4"], help="Empirical dispersion (default: None)")
-    p_gen.add_argument("--zmatrix", action="store_true", help="Format input in internal coordinates (Z-matrix) if supported")
+    p_gen.add_argument(
+        "--procs", type=int, default=1, help="Number of CPU cores/threads (default: 1)"
+    )
+    p_gen.add_argument(
+        "--dispersion",
+        default="None",
+        choices=["None", "D3BJ", "D3Zero", "D4"],
+        help="Empirical dispersion (default: None)",
+    )
+    p_gen.add_argument(
+        "--zmatrix",
+        action="store_true",
+        help="Format input in internal coordinates (Z-matrix) if supported",
+    )
     p_gen.add_argument("-o", "--output", help="Write generated input to destination file")
     p_gen.add_argument("--force", action="store_true", help="Bypass pre-flight sanity checks")
 
     # 3. check
-    p_check = subparsers.add_parser("check", help="Run pre-flight calculation sanity and parity validation")
+    p_check = subparsers.add_parser(
+        "check", help="Run pre-flight calculation sanity and parity validation"
+    )
     p_check.add_argument("file", help="Path to structure file (.xyz, .zmat)")
     p_check.add_argument("--code", default="orca", help="Target QM package")
     p_check.add_argument("--charge", type=int, default=0, help="Net charge (default: 0)")
@@ -567,19 +652,33 @@ def build_cli_parser() -> argparse.ArgumentParser:
     p_conv.add_argument("-o", "--output", required=True, help="Destination file (.xyz, .zmat)")
 
     # 5. bundle
-    p_bundle = subparsers.add_parser("bundle", help="Export Supporting Information (SI) reproducibility bundle (.zip)")
-    p_bundle.add_argument("file", help="Path to calculation log or structure file (.log, .out, .molden, .xyz, .zmat)")
-    p_bundle.add_argument("-o", "--output", help="Output zip archive name (default: <stem>_SI_bundle.zip)")
+    p_bundle = subparsers.add_parser(
+        "bundle", help="Export Supporting Information (SI) reproducibility bundle (.zip)"
+    )
+    p_bundle.add_argument(
+        "file", help="Path to calculation log or structure file (.log, .out, .molden, .xyz, .zmat)"
+    )
+    p_bundle.add_argument(
+        "-o", "--output", help="Output zip archive name (default: <stem>_SI_bundle.zip)"
+    )
     p_bundle.add_argument("--title", help="Job or molecule title for the SI report")
     p_bundle.add_argument("--input", help="Explicit path to associated QM input file")
 
     # 6. doctor
-    subparsers.add_parser("doctor", help="Run diagnostic health-check on Python environment and QM engine binaries")
+    subparsers.add_parser(
+        "doctor", help="Run diagnostic health-check on Python environment and QM engine binaries"
+    )
 
     # 7. install-desktop
-    subparsers.add_parser("install-desktop", help="Install native OS desktop shortcut and launcher without compiling binaries")
+    subparsers.add_parser(
+        "install-desktop",
+        help="Install native OS desktop shortcut and launcher without compiling binaries",
+    )
 
     # 8. mcp
-    subparsers.add_parser("mcp", help="Run ChemMCP Model Context Protocol JSON-RPC 2.0 server over stdio for AI assistants")
+    subparsers.add_parser(
+        "mcp",
+        help="Run ChemMCP Model Context Protocol JSON-RPC 2.0 server over stdio for AI assistants",
+    )
 
     return parser

@@ -40,13 +40,24 @@ def collect_environment_info() -> Dict[str, Any]:
     qt_ver = "unknown"
     try:
         from PyQt6.QtCore import PYQT_VERSION_STR
+
         qt_ver = PYQT_VERSION_STR
     except Exception:
         pass
 
     optional_libs = {
         pkg: (importlib.util.find_spec(pkg) is not None)
-        for pkg in ("numpy", "scipy", "matplotlib", "skimage", "cclib", "rdkit", "pyscf", "spglib", "ase")
+        for pkg in (
+            "numpy",
+            "scipy",
+            "matplotlib",
+            "skimage",
+            "cclib",
+            "rdkit",
+            "pyscf",
+            "spglib",
+            "ase",
+        )
     }
 
     qm_engines = {}

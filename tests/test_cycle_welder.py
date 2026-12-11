@@ -15,7 +15,9 @@ def _create_benzene():
     R = 1.40
     angles = np.linspace(0, 2 * np.pi, 6, endpoint=False)
     c_coords = np.column_stack([R * np.cos(angles), R * np.sin(angles), np.zeros(6)])
-    h_coords = np.column_stack([(R + 1.08) * np.cos(angles), (R + 1.08) * np.sin(angles), np.zeros(6)])
+    h_coords = np.column_stack(
+        [(R + 1.08) * np.cos(angles), (R + 1.08) * np.sin(angles), np.zeros(6)]
+    )
     symbols = ["C"] * 6 + ["H"] * 6
     coords = np.vstack([c_coords, h_coords])
     return symbols, coords
@@ -24,27 +26,29 @@ def _create_benzene():
 def _create_cyclohexane():
     # Standard cyclohexane chair conformation
     symbols = ["C"] * 6 + ["H"] * 12
-    coords = np.array([
-        [-1.261,  0.728,  0.225],
-        [ 0.000,  1.456, -0.225],
-        [ 1.261,  0.728,  0.225],
-        [ 1.261, -0.728, -0.225],
-        [ 0.000, -1.456,  0.225],
-        [-1.261, -0.728, -0.225],
-        # Hydrogens
-        [-2.158,  1.246, -0.155],
-        [-1.261,  0.728,  1.325],
-        [ 0.000,  1.456, -1.325],
-        [ 0.000,  2.492,  0.155],
-        [ 2.158,  1.246, -0.155],
-        [ 1.261,  0.728,  1.325],
-        [ 2.158, -1.246,  0.155],
-        [ 1.261, -0.728, -1.325],
-        [ 0.000, -1.456,  1.325],
-        [ 0.000, -2.492, -0.155],
-        [-2.158, -1.246,  0.155],
-        [-1.261, -0.728, -1.325],
-    ])
+    coords = np.array(
+        [
+            [-1.261, 0.728, 0.225],
+            [0.000, 1.456, -0.225],
+            [1.261, 0.728, 0.225],
+            [1.261, -0.728, -0.225],
+            [0.000, -1.456, 0.225],
+            [-1.261, -0.728, -0.225],
+            # Hydrogens
+            [-2.158, 1.246, -0.155],
+            [-1.261, 0.728, 1.325],
+            [0.000, 1.456, -1.325],
+            [0.000, 2.492, 0.155],
+            [2.158, 1.246, -0.155],
+            [1.261, 0.728, 1.325],
+            [2.158, -1.246, 0.155],
+            [1.261, -0.728, -1.325],
+            [0.000, -1.456, 1.325],
+            [0.000, -2.492, -0.155],
+            [-2.158, -1.246, 0.155],
+            [-1.261, -0.728, -1.325],
+        ]
+    )
     return symbols, coords
 
 
@@ -123,6 +127,7 @@ def test_cycle_welder_dialog(qapp):
         def __init__(self):
             syms, crds = _create_benzene()
             from agymolden.zmatrix import ZAtom
+
             self.zatoms = [ZAtom(symbol=s) for s in syms]
             self.coords = crds
             self.selected_atoms = [0, 1]
@@ -141,8 +146,10 @@ def test_cycle_welder_dropdown_and_execution(qapp):
         multi_selected = []
         selected_atom_idx = None
         bonds = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 0)]
+
         def update(self):
             pass
+
         def auto_center(self):
             pass
 
@@ -150,6 +157,7 @@ def test_cycle_welder_dropdown_and_execution(qapp):
         def __init__(self):
             syms, crds = _create_benzene()
             from agymolden.zmatrix import ZAtom
+
             self.zatoms = [ZAtom(symbol=s) for s in syms]
             self.coords = crds
             self.viewer = MockViewer()
@@ -211,6 +219,7 @@ def test_naphthalene_peri_annulation_to_phenalene():
 
     # Verify bond connectivity after relaxation
     from agymolden.forcefield import detect_connectivity
+
     det_bonds = detect_connectivity(new_syms, new_coords, strict=False)
     assert len(det_bonds) >= 24  # Well-connected polycyclic system
 
@@ -244,11 +253,17 @@ def test_edge_fusion_on_bridgehead_bond_detects_clash():
     symbols, coords, bonds, bo = parse_smiles_or_inchi_to_3d("c1ccc2ccccc2c1")
     # Find a bridgehead atom (degree 3 heavy, 0 H)
     from agymolden.cycle_welder import _find_attached_hydrogens
-    bh_atoms = [i for i, s in enumerate(symbols) if s == "C" and len(_find_attached_hydrogens(symbols, coords, i)) == 0]
+
+    bh_atoms = [
+        i
+        for i, s in enumerate(symbols)
+        if s == "C" and len(_find_attached_hydrogens(symbols, coords, i)) == 0
+    ]
     assert len(bh_atoms) == 2
     bh = bh_atoms[0]
     # Find an adjacent alpha carbon
     from agymolden.cycle_welder import _find_adjacent_heavy_neighbors
+
     neighs = _find_adjacent_heavy_neighbors(symbols, coords, bh, -1)
     alpha = [n for n in neighs if len(_find_attached_hydrogens(symbols, coords, n)) > 0][0]
 
@@ -260,6 +275,7 @@ def test_edge_fusion_on_bridgehead_bond_detects_clash():
 def test_dialog_peri_annulation_flow(qapp):
     from agymolden.chem_identifiers import parse_smiles_or_inchi_to_3d
     from agymolden.zmatrix import ZAtom
+
     symbols, coords, bonds, bo = parse_smiles_or_inchi_to_3d("c1ccc2ccccc2c1")
 
     class MockViewer:

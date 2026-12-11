@@ -22,7 +22,11 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
         self.file_path = os.path.abspath(file_path) if file_path else ""
         self.line_indices: List[Tuple[str, int]] = []  # (Section title, 0-based line index)
 
-        title = f"QM Output Viewer – {os.path.basename(self.file_path)}" if self.file_path else "QM Output Viewer"
+        title = (
+            f"QM Output Viewer – {os.path.basename(self.file_path)}"
+            if self.file_path
+            else "QM Output Viewer"
+        )
         self.setWindowTitle(title)
         if not isinstance(parent, QtWidgets.QDockWidget):
             self.setWindowFlags(
@@ -45,8 +49,14 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
         top_bar = QtWidgets.QHBoxLayout()
         top_bar.setSpacing(6)
 
-        self.lbl_path = QtWidgets.QLabel(f"<b>File:</b> {os.path.basename(self.file_path)}" if self.file_path else "<b>File:</b> None")
-        self.lbl_path.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Preferred)
+        self.lbl_path = QtWidgets.QLabel(
+            f"<b>File:</b> {os.path.basename(self.file_path)}"
+            if self.file_path
+            else "<b>File:</b> None"
+        )
+        self.lbl_path.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Preferred
+        )
         is_white = self._is_white_theme()
         path_col = "#0284c7" if is_white else "#38bdf8"
         self.lbl_path.setStyleSheet(f"color: {path_col}; font-size: 12px;")
@@ -60,19 +70,27 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
         top_bar.addWidget(self.btn_open_file)
 
         self.btn_load_in_3d = QtWidgets.QPushButton("🌐 Load in 3D")
-        self.btn_load_in_3d.setStyleSheet("background-color: #059669; color: #ffffff; font-weight: bold; padding: 4px 8px;")
-        self.btn_load_in_3d.setToolTip("Load and visualize this calculation's molecular geometry, trajectory, vibrations, and orbitals in the 3D viewport")
+        self.btn_load_in_3d.setStyleSheet(
+            "background-color: #059669; color: #ffffff; font-weight: bold; padding: 4px 8px;"
+        )
+        self.btn_load_in_3d.setToolTip(
+            "Load and visualize this calculation's molecular geometry, trajectory, vibrations, and orbitals in the 3D viewport"
+        )
         self.btn_load_in_3d.setEnabled(bool(self.file_path and os.path.isfile(self.file_path)))
         self.btn_load_in_3d.clicked.connect(self._on_load_in_3d_clicked)
         top_bar.addWidget(self.btn_load_in_3d)
 
         self.chk_auto_load_3d = QtWidgets.QCheckBox("Auto-load 3D")
         self.chk_auto_load_3d.setChecked(True)
-        self.chk_auto_load_3d.setToolTip("Automatically load the molecule into the 3D viewport when opening a file from this viewer")
+        self.chk_auto_load_3d.setToolTip(
+            "Automatically load the molecule into the 3D viewport when opening a file from this viewer"
+        )
         top_bar.addWidget(self.chk_auto_load_3d)
 
         self.btn_toggle_float = QtWidgets.QPushButton("◱ Float")
-        self.btn_toggle_float.setToolTip("Pop Output Viewer out into a floating window, or dock it back into the main window")
+        self.btn_toggle_float.setToolTip(
+            "Pop Output Viewer out into a floating window, or dock it back into the main window"
+        )
         self.btn_toggle_float.setVisible(isinstance(self.parent(), QtWidgets.QDockWidget))
         self.btn_toggle_float.clicked.connect(self._on_toggle_float_clicked)
         top_bar.addWidget(self.btn_toggle_float)
@@ -88,7 +106,9 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
         top_bar.addWidget(self.btn_font_inc)
 
         self.btn_char_table = QtWidgets.QPushButton("📊 Char. Table")
-        self.btn_char_table.setToolTip("Open Point Group Character Table floating on top of Output Viewer")
+        self.btn_char_table.setToolTip(
+            "Open Point Group Character Table floating on top of Output Viewer"
+        )
         self.btn_char_table.clicked.connect(self._on_open_character_table)
         top_bar.addWidget(self.btn_char_table)
 
@@ -152,11 +172,24 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
             b.clicked.connect(lambda _c=False, k=key: self._jump_to_category(k))
             return b
 
-        self.btn_jump_final_e = _mk_jump_btn("⭐ Final E", "#2563eb", "final_e", "Jump to Final Total Energy")
-        self.btn_jump_e_parts = _mk_jump_btn("🧮 E-Parts", "#0891b2", "e_parts", "Jump to Separated Energy Components (Nuc / 1e / 2e / XC)")
-        self.btn_jump_ecorr = _mk_jump_btn("🔬 E-Corr", "#7c3aed", "ecorr", "Jump to Post-HF Correlation Energy (MP2 / CCSD(T))")
-        self.btn_jump_mos = _mk_jump_btn("⚛️ MOs", "#0d9488", "mos", "Jump to Molecular Orbitals (Occupations & Energies)")
-        self.btn_jump_vibs = _mk_jump_btn("🎵 Vibs", "#059669", "vibs", "Jump to Vibrational Modes / Frequencies / IR Table")
+        self.btn_jump_final_e = _mk_jump_btn(
+            "⭐ Final E", "#2563eb", "final_e", "Jump to Final Total Energy"
+        )
+        self.btn_jump_e_parts = _mk_jump_btn(
+            "🧮 E-Parts",
+            "#0891b2",
+            "e_parts",
+            "Jump to Separated Energy Components (Nuc / 1e / 2e / XC)",
+        )
+        self.btn_jump_ecorr = _mk_jump_btn(
+            "🔬 E-Corr", "#7c3aed", "ecorr", "Jump to Post-HF Correlation Energy (MP2 / CCSD(T))"
+        )
+        self.btn_jump_mos = _mk_jump_btn(
+            "⚛️ MOs", "#0d9488", "mos", "Jump to Molecular Orbitals (Occupations & Energies)"
+        )
+        self.btn_jump_vibs = _mk_jump_btn(
+            "🎵 Vibs", "#059669", "vibs", "Jump to Vibrational Modes / Frequencies / IR Table"
+        )
 
         jump_grid.addWidget(self.btn_jump_final_e, 0, 0)
         jump_grid.addWidget(self.btn_jump_e_parts, 0, 1)
@@ -195,14 +228,22 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
         bot_bar = QtWidgets.QHBoxLayout()
 
         self.btn_doctor = QtWidgets.QPushButton("🩺 QC Doctor Diagnose & Fix")
-        self.btn_doctor.setStyleSheet("background-color: #0284c7; color: #ffffff; font-weight: bold;")
-        self.btn_doctor.setToolTip("Scan this output log with QC Doctor to detect convergence failures, errors, and remedies.")
+        self.btn_doctor.setStyleSheet(
+            "background-color: #0284c7; color: #ffffff; font-weight: bold;"
+        )
+        self.btn_doctor.setToolTip(
+            "Scan this output log with QC Doctor to detect convergence failures, errors, and remedies."
+        )
         self.btn_doctor.clicked.connect(self._on_qc_doctor_clicked)
         bot_bar.addWidget(self.btn_doctor)
 
         self.btn_open_agemacs = QtWidgets.QPushButton("🚀 Open in Agemacs")
-        self.btn_open_agemacs.setStyleSheet("background-color: #0d9488; color: #ffffff; font-weight: bold;")
-        self.btn_open_agemacs.setToolTip("Open this calculation log/output file directly in Agemacs")
+        self.btn_open_agemacs.setStyleSheet(
+            "background-color: #0d9488; color: #ffffff; font-weight: bold;"
+        )
+        self.btn_open_agemacs.setToolTip(
+            "Open this calculation log/output file directly in Agemacs"
+        )
         self.btn_open_agemacs.clicked.connect(self._on_open_in_agemacs)
         bot_bar.addWidget(self.btn_open_agemacs)
 
@@ -225,7 +266,11 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
     def _is_white_theme(self) -> bool:
         """Check if application or viewer is currently using white theme."""
         mw_ref = getattr(self, "_main_window_ref", None)
-        if mw_ref is not None and hasattr(mw_ref, "viewer") and getattr(mw_ref.viewer, "bg_color_mode", ""):
+        if (
+            mw_ref is not None
+            and hasattr(mw_ref, "viewer")
+            and getattr(mw_ref.viewer, "bg_color_mode", "")
+        ):
             return mw_ref.viewer.bg_color_mode == "white"
         p = self.parent()
         while p is not None:
@@ -237,6 +282,7 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
         if window_lum < 100:
             return False
         from agymolden.session_state import get_settings
+
         settings = get_settings("AgyMol")
         return settings.value("color_theme", "white") == "white"
 
@@ -329,6 +375,7 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
     def _poll_file(self):
         """Append whatever the running program wrote since the last poll."""
         import time
+
         path = self.file_path
         if not path:
             return
@@ -426,6 +473,7 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
         self._index_sections(content)
         if follow:
             import time
+
             self._ensure_follow_timer()
             raw_len = len(content.encode("utf-8", errors="replace"))
             self._follow_offset = os.path.getsize(self.file_path) if raw_len else 0
@@ -438,7 +486,10 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
                 self._follow_pending = ""
                 cur = QtGui.QTextCursor(self.txt_viewer.document())
                 cur.movePosition(QtGui.QTextCursor.MoveOperation.End)
-                cur.movePosition(QtGui.QTextCursor.MoveOperation.StartOfBlock, QtGui.QTextCursor.MoveMode.KeepAnchor)
+                cur.movePosition(
+                    QtGui.QTextCursor.MoveOperation.StartOfBlock,
+                    QtGui.QTextCursor.MoveMode.KeepAnchor,
+                )
                 cur.removeSelectedText()
                 self._follow_text_len = len(content) - len(tail)
             self._last_reindex = time.monotonic()
@@ -462,15 +513,22 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
                 s,
                 re.IGNORECASE,
             )
-            if m_cycle and len(s) < 80 and not re.search(r"(?:\bRMS\b|\bMAX\b|step\s+\d+\.\d+)", s, re.IGNORECASE):
+            if (
+                m_cycle
+                and len(s) < 80
+                and not re.search(r"(?:\bRMS\b|\bMAX\b|step\s+\d+\.\d+)", s, re.IGNORECASE)
+            ):
                 c_num = m_cycle.group(1)
                 self._add_section_item(f"🔄 Optimization Step {c_num}", idx)
                 continue
 
             # Match Separated Energy Components (ORCA TOTAL SCF ENERGY block, Gaussian KE/Nuclear, PySCF/Psi4)
-            if (
-                re.search(r"^(?:TOTAL\s+SCF\s+ENERGY|SCF\s+ENERGY\s+COMPONENTS|Energy\s+Decomposition)\b", s, re.IGNORECASE)
-                or re.search(r"(?:nuclear\s+repulsion\s+energy\s*[=:]|KE\s*=\s*[+-]?\d)", s, re.IGNORECASE)
+            if re.search(
+                r"^(?:TOTAL\s+SCF\s+ENERGY|SCF\s+ENERGY\s+COMPONENTS|Energy\s+Decomposition)\b",
+                s,
+                re.IGNORECASE,
+            ) or re.search(
+                r"(?:nuclear\s+repulsion\s+energy\s*[=:]|KE\s*=\s*[+-]?\d)", s, re.IGNORECASE
             ):
                 self._add_section_item("🧮 Energy Components (Nuc / 1e / 2e / XC)", idx)
                 self._quick_jump_targets["e_parts"] = idx
@@ -494,14 +552,20 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
                 self._add_section_item("⚛️ Molecular Orbitals (LCAO Table)", idx)
                 self._quick_jump_targets["mos"] = idx
                 continue
-            if re.search(r"^LOEWDIN\s+REDUCED\s+ORBITAL\s+POPULATIONS\s+PER\s+MO\b", s, re.IGNORECASE):
+            if re.search(
+                r"^LOEWDIN\s+REDUCED\s+ORBITAL\s+POPULATIONS\s+PER\s+MO\b", s, re.IGNORECASE
+            ):
                 self._add_section_item("⚛️ Loewdin MO AO-Composition", idx)
                 if self._quick_jump_targets["mos"] is None:
                     self._quick_jump_targets["mos"] = idx
                 continue
-            if (
-                re.search(r"^(?:ORBITAL\s+ENERGIES|MO\s+ENERGIES|Orbital\s+Energies|Population\s+analysis\s+using\s+the\s+SCF\s+Density)\b", s, re.IGNORECASE)
-                or (re.search(r"Alpha\s+occ\.\s+eigenvalues", s, re.IGNORECASE) and idx - last_mo_line > 25)
+            if re.search(
+                r"^(?:ORBITAL\s+ENERGIES|MO\s+ENERGIES|Orbital\s+Energies|Population\s+analysis\s+using\s+the\s+SCF\s+Density)\b",
+                s,
+                re.IGNORECASE,
+            ) or (
+                re.search(r"Alpha\s+occ\.\s+eigenvalues", s, re.IGNORECASE)
+                and idx - last_mo_line > 25
             ):
                 last_mo_line = idx
                 self._add_section_item("⚛️ Molecular Orbitals (Occ & Energies)", idx)
@@ -515,7 +579,9 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
                 re.IGNORECASE,
             )
             if e_match:
-                is_final = any(k in s.upper() for k in ("FINAL", "SCF DONE", "MP2 TOTAL", "TOTAL ENERGY"))
+                is_final = any(
+                    k in s.upper() for k in ("FINAL", "SCF DONE", "MP2 TOTAL", "TOTAL ENERGY")
+                )
                 if is_final or len(self.line_indices) < 35:
                     prefix = "⭐ Final Energy" if is_final else "⚡ E"
                     self._add_section_item(f"{prefix} = {e_match.group(1)}", idx)
@@ -530,12 +596,23 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
             if "scf converged" in s_l:
                 self._add_section_item("✔ SCF Converged", idx)
                 continue
-            if "converged" in s_l and not any(k in s_l for k in ["not yet converged", "failed to converge", "item", "tolerance"]) and len(s) < 80:
+            if (
+                "converged" in s_l
+                and not any(
+                    k in s_l
+                    for k in ["not yet converged", "failed to converge", "item", "tolerance"]
+                )
+                and len(s) < 80
+            ):
                 self._add_section_item(f"✔ {s[:45]}", idx)
                 continue
 
             # Match Vibrational Analysis & IR Table
-            if re.search(r"(?:VIBRATIONAL\s+FREQUENCIES|Harmonic\s+frequencies|NORMAL\s+MODES)", s, re.IGNORECASE):
+            if re.search(
+                r"(?:VIBRATIONAL\s+FREQUENCIES|Harmonic\s+frequencies|NORMAL\s+MODES)",
+                s,
+                re.IGNORECASE,
+            ):
                 self._add_section_item("🎵 Vibrational Modes Table", idx)
                 self._quick_jump_targets["vibs"] = idx
                 continue
@@ -546,7 +623,11 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
                 continue
 
             # Match Thermochemistry
-            if re.search(r"(?:THERMOCHEMISTRY\s+AT|Final\s+Gibbs\s+free\s+energy|Sum\s+of\s+electronic\s+and\s+thermal\s+Free\s+Energies)", s, re.IGNORECASE):
+            if re.search(
+                r"(?:THERMOCHEMISTRY\s+AT|Final\s+Gibbs\s+free\s+energy|Sum\s+of\s+electronic\s+and\s+thermal\s+Free\s+Energies)",
+                s,
+                re.IGNORECASE,
+            ):
                 self._add_section_item("🔥 Thermochemistry (ZPE / H / G)", idx)
                 continue
 
@@ -556,9 +637,25 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
                 continue
 
             # Match Errors / Warnings
-            if any(k in s_l for k in ["startup error", "diis error", "||err||", "tolerr", "grad/error", "cause some error"]):
+            if any(
+                k in s_l
+                for k in [
+                    "startup error",
+                    "diis error",
+                    "||err||",
+                    "tolerr",
+                    "grad/error",
+                    "cause some error",
+                ]
+            ):
                 pass
-            elif re.search(r"\b(?:error(?:\s+termination|\s+in\s+|\s+has\s+occurred|!)|fatal|abnormal|crash|failed to converge)\b", s_l) and len(s) < 95:
+            elif (
+                re.search(
+                    r"\b(?:error(?:\s+termination|\s+in\s+|\s+has\s+occurred|!)|fatal|abnormal|crash|failed to converge)\b",
+                    s_l,
+                )
+                and len(s) < 95
+            ):
                 self._add_section_item(f"⚠️ {s[:45]}", idx)
                 continue
 
@@ -575,7 +672,11 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
         for key, (btn, base_tip) in btn_map.items():
             target = self._quick_jump_targets.get(key)
             btn.setEnabled(target is not None)
-            btn.setToolTip(f"{base_tip} (L:{target + 1})" if target is not None else f"{base_tip} (Not found in this output)")
+            btn.setToolTip(
+                f"{base_tip} (L:{target + 1})"
+                if target is not None
+                else f"{base_tip} (Not found in this output)"
+            )
 
     def _jump_to_category(self, key: str):
         line_no = self._quick_jump_targets.get(key)
@@ -584,7 +685,7 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
 
     def _add_section_item(self, label: str, line_no: int):
         self.line_indices.append((label, line_no))
-        item = QtWidgets.QListWidgetItem(f"{label}  (L:{line_no+1})")
+        item = QtWidgets.QListWidgetItem(f"{label}  (L:{line_no + 1})")
         item.setData(QtCore.Qt.ItemDataRole.UserRole, line_no)
         self.list_sections.addItem(item)
 
@@ -673,7 +774,9 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
 
     def _on_copy_all(self):
         QtWidgets.QApplication.clipboard().setText(self.txt_viewer.toPlainText())
-        QtWidgets.QToolTip.showText(QtGui.QCursor.pos(), "Copied entire output log to clipboard!", self)
+        QtWidgets.QToolTip.showText(
+            QtGui.QCursor.pos(), "Copied entire output log to clipboard!", self
+        )
 
     def _dialog_parent(self) -> QtWidgets.QWidget:
         """Return the top-level window for child dialogs/message boxes so docked widgets never parent native portals."""
@@ -683,10 +786,13 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
     def _on_qc_doctor_clicked(self):
         """Analyze the current output file with QC Doctor."""
         from agymolden.calc_runner.diagnostics import diagnose_qm_error
+
         raw_text = self.txt_viewer.toPlainText()
         parent_w = self._dialog_parent()
         if not raw_text.strip():
-            QtWidgets.QMessageBox.information(parent_w, "QC Doctor", "No log output is loaded to analyze.")
+            QtWidgets.QMessageBox.information(
+                parent_w, "QC Doctor", "No log output is loaded to analyze."
+            )
             return
 
         diag = diagnose_qm_error(raw_text)
@@ -694,8 +800,12 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
             msg_box = QtWidgets.QMessageBox(parent_w)
             msg_box.setIcon(QtWidgets.QMessageBox.Icon.Warning)
             msg_box.setWindowTitle(f"QC Doctor: {diag.title}")
-            msg_box.setText(f"<b>🩺 QC Doctor Diagnosis:</b><br><h3>{diag.title}</h3><p>{diag.summary}</p>")
-            msg_box.setInformativeText(f"<b>Recommended Fix / Recovery Strategy:</b>\n{diag.remedy}")
+            msg_box.setText(
+                f"<b>🩺 QC Doctor Diagnosis:</b><br><h3>{diag.title}</h3><p>{diag.summary}</p>"
+            )
+            msg_box.setInformativeText(
+                f"<b>Recommended Fix / Recovery Strategy:</b>\n{diag.remedy}"
+            )
             msg_box.setDetailedText(raw_text[-2500:] if len(raw_text) > 2500 else raw_text)
             msg_box.exec()
         else:
@@ -704,14 +814,16 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
                 "QC Doctor",
                 "<b>🩺 QC Doctor Diagnosis:</b><br><br>"
                 "No critical convergence failures, allocation crashes, or fatal syntax errors detected.<br>"
-                "The calculation appears normal or healthy!"
+                "The calculation appears normal or healthy!",
             )
 
     def _on_open_external(self):
         if self.file_path and os.path.isfile(self.file_path):
             QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(self.file_path))
         else:
-            QtWidgets.QMessageBox.information(self._dialog_parent(), "External Editor", "File path is not available on disk.")
+            QtWidgets.QMessageBox.information(
+                self._dialog_parent(), "External Editor", "File path is not available on disk."
+            )
 
     def _find_main_window(self):
         mw_ref = getattr(self, "_main_window_ref", None)
@@ -729,7 +841,11 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
 
     def _on_load_in_3d_clicked(self):
         if not self.file_path or not os.path.isfile(self.file_path):
-            QtWidgets.QMessageBox.information(self._dialog_parent(), "Load in 3D", "No file on disk is currently loaded in the Output Viewer.")
+            QtWidgets.QMessageBox.information(
+                self._dialog_parent(),
+                "Load in 3D",
+                "No file on disk is currently loaded in the Output Viewer.",
+            )
             return
         mw = self._find_main_window()
         if mw is not None:
@@ -760,7 +876,10 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
                 p.setWindowTitle(f"📄 QM Output – {os.path.basename(path)}")
                 break
             p = p.parent()
-        if getattr(self, "chk_auto_load_3d", None) is not None and self.chk_auto_load_3d.isChecked():
+        if (
+            getattr(self, "chk_auto_load_3d", None) is not None
+            and self.chk_auto_load_3d.isChecked()
+        ):
             self._on_load_in_3d_clicked()
 
     def _on_close_clicked(self):
@@ -779,9 +898,13 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
         if self.file_path and os.path.isfile(self.file_path):
             ok = send_to_agemacs([self.file_path], parent_w)
         else:
-            ok = send_text_to_agemacs("agymolden_output.log", self.txt_viewer.toPlainText(), parent_w)
+            ok = send_text_to_agemacs(
+                "agymolden_output.log", self.txt_viewer.toPlainText(), parent_w
+            )
         if not ok:
-            QtWidgets.QMessageBox.information(parent_w, "Open in Agemacs", "Could not launch 'agemacs'.")
+            QtWidgets.QMessageBox.information(
+                parent_w, "Open in Agemacs", "Could not launch 'agemacs'."
+            )
 
     def _on_open_character_table(self):
         """Open the floating always-on-top Point Group Character Table over Output Viewer."""
@@ -792,6 +915,7 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
                 return
             p = p.parent()
         from .dialog_character_table import CharacterTableDialog
+
         dlg = getattr(self, "_character_table_dialog", None)
         if dlg is None:
             dlg = CharacterTableDialog(self, initial_group="C2v")

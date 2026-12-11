@@ -20,24 +20,204 @@ from .elements import ELEMENT_DATA, estimate_bond_length, get_cov_radius, get_vd
 # Valence shell parameters for pure-Python Tight-Binding / Semiempirical QM:
 # (n_val_electrons, n_orbitals, H_ss [eV], H_pp [eV], zeta_s [Bohr^-1], zeta_p [Bohr^-1], hardness_eta [eV], EN_pauling, C6 [eV*A^6])
 TB_PARAMS: Dict[str, Dict[str, float]] = {
-    "H":  {"z_val": 1, "norb": 1, "h_s": -13.60, "h_p":  0.00, "zeta_s": 1.20, "zeta_p": 1.20, "eta": 12.85, "en": 2.20, "c6":  2.5},
-    "He": {"z_val": 2, "norb": 1, "h_s": -24.59, "h_p":  0.00, "zeta_s": 1.70, "zeta_p": 1.70, "eta": 24.59, "en": 4.16, "c6":  1.5},
-    "Li": {"z_val": 1, "norb": 4, "h_s":  -5.39, "h_p": -3.54, "zeta_s": 0.65, "zeta_p": 0.55, "eta":  4.77, "en": 0.98, "c6": 15.0},
-    "Be": {"z_val": 2, "norb": 4, "h_s":  -9.32, "h_p": -6.00, "zeta_s": 0.98, "zeta_p": 0.90, "eta":  8.00, "en": 1.57, "c6": 12.0},
-    "B":  {"z_val": 3, "norb": 4, "h_s": -14.05, "h_p": -8.30, "zeta_s": 1.30, "zeta_p": 1.25, "eta":  8.10, "en": 2.04, "c6": 16.0},
-    "C":  {"z_val": 4, "norb": 4, "h_s": -19.44, "h_p": -10.67, "zeta_s": 1.625, "zeta_p": 1.575, "eta": 10.00, "en": 2.55, "c6": 22.0},
-    "N":  {"z_val": 5, "norb": 4, "h_s": -25.58, "h_p": -13.19, "zeta_s": 1.950, "zeta_p": 1.900, "eta": 11.50, "en": 3.04, "c6": 18.0},
-    "O":  {"z_val": 6, "norb": 4, "h_s": -32.30, "h_p": -15.85, "zeta_s": 2.275, "zeta_p": 2.225, "eta": 13.60, "en": 3.44, "c6": 14.0},
-    "F":  {"z_val": 7, "norb": 4, "h_s": -40.20, "h_p": -18.65, "zeta_s": 2.600, "zeta_p": 2.550, "eta": 15.40, "en": 3.98, "c6": 11.0},
-    "Na": {"z_val": 1, "norb": 4, "h_s":  -5.14, "h_p": -3.04, "zeta_s": 0.73, "zeta_p": 0.60, "eta":  4.60, "en": 0.93, "c6": 25.0},
-    "Mg": {"z_val": 2, "norb": 4, "h_s":  -7.65, "h_p": -4.50, "zeta_s": 0.95, "zeta_p": 0.85, "eta":  6.80, "en": 1.31, "c6": 22.0},
-    "Al": {"z_val": 3, "norb": 4, "h_s": -11.30, "h_p": -5.98, "zeta_s": 1.16, "zeta_p": 1.10, "eta":  6.50, "en": 1.61, "c6": 30.0},
-    "Si": {"z_val": 4, "norb": 4, "h_s": -14.96, "h_p": -7.75, "zeta_s": 1.38, "zeta_p": 1.32, "eta":  7.60, "en": 1.90, "c6": 38.0},
-    "P":  {"z_val": 5, "norb": 4, "h_s": -18.60, "h_p": -10.10, "zeta_s": 1.60, "zeta_p": 1.55, "eta": 8.90, "en": 2.19, "c6": 42.0},
-    "S":  {"z_val": 6, "norb": 4, "h_s": -21.10, "h_p": -11.65, "zeta_s": 1.82, "zeta_p": 1.75, "eta":  9.80, "en": 2.58, "c6": 45.0},
-    "Cl": {"z_val": 7, "norb": 4, "h_s": -25.30, "h_p": -13.70, "zeta_s": 2.04, "zeta_p": 1.98, "eta": 11.00, "en": 3.16, "c6": 40.0},
-    "Br": {"z_val": 7, "norb": 4, "h_s": -22.80, "h_p": -11.85, "zeta_s": 1.88, "zeta_p": 1.82, "eta":  9.90, "en": 2.96, "c6": 60.0},
-    "I":  {"z_val": 7, "norb": 4, "h_s": -19.40, "h_p": -10.45, "zeta_s": 1.72, "zeta_p": 1.65, "eta":  8.80, "en": 2.66, "c6": 90.0},
+    "H": {
+        "z_val": 1,
+        "norb": 1,
+        "h_s": -13.60,
+        "h_p": 0.00,
+        "zeta_s": 1.20,
+        "zeta_p": 1.20,
+        "eta": 12.85,
+        "en": 2.20,
+        "c6": 2.5,
+    },
+    "He": {
+        "z_val": 2,
+        "norb": 1,
+        "h_s": -24.59,
+        "h_p": 0.00,
+        "zeta_s": 1.70,
+        "zeta_p": 1.70,
+        "eta": 24.59,
+        "en": 4.16,
+        "c6": 1.5,
+    },
+    "Li": {
+        "z_val": 1,
+        "norb": 4,
+        "h_s": -5.39,
+        "h_p": -3.54,
+        "zeta_s": 0.65,
+        "zeta_p": 0.55,
+        "eta": 4.77,
+        "en": 0.98,
+        "c6": 15.0,
+    },
+    "Be": {
+        "z_val": 2,
+        "norb": 4,
+        "h_s": -9.32,
+        "h_p": -6.00,
+        "zeta_s": 0.98,
+        "zeta_p": 0.90,
+        "eta": 8.00,
+        "en": 1.57,
+        "c6": 12.0,
+    },
+    "B": {
+        "z_val": 3,
+        "norb": 4,
+        "h_s": -14.05,
+        "h_p": -8.30,
+        "zeta_s": 1.30,
+        "zeta_p": 1.25,
+        "eta": 8.10,
+        "en": 2.04,
+        "c6": 16.0,
+    },
+    "C": {
+        "z_val": 4,
+        "norb": 4,
+        "h_s": -19.44,
+        "h_p": -10.67,
+        "zeta_s": 1.625,
+        "zeta_p": 1.575,
+        "eta": 10.00,
+        "en": 2.55,
+        "c6": 22.0,
+    },
+    "N": {
+        "z_val": 5,
+        "norb": 4,
+        "h_s": -25.58,
+        "h_p": -13.19,
+        "zeta_s": 1.950,
+        "zeta_p": 1.900,
+        "eta": 11.50,
+        "en": 3.04,
+        "c6": 18.0,
+    },
+    "O": {
+        "z_val": 6,
+        "norb": 4,
+        "h_s": -32.30,
+        "h_p": -15.85,
+        "zeta_s": 2.275,
+        "zeta_p": 2.225,
+        "eta": 13.60,
+        "en": 3.44,
+        "c6": 14.0,
+    },
+    "F": {
+        "z_val": 7,
+        "norb": 4,
+        "h_s": -40.20,
+        "h_p": -18.65,
+        "zeta_s": 2.600,
+        "zeta_p": 2.550,
+        "eta": 15.40,
+        "en": 3.98,
+        "c6": 11.0,
+    },
+    "Na": {
+        "z_val": 1,
+        "norb": 4,
+        "h_s": -5.14,
+        "h_p": -3.04,
+        "zeta_s": 0.73,
+        "zeta_p": 0.60,
+        "eta": 4.60,
+        "en": 0.93,
+        "c6": 25.0,
+    },
+    "Mg": {
+        "z_val": 2,
+        "norb": 4,
+        "h_s": -7.65,
+        "h_p": -4.50,
+        "zeta_s": 0.95,
+        "zeta_p": 0.85,
+        "eta": 6.80,
+        "en": 1.31,
+        "c6": 22.0,
+    },
+    "Al": {
+        "z_val": 3,
+        "norb": 4,
+        "h_s": -11.30,
+        "h_p": -5.98,
+        "zeta_s": 1.16,
+        "zeta_p": 1.10,
+        "eta": 6.50,
+        "en": 1.61,
+        "c6": 30.0,
+    },
+    "Si": {
+        "z_val": 4,
+        "norb": 4,
+        "h_s": -14.96,
+        "h_p": -7.75,
+        "zeta_s": 1.38,
+        "zeta_p": 1.32,
+        "eta": 7.60,
+        "en": 1.90,
+        "c6": 38.0,
+    },
+    "P": {
+        "z_val": 5,
+        "norb": 4,
+        "h_s": -18.60,
+        "h_p": -10.10,
+        "zeta_s": 1.60,
+        "zeta_p": 1.55,
+        "eta": 8.90,
+        "en": 2.19,
+        "c6": 42.0,
+    },
+    "S": {
+        "z_val": 6,
+        "norb": 4,
+        "h_s": -21.10,
+        "h_p": -11.65,
+        "zeta_s": 1.82,
+        "zeta_p": 1.75,
+        "eta": 9.80,
+        "en": 2.58,
+        "c6": 45.0,
+    },
+    "Cl": {
+        "z_val": 7,
+        "norb": 4,
+        "h_s": -25.30,
+        "h_p": -13.70,
+        "zeta_s": 2.04,
+        "zeta_p": 1.98,
+        "eta": 11.00,
+        "en": 3.16,
+        "c6": 40.0,
+    },
+    "Br": {
+        "z_val": 7,
+        "norb": 4,
+        "h_s": -22.80,
+        "h_p": -11.85,
+        "zeta_s": 1.88,
+        "zeta_p": 1.82,
+        "eta": 9.90,
+        "en": 2.96,
+        "c6": 60.0,
+    },
+    "I": {
+        "z_val": 7,
+        "norb": 4,
+        "h_s": -19.40,
+        "h_p": -10.45,
+        "zeta_s": 1.72,
+        "zeta_p": 1.65,
+        "eta": 8.80,
+        "en": 2.66,
+        "c6": 90.0,
+    },
 }
 
 
@@ -62,9 +242,7 @@ def _get_tb_param(sym: str) -> Dict[str, float]:
 
 
 def compute_semiempirical_properties(
-    symbols: List[str],
-    coords: np.ndarray,
-    bonds: Optional[List[Tuple[int, int]]] = None
+    symbols: List[str], coords: np.ndarray, bonds: Optional[List[Tuple[int, int]]] = None
 ) -> Dict:
     """
     Solve the valence Tight-Binding / Extended Hückel + Self-Consistent Charge (SCC-TB) Hamiltonian
@@ -92,7 +270,9 @@ def compute_semiempirical_properties(
 
     # Build orbital map for real atoms
     atom_orbs: List[List[int]] = [[] for _ in range(n)]
-    orb_types: List[Tuple[int, str, float, float]] = []  # (atom_idx, 's'|'px'|'py'|'pz', h_ii, zeta)
+    orb_types: List[
+        Tuple[int, str, float, float]
+    ] = []  # (atom_idx, 's'|'px'|'py'|'pz', h_ii, zeta)
     total_elec = 0
 
     for i in real_indices:
@@ -122,7 +302,7 @@ def compute_semiempirical_properties(
     for idx_a, a in enumerate(real_indices):
         pos_a = coords[a]
         r_cov_a = get_cov_radius(symbols[a])
-        for b in real_indices[idx_a + 1:]:
+        for b in real_indices[idx_a + 1 :]:
             vec = coords[b] - pos_a
             dist = float(np.linalg.norm(vec))
             if dist < 1e-4 or dist > 6.0:
@@ -172,7 +352,10 @@ def compute_semiempirical_properties(
                         ca = {"px": 0, "py": 1, "pz": 2}[ta]
                         cb = {"px": 0, "py": 1, "pz": 2}[tb]
                         delta_ab = 1.0 if ca == cb else 0.0
-                        s_val = u_vec[ca] * u_vec[cb] * s_sigma_pp + (delta_ab - u_vec[ca] * u_vec[cb]) * s_pi_pp
+                        s_val = (
+                            u_vec[ca] * u_vec[cb] * s_sigma_pp
+                            + (delta_ab - u_vec[ca] * u_vec[cb]) * s_pi_pp
+                        )
 
                     S[mu, nu] = s_val
                     S[nu, mu] = s_val
@@ -191,7 +374,7 @@ def compute_semiempirical_properties(
     for idx_a, a in enumerate(real_indices):
         eta_a = _get_tb_param(symbols[a])["eta"]
         gamma_mat[a, a] = eta_a
-        for b in real_indices[idx_a + 1:]:
+        for b in real_indices[idx_a + 1 :]:
             eta_b = _get_tb_param(symbols[b])["eta"]
             eta_ab = 0.5 * (eta_a + eta_b)
             d_ab = max(0.2, float(np.linalg.norm(coords[a] - coords[b])))
@@ -247,7 +430,7 @@ def compute_semiempirical_properties(
     wiberg: Dict[Tuple[int, int], float] = {}
     for idx_a, a in enumerate(real_indices):
         orbs_a = atom_orbs[a]
-        for b in real_indices[idx_a + 1:]:
+        for b in real_indices[idx_a + 1 :]:
             orbs_b = atom_orbs[b]
             sub = P_orth[np.ix_(orbs_a, orbs_b)]
             w_ab = float(np.sum(sub * sub))
@@ -336,9 +519,9 @@ def evaluate_semiempirical_orbital_grid(
         iy0, iy1 = np.where(y_mask)[0][[0, -1]]
         iz0, iz1 = np.where(z_mask)[0][[0, -1]]
 
-        sub_X = X[ix0:ix1+1, iy0:iy1+1, iz0:iz1+1]
-        sub_Y = Y[ix0:ix1+1, iy0:iy1+1, iz0:iz1+1]
-        sub_Z = Z[ix0:ix1+1, iy0:iy1+1, iz0:iz1+1]
+        sub_X = X[ix0 : ix1 + 1, iy0 : iy1 + 1, iz0 : iz1 + 1]
+        sub_Y = Y[ix0 : ix1 + 1, iy0 : iy1 + 1, iz0 : iz1 + 1]
+        sub_Z = Z[ix0 : ix1 + 1, iy0 : iy1 + 1, iz0 : iz1 + 1]
 
         dx = (sub_X - ax) / BOHR_TO_ANGSTROM
         dy = (sub_Y - ay) / BOHR_TO_ANGSTROM
@@ -349,7 +532,7 @@ def evaluate_semiempirical_orbital_grid(
         for mu, o_type, zeta in mu_list:
             coeff = float(c_vec[mu])
             # Normalized valence Slater-type orbital radial part
-            norm_fac = math.sqrt((zeta ** 3) / math.pi)
+            norm_fac = math.sqrt((zeta**3) / math.pi)
             rad = norm_fac * np.exp(-zeta * r)
             if o_type == "s":
                 sub_grid += coeff * rad
@@ -360,7 +543,7 @@ def evaluate_semiempirical_orbital_grid(
             elif o_type == "pz":
                 sub_grid += coeff * (zeta * dz) * rad
 
-        grid_3d[ix0:ix1+1, iy0:iy1+1, iz0:iz1+1] += sub_grid
+        grid_3d[ix0 : ix1 + 1, iy0 : iy1 + 1, iz0 : iz1 + 1] += sub_grid
 
     step_x = np.array([(c_max[0] - c_min[0]) / max(1, nx - 1), 0.0, 0.0], dtype=np.float64)
     step_y = np.array([0.0, (c_max[1] - c_min[1]) / max(1, ny - 1), 0.0], dtype=np.float64)
@@ -425,7 +608,7 @@ def compute_semiempirical_esp_mapped_density(
         dy = (Y - float(coords[i, 1])) / BOHR_TO_ANGSTROM
         dz = (Z - float(coords[i, 2])) / BOHR_TO_ANGSTROM
         r = np.sqrt(dx * dx + dy * dy + dz * dz) + 1e-6
-        rho_grid += float(z_val * (zeta ** 3) / (8.0 * math.pi)) * np.exp(-1.6 * zeta * r)
+        rho_grid += float(z_val * (zeta**3) / (8.0 * math.pi)) * np.exp(-1.6 * zeta * r)
 
     step_x = np.array([(c_max[0] - c_min[0]) / max(1, nx - 1), 0.0, 0.0], dtype=np.float64)
     step_y = np.array([0.0, (c_max[1] - c_min[1]) / max(1, ny - 1), 0.0], dtype=np.float64)
@@ -515,8 +698,12 @@ def optimize_geometry_semiempirical(
 
     # Step 1: Fast pre-relaxation with analytical UFF/MMFF force field so atoms are in reasonable bonding range
     pre_coords, _ = optimize_geometry_force_field(
-        symbols, coords, user_bonds=bonds, max_iter=min(80, max_iter),
-        strict_bonds=True, user_bond_orders=user_bond_orders,
+        symbols,
+        coords,
+        user_bonds=bonds,
+        max_iter=min(80, max_iter),
+        strict_bonds=True,
+        user_bond_orders=user_bond_orders,
         frozen_indices=frozen_indices,
     )
 
@@ -527,8 +714,12 @@ def optimize_geometry_semiempirical(
 
     # Step 3: Refine geometry with QM-derived bond orders, SCC charges, and D3 dispersion
     opt_coords, final_e = optimize_geometry_force_field(
-        symbols, pre_coords, user_bonds=bonds, max_iter=max_iter,
-        strict_bonds=True, user_bond_orders=user_bond_orders,
+        symbols,
+        pre_coords,
+        user_bonds=bonds,
+        max_iter=max_iter,
+        strict_bonds=True,
+        user_bond_orders=user_bond_orders,
         method="semiempirical",
         qm_wiberg_orders=wiberg,
         qm_charges=charges,

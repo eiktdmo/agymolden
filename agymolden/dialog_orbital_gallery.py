@@ -6,6 +6,7 @@ Provides 1-click batch snapshot generation for Molecular Orbitals (as in Gabedit
 - Batch PNG Snapshot Export (saves high-res individual images like MO_08_HOMO.png into a folder)
 - Interactive Orbital Slideshow / Gallery preview
 """
+
 import logging
 import math
 import os
@@ -17,7 +18,13 @@ from PyQt6 import QtCore, QtGui, QtWidgets
 class OrbitalSnapshotDialog(QtWidgets.QDialog):
     """Dialog to preview and batch export all or selected molecular orbitals as snapshots or grid collage."""
 
-    def __init__(self, parent: QtWidgets.QMainWindow, molden_path: str, orbitals: List, homo_idx: Optional[int] = None):
+    def __init__(
+        self,
+        parent: QtWidgets.QMainWindow,
+        molden_path: str,
+        orbitals: List,
+        homo_idx: Optional[int] = None,
+    ):
         super().__init__(parent)
         self.setWindowTitle("📸 Molecular Orbital Snapshots & Gallery (Gabedit-style)")
         self.resize(880, 680)
@@ -53,7 +60,9 @@ class OrbitalSnapshotDialog(QtWidgets.QDialog):
         self.radio_valence.toggled.connect(self._apply_preset_selection)
         vbox_scope.addWidget(self.radio_valence)
 
-        self.radio_frontier4 = QtWidgets.QRadioButton("Publication Frontier Quartet (HOMO-1 to LUMO+1)")
+        self.radio_frontier4 = QtWidgets.QRadioButton(
+            "Publication Frontier Quartet (HOMO-1 to LUMO+1)"
+        )
         self.radio_frontier4.toggled.connect(self._apply_preset_selection)
         vbox_scope.addWidget(self.radio_frontier4)
 
@@ -74,7 +83,9 @@ class OrbitalSnapshotDialog(QtWidgets.QDialog):
         self.table.setColumnCount(4)
         self.table.setHorizontalHeaderLabels(["MO #", "Type", "Energy (eV)", "Occ."])
         self.table.horizontalHeader().setSectionResizeMode(QtWidgets.QHeaderView.ResizeMode.Stretch)
-        self.table.horizontalHeader().setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(
+            0, QtWidgets.QHeaderView.ResizeMode.ResizeToContents
+        )
         self.table.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.verticalHeader().setVisible(False)
         self.table.setAlternatingRowColors(True)
@@ -116,7 +127,9 @@ class OrbitalSnapshotDialog(QtWidgets.QDialog):
         self.spin_margin.setSingleStep(0.5)
         self.spin_margin.setValue(3.0)
         self.spin_margin.setSuffix(" a₀ (Bohr)")
-        self.spin_margin.setToolTip("Plot box padding beyond the outer atoms (Bohr). Increase if orbital lobes are clipped.")
+        self.spin_margin.setToolTip(
+            "Plot box padding beyond the outer atoms (Bohr). Increase if orbital lobes are clipped."
+        )
         form_settings.addRow("Plot Box Size:", self.spin_margin)
 
         self.combo_bg = QtWidgets.QComboBox()
@@ -125,7 +138,9 @@ class OrbitalSnapshotDialog(QtWidgets.QDialog):
         form_settings.addRow("Background:", self.combo_bg)
 
         self.combo_cols = QtWidgets.QComboBox()
-        self.combo_cols.addItems(["Auto (Square-ish)", "2 Columns", "3 Columns", "4 Columns", "5 Columns", "6 Columns"])
+        self.combo_cols.addItems(
+            ["Auto (Square-ish)", "2 Columns", "3 Columns", "4 Columns", "5 Columns", "6 Columns"]
+        )
         form_settings.addRow("Grid Columns:", self.combo_cols)
 
         left_layout.addWidget(grp_settings)
@@ -137,7 +152,9 @@ class OrbitalSnapshotDialog(QtWidgets.QDialog):
 
         # Action Buttons
         self.btn_generate = QtWidgets.QPushButton("⚡ Generate Snapshots")
-        self.btn_generate.setStyleSheet("background-color: #2563eb; color: #ffffff; font-weight: bold; padding: 7px;")
+        self.btn_generate.setStyleSheet(
+            "background-color: #2563eb; color: #ffffff; font-weight: bold; padding: 7px;"
+        )
         self.btn_generate.clicked.connect(self._on_start_generate)
         left_layout.addWidget(self.btn_generate)
 
@@ -148,7 +165,9 @@ class OrbitalSnapshotDialog(QtWidgets.QDialog):
         btn_row.addWidget(self.btn_save_sheet)
 
         self.btn_copy_sheet = QtWidgets.QPushButton("📋 Copy Sheet")
-        self.btn_copy_sheet.setToolTip("Copy composite publication contact sheet directly to system clipboard")
+        self.btn_copy_sheet.setToolTip(
+            "Copy composite publication contact sheet directly to system clipboard"
+        )
         self.btn_copy_sheet.setEnabled(False)
         self.btn_copy_sheet.clicked.connect(self._on_copy_contact_sheet)
         btn_row.addWidget(self.btn_copy_sheet)
@@ -167,7 +186,9 @@ class OrbitalSnapshotDialog(QtWidgets.QDialog):
         right_layout.setContentsMargins(0, 0, 0, 0)
 
         header_right = QtWidgets.QHBoxLayout()
-        self.lbl_gallery_title = QtWidgets.QLabel("<b>Orbital Gallery Preview</b> (Run Generate to create snapshots)")
+        self.lbl_gallery_title = QtWidgets.QLabel(
+            "<b>Orbital Gallery Preview</b> (Run Generate to create snapshots)"
+        )
         header_right.addWidget(self.lbl_gallery_title)
         header_right.addStretch()
 
@@ -205,7 +226,7 @@ class OrbitalSnapshotDialog(QtWidgets.QDialog):
             else:
                 tag = "MO"
 
-            item_no = QtWidgets.QTableWidgetItem(f"#{idx+1}")
+            item_no = QtWidgets.QTableWidgetItem(f"#{idx + 1}")
             item_no.setFlags(item_no.flags() | QtCore.Qt.ItemFlag.ItemIsUserCheckable)
             item_no.setCheckState(QtCore.Qt.CheckState.Unchecked)
 
@@ -242,14 +263,26 @@ class OrbitalSnapshotDialog(QtWidgets.QDialog):
                 # HOMO-5 to LUMO+5
                 lo = max(0, center - 5)
                 hi = min(n, center + 6)
-                item.setCheckState(QtCore.Qt.CheckState.Checked if lo <= row < hi else QtCore.Qt.CheckState.Unchecked)
+                item.setCheckState(
+                    QtCore.Qt.CheckState.Checked
+                    if lo <= row < hi
+                    else QtCore.Qt.CheckState.Unchecked
+                )
             elif hasattr(self, "radio_frontier4") and self.radio_frontier4.isChecked():
                 # HOMO-1, HOMO, LUMO, LUMO+1 (2x2 Publication Frontier Quartet)
                 lo = max(0, center - 1)
                 hi = min(n, center + 3)
-                item.setCheckState(QtCore.Qt.CheckState.Checked if lo <= row < hi else QtCore.Qt.CheckState.Unchecked)
+                item.setCheckState(
+                    QtCore.Qt.CheckState.Checked
+                    if lo <= row < hi
+                    else QtCore.Qt.CheckState.Unchecked
+                )
             elif self.radio_occupied.isChecked():
-                item.setCheckState(QtCore.Qt.CheckState.Checked if row <= center else QtCore.Qt.CheckState.Unchecked)
+                item.setCheckState(
+                    QtCore.Qt.CheckState.Checked
+                    if row <= center
+                    else QtCore.Qt.CheckState.Unchecked
+                )
             elif self.radio_all.isChecked():
                 item.setCheckState(QtCore.Qt.CheckState.Checked)
 
@@ -282,13 +315,17 @@ class OrbitalSnapshotDialog(QtWidgets.QDialog):
 
         selected = self._get_selected_indices()
         if not selected:
-            QtWidgets.QMessageBox.warning(self, "No Orbitals Selected", "Please select at least one orbital to snapshot.")
+            QtWidgets.QMessageBox.warning(
+                self, "No Orbitals Selected", "Please select at least one orbital to snapshot."
+            )
             return
 
         self._is_generating = True
         self._cancel_requested = False
         self.btn_generate.setText("🛑 Cancel")
-        self.btn_generate.setStyleSheet("background-color: #dc2626; color: #ffffff; font-weight: bold; padding: 7px;")
+        self.btn_generate.setStyleSheet(
+            "background-color: #dc2626; color: #ffffff; font-weight: bold; padding: 7px;"
+        )
         self.progress_bar.setVisible(True)
         self.progress_bar.setRange(0, len(selected))
         self.progress_bar.setValue(0)
@@ -318,9 +355,19 @@ class OrbitalSnapshotDialog(QtWidgets.QDialog):
             bg_mode = "dark"
             transparent = False
 
-        self._run_batch_render_sequence(selected, isovalue, n_pts, bg_mode, transparent, margin_bohr=margin_b)
+        self._run_batch_render_sequence(
+            selected, isovalue, n_pts, bg_mode, transparent, margin_bohr=margin_b
+        )
 
-    def _run_batch_render_sequence(self, selected_indices: List[int], isovalue: float, n_pts: int, bg_mode: str, transparent: bool, margin_bohr: float = 5.5):
+    def _run_batch_render_sequence(
+        self,
+        selected_indices: List[int],
+        isovalue: float,
+        n_pts: int,
+        bg_mode: str,
+        transparent: bool,
+        margin_bohr: float = 5.5,
+    ):
         import numpy as np
 
         from .volumetric import (
@@ -328,6 +375,7 @@ class OrbitalSnapshotDialog(QtWidgets.QDialog):
             generate_orbital_surfaces,
             parse_molden_file,
         )
+
         viewer = getattr(self._parent_mw, "viewer", None)
         if not viewer:
             QtWidgets.QMessageBox.critical(self, "Error", "3D Molecule Viewer is not available.")
@@ -373,11 +421,20 @@ class OrbitalSnapshotDialog(QtWidgets.QDialog):
                 return
 
             mo_idx = selected_indices[idx_cursor[0]]
-            self.lbl_stats.setText(f"Calculating MO #{mo_idx+1} ({idx_cursor[0]+1}/{len(selected_indices)})...")
+            self.lbl_stats.setText(
+                f"Calculating MO #{mo_idx + 1} ({idx_cursor[0] + 1}/{len(selected_indices)})..."
+            )
 
             # 1. Compute orbital grid
             try:
-                vol = evaluate_molden_orbital_grid(self._molden_path, orbital_index=mo_idx, nx=n_pts, ny=n_pts, nz=n_pts, margin_bohr=margin_bohr)
+                vol = evaluate_molden_orbital_grid(
+                    self._molden_path,
+                    orbital_index=mo_idx,
+                    nx=n_pts,
+                    ny=n_pts,
+                    nz=n_pts,
+                    margin_bohr=margin_bohr,
+                )
                 if vol and vol.grid_data is not None:
                     max_abs = float(np.max(np.abs(vol.grid_data)))
                     eff_iso = isovalue
@@ -404,7 +461,7 @@ class OrbitalSnapshotDialog(QtWidgets.QDialog):
                         mo_obj = self._orbitals[mo_idx]
                         ev_val = float(mo_obj.energy) * 27.211386
 
-                        tag = f"MO #{mo_idx+1}"
+                        tag = f"MO #{mo_idx + 1}"
                         if mo_idx == self._homo_idx:
                             tag += " (HOMO)"
                         elif self._homo_idx is not None and mo_idx == self._homo_idx + 1:
@@ -414,9 +471,7 @@ class OrbitalSnapshotDialog(QtWidgets.QDialog):
                         self._cache_images[mo_idx] = (img.copy(), ev_val, label)
                         self._add_thumbnail_to_grid(mo_idx, img, label)
                 else:
-                    self._last_render_error = (
-                        f"Could not evaluate 3D basis/MO grid from '{os.path.basename(self._molden_path)}'."
-                    )
+                    self._last_render_error = f"Could not evaluate 3D basis/MO grid from '{os.path.basename(self._molden_path)}'."
             except Exception as ex:
                 self._last_render_error = str(ex)
 
@@ -453,7 +508,10 @@ class OrbitalSnapshotDialog(QtWidgets.QDialog):
         lbl_img.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
         thumb_size = 180
         pix = QtGui.QPixmap.fromImage(qimg).scaled(
-            thumb_size, thumb_size, QtCore.Qt.AspectRatioMode.KeepAspectRatio, QtCore.Qt.TransformationMode.SmoothTransformation
+            thumb_size,
+            thumb_size,
+            QtCore.Qt.AspectRatioMode.KeepAspectRatio,
+            QtCore.Qt.TransformationMode.SmoothTransformation,
         )
         lbl_img.setPixmap(pix)
         lbl_img.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
@@ -464,7 +522,9 @@ class OrbitalSnapshotDialog(QtWidgets.QDialog):
         # Text caption
         lbl_txt = QtWidgets.QLabel(label_text)
         lbl_txt.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
-        lbl_txt.setStyleSheet("color: #e2e8f0; font-size: 11px; font-weight: bold; background: transparent; border: none;")
+        lbl_txt.setStyleSheet(
+            "color: #e2e8f0; font-size: 11px; font-weight: bold; background: transparent; border: none;"
+        )
         card_layout.addWidget(lbl_txt)
 
         self.grid_layout.addWidget(card, row, col)
@@ -476,7 +536,9 @@ class OrbitalSnapshotDialog(QtWidgets.QDialog):
     def _finish_generate(self):
         self._is_generating = False
         self.btn_generate.setText("⚡ Re-Generate Snapshots")
-        self.btn_generate.setStyleSheet("background-color: #2563eb; color: #ffffff; font-weight: bold; padding: 7px;")
+        self.btn_generate.setStyleSheet(
+            "background-color: #2563eb; color: #ffffff; font-weight: bold; padding: 7px;"
+        )
         self.progress_bar.setVisible(False)
         has_imgs = bool(self._cache_images)
         self.btn_save_sheet.setEnabled(has_imgs)
@@ -513,7 +575,7 @@ class OrbitalSnapshotDialog(QtWidgets.QDialog):
         total_w = margin * 2 + cols * cell_w + (cols - 1) * margin
         total_h = header_h + margin * 2 + rows * (cell_h + caption_h) + (rows - 1) * margin
 
-        is_white = ("white" in self.combo_bg.currentText().lower())
+        is_white = "white" in self.combo_bg.currentText().lower()
         bg_col = QtGui.QColor("#ffffff") if is_white else QtGui.QColor("#0f172a")
         card_bg = QtGui.QColor("#f8fafc") if is_white else QtGui.QColor("#1e293b")
         card_border = QtGui.QColor("#cbd5e1") if is_white else QtGui.QColor("#334155")
@@ -532,13 +594,21 @@ class OrbitalSnapshotDialog(QtWidgets.QDialog):
         f_title = QtGui.QFont("Sans", 16, QtGui.QFont.Weight.Bold)
         painter.setFont(f_title)
         painter.setPen(text_col)
-        painter.drawText(QtCore.QRectF(margin, margin // 2, total_w - 2 * margin, 32), QtCore.Qt.AlignmentFlag.AlignCenter, f"Molecular Orbital Contact Sheet — {bname}")
+        painter.drawText(
+            QtCore.QRectF(margin, margin // 2, total_w - 2 * margin, 32),
+            QtCore.Qt.AlignmentFlag.AlignCenter,
+            f"Molecular Orbital Contact Sheet — {bname}",
+        )
 
         f_sub = QtGui.QFont("Sans", 10)
         painter.setFont(f_sub)
         painter.setPen(subtext_col)
         iso = self.spin_iso.value()
-        painter.drawText(QtCore.QRectF(margin, margin // 2 + 30, total_w - 2 * margin, 20), QtCore.Qt.AlignmentFlag.AlignCenter, f"Isovalue = ±{iso:.3f} | Rendered with AgyMol")
+        painter.drawText(
+            QtCore.QRectF(margin, margin // 2 + 30, total_w - 2 * margin, 20),
+            QtCore.Qt.AlignmentFlag.AlignCenter,
+            f"Isovalue = ±{iso:.3f} | Rendered with AgyMol",
+        )
 
         # Draw Cells
         f_card = QtGui.QFont("Sans", 11, QtGui.QFont.Weight.Bold)
@@ -564,7 +634,7 @@ class OrbitalSnapshotDialog(QtWidgets.QDialog):
             painter.drawImage(img_rect, qimg)
 
             # Draw caption
-            tag = f"MO #{mo_idx+1}"
+            tag = f"MO #{mo_idx + 1}"
             if mo_idx == self._homo_idx:
                 tag += " [HOMO]"
                 tag_col = QtGui.QColor("#2563eb")
@@ -576,11 +646,17 @@ class OrbitalSnapshotDialog(QtWidgets.QDialog):
 
             painter.setFont(f_card)
             painter.setPen(tag_col)
-            painter.drawText(QtCore.QRectF(x, y + cell_h, cell_w, 22), QtCore.Qt.AlignmentFlag.AlignCenter, tag)
+            painter.drawText(
+                QtCore.QRectF(x, y + cell_h, cell_w, 22), QtCore.Qt.AlignmentFlag.AlignCenter, tag
+            )
 
             painter.setFont(f_energy)
             painter.setPen(subtext_col)
-            painter.drawText(QtCore.QRectF(x, y + cell_h + 22, cell_w, 20), QtCore.Qt.AlignmentFlag.AlignCenter, f"E = {ev_val:+.2f} eV")
+            painter.drawText(
+                QtCore.QRectF(x, y + cell_h + 22, cell_w, 20),
+                QtCore.Qt.AlignmentFlag.AlignCenter,
+                f"E = {ev_val:+.2f} eV",
+            )
 
         painter.end()
         return sheet
@@ -614,15 +690,21 @@ class OrbitalSnapshotDialog(QtWidgets.QDialog):
         if sheet.isNull():
             return
         QtWidgets.QApplication.clipboard().setImage(sheet)
-        QtWidgets.QToolTip.showText(QtGui.QCursor.pos(), "📋 Copied orbital contact sheet to clipboard!", self)
-        self.lbl_stats.setText(f"📋 Copied {sheet.width()}×{sheet.height()} px contact sheet to clipboard.")
+        QtWidgets.QToolTip.showText(
+            QtGui.QCursor.pos(), "📋 Copied orbital contact sheet to clipboard!", self
+        )
+        self.lbl_stats.setText(
+            f"📋 Copied {sheet.width()}×{sheet.height()} px contact sheet to clipboard."
+        )
 
     def _on_export_individual_images(self):
         """Batch export each individual orbital snapshot image into a target folder."""
         if not self._cache_images:
             return
 
-        folder = QtWidgets.QFileDialog.getExistingDirectory(self, "Select Folder to Save Individual Orbital Snapshots")
+        folder = QtWidgets.QFileDialog.getExistingDirectory(
+            self, "Select Folder to Save Individual Orbital Snapshots"
+        )
         if not folder:
             return
 
@@ -631,7 +713,7 @@ class OrbitalSnapshotDialog(QtWidgets.QDialog):
         items = sorted(self._cache_images.items(), key=lambda x: x[0])
 
         for mo_idx, (qimg, ev_val, _) in items:
-            tag = f"MO_{mo_idx+1:03d}"
+            tag = f"MO_{mo_idx + 1:03d}"
             if mo_idx == self._homo_idx:
                 tag += "_HOMO"
             elif self._homo_idx is not None and mo_idx == self._homo_idx + 1:

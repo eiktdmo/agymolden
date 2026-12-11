@@ -121,7 +121,9 @@ class HpcQueueWidget(QtWidgets.QWidget):
         top_bar.addWidget(self.combo_hosts)
 
         self.btn_refresh = QtWidgets.QPushButton("🔄 Refresh")
-        self.btn_refresh.setStyleSheet("background-color: #0284c7; color: white; font-weight: bold; padding: 2px 8px;")
+        self.btn_refresh.setStyleSheet(
+            "background-color: #0284c7; color: white; font-weight: bold; padding: 2px 8px;"
+        )
         self.btn_refresh.clicked.connect(self.refresh_queue)
         top_bar.addWidget(self.btn_refresh)
 
@@ -132,7 +134,9 @@ class HpcQueueWidget(QtWidgets.QWidget):
         top_bar.addStretch()
 
         self.btn_cancel_job = QtWidgets.QPushButton("⏹ Cancel Job")
-        self.btn_cancel_job.setStyleSheet("background-color: #dc2626; color: white; font-weight: bold; padding: 2px 8px;")
+        self.btn_cancel_job.setStyleSheet(
+            "background-color: #dc2626; color: white; font-weight: bold; padding: 2px 8px;"
+        )
         self.btn_cancel_job.setToolTip("Cancel selected job on remote cluster (scancel <id>)")
         self.btn_cancel_job.clicked.connect(self._on_cancel_selected_job)
         top_bar.addWidget(self.btn_cancel_job)
@@ -142,9 +146,9 @@ class HpcQueueWidget(QtWidgets.QWidget):
         # Table of Jobs
         self.table = QtWidgets.QTableWidget()
         self.table.setColumnCount(7)
-        self.table.setHorizontalHeaderLabels([
-            "Job ID", "Name", "User", "State", "Time", "Partition", "Nodes / Reason"
-        ])
+        self.table.setHorizontalHeaderLabels(
+            ["Job ID", "Name", "User", "State", "Time", "Partition", "Nodes / Reason"]
+        )
         header = self.table.horizontalHeader()
         if header is not None:
             header.setStretchLastSection(True)
@@ -217,7 +221,9 @@ class HpcQueueWidget(QtWidgets.QWidget):
     def _on_cancel_selected_job(self):
         row = self.table.currentRow()
         if row < 0 or row >= len(self.jobs):
-            QtWidgets.QMessageBox.information(self, "Cancel Job", "Please select a job from the table first.")
+            QtWidgets.QMessageBox.information(
+                self, "Cancel Job", "Please select a job from the table first."
+            )
             return
 
         job = self.jobs[row]
@@ -239,4 +245,6 @@ class HpcQueueWidget(QtWidgets.QWidget):
                 self.lbl_status.setText(f"Sent cancellation signal to Job {job.job_id}.")
                 QtCore.QTimer.singleShot(1500, self.refresh_queue)
             except Exception as e:
-                QtWidgets.QMessageBox.warning(self, "Cancel Failed", f"Failed to cancel job {job.job_id}: {e}")
+                QtWidgets.QMessageBox.warning(
+                    self, "Cancel Failed", f"Failed to cancel job {job.job_id}: {e}"
+                )

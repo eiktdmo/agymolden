@@ -122,7 +122,9 @@ class CycleWelderDialog(QtWidgets.QDialog):
         self.chk_flip = QtWidgets.QCheckBox("Flip Fusion Side (weld to opposite side of bond)")
         opt_layout.addWidget(self.chk_flip)
 
-        self.chk_relax = QtWidgets.QCheckBox("Auto-relax with Analytical Force Field (UFF / MMFF94)")
+        self.chk_relax = QtWidgets.QCheckBox(
+            "Auto-relax with Analytical Force Field (UFF / MMFF94)"
+        )
         self.chk_relax.setChecked(True)
         opt_layout.addWidget(self.chk_relax)
 
@@ -179,7 +181,9 @@ class CycleWelderDialog(QtWidgets.QDialog):
         peri_ring_layout.addWidget(QtWidgets.QLabel("Ring Type:"), 0, 0)
         self.combo_peri_preset = QtWidgets.QComboBox()
         self.combo_peri_preset.addItem("Benzene (6-membered, adds 3 C → Phenalene)", "Benzene")
-        self.combo_peri_preset.addItem("Cyclopentyl (5-membered, adds 2 C → Acenaphthene)", "Cyclopentyl")
+        self.combo_peri_preset.addItem(
+            "Cyclopentyl (5-membered, adds 2 C → Acenaphthene)", "Cyclopentyl"
+        )
         self.combo_peri_preset.addItem("Cyclopentadiene (5-membered conjugated)", "Cyclopentadiene")
         self.combo_peri_preset.addItem("Pyridine (6-membered azine)", "Pyridine")
         self.combo_peri_preset.addItem("Custom N-gon...", "Custom")
@@ -198,10 +202,14 @@ class CycleWelderDialog(QtWidgets.QDialog):
         peri_ring_layout.addWidget(QtWidgets.QLabel("Apex Saturation:"), 2, 0)
         self.combo_peri_sat = QtWidgets.QComboBox()
         self.combo_peri_sat.addItem("Aromatic / Radical (=CH-, 1 H per carbon)", "aromatic")
-        self.combo_peri_sat.addItem("Neutral Hydrocarbon (-CH2- on apex, e.g. 1H-phenalene)", "neutral")
+        self.combo_peri_sat.addItem(
+            "Neutral Hydrocarbon (-CH2- on apex, e.g. 1H-phenalene)", "neutral"
+        )
         peri_ring_layout.addWidget(self.combo_peri_sat, 2, 1)
 
-        self.lbl_peri_desc = QtWidgets.QLabel("Fuses a 6-membered aromatic ring across 3 bay carbons to form Phenalene.")
+        self.lbl_peri_desc = QtWidgets.QLabel(
+            "Fuses a 6-membered aromatic ring across 3 bay carbons to form Phenalene."
+        )
         self.lbl_peri_desc.setWordWrap(True)
         self.lbl_peri_desc.setStyleSheet("color: #94a3b8; font-size: 11px; font-style: italic;")
         peri_ring_layout.addWidget(self.lbl_peri_desc, 3, 0, 1, 2)
@@ -213,11 +221,15 @@ class CycleWelderDialog(QtWidgets.QDialog):
         peri_opt_layout = QtWidgets.QVBoxLayout(grp_peri_opt)
         peri_opt_layout.setSpacing(6)
 
-        self.chk_peri_relax = QtWidgets.QCheckBox("Auto-relax with Analytical Force Field (UFF / MMFF94)")
+        self.chk_peri_relax = QtWidgets.QCheckBox(
+            "Auto-relax with Analytical Force Field (UFF / MMFF94)"
+        )
         self.chk_peri_relax.setChecked(True)
         peri_opt_layout.addWidget(self.chk_peri_relax)
 
-        self.chk_peri_freeze = QtWidgets.QCheckBox("Freeze parent atoms (relax only newly fused ring)")
+        self.chk_peri_freeze = QtWidgets.QCheckBox(
+            "Freeze parent atoms (relax only newly fused ring)"
+        )
         self.chk_peri_freeze.setChecked(False)
         peri_opt_layout.addWidget(self.chk_peri_freeze)
 
@@ -294,8 +306,12 @@ class CycleWelderDialog(QtWidgets.QDialog):
                     sel = ms
                 elif len(ms) == 3:
                     sel3 = ms
-            elif getattr(viewer, "selected_atom_idx", None) is not None and getattr(viewer, "multi_selected", None):
-                combined = [viewer.selected_atom_idx] + [i for i in viewer.multi_selected if i != viewer.selected_atom_idx]
+            elif getattr(viewer, "selected_atom_idx", None) is not None and getattr(
+                viewer, "multi_selected", None
+            ):
+                combined = [viewer.selected_atom_idx] + [
+                    i for i in viewer.multi_selected if i != viewer.selected_atom_idx
+                ]
                 if len(combined) == 2:
                     sel = combined[:2]
                 elif len(combined) == 3:
@@ -321,6 +337,7 @@ class CycleWelderDialog(QtWidgets.QDialog):
             bonds = list(viewer.bonds)
         elif symbols and coords is not None and len(symbols) == len(coords) and len(symbols) > 1:
             from .forcefield import detect_connectivity
+
             bonds = detect_connectivity(symbols, coords, strict=False)
 
         # Ensure selected pair is in bonds list even if non-standard distance
@@ -331,10 +348,14 @@ class CycleWelderDialog(QtWidgets.QDialog):
 
         selected_bond_idx = -1
         for idx, (u, v) in enumerate(bonds):
-            s1 = symbols[u] if u < len(symbols) else f"Atom {u+1}"
-            s2 = symbols[v] if v < len(symbols) else f"Atom {v+1}"
-            dist = float(np.linalg.norm(coords[u] - coords[v])) if (coords is not None and u < len(coords) and v < len(coords)) else 0.0
-            label = f"Bond: {s1}{u+1} — {s2}{v+1} ({dist:.3f} Å)"
+            s1 = symbols[u] if u < len(symbols) else f"Atom {u + 1}"
+            s2 = symbols[v] if v < len(symbols) else f"Atom {v + 1}"
+            dist = (
+                float(np.linalg.norm(coords[u] - coords[v]))
+                if (coords is not None and u < len(coords) and v < len(coords))
+                else 0.0
+            )
+            label = f"Bond: {s1}{u + 1} — {s2}{v + 1} ({dist:.3f} Å)"
             self.combo_bonds.addItem(label, (u, v))
             if len(sel) == 2 and {u, v} == {sel[0], sel[1]}:
                 selected_bond_idx = idx
@@ -351,11 +372,22 @@ class CycleWelderDialog(QtWidgets.QDialog):
         self.combo_bays.blockSignals(True)
         self.combo_bays.clear()
 
-        bays = detect_peri_bays(symbols, coords, bonds) if (symbols and coords is not None and len(symbols) >= 3) else []
+        bays = (
+            detect_peri_bays(symbols, coords, bonds)
+            if (symbols and coords is not None and len(symbols) >= 3)
+            else []
+        )
 
         selected_bay_idx = -1
         if len(sel3) == 3:
-            adj_sel = {x: [y for y in sel3 if y != x and tuple(sorted((x, y))) in [tuple(sorted(b)) for b in bonds]] for x in sel3}
+            adj_sel = {
+                x: [
+                    y
+                    for y in sel3
+                    if y != x and tuple(sorted((x, y))) in [tuple(sorted(b)) for b in bonds]
+                ]
+                for x in sel3
+            }
             center_cand = [x for x, neighs in adj_sel.items() if len(neighs) == 2]
             if center_cand:
                 a_C = center_cand[0]
@@ -370,19 +402,31 @@ class CycleWelderDialog(QtWidgets.QDialog):
                     selected_bay_idx = idx_b
                     break
             if selected_bay_idx == -1:
-                sL = symbols[ordered_triad[0]] if ordered_triad[0] < len(symbols) else f"Atom {ordered_triad[0]+1}"
-                sC = symbols[ordered_triad[1]] if ordered_triad[1] < len(symbols) else f"Atom {ordered_triad[1]+1}"
-                sR = symbols[ordered_triad[2]] if ordered_triad[2] < len(symbols) else f"Atom {ordered_triad[2]+1}"
-                label = f"Selected Viewport Triad: {sL}{ordered_triad[0]+1} — {sC}{ordered_triad[1]+1} — {sR}{ordered_triad[2]+1}"
+                sL = (
+                    symbols[ordered_triad[0]]
+                    if ordered_triad[0] < len(symbols)
+                    else f"Atom {ordered_triad[0] + 1}"
+                )
+                sC = (
+                    symbols[ordered_triad[1]]
+                    if ordered_triad[1] < len(symbols)
+                    else f"Atom {ordered_triad[1] + 1}"
+                )
+                sR = (
+                    symbols[ordered_triad[2]]
+                    if ordered_triad[2] < len(symbols)
+                    else f"Atom {ordered_triad[2] + 1}"
+                )
+                label = f"Selected Viewport Triad: {sL}{ordered_triad[0] + 1} — {sC}{ordered_triad[1] + 1} — {sR}{ordered_triad[2] + 1}"
                 self.combo_bays.addItem(label, ordered_triad)
                 selected_bay_idx = 0
 
         for idx_b, (a_L, a_C, a_R) in enumerate(bays):
-            sL = symbols[a_L] if a_L < len(symbols) else f"Atom {a_L+1}"
-            sC = symbols[a_C] if a_C < len(symbols) else f"Atom {a_C+1}"
-            sR = symbols[a_R] if a_R < len(symbols) else f"Atom {a_R+1}"
+            sL = symbols[a_L] if a_L < len(symbols) else f"Atom {a_L + 1}"
+            sC = symbols[a_C] if a_C < len(symbols) else f"Atom {a_C + 1}"
+            sR = symbols[a_R] if a_R < len(symbols) else f"Atom {a_R + 1}"
             d_span = float(np.linalg.norm(coords[a_L] - coords[a_R])) if coords is not None else 0.0
-            label = f"Bay {idx_b+1}: {sL}{a_L+1} — {sC}{a_C+1}(bridgehead) — {sR}{a_R+1} (Span: {d_span:.2f} Å)"
+            label = f"Bay {idx_b + 1}: {sL}{a_L + 1} — {sC}{a_C + 1}(bridgehead) — {sR}{a_R + 1} (Span: {d_span:.2f} Å)"
             self.combo_bays.addItem(label, (a_L, a_C, a_R))
             if len(sel3) == 3 and selected_bay_idx == -1 and set((a_L, a_C, a_R)) == set(sel3):
                 selected_bay_idx = self.combo_bays.count() - 1
@@ -414,13 +458,13 @@ class CycleWelderDialog(QtWidgets.QDialog):
             symbols = [a.symbol for a in getattr(self.window, "zatoms", [])] if self.window else []
             coords = getattr(self.window, "coords", None)
             u, v = data
-            s1 = symbols[u] if u < len(symbols) else f"Atom {u+1}"
-            s2 = symbols[v] if v < len(symbols) else f"Atom {v+1}"
+            s1 = symbols[u] if u < len(symbols) else f"Atom {u + 1}"
+            s2 = symbols[v] if v < len(symbols) else f"Atom {v + 1}"
             dist_str = ""
             if coords is not None and u < len(coords) and v < len(coords):
                 d = float(np.linalg.norm(coords[u] - coords[v]))
                 dist_str = f" (Distance: {d:.3f} Å)"
-            self.lbl_atoms.setText(f"Target Bond: {s1}{u+1} — {s2}{v+1}{dist_str}")
+            self.lbl_atoms.setText(f"Target Bond: {s1}{u + 1} — {s2}{v + 1}{dist_str}")
             self.lbl_atoms.setStyleSheet("font-weight: bold; color: #4ade80;")
             self.btn_fuse.setEnabled(True)
             self.btn_bridge.setEnabled(True)
@@ -434,7 +478,7 @@ class CycleWelderDialog(QtWidgets.QDialog):
                         and len(_find_adjacent_heavy_neighbors(symbols, coords, a_cand, -1)) >= 3
                     ):
                         bh_tip = (
-                            f"💡 Advisory: {symbols[a_cand]}{a_cand+1} is a bridgehead carbon without hydrogens. "
+                            f"💡 Advisory: {symbols[a_cand]}{a_cand + 1} is a bridgehead carbon without hydrogens. "
                             f"To fuse a ring across the bay (e.g. Naphthalene → Phenalene), switch to the '🌌 Peri-Annulation (3 Atoms / Bay)' tab!"
                         )
                         break
@@ -467,14 +511,16 @@ class CycleWelderDialog(QtWidgets.QDialog):
 
             symbols = [a.symbol for a in getattr(self.window, "zatoms", [])] if self.window else []
             coords = getattr(self.window, "coords", None)
-            sL = symbols[a_L] if a_L < len(symbols) else f"Atom {a_L+1}"
-            sC = symbols[a_C] if a_C < len(symbols) else f"Atom {a_C+1}"
-            sR = symbols[a_R] if a_R < len(symbols) else f"Atom {a_R+1}"
+            sL = symbols[a_L] if a_L < len(symbols) else f"Atom {a_L + 1}"
+            sC = symbols[a_C] if a_C < len(symbols) else f"Atom {a_C + 1}"
+            sR = symbols[a_R] if a_R < len(symbols) else f"Atom {a_R + 1}"
             dist_str = ""
             if coords is not None and a_L < len(coords) and a_R < len(coords):
                 d = float(np.linalg.norm(coords[a_L] - coords[a_R]))
                 dist_str = f" (Bay Span: {d:.3f} Å)"
-            self.lbl_bay_status.setText(f"Target Bay: {sL}{a_L+1} — {sC}{a_C+1} — {sR}{a_R+1}{dist_str}")
+            self.lbl_bay_status.setText(
+                f"Target Bay: {sL}{a_L + 1} — {sC}{a_C + 1} — {sR}{a_R + 1}{dist_str}"
+            )
             self.lbl_bay_status.setStyleSheet("font-weight: bold; color: #a78bfa;")
             self.btn_fuse_triad.setEnabled(True)
         else:
@@ -493,11 +539,17 @@ class CycleWelderDialog(QtWidgets.QDialog):
             self.lbl_peri_custom.setVisible(False)
             self.spin_peri_custom.setVisible(False)
             if key == "Benzene":
-                self.lbl_peri_desc.setText("Fuses a 6-membered aromatic ring across 3 bay carbons to form Phenalene.")
+                self.lbl_peri_desc.setText(
+                    "Fuses a 6-membered aromatic ring across 3 bay carbons to form Phenalene."
+                )
             elif key == "Cyclopentyl":
-                self.lbl_peri_desc.setText("Fuses a 5-membered saturated ring across 3 bay carbons to form Acenaphthene.")
+                self.lbl_peri_desc.setText(
+                    "Fuses a 5-membered saturated ring across 3 bay carbons to form Acenaphthene."
+                )
             elif key == "Cyclopentadiene":
-                self.lbl_peri_desc.setText("Fuses a 5-membered conjugated ring across 3 bay carbons.")
+                self.lbl_peri_desc.setText(
+                    "Fuses a 5-membered conjugated ring across 3 bay carbons."
+                )
             elif key == "Pyridine":
                 self.lbl_peri_desc.setText("Fuses a 6-membered azine across 3 bay carbons.")
 
@@ -521,7 +573,9 @@ class CycleWelderDialog(QtWidgets.QDialog):
             if len(sel) == 2:
                 bond = (sel[0], sel[1])
         if not bond:
-            dialog_service.warning(self, "Selection Required", "Please select a bond to weld the ring onto.")
+            dialog_service.warning(
+                self, "Selection Required", "Please select a bond to weld the ring onto."
+            )
             return
 
         a1, a2 = bond
@@ -553,6 +607,7 @@ class CycleWelderDialog(QtWidgets.QDialog):
 
             from .forcefield import detect_connectivity
             from .zmatrix import cartesian_to_zmatrix
+
             detected_bonds = detect_connectivity(new_syms, new_coords, strict=False)
             zatoms = cartesian_to_zmatrix(new_syms, new_coords, user_bonds=detected_bonds)
 
@@ -575,8 +630,8 @@ class CycleWelderDialog(QtWidgets.QDialog):
             dialog_service.info(
                 self,
                 "Ring Welded Successfully",
-                f"Successfully welded {p_name} onto bond {symbols[a1]}{a1+1}–{symbols[a2]}{a2+1}!\n"
-                f"Total atoms: {len(new_syms)} (hydrogens adjusted for valency)."
+                f"Successfully welded {p_name} onto bond {symbols[a1]}{a1 + 1}–{symbols[a2]}{a2 + 1}!\n"
+                f"Total atoms: {len(new_syms)} (hydrogens adjusted for valency).",
             )
             self.accept()
         except Exception as e:
@@ -586,7 +641,11 @@ class CycleWelderDialog(QtWidgets.QDialog):
         """Execute peri-annulation / bay ring fusion across 3 atoms."""
         triad = getattr(self, "target_triad", None)
         if not triad:
-            dialog_service.warning(self, "Triad Required", "Please select a 3-atom bay triad (Left — Bridgehead — Right) to fuse across.")
+            dialog_service.warning(
+                self,
+                "Triad Required",
+                "Please select a 3-atom bay triad (Left — Bridgehead — Right) to fuse across.",
+            )
             return
 
         a_L, a_C, a_R = triad
@@ -618,6 +677,7 @@ class CycleWelderDialog(QtWidgets.QDialog):
 
             from .forcefield import detect_connectivity
             from .zmatrix import cartesian_to_zmatrix
+
             detected_bonds = detect_connectivity(new_syms, new_coords, strict=False)
             zatoms = cartesian_to_zmatrix(new_syms, new_coords, user_bonds=detected_bonds)
 
@@ -640,8 +700,8 @@ class CycleWelderDialog(QtWidgets.QDialog):
             dialog_service.info(
                 self,
                 "Bay Ring Welded Successfully",
-                f"Successfully fused {p_name} across bay {symbols[a_L]}{a_L+1}—{symbols[a_C]}{a_C+1}—{symbols[a_R]}{a_R+1}!\n"
-                f"Total atoms: {len(new_syms)} (Phenalene / peri-fused architecture generated smoothly)."
+                f"Successfully fused {p_name} across bay {symbols[a_L]}{a_L + 1}—{symbols[a_C]}{a_C + 1}—{symbols[a_R]}{a_R + 1}!\n"
+                f"Total atoms: {len(new_syms)} (Phenalene / peri-fused architecture generated smoothly).",
             )
             self.accept()
         except Exception as e:
@@ -655,7 +715,9 @@ class CycleWelderDialog(QtWidgets.QDialog):
             if len(sel) == 2:
                 bond = (sel[0], sel[1])
         if not bond:
-            dialog_service.warning(self, "Selection Required", "Please select exactly 2 bridgehead atoms.")
+            dialog_service.warning(
+                self, "Selection Required", "Please select exactly 2 bridgehead atoms."
+            )
             return
 
         a1, a2 = bond
@@ -678,6 +740,7 @@ class CycleWelderDialog(QtWidgets.QDialog):
 
             from .forcefield import detect_connectivity
             from .zmatrix import cartesian_to_zmatrix
+
             detected_bonds = detect_connectivity(new_syms, new_coords, strict=False)
             zatoms = cartesian_to_zmatrix(new_syms, new_coords, user_bonds=detected_bonds)
 
@@ -699,8 +762,8 @@ class CycleWelderDialog(QtWidgets.QDialog):
             dialog_service.info(
                 self,
                 "Bridgehead Formed",
-                f"Successfully formed {b_type} bridgehead across atoms {symbols[a1]}{a1+1} and {symbols[a2]}{a2+1}!\n"
-                f"Total atoms: {len(new_syms)}."
+                f"Successfully formed {b_type} bridgehead across atoms {symbols[a1]}{a1 + 1} and {symbols[a2]}{a2 + 1}!\n"
+                f"Total atoms: {len(new_syms)}.",
             )
             self.accept()
         except Exception as e:

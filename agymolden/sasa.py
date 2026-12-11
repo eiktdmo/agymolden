@@ -29,17 +29,17 @@ class SASAAtomResult(NamedTuple):
     atom_index: int
     symbol: str
     vdw_radius: float
-    accessible_area: float       # In Å²
-    relative_exposure: float     # accessible_area / total_isolated_sphere_area (0.0 to 1.0)
+    accessible_area: float  # In Å²
+    relative_exposure: float  # accessible_area / total_isolated_sphere_area (0.0 to 1.0)
     is_polar: bool
 
 
 class SASAResult(NamedTuple):
-    total_sasa: float            # Total solvent accessible surface area in Å²
-    polar_sasa: float            # SASA on polar atoms (N, O, S, P, halogens) in Å²
-    hydrophobic_sasa: float      # SASA on non-polar atoms (C, H) in Å²
-    probe_radius: float          # Water probe radius (typically 1.4 Å)
-    n_points_per_atom: int       # Number of test points on sphere surface
+    total_sasa: float  # Total solvent accessible surface area in Å²
+    polar_sasa: float  # SASA on polar atoms (N, O, S, P, halogens) in Å²
+    hydrophobic_sasa: float  # SASA on non-polar atoms (C, H) in Å²
+    probe_radius: float  # Water probe radius (typically 1.4 Å)
+    n_points_per_atom: int  # Number of test points on sphere surface
     atom_results: List[SASAAtomResult]
     exposure_vector: np.ndarray  # Array of relative exposure ratios [0, 1] for all atoms
 
@@ -87,7 +87,7 @@ def calculate_sasa(
     # 1. Radii with probe radius added: R_eff = R_vdw + R_probe
     vdw_radii = np.array([get_vdw_radius(s) for s in symbols], dtype=np.float64)
     eff_radii = vdw_radii + float(probe_radius)
-    eff_radii_sq = eff_radii ** 2
+    eff_radii_sq = eff_radii**2
 
     # 2. Precompute unit sphere points
     unit_sphere = generate_fibonacci_sphere(n_points_per_atom)
@@ -102,17 +102,17 @@ def calculate_sasa(
     # 3. Vectorized neighbor spatial filtering
     # Atom j can only occlude test points of atom i if dist(i, j) < eff_radii[i] + eff_radii[j]
     coord_diffs = coords[:, None, :] - coords[None, :, :]  # (N, N, 3)
-    dist_sq_matrix = np.sum(coord_diffs ** 2, axis=-1)     # (N, N)
+    dist_sq_matrix = np.sum(coord_diffs**2, axis=-1)  # (N, N)
 
     for i in range(n_atoms):
         r_eff_i = eff_radii[i]
         # Potential neighbor collision candidates
         max_dist = r_eff_i + eff_radii
-        candidate_mask = (dist_sq_matrix[i] < (max_dist ** 2)) & (np.arange(n_atoms) != i)
+        candidate_mask = (dist_sq_matrix[i] < (max_dist**2)) & (np.arange(n_atoms) != i)
         cand_indices = np.nonzero(candidate_mask)[0]
 
         # Isolated total sphere surface area: 4 * pi * R_eff^2
-        isolated_area = 4.0 * math.pi * (r_eff_i ** 2)
+        isolated_area = 4.0 * math.pi * (r_eff_i**2)
 
         if len(cand_indices) == 0:
             # Completely isolated atom: 100% surface is accessible
@@ -124,12 +124,12 @@ def calculate_sasa(
 
             # Check if each test point is inside any neighbor's expanded sphere
             # dist(test_pt, cand_j)^2 < eff_radii[j]^2
-            cand_coords = coords[cand_indices]             # shape (M, 3)
-            cand_r_sq = eff_radii_sq[cand_indices]         # shape (M,)
+            cand_coords = coords[cand_indices]  # shape (M, 3)
+            cand_r_sq = eff_radii_sq[cand_indices]  # shape (M,)
 
             # diffs: (n_points, M, 3)
             diffs = test_pts[:, None, :] - cand_coords[None, :, :]
-            d2 = np.sum(diffs ** 2, axis=-1)               # shape (n_points, M)
+            d2 = np.sum(diffs**2, axis=-1)  # shape (n_points, M)
 
             # A test point is occluded if d2 < cand_r_sq for ANY candidate neighbor
             occluded = np.any(d2 < cand_r_sq[None, :], axis=1)

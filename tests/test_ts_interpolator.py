@@ -139,6 +139,7 @@ def test_quick_orca_solvent_and_dispersion(qapp):
 
 def test_journal_presets_in_viewer(qapp):
     from agymolden.viewer import MoleculeViewer
+
     viewer = MoleculeViewer()
 
     # Test JACS

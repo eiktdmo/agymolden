@@ -43,18 +43,26 @@ def test_annotation_overlay_arrow_esc_and_space_passthrough(qapp):
     assert (sy10 - sy0) > 50.0  # 10 lines * lineSpacing >> 10 pixels
 
     # Hold Space -> temporary passthrough; release Space -> drawing restored
-    ev_space_down = QtGui.QKeyEvent(QtCore.QEvent.Type.KeyPress, QtCore.Qt.Key.Key_Space, QtCore.Qt.KeyboardModifier.NoModifier)
+    ev_space_down = QtGui.QKeyEvent(
+        QtCore.QEvent.Type.KeyPress, QtCore.Qt.Key.Key_Space, QtCore.Qt.KeyboardModifier.NoModifier
+    )
     assert flt.eventFilter(win, ev_space_down) is True
     assert ov.is_temp_passthrough() is True
     assert ov.testAttribute(QtCore.Qt.WidgetAttribute.WA_TransparentForMouseEvents) is True
 
-    ev_space_up = QtGui.QKeyEvent(QtCore.QEvent.Type.KeyRelease, QtCore.Qt.Key.Key_Space, QtCore.Qt.KeyboardModifier.NoModifier)
+    ev_space_up = QtGui.QKeyEvent(
+        QtCore.QEvent.Type.KeyRelease,
+        QtCore.Qt.Key.Key_Space,
+        QtCore.Qt.KeyboardModifier.NoModifier,
+    )
     assert flt.eventFilter(win, ev_space_up) is True
     assert ov.is_temp_passthrough() is False
     assert ov.testAttribute(QtCore.Qt.WidgetAttribute.WA_TransparentForMouseEvents) is False
 
     # Esc closes pen
-    ev_esc = QtGui.QKeyEvent(QtCore.QEvent.Type.KeyPress, QtCore.Qt.Key.Key_Escape, QtCore.Qt.KeyboardModifier.NoModifier)
+    ev_esc = QtGui.QKeyEvent(
+        QtCore.QEvent.Type.KeyPress, QtCore.Qt.Key.Key_Escape, QtCore.Qt.KeyboardModifier.NoModifier
+    )
     assert flt.eventFilter(win, ev_esc) is True
     assert ov.is_drawing_enabled() is False
 
@@ -116,19 +124,27 @@ def test_force_field_water_dimer_hbond():
     from agymolden.forcefield import optimize_geometry_force_field
 
     syms = ["O", "H", "H", "O", "H", "H"]
-    coords = np.array([
-        [0.0, 0.0, 0.0],
-        [0.96, 0.0, 0.0],
-        [-0.24, 0.93, 0.0],
-        [3.1, 0.4, 0.1],
-        [3.7, 0.9, 0.1],
-        [3.5, -0.4, 0.1],
-    ])
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.0],
+            [0.96, 0.0, 0.0],
+            [-0.24, 0.93, 0.0],
+            [3.1, 0.4, 0.1],
+            [3.7, 0.9, 0.1],
+            [3.5, -0.4, 0.1],
+        ]
+    )
     opt, _ = optimize_geometry_force_field(syms, coords)
     d_ho = float(np.linalg.norm(opt[1] - opt[3]))
     v1 = opt[0] - opt[1]
     v2 = opt[3] - opt[1]
-    ang = float(np.degrees(np.arccos(np.clip(np.dot(v1, v2) / (np.linalg.norm(v1) * np.linalg.norm(v2)), -1.0, 1.0))))
+    ang = float(
+        np.degrees(
+            np.arccos(
+                np.clip(np.dot(v1, v2) / (np.linalg.norm(v1) * np.linalg.norm(v2)), -1.0, 1.0)
+            )
+        )
+    )
     assert 1.75 <= d_ho <= 2.25
     assert ang >= 150.0
 
@@ -139,7 +155,12 @@ def test_mlip_optimization_accepts_strict_bonds():
     syms = ["O", "H", "H"]
     coords = np.array([[0.0, 0.0, 0.0], [0.96, 0.0, 0.0], [-0.24, 0.93, 0.0]])
     opt_coords, final_e, props = optimize_geometry_mlip(
-        syms, coords, user_bonds=[(0, 1), (0, 2)], max_iter=20, strict_bonds=True, user_bond_orders={(0, 1): 1, (0, 2): 1}
+        syms,
+        coords,
+        user_bonds=[(0, 1), (0, 2)],
+        max_iter=20,
+        strict_bonds=True,
+        user_bond_orders={(0, 1): 1, (0, 2): 1},
     )
     assert opt_coords.shape == (3, 3)
     assert isinstance(final_e, float)

@@ -25,6 +25,7 @@ log = logging.getLogger(__name__)
 def find_orca_binary() -> Optional[str]:
     """Find a system or locally installed ORCA executable (saved route, PATH, then common install folders)."""
     from agymolden.qm_detect import detect_qm_executable
+
     info = detect_qm_executable("orca")
     if info.found and info.resolved_path:
         return info.resolved_path
@@ -114,10 +115,14 @@ class OrcaRunner(BaseCalcRunner):
         # Parse route command (allows user-specified custom binary, folder, or wrapper such as mpirun)
         # Note: ORCA requires its full absolute path when running parallel (%pal nprocs N) jobs!
         import shlex
+
         raw_bin = (self.orca_bin or "orca").strip()
         expanded_raw = os.path.expanduser(raw_bin)
         if os.path.isdir(expanded_raw):
-            for cand in (os.path.join(expanded_raw, "orca"), os.path.join(expanded_raw, "bin", "orca")):
+            for cand in (
+                os.path.join(expanded_raw, "orca"),
+                os.path.join(expanded_raw, "bin", "orca"),
+            ):
                 if os.path.isfile(cand):
                     expanded_raw = cand
                     break
@@ -142,7 +147,11 @@ class OrcaRunner(BaseCalcRunner):
             return False
 
         extra_args = [
-            (os.path.abspath(shutil.which(tok)) if (tok.endswith("orca") and not os.path.isabs(tok) and shutil.which(tok)) else tok)
+            (
+                os.path.abspath(shutil.which(tok))
+                if (tok.endswith("orca") and not os.path.isabs(tok) and shutil.which(tok))
+                else tok
+            )
             for tok in route_cmd[1:]
         ]
         # ORCA truncates paths containing spaces (e.g. "Cannot open GBW file: /home/u/My"), so pass
@@ -254,7 +263,9 @@ class OrcaRunner(BaseCalcRunner):
         clean_path_parts = [p for p in raw_path_parts if not cls._is_conda_path(p)]
         raw_ld_parts = [p for p in os.environ.get(ld_var, "").split(os.pathsep) if p]
         clean_ld_parts = [p for p in raw_ld_parts if not cls._is_conda_path(p)]
-        had_conda = (len(clean_path_parts) != len(raw_path_parts)) or (len(clean_ld_parts) != len(raw_ld_parts))
+        had_conda = (len(clean_path_parts) != len(raw_path_parts)) or (
+            len(clean_ld_parts) != len(raw_ld_parts)
+        )
         clean_path_str = os.pathsep.join(clean_path_parts)
 
         import glob
@@ -376,7 +387,9 @@ class OrcaRunner(BaseCalcRunner):
         return env_out
 
     @classmethod
-    def check_mpi_health(cls, orca_bin: Optional[str] = None, force: bool = False) -> Tuple[bool, str]:
+    def check_mpi_health(
+        cls, orca_bin: Optional[str] = None, force: bool = False
+    ) -> Tuple[bool, str]:
         """Run a fast cached pre-flight check to verify whether multi-core MPI works."""
         if not force and cls._mpi_health_cache is not None:
             return cls._mpi_health_cache
@@ -429,7 +442,11 @@ class OrcaRunner(BaseCalcRunner):
                     note = f"OpenMPI {ver_str} ready (ORCA 5/6 prefers 4.1.x)"
                 res = (True, note)
             else:
-                detail = (proc.stderr or proc.stdout or f"exit {proc.returncode}").strip().splitlines()[0][:100]
+                detail = (
+                    (proc.stderr or proc.stdout or f"exit {proc.returncode}")
+                    .strip()
+                    .splitlines()[0][:100]
+                )
                 res = (False, f"OpenMPI self-test failed ({detail})")
         except (OSError, subprocess.SubprocessError) as exc:
             res = (False, f"OpenMPI self-test failed ({exc})")
@@ -524,7 +541,12 @@ class OrcaRunner(BaseCalcRunner):
                 logging.getLogger(__name__).debug("Ignored exception", exc_info=True)
             self._out_fh = None
 
-        if exit_code != 0 and self._requested_nprocs > 1 and not self._serial_fallback_used and self.input_file:
+        if (
+            exit_code != 0
+            and self._requested_nprocs > 1
+            and not self._serial_fallback_used
+            and self.input_file
+        ):
             combined_log = "\n".join(self._raw_log_buffer)
             if self._is_mpi_failure(combined_log):
                 try:
@@ -556,14 +578,24 @@ class OrcaRunner(BaseCalcRunner):
             stem = os.path.splitext(self.input_file)[0]
             gbw_file = f"{stem}.gbw"
             exec_token = (self.orca_bin or "orca").split()[0]
-            resolved_orca = shutil.which(exec_token) or (exec_token if os.path.isabs(exec_token) else "")
+            resolved_orca = shutil.which(exec_token) or (
+                exec_token if os.path.isabs(exec_token) else ""
+            )
             orca_dir = os.path.dirname(resolved_orca) if resolved_orca else ""
-            orca_2mkl = (os.path.join(orca_dir, "orca_2mkl") if orca_dir else None) or shutil.which("orca_2mkl")
+            orca_2mkl = (os.path.join(orca_dir, "orca_2mkl") if orca_dir else None) or shutil.which(
+                "orca_2mkl"
+            )
             if os.path.isfile(gbw_file) and orca_2mkl and os.path.isfile(orca_2mkl):
                 try:
                     import subprocess
+
                     stem_base = os.path.basename(stem)
-                    res_mkl = subprocess.run([orca_2mkl, stem_base, "-molden"], cwd=self.work_dir, capture_output=True, timeout=30)
+                    res_mkl = subprocess.run(
+                        [orca_2mkl, stem_base, "-molden"],
+                        cwd=self.work_dir,
+                        capture_output=True,
+                        timeout=30,
+                    )
                     molden_inp = f"{stem}.molden.input"
                     molden_std = f"{stem}.molden"
                     if not os.path.isfile(molden_inp):

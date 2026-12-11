@@ -55,22 +55,34 @@ class DAGStage:
 DAG_TEMPLATES: Dict[str, List[DAGStage]] = {
     "Opt → Freq (Minimum Guarantee)": [
         DAGStage("Geometry Optimization", "Opt", "Optimize structure to local stationary point"),
-        DAGStage("Harmonic Frequencies", "Freq", "Verify positive Hessian (0 imaginary frequencies)"),
+        DAGStage(
+            "Harmonic Frequencies", "Freq", "Verify positive Hessian (0 imaginary frequencies)"
+        ),
     ],
     "Opt → Freq → TD-DFT (UV-Vis Spectrum)": [
         DAGStage("Ground State Optimization", "Opt", "Optimize geometry to equilibrium minimum"),
         DAGStage("Frequency Check", "Freq", "Verify stationary ground state"),
-        DAGStage("TD-DFT Excitation", "TD-DFT", "Compute excited state energies & oscillator strengths"),
+        DAGStage(
+            "TD-DFT Excitation", "TD-DFT", "Compute excited state energies & oscillator strengths"
+        ),
     ],
     "TS Opt → Freq (1 Imag) → IRC (Path)": [
         DAGStage("Transition State Search", "TS", "Optimize to 1st-order saddle point"),
         DAGStage("Frequency Verification", "Freq", "Confirm exactly 1 imaginary frequency"),
-        DAGStage("Intrinsic Reaction Coordinate", "IRC", "Trace minimum energy path forward & backward"),
+        DAGStage(
+            "Intrinsic Reaction Coordinate", "IRC", "Trace minimum energy path forward & backward"
+        ),
     ],
     "DFT Opt → Freq → DLPNO-CCSD(T) Single Point": [
         DAGStage("DFT Geometry Optimization", "Opt", "B3LYP-D4 / def2-TZVP structure optimization"),
         DAGStage("DFT Thermochemistry", "Freq", "Thermal corrections and zero-point energy"),
-        DAGStage("High-Level Single Point", "SP", "DLPNO-CCSD(T) / def2-QZVPP benchmark electronic energy", method="DLPNO-CCSD(T)", basis="def2-QZVPP"),
+        DAGStage(
+            "High-Level Single Point",
+            "SP",
+            "DLPNO-CCSD(T) / def2-QZVPP benchmark electronic energy",
+            method="DLPNO-CCSD(T)",
+            basis="def2-QZVPP",
+        ),
     ],
 }
 
@@ -129,7 +141,11 @@ class VisualDAGCanvas(QtWidgets.QWidget):
         if not self.stages:
             painter.setPen(QtGui.QColor("#64748b"))
             painter.setFont(QtGui.QFont("DejaVu Sans", 11, QtGui.QFont.Weight.Medium))
-            painter.drawText(self.rect(), QtCore.Qt.AlignmentFlag.AlignCenter, "No stages in workflow DAG. Click '➕ Add Stage' to begin.")
+            painter.drawText(
+                self.rect(),
+                QtCore.Qt.AlignmentFlag.AlignCenter,
+                "No stages in workflow DAG. Click '➕ Add Stage' to begin.",
+            )
             return
 
         n_stages = len(self.stages)
@@ -164,24 +180,30 @@ class VisualDAGCanvas(QtWidgets.QWidget):
             # Arrow head
             tip_x = p2.x()
             tip_y = p2.y()
-            arrow_poly = QtGui.QPolygonF([
-                QtCore.QPointF(tip_x, tip_y),
-                QtCore.QPointF(tip_x - 8.0, tip_y - 5.0),
-                QtCore.QPointF(tip_x - 8.0, tip_y + 5.0),
-            ])
+            arrow_poly = QtGui.QPolygonF(
+                [
+                    QtCore.QPointF(tip_x, tip_y),
+                    QtCore.QPointF(tip_x - 8.0, tip_y - 5.0),
+                    QtCore.QPointF(tip_x - 8.0, tip_y + 5.0),
+                ]
+            )
             painter.drawPolygon(arrow_poly)
 
         # Third pass: Draw stage cards
         status_colors = {
-            "pending": (QtGui.QColor("#334155" if is_dark else "#cbd5e1"), QtGui.QColor("#94a3b8"), "⚪ Pending"),
+            "pending": (
+                QtGui.QColor("#334155" if is_dark else "#cbd5e1"),
+                QtGui.QColor("#94a3b8"),
+                "⚪ Pending",
+            ),
             "running": (QtGui.QColor("#0369a1"), QtGui.QColor("#38bdf8"), "🔄 Running..."),
             "success": (QtGui.QColor("#15803d"), QtGui.QColor("#4ade80"), "✔ Success"),
-            "failed":  (QtGui.QColor("#b91c1c"), QtGui.QColor("#f87171"), "✖ Failed"),
+            "failed": (QtGui.QColor("#b91c1c"), QtGui.QColor("#f87171"), "✖ Failed"),
         }
 
         for i, (st, rect) in enumerate(zip(self.stages, self.card_rects)):
-            is_sel = (i == self.selected_idx)
-            is_hov = (i == self.hover_idx)
+            is_sel = i == self.selected_idx
+            is_hov = i == self.hover_idx
 
             border_col, badge_col, badge_text = status_colors.get(
                 st.status, (QtGui.QColor("#475569"), QtGui.QColor("#94a3b8"), "⚪ Pending")
@@ -233,7 +255,9 @@ class VisualDAGCanvas(QtWidgets.QWidget):
             painter.setPen(QtGui.QColor("#e2e8f0" if is_dark else "#1e293b"))
             painter.drawText(
                 body_rect,
-                QtCore.Qt.AlignmentFlag.AlignTop | QtCore.Qt.AlignmentFlag.AlignLeft | QtCore.Qt.TextFlag.TextWordWrap,
+                QtCore.Qt.AlignmentFlag.AlignTop
+                | QtCore.Qt.AlignmentFlag.AlignLeft
+                | QtCore.Qt.TextFlag.TextWordWrap,
                 st.name,
             )
 
@@ -278,7 +302,15 @@ class VisualWorkflowDAGDialog(QtWidgets.QDialog):
         self.work_dir = work_dir or os.path.join(os.getcwd(), "workflow_run")
 
         self.stages: List[DAGStage] = [
-            DAGStage(st.name, st.job_type, st.description, st.method, st.basis, st.solvent, st.extra_keywords)
+            DAGStage(
+                st.name,
+                st.job_type,
+                st.description,
+                st.method,
+                st.basis,
+                st.solvent,
+                st.extra_keywords,
+            )
             for st in DAG_TEMPLATES["Opt → Freq (Minimum Guarantee)"]
         ]
         self.selected_idx: int = 0
@@ -438,7 +470,9 @@ class VisualWorkflowDAGDialog(QtWidgets.QDialog):
         bottom_bar = QtWidgets.QHBoxLayout()
 
         self.btn_run = QtWidgets.QPushButton("🚀 Execute Visual Workflow Pipeline")
-        self.btn_run.setStyleSheet("background-color: #0284c7; color: #fff; font-weight: bold; padding: 7px 18px;")
+        self.btn_run.setStyleSheet(
+            "background-color: #0284c7; color: #fff; font-weight: bold; padding: 7px 18px;"
+        )
         self.btn_run.clicked.connect(self._on_run_pipeline)
         bottom_bar.addWidget(self.btn_run)
 
@@ -521,7 +555,9 @@ class VisualWorkflowDAGDialog(QtWidgets.QDialog):
 
     def _on_remove_stage(self):
         if len(self.stages) <= 1:
-            QtWidgets.QMessageBox.warning(self, "Cannot Remove", "Pipeline must contain at least 1 stage.")
+            QtWidgets.QMessageBox.warning(
+                self, "Cannot Remove", "Pipeline must contain at least 1 stage."
+            )
             return
         self.stages.pop(self.selected_idx)
         self.selected_idx = max(0, min(self.selected_idx, len(self.stages) - 1))
@@ -551,7 +587,15 @@ class VisualWorkflowDAGDialog(QtWidgets.QDialog):
     def _on_preset_changed(self, name: str):
         if name in DAG_TEMPLATES:
             self.stages = [
-                DAGStage(st.name, st.job_type, st.description, st.method, st.basis, st.solvent, st.extra_keywords)
+                DAGStage(
+                    st.name,
+                    st.job_type,
+                    st.description,
+                    st.method,
+                    st.basis,
+                    st.solvent,
+                    st.extra_keywords,
+                )
                 for st in DAG_TEMPLATES[name]
             ]
             self.selected_idx = 0
@@ -560,7 +604,10 @@ class VisualWorkflowDAGDialog(QtWidgets.QDialog):
 
     def _on_save_recipe(self):
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Save Workflow Recipe", "my_workflow.json", "JSON Recipe Files (*.json);;All Files (*)"
+            self,
+            "Save Workflow Recipe",
+            "my_workflow.json",
+            "JSON Recipe Files (*.json);;All Files (*)",
         )
         if not path:
             return
@@ -573,7 +620,9 @@ class VisualWorkflowDAGDialog(QtWidgets.QDialog):
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
         if not os.environ.get("PYTEST_CURRENT_TEST"):
-            QtWidgets.QMessageBox.information(self, "Recipe Saved", f"Workflow recipe saved to {os.path.basename(path)}")
+            QtWidgets.QMessageBox.information(
+                self, "Recipe Saved", f"Workflow recipe saved to {os.path.basename(path)}"
+            )
 
     def _on_load_recipe(self):
         path, _ = QtWidgets.QFileDialog.getOpenFileName(
@@ -586,15 +635,17 @@ class VisualWorkflowDAGDialog(QtWidgets.QDialog):
 
         loaded_stages = []
         for s in data.get("stages", []):
-            loaded_stages.append(DAGStage(
-                name=s.get("name", "Stage"),
-                job_type=s.get("job_type", "Opt"),
-                description=s.get("description", ""),
-                method=s.get("method", ""),
-                basis=s.get("basis", ""),
-                solvent=s.get("solvent", ""),
-                extra_keywords=s.get("extra_keywords", ""),
-            ))
+            loaded_stages.append(
+                DAGStage(
+                    name=s.get("name", "Stage"),
+                    job_type=s.get("job_type", "Opt"),
+                    description=s.get("description", ""),
+                    method=s.get("method", ""),
+                    basis=s.get("basis", ""),
+                    solvent=s.get("solvent", ""),
+                    extra_keywords=s.get("extra_keywords", ""),
+                )
+            )
         if loaded_stages:
             self.stages = loaded_stages
             self.selected_idx = 0
@@ -646,7 +697,9 @@ class VisualWorkflowDAGDialog(QtWidgets.QDialog):
         if 0 <= stage_idx < len(self.stages):
             self.stages[stage_idx].status = "running"
             self.canvas.update()
-        self.lbl_status.setText(f"Running Stage {stage_idx + 1}/{len(self.stages)}: {stage_name}...")
+        self.lbl_status.setText(
+            f"Running Stage {stage_idx + 1}/{len(self.stages)}: {stage_name}..."
+        )
         self.lbl_status.setStyleSheet("font-weight: bold; font-size: 12px; color: #38bdf8;")
 
     def _on_stage_finished(self, stage_idx: int, stage_name: str, success: bool, msg: str):
@@ -678,6 +731,8 @@ class VisualWorkflowDAGDialog(QtWidgets.QDialog):
             )
             if not os.environ.get("PYTEST_CURRENT_TEST"):
                 QtWidgets.QMessageBox.information(
-                    self, "Geometry Adopted", "Optimized pipeline geometry adopted into main 3D editor!"
+                    self,
+                    "Geometry Adopted",
+                    "Optimized pipeline geometry adopted into main 3D editor!",
                 )
             self.accept()

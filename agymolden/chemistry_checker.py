@@ -55,13 +55,13 @@ def detect_system_ram_gb() -> int:
             stat = _MEMORYSTATUSEX()
             stat.dwLength = ctypes.sizeof(_MEMORYSTATUSEX)
             if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat)):
-                return max(1, int(round(stat.ullTotalPhys / (1024 ** 3))))
+                return max(1, int(round(stat.ullTotalPhys / (1024**3))))
         # macOS / POSIX fallback
         if hasattr(os, "sysconf"):
             pages = os.sysconf("SC_PHYS_PAGES")
             page_size = os.sysconf("SC_PAGE_SIZE")
             if pages > 0 and page_size > 0:
-                return max(1, int(round((pages * page_size) / (1024 ** 3))))
+                return max(1, int(round((pages * page_size) / (1024**3))))
     except Exception:
         pass
     return 4
@@ -98,7 +98,7 @@ def check_calculation_sanity(
     charge: int = 0,
     multiplicity: int = 1,
     basis_set: Optional[str] = None,
-    qm_package: Optional[str] = None
+    qm_package: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Run comprehensive chemical and physical sanity checks on a proposed calculation.
@@ -147,13 +147,15 @@ def check_calculation_sanity(
     n_electrons = total_nuclear_z - charge
 
     if n_electrons <= 0:
-        errors.append(f"Invalid electron count: {n_electrons} electrons (Nuclear Z={total_nuclear_z}, Charge={charge:+d}).")
+        errors.append(
+            f"Invalid electron count: {n_electrons} electrons (Nuclear Z={total_nuclear_z}, Charge={charge:+d})."
+        )
 
     # 2. Spin Multiplicity Consistency
     # (2S + 1): n_electrons and (multiplicity - 1) must have identical parity!
     if n_electrons > 0:
-        is_even_electrons = (n_electrons % 2 == 0)
-        is_odd_mult = (multiplicity % 2 == 1)
+        is_even_electrons = n_electrons % 2 == 0
+        is_odd_mult = multiplicity % 2 == 1
 
         if is_even_electrons and not is_odd_mult:
             errors.append(
@@ -169,7 +171,7 @@ def check_calculation_sanity(
         # High spin warning
         if multiplicity > 4:
             warnings.append(
-                f"High spin state: Multiplicity {multiplicity} (2S+1 = {multiplicity}, {multiplicity-1} unpaired electrons). "
+                f"High spin state: Multiplicity {multiplicity} (2S+1 = {multiplicity}, {multiplicity - 1} unpaired electrons). "
                 f"Confirm this is intentional and not a ground state."
             )
 
@@ -188,16 +190,22 @@ def check_calculation_sanity(
                     clashing_pairs.append((i, j, norm_symbols[i], norm_symbols[j], d))
 
         if clashing_pairs:
-            clash_desc = ", ".join(f"{s1}{i+1}–{s2}{j+1} ({d:.2f} Å)" for i, j, s1, s2, d in clashing_pairs[:3])
+            clash_desc = ", ".join(
+                f"{s1}{i + 1}–{s2}{j + 1} ({d:.2f} Å)" for i, j, s1, s2, d in clashing_pairs[:3]
+            )
             errors.append(
                 f"Atomic clash detected: {len(clashing_pairs)} atom pair(s) are unphysically close (< 0.68 Å): {clash_desc}. "
                 f"Check geometry coordinates or run Force Field pre-optimization (Ctrl+M)."
             )
         elif min_dist < 0.85:
-            warnings.append(f"Very short interatomic distance detected (closest atoms are {min_dist:.2f} Å apart).")
+            warnings.append(
+                f"Very short interatomic distance detected (closest atoms are {min_dist:.2f} Å apart)."
+            )
 
     # 4. Basis Set & Heavy Element Advice
-    heavy_elements = [s for s in norm_symbols if ELEMENT_DATA.get(s, {}).get("atomic_number", 0) > 36]
+    heavy_elements = [
+        s for s in norm_symbols if ELEMENT_DATA.get(s, {}).get("atomic_number", 0) > 36
+    ]
     if heavy_elements and basis_set:
         basis_upper = basis_set.upper()
         # Common Pople sets without relativistic ECPs

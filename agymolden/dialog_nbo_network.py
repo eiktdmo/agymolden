@@ -44,9 +44,13 @@ class NBONetworkDialog(QtWidgets.QDialog):
 
         # Header Frame
         header = QtWidgets.QFrame()
-        header.setStyleSheet("background-color: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px;")
+        header.setStyleSheet(
+            "background-color: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px;"
+        )
         h_lay = QtWidgets.QVBoxLayout(header)
-        h_title = QtWidgets.QLabel("<b>Natural Bond Orbital (NBO) Second-Order Perturbation E(2) Network</b>")
+        h_title = QtWidgets.QLabel(
+            "<b>Natural Bond Orbital (NBO) Second-Order Perturbation E(2) Network</b>"
+        )
         h_title.setStyleSheet("font-size: 14px; color: #38bdf8;")
         h_desc = QtWidgets.QLabel(
             "Visualizes stereoelectronic donor-acceptor delocalizations (n → σ*, σ → σ* hyperconjugation, n → π*). "
@@ -71,7 +75,9 @@ class NBONetworkDialog(QtWidgets.QDialog):
         f_box.addSpacing(15)
         f_box.addWidget(QtWidgets.QLabel("<b>Layout Style:</b>"))
         self.combo_layout = QtWidgets.QComboBox()
-        self.combo_layout.addItems(["Bipartite (Donor Left → Acceptor Right)", "Circular / Chord Graph"])
+        self.combo_layout.addItems(
+            ["Bipartite (Donor Left → Acceptor Right)", "Circular / Chord Graph"]
+        )
         self.combo_layout.currentIndexChanged.connect(self.update_network_plot)
         f_box.addWidget(self.combo_layout)
 
@@ -108,8 +114,15 @@ class NBONetworkDialog(QtWidgets.QDialog):
         filtered = [item for item in self.interactions if item.energy_kcal >= min_e]
 
         if not filtered:
-            ax.text(0.5, 0.5, f"No interactions found with E(2) ≥ {min_e:.1f} kcal/mol.\nTry lowering the threshold or load an NBO output file.",
-                    color="#94a3b8", ha="center", va="center", fontsize=11)
+            ax.text(
+                0.5,
+                0.5,
+                f"No interactions found with E(2) ≥ {min_e:.1f} kcal/mol.\nTry lowering the threshold or load an NBO output file.",
+                color="#94a3b8",
+                ha="center",
+                va="center",
+                fontsize=11,
+            )
             ax.set_axis_off()
             self.lbl_stats.setText("0 interactions displayed.")
             self.canvas.draw()
@@ -140,8 +153,17 @@ class NBONetworkDialog(QtWidgets.QDialog):
                 ax.plot(nx, ny, "o", color=col, markersize=10, zorder=5)
                 # Label
                 ha = "left" if nx >= 0 else "right"
-                ax.text(nx * 1.15, ny * 1.15, n_name, color=col, fontsize=8, fontweight="bold",
-                        ha=ha, va="center", zorder=6)
+                ax.text(
+                    nx * 1.15,
+                    ny * 1.15,
+                    n_name,
+                    color=col,
+                    fontsize=8,
+                    fontweight="bold",
+                    ha=ha,
+                    va="center",
+                    zorder=6,
+                )
 
             # Draw curved chords
             max_e = max(item.energy_kcal for item in top_items)
@@ -152,14 +174,18 @@ class NBONetworkDialog(QtWidgets.QDialog):
                     lw = max(1.0, (item.energy_kcal / max_e) * 4.5)
                     # Bezier chord via origin
                     t_vals = np.linspace(0, 1, 25)
-                    cx = (1 - t_vals)**2 * p1[0] + t_vals**2 * p2[0]
-                    cy = (1 - t_vals)**2 * p1[1] + t_vals**2 * p2[1]
+                    cx = (1 - t_vals) ** 2 * p1[0] + t_vals**2 * p2[0]
+                    cy = (1 - t_vals) ** 2 * p1[1] + t_vals**2 * p2[1]
                     ax.plot(cx, cy, color="#22c55e", alpha=0.65, linewidth=lw)
 
             ax.set_xlim(-1.6, 1.6)
             ax.set_ylim(-1.6, 1.6)
-            ax.set_title(f"NBO E(2) Chord Graph ({len(top_items)} interactions ≥ {min_e:.1f} kcal/mol)",
-                         color="#f8fafc", fontweight="bold", pad=12)
+            ax.set_title(
+                f"NBO E(2) Chord Graph ({len(top_items)} interactions ≥ {min_e:.1f} kcal/mol)",
+                color="#f8fafc",
+                fontweight="bold",
+                pad=12,
+            )
         else:
             # Bipartite Layout
             y_donors = np.linspace(len(donors), 1, len(donors)) if donors else []
@@ -176,44 +202,97 @@ class NBONetworkDialog(QtWidgets.QDialog):
                 p2 = pos_acc.get(item.acceptor_label)
                 if p1 and p2:
                     lw = max(1.0, (item.energy_kcal / max_e) * 4.5)
-                    ax.plot([p1[0], p2[0]], [p1[1], p2[1]], color="#22c55e", alpha=0.6, linewidth=lw)
+                    ax.plot(
+                        [p1[0], p2[0]], [p1[1], p2[1]], color="#22c55e", alpha=0.6, linewidth=lw
+                    )
                     # Midpoint annotation for strongest interactions
                     if item.energy_kcal >= 8.0:
                         mx = (p1[0] + p2[0]) / 2.0
                         my = (p1[1] + p2[1]) / 2.0
-                        ax.text(mx, my, f"{item.energy_kcal:.1f}", color="#86efac", fontsize=7, ha="center")
+                        ax.text(
+                            mx,
+                            my,
+                            f"{item.energy_kcal:.1f}",
+                            color="#86efac",
+                            fontsize=7,
+                            ha="center",
+                        )
 
             # Draw Donor Nodes
             for name, (nx, ny) in pos_don.items():
                 ax.plot(nx, ny, "o", color="#38bdf8", markersize=9, zorder=5)
-                ax.text(nx - 0.08, ny, name, color="#38bdf8", ha="right", va="center", fontsize=8, fontweight="bold")
+                ax.text(
+                    nx - 0.08,
+                    ny,
+                    name,
+                    color="#38bdf8",
+                    ha="right",
+                    va="center",
+                    fontsize=8,
+                    fontweight="bold",
+                )
 
             # Draw Acceptor Nodes
             for name, (nx, ny) in pos_acc.items():
                 ax.plot(nx, ny, "o", color="#f43f5e", markersize=9, zorder=5)
-                ax.text(nx + 0.08, ny, name, color="#f43f5e", ha="left", va="center", fontsize=8, fontweight="bold")
+                ax.text(
+                    nx + 0.08,
+                    ny,
+                    name,
+                    color="#f43f5e",
+                    ha="left",
+                    va="center",
+                    fontsize=8,
+                    fontweight="bold",
+                )
 
             ax.set_xlim(0.2, 3.8)
             y_top = max(len(donors), len(acceptors)) + 1
             ax.set_ylim(0, y_top)
 
-            ax.text(1.0, y_top - 0.4, "Donors (i)\n[n, σ, π]", color="#38bdf8", ha="center", fontweight="bold", fontsize=10)
-            ax.text(3.0, y_top - 0.4, "Acceptors (j)\n[σ*, π*]", color="#f43f5e", ha="center", fontweight="bold", fontsize=10)
-            ax.set_title(f"NBO Second-Order Perturbation Network ({len(top_items)} delocalizations ≥ {min_e:.1f} kcal/mol)",
-                         color="#f8fafc", fontweight="bold", pad=12)
+            ax.text(
+                1.0,
+                y_top - 0.4,
+                "Donors (i)\n[n, σ, π]",
+                color="#38bdf8",
+                ha="center",
+                fontweight="bold",
+                fontsize=10,
+            )
+            ax.text(
+                3.0,
+                y_top - 0.4,
+                "Acceptors (j)\n[σ*, π*]",
+                color="#f43f5e",
+                ha="center",
+                fontweight="bold",
+                fontsize=10,
+            )
+            ax.set_title(
+                f"NBO Second-Order Perturbation Network ({len(top_items)} delocalizations ≥ {min_e:.1f} kcal/mol)",
+                color="#f8fafc",
+                fontweight="bold",
+                pad=12,
+            )
 
         ax.set_axis_off()
         self.fig.tight_layout()
         self.canvas.draw()
 
         total_e2 = sum(item.energy_kcal for item in filtered)
-        self.lbl_stats.setText(f"Showing top {len(top_items)} of {len(filtered)} interactions | Total Delocalization E(2): {total_e2:.1f} kcal/mol")
+        self.lbl_stats.setText(
+            f"Showing top {len(top_items)} of {len(filtered)} interactions | Total Delocalization E(2): {total_e2:.1f} kcal/mol"
+        )
 
     def _on_save_diagram(self):
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Save NBO Network Diagram", "nbo_network.svg",
-            "Scalable Vector Graphics (*.svg);;Portable Network Graphics (*.png);;PDF (*.pdf)"
+            self,
+            "Save NBO Network Diagram",
+            "nbo_network.svg",
+            "Scalable Vector Graphics (*.svg);;Portable Network Graphics (*.png);;PDF (*.pdf)",
         )
         if path:
             self.fig.savefig(path, dpi=300, bbox_inches="tight")
-            QtWidgets.QMessageBox.information(self, "Diagram Saved", f"Diagram successfully exported to:\n{path}")
+            QtWidgets.QMessageBox.information(
+                self, "Diagram Saved", f"Diagram successfully exported to:\n{path}"
+            )

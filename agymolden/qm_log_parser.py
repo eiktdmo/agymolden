@@ -36,31 +36,44 @@ class QMLogParseResult:
     program_name: str
     symbols: List[str]
     trajectory_coords: List[np.ndarray]  # List of (n_atoms, 3) arrays
-    trajectory_energies: List[float]    # Energies in eV or kcal/mol
+    trajectory_energies: List[float]  # Energies in eV or kcal/mol
     vibrational_analysis: Optional[VibrationalAnalysis]
     converged: bool = True
     comment: str = ""
     charges: Optional[np.ndarray] = None  # Atomic partial charges (e.g. CHELPG / Mulliken)
     et_energies: Optional[List[float]] = None  # Excited state transition energies in cm^-1 or nm
-    et_oscs: Optional[List[float]] = None      # Oscillator strengths f
-    nuclear_forces: Optional[np.ndarray] = None  # Nuclear Cartesian forces / gradients (n_atoms, 3) in Ha/Bohr or eV/A
+    et_oscs: Optional[List[float]] = None
+    et_transitions: Optional[List[str]] = None  # Dominant MO transitions per state  # Oscillator strengths f
+    nuclear_forces: Optional[np.ndarray] = (
+        None  # Nuclear Cartesian forces / gradients (n_atoms, 3) in Ha/Bohr or eV/A
+    )
     homo_ev: Optional[float] = None
     lumo_ev: Optional[float] = None
     dipole_debye: Optional[float] = None
     zpe_ha: Optional[float] = None
     enthalpy_ha: Optional[float] = None
     gibbs_ha: Optional[float] = None
-    orbitals: Optional[List[Any]] = None  # List of MoldenMO objects if orbitals were present in the QM log
+    orbitals: Optional[List[Any]] = (
+        None  # List of MoldenMO objects if orbitals were present in the QM log
+    )
     homo_idx: Optional[int] = None
     is_irc: bool = False
-    irc_path_points: Optional[List[float]] = None  # Reaction coordinate values along IRC (e.g. amu^(1/2)*Bohr)
-    irc_pathway: Optional[Any] = None  # Assembled IRCPathway object with barriers and landmark indices
+    irc_path_points: Optional[List[float]] = (
+        None  # Reaction coordinate values along IRC (e.g. amu^(1/2)*Bohr)
+    )
+    irc_pathway: Optional[Any] = (
+        None  # Assembled IRCPathway object with barriers and landmark indices
+    )
     trajectory_max_forces: Optional[List[float]] = None  # Per-step max atomic force norm (Ha/Bohr)
     trajectory_rms_forces: Optional[List[float]] = None  # Per-step RMS atomic force norm (Ha/Bohr)
-    nmr_shieldings: Optional[List[Dict[str, Any]]] = None  # [{'atom_index': int, 'symbol': str, 'sigma_iso': float, 'anisotropy': float}]
+    nmr_shieldings: Optional[List[Dict[str, Any]]] = (
+        None  # [{'atom_index': int, 'symbol': str, 'sigma_iso': float, 'anisotropy': float}]
+    )
 
 
-def _extract_nmr_shieldings_from_text(text: str, symbols: Optional[List[str]] = None) -> Optional[List[Dict[str, Any]]]:
+def _extract_nmr_shieldings_from_text(
+    text: str, symbols: Optional[List[str]] = None
+) -> Optional[List[Dict[str, Any]]]:
     """
     Extract isotropic NMR chemical shielding tensors (sigma_iso in ppm) from ORCA, Gaussian, or Q-Chem output text.
     Returns a list of dicts: [{'atom_index': 0-based int, 'symbol': str, 'sigma_iso': float, 'anisotropy': float}].
@@ -76,19 +89,26 @@ def _extract_nmr_shieldings_from_text(text: str, symbols: Optional[List[str]] = 
     #      0       C          154.321        25.123
     sec_orca = text.rfind("CHEMICAL SHIELDING SUMMARY")
     if sec_orca != -1:
-        blk = text[sec_orca:sec_orca + 15000]
-        for m in re.finditer(r'^\s*(\d+)\s+([A-Z][a-z]?)\s+([+-]?\d+\.\d+)\s+([+-]?\d+\.\d+)', blk, re.MULTILINE):
+        blk = text[sec_orca : sec_orca + 15000]
+        for m in re.finditer(
+            r"^\s*(\d+)\s+([A-Z][a-z]?)\s+([+-]?\d+\.\d+)\s+([+-]?\d+\.\d+)", blk, re.MULTILINE
+        ):
             at_idx = int(m.group(1))
             sym = m.group(2)
             iso = float(m.group(3))
             aniso = float(m.group(4))
-            results[at_idx] = {"atom_index": at_idx, "symbol": sym, "sigma_iso": iso, "anisotropy": aniso}
+            results[at_idx] = {
+                "atom_index": at_idx,
+                "symbol": sym,
+                "sigma_iso": iso,
+                "anisotropy": aniso,
+            }
 
     # 2. Gaussian GIAO format:
     #   "  1  C    Isotropic =   187.4521   Anisotropy =    12.3456"
     if not results:
         for m in re.finditer(
-            r'^\s*(\d+)\s+([A-Z][a-z]?)\s+Isotropic\s*=\s*([+-]?\d+\.\d+)\s+Anisotropy\s*=\s*([+-]?\d+\.\d+)',
+            r"^\s*(\d+)\s+([A-Z][a-z]?)\s+Isotropic\s*=\s*([+-]?\d+\.\d+)\s+Anisotropy\s*=\s*([+-]?\d+\.\d+)",
             text,
             re.MULTILINE,
         ):
@@ -96,7 +116,12 @@ def _extract_nmr_shieldings_from_text(text: str, symbols: Optional[List[str]] = 
             sym = m.group(2)
             iso = float(m.group(3))
             aniso = float(m.group(4))
-            results[at_idx] = {"atom_index": at_idx, "symbol": sym, "sigma_iso": iso, "anisotropy": aniso}
+            results[at_idx] = {
+                "atom_index": at_idx,
+                "symbol": sym,
+                "sigma_iso": iso,
+                "anisotropy": aniso,
+            }
 
     if not results:
         return None
@@ -115,35 +140,50 @@ def _extract_thermo_and_frontier_from_text(text: str) -> Dict[str, Optional[floa
         "lumo_ev": None,
     }
     # ORCA / PySCF / Gaussian ZPE (in Eh / Ha)
-    m_zpe = re.findall(r'(?:Zero point energy|Zero-point correction|ZPE)\s*[:.=]*\s*([+-]?\d+\.\d+)\s*(?:Eh|Ha|Hartree)?', text, re.IGNORECASE)
+    m_zpe = re.findall(
+        r"(?:Zero point energy|Zero-point correction|ZPE)\s*[:.=]*\s*([+-]?\d+\.\d+)\s*(?:Eh|Ha|Hartree)?",
+        text,
+        re.IGNORECASE,
+    )
     if m_zpe:
         try:
             info["zpe_ha"] = float(m_zpe[-1])
         except ValueError:
             pass
     # Total Enthalpy (ORCA: "Total enthalpy ... -76.123456 Eh", PySCF: "Enthalpy (H = E + ZPE + E_trans + ...) -76.123456 Eh")
-    m_h = re.findall(r'(?:Total enthalpy|Sum of electronic and thermal Enthalpies|H_tot|\bEnthalpy\b[^\n]*?)\s*[:.=]*\s*([+-]?\d+\.\d+)\s*(?:Eh|Ha)', text, re.IGNORECASE)
+    m_h = re.findall(
+        r"(?:Total enthalpy|Sum of electronic and thermal Enthalpies|H_tot|\bEnthalpy\b[^\n]*?)\s*[:.=]*\s*([+-]?\d+\.\d+)\s*(?:Eh|Ha)",
+        text,
+        re.IGNORECASE,
+    )
     if m_h:
         try:
             info["enthalpy_ha"] = float(m_h[-1])
         except ValueError:
             pass
     # Final Gibbs free energy (ORCA: "Final Gibbs free energy ... -76.145678 Eh", PySCF: "Gibbs free energy ... -76.145678 Eh")
-    m_g = re.findall(r'(?:Final Gibbs free energy|Sum of electronic and thermal Free Energies|G_tot|Gibbs free energy[^\n]*?)\s*[:.=]*\s*([+-]?\d+\.\d+)\s*(?:Eh|Ha)', text, re.IGNORECASE)
+    m_g = re.findall(
+        r"(?:Final Gibbs free energy|Sum of electronic and thermal Free Energies|G_tot|Gibbs free energy[^\n]*?)\s*[:.=]*\s*([+-]?\d+\.\d+)\s*(?:Eh|Ha)",
+        text,
+        re.IGNORECASE,
+    )
     if m_g:
         try:
             info["gibbs_ha"] = float(m_g[-1])
         except ValueError:
             pass
     # Dipole Magnitude in Debye (ORCA: "Magnitude (Debye) : 1.8543", PySCF: "Dipole moment(X, Y, Z, Debye): 0.00, 0.00, 1.85")
-    m_dip = re.findall(r'Magnitude\s*\(Debye\)\s*:\s*([0-9]+\.[0-9]+)', text, re.IGNORECASE)
+    m_dip = re.findall(r"Magnitude\s*\(Debye\)\s*:\s*([0-9]+\.[0-9]+)", text, re.IGNORECASE)
     if m_dip:
         try:
             info["dipole_debye"] = float(m_dip[-1])
         except ValueError:
             pass
     else:
-        m_dip_pyscf = re.findall(r'Dipole moment\(X,\s*Y,\s*Z,\s*Debye\):\s*([+-]?\d+\.\d+),\s*([+-]?\d+\.\d+),\s*([+-]?\d+\.\d+)', text)
+        m_dip_pyscf = re.findall(
+            r"Dipole moment\(X,\s*Y,\s*Z,\s*Debye\):\s*([+-]?\d+\.\d+),\s*([+-]?\d+\.\d+),\s*([+-]?\d+\.\d+)",
+            text,
+        )
         if m_dip_pyscf:
             try:
                 dx, dy, dz = (float(x) for x in m_dip_pyscf[-1])
@@ -152,7 +192,7 @@ def _extract_thermo_and_frontier_from_text(text: str) -> Dict[str, Optional[floa
                 pass
     # PySCF / ORCA HOMO & LUMO
     # PySCF: "HOMO (A) = -0.5042315 Ha  LUMO (A) = 0.123456 Ha" or "HOMO = -0.5042315  LUMO = 0.123456"
-    m_hl = re.findall(r'HOMO[^\n=]*=\s*([+-]?\d+\.\d+)[^\n]*?LUMO[^\n=]*=\s*([+-]?\d+\.\d+)', text)
+    m_hl = re.findall(r"HOMO[^\n=]*=\s*([+-]?\d+\.\d+)[^\n]*?LUMO[^\n=]*=\s*([+-]?\d+\.\d+)", text)
     if m_hl:
         try:
             h_val, l_val = float(m_hl[-1][0]), float(m_hl[-1][1])
@@ -170,10 +210,13 @@ def can_parse_with_cclib() -> bool:
 
 
 _ZOPT_EVAL_RE = re.compile(
-    r'^\s*Eval\s+(\d+)\s+\[[^\]]*\]\s+(.*?)\s+E\s*=\s*([+-]?\d+\.\d+)\s*Ha(.*)$', re.MULTILINE)
+    r"^\s*Eval\s+(\d+)\s+\[[^\]]*\]\s+(.*?)\s+E\s*=\s*([+-]?\d+\.\d+)\s*Ha(.*)$", re.MULTILINE
+)
 
 
-def _zopt_trajectory(text: str, zatoms) -> Optional[Tuple[List[str], List[np.ndarray], List[float]]]:
+def _zopt_trajectory(
+    text: str, zatoms
+) -> Optional[Tuple[List[str], List[np.ndarray], List[float]]]:
     """Rebuild a newBRORSEN ZOPT (Z-matrix, energy-only) optimization path.
 
     The log prints only the optimized Z-matrix variables per energy evaluation
@@ -184,18 +227,26 @@ def _zopt_trajectory(text: str, zatoms) -> Optional[Tuple[List[str], List[np.nda
     import copy
 
     from .zmatrix import zmatrix_to_cartesian
+
     if not zatoms or "ZOPT" not in text:
         return None
     # Chained jobs restart "Eval 1" in every stage; a --resume repeats the same stage
     # (same "[STAGE n]" number, "[cached]" evals). Key evaluations on (stage, eval).
-    stage_marks = [(m.start(), int(m.group(1)))
-                   for m in re.finditer(r'\[STAGE\s+(\d+)\]\s+EXECUTING', text, re.IGNORECASE)]
+    stage_marks = [
+        (m.start(), int(m.group(1)))
+        for m in re.finditer(r"\[STAGE\s+(\d+)\]\s+EXECUTING", text, re.IGNORECASE)
+    ]
     evals = []
     for m in _ZOPT_EVAL_RE.finditer(text):
-        vals = dict((k, float(v)) for k, v in re.findall(r'([A-Za-z_]\w*)\s*=\s*([+-]?\d+(?:\.\d*)?)', m.group(2)))
+        vals = dict(
+            (k, float(v))
+            for k, v in re.findall(r"([A-Za-z_]\w*)\s*=\s*([+-]?\d+(?:\.\d*)?)", m.group(2))
+        )
         if vals:
             stage = max([st for pos, st in stage_marks if pos < m.start()] or [1])
-            evals.append(((stage, int(m.group(1))), vals, float(m.group(3)), "<- best" in m.group(4)))
+            evals.append(
+                ((stage, int(m.group(1))), vals, float(m.group(3)), "<- best" in m.group(4))
+            )
     if not evals:
         return None
     seen, path = set(), []
@@ -233,7 +284,9 @@ def parse_brorsen_logfile(path: str) -> Optional[QMLogParseResult]:
     except Exception:
         return None
 
-    is_brorsen = ("newBRORSEN" in text or "POSHF" in text or "newBRORSEN OPTIMIZATION SUMMARY" in text)
+    is_brorsen = (
+        "newBRORSEN" in text or "POSHF" in text or "newBRORSEN OPTIMIZATION SUMMARY" in text
+    )
     is_pyscf = (
         "converged SCF energy =" in text
         or "SCF Total Energy:" in text
@@ -248,36 +301,32 @@ def parse_brorsen_logfile(path: str) -> Optional[QMLogParseResult]:
     base_name = os.path.splitext(os.path.basename(path))[0]
 
     # Find job names
-    job_names = re.findall(r'\[STAGE\s+\d+\]\s+EXECUTING:\s*(\S+)', text, re.IGNORECASE)
+    job_names = re.findall(r"\[STAGE\s+\d+\]\s+EXECUTING:\s*(\S+)", text, re.IGNORECASE)
     if not job_names:
-        job_names = re.findall(r'###\s+\[Stage\s+\d+\]:\s*(\S+)', text, re.IGNORECASE)
+        job_names = re.findall(r"###\s+\[Stage\s+\d+\]:\s*(\S+)", text, re.IGNORECASE)
 
     # Extract energies (Hartree to eV conversion: 1 Ha = 27.211386245988 eV)
     ha_to_ev = 27.211386245988
     # Search for all step-wise or cycle energies e.g.
     # "cycle 1: E = -40.1986689506" or "Step 0 : ... Energy = -40.1986689506"
     cycle_energy_matches = re.findall(
-        r'cycle\s+\d+:\s*E\s*=\s*([+-]?\d+\.\d+)',
-        text,
-        re.IGNORECASE
+        r"cycle\s+\d+:\s*E\s*=\s*([+-]?\d+\.\d+)", text, re.IGNORECASE
     )
     if not cycle_energy_matches:
         cycle_energy_matches = re.findall(
-            r'Step\s+\d+\s*:.*?Energy\s*=\s*([+-]?\d+\.\d+)',
-            text,
-            re.IGNORECASE
+            r"Step\s+\d+\s*:.*?Energy\s*=\s*([+-]?\d+\.\d+)", text, re.IGNORECASE
         )
     if not cycle_energy_matches:
         cycle_energy_matches = re.findall(
-            r'(?:Converged\s+(?:\S+\s+)?Energy|Optimized Energy|Final Conventional Energy)\s*(?:\([^)]*\))?\s*:\s*([+-]?\d+\.\d+)\s*Ha',
+            r"(?:Converged\s+(?:\S+\s+)?Energy|Optimized Energy|Final Conventional Energy)\s*(?:\([^)]*\))?\s*:\s*([+-]?\d+\.\d+)\s*Ha",
             text,
-            re.IGNORECASE
+            re.IGNORECASE,
         )
     if not cycle_energy_matches:
         cycle_energy_matches = re.findall(
-            r'(?:converged\s+SCF\s+energy\s*=|(?:SCF|MP2|CCSD(?:\(T\))?)\s+Total\s+Energy:)\s*([+-]?\d+\.\d+)',
+            r"(?:converged\s+SCF\s+energy\s*=|(?:SCF|MP2|CCSD(?:\(T\))?)\s+Total\s+Energy:)\s*([+-]?\d+\.\d+)",
             text,
-            re.IGNORECASE
+            re.IGNORECASE,
         )
 
     traj_energies = [float(e) * ha_to_ev for e in cycle_energy_matches]
@@ -289,7 +338,8 @@ def parse_brorsen_logfile(path: str) -> Optional[QMLogParseResult]:
 
     # Priority A: Check for companion trajectory / checkpoint file <job>_checkpoint.xyz
     from .zmatrix import parse_multi_xyz, parse_xyz
-    for jn in (job_names + [base_name]):
+
+    for jn in job_names + [base_name]:
         chk_candidate = os.path.join(base_dir, f"{jn}_checkpoint.xyz")
         if os.path.isfile(chk_candidate):
             try:
@@ -309,7 +359,7 @@ def parse_brorsen_logfile(path: str) -> Optional[QMLogParseResult]:
 
     # Check for companion artifact <job>_final.xyz
     if final_coords is None or len(traj_coords) <= 1:
-        for jn in (job_names + [base_name]):
+        for jn in job_names + [base_name]:
             xyz_candidate = os.path.join(base_dir, f"{jn}_final.xyz")
             if os.path.isfile(xyz_candidate):
                 try:
@@ -326,8 +376,8 @@ def parse_brorsen_logfile(path: str) -> Optional[QMLogParseResult]:
     # Priority B: Check for "Final Cartesian Coordinates (Angstrom):" or "Cartesian Coordinates (Angstrom):" or PySCF "atoms / geometry" in text
     if final_coords is None:
         coord_blocks = re.findall(
-            r'(?:Final\s+)?Cartesian\s+Coordinates\s*\((?:Angstrom|Angs|A)\):\s*\n((?:\s*[A-Za-z]{1,2}\s+[-+]?\d+\.\d+\s+[-+]?\d+\.\d+\s+[-+]?\d+\.\d+\s*\n)+)',
-            text
+            r"(?:Final\s+)?Cartesian\s+Coordinates\s*\((?:Angstrom|Angs|A)\):\s*\n((?:\s*[A-Za-z]{1,2}\s+[-+]?\d+\.\d+\s+[-+]?\d+\.\d+\s+[-+]?\d+\.\d+\s*\n)+)",
+            text,
         )
         for blk in coord_blocks:
             syms = []
@@ -350,7 +400,7 @@ def parse_brorsen_logfile(path: str) -> Optional[QMLogParseResult]:
     if final_coords is None:
         # Check PySCF verbose=4 atom coordinate table: "   1 O       0.000000    0.000000    0.117300"
         pyscf_at_blocks = re.findall(
-            r'(?:^\s*\d+\s+[A-Z][a-z]?\s+[-+]?\d+\.\d+\s+[-+]?\d+\.\d+\s+[-+]?\d+\.\d+[^\n]*\n)+',
+            r"(?:^\s*\d+\s+[A-Z][a-z]?\s+[-+]?\d+\.\d+\s+[-+]?\d+\.\d+\s+[-+]?\d+\.\d+[^\n]*\n)+",
             text,
             re.MULTILINE,
         )
@@ -380,7 +430,13 @@ def parse_brorsen_logfile(path: str) -> Optional[QMLogParseResult]:
                     m_at = re.search(r'mol\.atom\s*=\s*"""(.*?)"""', py_txt, re.DOTALL)
                     if m_at:
                         syms, crds = [], []
-                        for l in m_at.group(1).replace(";", "\n").replace("'", "").replace('"', "").splitlines():
+                        for l in (
+                            m_at.group(1)
+                            .replace(";", "\n")
+                            .replace("'", "")
+                            .replace('"', "")
+                            .splitlines()
+                        ):
                             p = l.split()
                             if len(p) >= 4 and p[0].capitalize() in ELEMENT_DATA:
                                 syms.append(p[0].capitalize())
@@ -393,22 +449,28 @@ def parse_brorsen_logfile(path: str) -> Optional[QMLogParseResult]:
                     log.debug("Failed parsing py candidate %s: %s", py_cand, e)
         if final_coords is None:
             import glob
+
             # Check explicitly declared generated artifacts in log
-            artifact_moldens = re.findall(r'\[Artifact Generated\]\s*(\S+\.molden)', text, re.IGNORECASE)
+            artifact_moldens = re.findall(
+                r"\[Artifact Generated\]\s*(\S+\.molden)", text, re.IGNORECASE
+            )
             molden_candidates = [os.path.join(base_dir, art) for art in artifact_moldens]
 
             # Also check job_names glob and base_name
-            for jn in (job_names + [base_name]):
+            for jn in job_names + [base_name]:
                 molden_candidates.extend(glob.glob(os.path.join(base_dir, f"{jn}*.molden")))
-            molden_candidates.extend([
-                os.path.join(base_dir, f"{base_name}.molden"),
-                os.path.join(base_dir, "orbitals.molden"),
-            ])
+            molden_candidates.extend(
+                [
+                    os.path.join(base_dir, f"{base_name}.molden"),
+                    os.path.join(base_dir, "orbitals.molden"),
+                ]
+            )
 
             for m_cand in molden_candidates:
                 if os.path.isfile(m_cand):
                     try:
                         from .volumetric import parse_molden_file
+
                         md = parse_molden_file(m_cand)
                         if md and md.symbols and len(md.coords) == len(md.symbols):
                             symbols = md.symbols
@@ -421,7 +483,7 @@ def parse_brorsen_logfile(path: str) -> Optional[QMLogParseResult]:
             # Check for diatom distance in text: "Distance R(Li1 - H2) : 1.615306 A"
             if final_coords is None:
                 m_diatom = re.search(
-                    r'Distance\s+R\(([A-Za-z]{1,2})\d*\s*-\s*([A-Za-z]{1,2})\d*\)\s*:\s*([+-]?\d+\.\d+)\s*A',
+                    r"Distance\s+R\(([A-Za-z]{1,2})\d*\s*-\s*([A-Za-z]{1,2})\d*\)\s*:\s*([+-]?\d+\.\d+)\s*A",
                     text,
                     re.IGNORECASE,
                 )
@@ -437,7 +499,7 @@ def parse_brorsen_logfile(path: str) -> Optional[QMLogParseResult]:
     # If we have optimization steps or only final coordinates, get initial structure as step 0 if available!
     init_coords = None
     inp_candidate = os.path.join(base_dir, f"{base_name}.inp")
-    m_inp = re.search(r'input:\s*(\S+\.inp)', text)
+    m_inp = re.search(r"input:\s*(\S+\.inp)", text)
     if m_inp:
         inp_ref = os.path.join(base_dir, m_inp.group(1))
         if os.path.isfile(inp_ref):
@@ -445,19 +507,23 @@ def parse_brorsen_logfile(path: str) -> Optional[QMLogParseResult]:
 
     if os.path.isfile(inp_candidate):
         from .brorsen_builder.generator import BrorsenInputGenerator
+
         gen = BrorsenInputGenerator()
         try:
             _, geom = gen.load_from_text(open(inp_candidate).read())
             if geom and geom.get("lines"):
                 lines = geom["lines"]
                 if geom.get("format") == "xyz":
-                    syms_in, crds_in = parse_xyz(f"{len(lines)}\nfrom inp\n" + "\n".join(lines), is_path=False)
+                    syms_in, crds_in = parse_xyz(
+                        f"{len(lines)}\nfrom inp\n" + "\n".join(lines), is_path=False
+                    )
                     if syms_in and len(crds_in) == len(syms_in):
                         init_coords = crds_in
                         if not symbols:
                             symbols = syms_in
                 elif geom.get("format") == "zmat":
                     from .zmatrix import parse_zmatrix_text, zmatrix_to_cartesian
+
                     zatoms_in, _ = parse_zmatrix_text("\n".join(lines))
                     zopt = _zopt_trajectory(text, zatoms_in)
                     if zopt and len(zopt[1]) > 1:
@@ -501,12 +567,13 @@ def parse_brorsen_logfile(path: str) -> Optional[QMLogParseResult]:
 
     # Check for companion vibrational frequencies <job>_freq.molden or inline PySCF normal mode tables
     vib_analysis = None
-    for jn in (job_names + [base_name]):
+    for jn in job_names + [base_name]:
         for cand_m in (f"{jn}_freq.molden", f"{jn}.molden"):
             molden_freq = os.path.join(base_dir, cand_m)
             if os.path.isfile(molden_freq):
                 try:
                     from .volumetric import parse_molden_file
+
                     m_data = parse_molden_file(molden_freq)
                     if m_data and m_data.vibrations:
                         vib_analysis = m_data.vibrations
@@ -541,10 +608,15 @@ def parse_brorsen_logfile(path: str) -> Optional[QMLogParseResult]:
                         # Scan ahead for "Normal mode" header followed by atom x y z rows
                         k_l = idx_l + 1
                         while k_l < min(len(lines), idx_l + 15):
-                            if "Normal mode" in lines[k_l] or (lines[k_l].strip().startswith("0 ") and len(lines[k_l].split()) >= 2 + 3 * len(blk_freqs)):
+                            if "Normal mode" in lines[k_l] or (
+                                lines[k_l].strip().startswith("0 ")
+                                and len(lines[k_l].split()) >= 2 + 3 * len(blk_freqs)
+                            ):
                                 if "Normal mode" in lines[k_l]:
                                     k_l += 1
-                                disp_Per_mode = [np.zeros((n_atoms, 3), dtype=np.float64) for _ in blk_freqs]
+                                disp_Per_mode = [
+                                    np.zeros((n_atoms, 3), dtype=np.float64) for _ in blk_freqs
+                                ]
                                 rows_read = 0
                                 while k_l < len(lines) and rows_read < n_atoms:
                                     rtoks = lines[k_l].split()
@@ -554,9 +626,15 @@ def parse_brorsen_logfile(path: str) -> Optional[QMLogParseResult]:
                                             for m_i in range(len(blk_freqs)):
                                                 base_col = 2 + 3 * m_i
                                                 try:
-                                                    disp_Per_mode[m_i][a_idx, 0] = float(rtoks[base_col])
-                                                    disp_Per_mode[m_i][a_idx, 1] = float(rtoks[base_col + 1])
-                                                    disp_Per_mode[m_i][a_idx, 2] = float(rtoks[base_col + 2])
+                                                    disp_Per_mode[m_i][a_idx, 0] = float(
+                                                        rtoks[base_col]
+                                                    )
+                                                    disp_Per_mode[m_i][a_idx, 1] = float(
+                                                        rtoks[base_col + 1]
+                                                    )
+                                                    disp_Per_mode[m_i][a_idx, 2] = float(
+                                                        rtoks[base_col + 2]
+                                                    )
                                                 except ValueError:
                                                     pass
                                             rows_read += 1
@@ -580,13 +658,15 @@ def parse_brorsen_logfile(path: str) -> Optional[QMLogParseResult]:
                     source="PySCF / newBRORSEN Output",
                 )
         except Exception:
-            logging.getLogger(__name__).debug("Ignored exception parsing inline PySCF normal modes", exc_info=True)
+            logging.getLogger(__name__).debug(
+                "Ignored exception parsing inline PySCF normal modes", exc_info=True
+            )
 
     # Extract CHELPG atomic charges from log if present
     parsed_charges = None
     chelpg_matches = re.findall(
-        r'\[CHELPG\]\s+\w+\s+charges[^\n]*\n\s*#\s+Atom\s+q\s*\n((?:\s*\d+\s+[A-Za-z0-9]+\s+[-+]?\d+\.\d+\s*\n)+)',
-        text
+        r"\[CHELPG\]\s+\w+\s+charges[^\n]*\n\s*#\s+Atom\s+q\s*\n((?:\s*\d+\s+[A-Za-z0-9]+\s+[-+]?\d+\.\d+\s*\n)+)",
+        text,
     )
     if chelpg_matches:
         q_list = []
@@ -603,8 +683,9 @@ def parse_brorsen_logfile(path: str) -> Optional[QMLogParseResult]:
     # Extract TD-DFT UV-Vis transitions if printed by PySCF / newBRORSEN
     et_energies = None
     et_oscs = None
+    et_transitions = None
     td_matches = re.findall(
-        r'Excited\s+State\s+\d+:\s*E\s*=\s*([+-]?\d+\.\d+)\s*eV\s+lambda\s*=\s*([+-]?\d+\.\d+)\s*nm\s+f\s*=\s*([+-]?\d+\.\d+)',
+        r"Excited\s+State\s+\d+:\s*E\s*=\s*([+-]?\d+\.\d+)\s*eV\s+lambda\s*=\s*([+-]?\d+\.\d+)\s*nm\s+f\s*=\s*([+-]?\d+\.\d+)",
         text,
         re.IGNORECASE,
     )
@@ -618,6 +699,10 @@ def parse_brorsen_logfile(path: str) -> Optional[QMLogParseResult]:
     if nmr_sh:
         comment += f", {len(nmr_sh)} NMR shielding(s)"
     extra = _extract_thermo_and_frontier_from_text(text)
+    if et_energies and et_transitions is None and os.path.isfile(path):
+        orca_fb = _parse_orca_logfile_fallback(path)
+        if orca_fb and orca_fb.et_transitions:
+            et_transitions = orca_fb.et_transitions
     return QMLogParseResult(
         program_name=prog_label,
         symbols=symbols,
@@ -629,6 +714,7 @@ def parse_brorsen_logfile(path: str) -> Optional[QMLogParseResult]:
         charges=parsed_charges,
         et_energies=et_energies,
         et_oscs=et_oscs,
+        et_transitions=et_transitions,
         nmr_shieldings=nmr_sh,
         **extra,
     )
@@ -644,7 +730,11 @@ def _parse_openlowdin_logfile(path: str) -> Optional[QMLogParseResult]:
     except Exception:
         return None
 
-    if "LOWDIN" not in text.upper() and "APMO" not in text.upper() and "SYSTEM_DESCRIPTION" not in text:
+    if (
+        "LOWDIN" not in text.upper()
+        and "APMO" not in text.upper()
+        and "SYSTEM_DESCRIPTION" not in text
+    ):
         return None
 
     base_dir = os.path.dirname(os.path.abspath(path))
@@ -653,7 +743,7 @@ def _parse_openlowdin_logfile(path: str) -> Optional[QMLogParseResult]:
 
     # Extract total energies (Hartree)
     e_matches = re.findall(
-        r'(?:TOTAL\s+ENERGY\s*=|Total\s+Energy\s*[:=]|E\(TOTAL\)\s*=)\s*([+-]?\d+\.\d+)',
+        r"(?:TOTAL\s+ENERGY\s*=|Total\s+Energy\s*[:=]|E\(TOTAL\)\s*=)\s*([+-]?\d+\.\d+)",
         text,
         re.IGNORECASE,
     )
@@ -664,27 +754,35 @@ def _parse_openlowdin_logfile(path: str) -> Optional[QMLogParseResult]:
 
     # 1. Try parsing classical nuclei / geometry blocks in output or companion .lowdin input
     lowdin_inp = os.path.join(base_dir, f"{base_name}.lowdin")
-    for src_txt in ([text] + ([open(lowdin_inp, encoding="utf-8", errors="ignore").read()] if os.path.isfile(lowdin_inp) else [])):
+    for src_txt in [text] + (
+        [open(lowdin_inp, encoding="utf-8", errors="ignore").read()]
+        if os.path.isfile(lowdin_inp)
+        else []
+    ):
         # Match classical dirac lines: "O  dirac  0.000  0.000  0.117" or e-(O) lines
         dirac_matches = re.findall(
-            r'^\s*([A-Z][a-z]?)\s+dirac\s+([-+]?\d+\.\d+)\s+([-+]?\d+\.\d+)\s+([-+]?\d+\.\d+)',
+            r"^\s*([A-Z][a-z]?)\s+dirac\s+([-+]?\d+\.\d+)\s+([-+]?\d+\.\d+)\s+([-+]?\d+\.\d+)",
             src_txt,
             re.MULTILINE,
         )
         if dirac_matches:
             syms = [m[0].capitalize() for m in dirac_matches]
-            crds = np.array([[float(m[1]), float(m[2]), float(m[3])] for m in dirac_matches], dtype=np.float64)
+            crds = np.array(
+                [[float(m[1]), float(m[2]), float(m[3])] for m in dirac_matches], dtype=np.float64
+            )
             symbols = syms
             steps.append(crds)
             break
         e_matches_geom = re.findall(
-            r'^\s*e-\(([A-Za-z]+)\)\s+\S+\s+([-+]?\d+\.\d+)\s+([-+]?\d+\.\d+)\s+([-+]?\d+\.\d+)',
+            r"^\s*e-\(([A-Za-z]+)\)\s+\S+\s+([-+]?\d+\.\d+)\s+([-+]?\d+\.\d+)\s+([-+]?\d+\.\d+)",
             src_txt,
             re.MULTILINE,
         )
         if e_matches_geom:
             syms = [m[0].capitalize() for m in e_matches_geom]
-            crds = np.array([[float(m[1]), float(m[2]), float(m[3])] for m in e_matches_geom], dtype=np.float64)
+            crds = np.array(
+                [[float(m[1]), float(m[2]), float(m[3])] for m in e_matches_geom], dtype=np.float64
+            )
             symbols = syms
             steps.append(crds)
             break
@@ -696,6 +794,7 @@ def _parse_openlowdin_logfile(path: str) -> Optional[QMLogParseResult]:
             if os.path.isfile(cand_m):
                 try:
                     from .volumetric import parse_molden_file
+
                     md = parse_molden_file(cand_m)
                     if md and md.symbols and len(md.coords) == len(md.symbols):
                         symbols = md.symbols
@@ -708,14 +807,18 @@ def _parse_openlowdin_logfile(path: str) -> Optional[QMLogParseResult]:
         return None
 
     extra = _extract_thermo_and_frontier_from_text(text)
-    comment = f"openLOWDIN APMO calculation: {len(symbols)} atoms, {len(energies)} energy evaluation(s)"
+    comment = (
+        f"openLOWDIN APMO calculation: {len(symbols)} atoms, {len(energies)} energy evaluation(s)"
+    )
     return QMLogParseResult(
         program_name="openLOWDIN",
         symbols=symbols,
         trajectory_coords=steps,
         trajectory_energies=energies,
         vibrational_analysis=None,
-        converged=("END OF LOWDIN" in text.upper() or "CONVERGED" in text.upper() or len(energies) > 0),
+        converged=(
+            "END OF LOWDIN" in text.upper() or "CONVERGED" in text.upper() or len(energies) > 0
+        ),
         comment=comment,
         **extra,
     )
@@ -758,6 +861,7 @@ def _parse_psi4_logfile_native(path: str) -> Optional[QMLogParseResult]:
                         try:
                             x, y, z = float(toks[1]), float(toks[2]), float(toks[3])
                             from .elements import normalize_symbol
+
                             norm_s = normalize_symbol(s_cand)
                             if norm_s:
                                 step_syms.append(norm_s)
@@ -784,7 +888,7 @@ def _parse_psi4_logfile_native(path: str) -> Optional[QMLogParseResult]:
         if any(w in l for w in ("ZPE", "Enthalpy", "Gibbs", "thermal", "Correction", "Zero-point")):
             continue
         m_e = re.search(
-            r'(?:(?:Final\s+Energy|Total\s+Energy|Current\s+energy)\s*[:=]|@.*Final\s+Energy:\s*)\s*([+-]?\d+\.\d+)',
+            r"(?:(?:Final\s+Energy|Total\s+Energy|Current\s+energy)\s*[:=]|@.*Final\s+Energy:\s*)\s*([+-]?\d+\.\d+)",
             l,
             re.IGNORECASE,
         )
@@ -798,11 +902,11 @@ def _parse_psi4_logfile_native(path: str) -> Optional[QMLogParseResult]:
         vib_irs: List[float] = []
         n_atoms = len(symbols)
 
-        for match_m in re.finditer(r'Freq\s*\[cm\^-1\]\s+((?:[+-]?\d+\.?\d*\s*)+)', text):
+        for match_m in re.finditer(r"Freq\s*\[cm\^-1\]\s+((?:[+-]?\d+\.?\d*\s*)+)", text):
             freq_tokens = [float(x) for x in match_m.group(1).split()]
             vib_freqs.extend(freq_tokens)
 
-        for match_ir in re.finditer(r'IR\s+Intens\s*\[km/mol\]\s+((?:[+-]?\d+\.?\d*\s*)+)', text):
+        for match_ir in re.finditer(r"IR\s+Intens\s*\[km/mol\]\s+((?:[+-]?\d+\.?\d*\s*)+)", text):
             ir_tokens = [float(x) for x in match_ir.group(1).split()]
             vib_irs.extend(ir_tokens)
 
@@ -817,7 +921,11 @@ def _parse_psi4_logfile_native(path: str) -> Optional[QMLogParseResult]:
                 ir_intensities=vib_irs if len(vib_irs) == len(vib_freqs) else None,
             )
 
-    converged = "exit" in text.lower() or "success" in text.lower() or "optimization complete" in text.lower()
+    converged = (
+        "exit" in text.lower()
+        or "success" in text.lower()
+        or "optimization complete" in text.lower()
+    )
 
     comment = f"Psi4 calculation: {len(symbols)} atoms, {len(geom_blocks)} geometry step(s)"
     if vib_analysis:
@@ -850,8 +958,8 @@ def _parse_orca_logfile_fallback(path: str) -> Optional[QMLogParseResult]:
 
     # 1. Parse Cartesian coordinate steps
     coord_blocks = re.findall(
-        r'CARTESIAN COORDINATES \(ANGSTROEM\)\s*\n-+\s*\n((?:\s*[A-Za-z-]{1,2}\s+[-+]?\d+\.\d+(?:[EeDd][+-]?\d+)?\s+[-+]?\d+\.\d+(?:[EeDd][+-]?\d+)?\s+[-+]?\d+\.\d+(?:[EeDd][+-]?\d+)?\s*\n)+)',
-        text
+        r"CARTESIAN COORDINATES \(ANGSTROEM\)\s*\n-+\s*\n((?:\s*[A-Za-z-]{1,2}\s+[-+]?\d+\.\d+(?:[EeDd][+-]?\d+)?\s+[-+]?\d+\.\d+(?:[EeDd][+-]?\d+)?\s+[-+]?\d+\.\d+(?:[EeDd][+-]?\d+)?\s*\n)+)",
+        text,
     )
     if not coord_blocks:
         return None
@@ -864,7 +972,7 @@ def _parse_orca_logfile_fallback(path: str) -> Optional[QMLogParseResult]:
         for l in blk.strip().splitlines():
             parts = l.split()
             # Ignore dummy atoms / points denoted by '-'
-            if len(parts) >= 4 and parts[0] != '-':
+            if len(parts) >= 4 and parts[0] != "-":
                 sym = parts[0].capitalize()
                 block_syms.append(sym)
                 try:
@@ -879,13 +987,13 @@ def _parse_orca_logfile_fallback(path: str) -> Optional[QMLogParseResult]:
         return None
 
     # 2. Extract final single point energies
-    e_matches = re.findall(r'FINAL SINGLE POINT ENERGY\s+([+-]?\d+\.\d+)', text, re.IGNORECASE)
+    e_matches = re.findall(r"FINAL SINGLE POINT ENERGY\s+([+-]?\d+\.\d+)", text, re.IGNORECASE)
     ha_to_ev = 27.211386245988
     energies = [float(e) * ha_to_ev for e in e_matches]
 
     # 3. Extract vibrational frequencies & normal mode displacements
     vib_analysis = None
-    freq_matches = re.findall(r'^\s*(\d+):\s*([0-9]+\.[0-9]+)\s*cm\*\*-1', text, re.MULTILINE)
+    freq_matches = re.findall(r"^\s*(\d+):\s*([0-9]+\.[0-9]+)\s*cm\*\*-1", text, re.MULTILINE)
     if freq_matches:
         all_freqs = [(int(idx), float(f)) for idx, f in freq_matches]
         # Keep non-zero / real vibrational frequencies
@@ -898,7 +1006,11 @@ def _parse_orca_logfile_fallback(path: str) -> Optional[QMLogParseResult]:
         mode_cols: Dict[int, List[float]] = {}
         if start_modes != -1:
             end_modes = text.find("IR SPECTRUM", start_modes)
-            block = text[start_modes:end_modes] if end_modes != -1 else text[start_modes:start_modes + 15000]
+            block = (
+                text[start_modes:end_modes]
+                if end_modes != -1
+                else text[start_modes : start_modes + 15000]
+            )
             lines = [l.strip() for l in block.splitlines() if l.strip()]
             i = 0
             while i < len(lines):
@@ -929,8 +1041,10 @@ def _parse_orca_logfile_fallback(path: str) -> Optional[QMLogParseResult]:
         ir_sec = text.find("IR SPECTRUM\n-----------")
         if ir_sec != -1:
             ir_end = text.find("RAMAN SPECTRUM", ir_sec)
-            ir_blk = text[ir_sec:ir_end] if ir_end != -1 else text[ir_sec:ir_sec + 8000]
-            ir_matches = re.findall(r'^\s*(\d+):\s+([0-9.]+)\s+[0-9.]+\s+([0-9.]+)', ir_blk, re.MULTILINE)
+            ir_blk = text[ir_sec:ir_end] if ir_end != -1 else text[ir_sec : ir_sec + 8000]
+            ir_matches = re.findall(
+                r"^\s*(\d+):\s+([0-9.]+)\s+[0-9.]+\s+([0-9.]+)", ir_blk, re.MULTILINE
+            )
             if ir_matches:
                 ir_dict = {int(m[0]): float(m[2]) for m in ir_matches}
                 ir_intensities = [ir_dict.get(idx, 0.0) for idx, f in all_freqs if f > 10.0]
@@ -940,8 +1054,12 @@ def _parse_orca_logfile_fallback(path: str) -> Optional[QMLogParseResult]:
         raman_sec = text.find("RAMAN SPECTRUM\n--------------")
         if raman_sec != -1:
             raman_end = text.find("ABSORPTION SPECTRUM", raman_sec)
-            raman_blk = text[raman_sec:raman_end] if raman_end != -1 else text[raman_sec:raman_sec + 8000]
-            raman_matches = re.findall(r'^\s*(\d+):\s+([0-9.]+)\s+([0-9.]+)', raman_blk, re.MULTILINE)
+            raman_blk = (
+                text[raman_sec:raman_end] if raman_end != -1 else text[raman_sec : raman_sec + 8000]
+            )
+            raman_matches = re.findall(
+                r"^\s*(\d+):\s+([0-9.]+)\s+([0-9.]+)", raman_blk, re.MULTILINE
+            )
             if raman_matches:
                 raman_dict = {int(m[0]): float(m[2]) for m in raman_matches}
                 raman_activities = [raman_dict.get(idx, 0.0) for idx, f in all_freqs if f > 10.0]
@@ -962,16 +1080,17 @@ def _parse_orca_logfile_fallback(path: str) -> Optional[QMLogParseResult]:
                 symbols=symbols,
                 base_coords=steps[-1],
                 source="ORCA QM Output",
-                ir_intensities=ir_intensities[:len(final_freqs)] if ir_intensities else None,
-                raman_activities=raman_activities[:len(final_freqs)] if raman_activities else None,
+                ir_intensities=ir_intensities[: len(final_freqs)] if ir_intensities else None,
+                raman_activities=raman_activities[: len(final_freqs)] if raman_activities else None,
             )
 
     # 4. Extract TD-DFT / CIS UV-Vis electronic transitions if available
     et_energies = None
     et_oscs = None
+    et_transitions = None
     uv_sec = text.find("ABSORPTION SPECTRUM VIA TRANSITION ELECTRIC DIPOLE MOMENTS")
     if uv_sec != -1:
-        uv_blk = text[uv_sec:uv_sec + 12000]
+        uv_blk = text[uv_sec : uv_sec + 12000]
         # Format in ORCA 5 & 6:
         # State  Energy(cm-1)  Wavelength(nm)   fosc ...
         # or:  0-1A  ->  1-1A    3.4567   27880.1   358.7   0.0123456
@@ -994,13 +1113,42 @@ def _parse_orca_logfile_fallback(path: str) -> Optional[QMLogParseResult]:
                     w_cm = floats[k]
                     wl_nm = floats[k + 1]
                     f_osc = floats[k + 2]
-                    if w_cm > 1000.0 and wl_nm > 50.0 and abs((1e7 / w_cm) - wl_nm) < 5.0 and 0.0 <= f_osc <= 50.0:
+                    if (
+                        w_cm > 1000.0
+                        and wl_nm > 50.0
+                        and abs((1e7 / w_cm) - wl_nm) < 5.0
+                        and 0.0 <= f_osc <= 50.0
+                    ):
                         wls.append(wl_nm)
                         oscs.append(f_osc)
                         break
         if wls:
             et_energies = wls
             et_oscs = oscs
+
+    # 4b. Extract dominant MO transitions per state from TD-DFT/TDA EXCITED STATES
+    et_transitions = None
+    td_sec = text.find("TD-DFT/TDA EXCITED STATES")
+    if td_sec != -1 and et_energies:
+        td_blk = text[td_sec : td_sec + 25000]
+        state_map: dict[int, str] = {}
+        cur_state: Optional[int] = None
+        best_weight = -1.0
+        for line in td_blk.splitlines():
+            m_st = re.match(r"^\s*STATE\s+(\d+):", line)
+            if m_st:
+                cur_state = int(m_st.group(1))
+                best_weight = -1.0
+                continue
+            if cur_state is not None:
+                m_tr = re.match(r"^\s*(\d+[ab]?)\s*->\s*(\d+[ab]?)\s*:\s*([0-9.]+)", line)
+                if m_tr:
+                    w = float(m_tr.group(3))
+                    if w > best_weight:
+                        best_weight = w
+                        state_map[cur_state] = f"{m_tr.group(1)} -> {m_tr.group(2)} ({w*100:.0f}%)"
+        if state_map:
+            et_transitions = [state_map.get(i + 1, "") for i in range(len(et_energies))]
 
     comment = f"ORCA calculation: {len(steps)} geometry step(s)"
     if vib_analysis:
@@ -1022,6 +1170,7 @@ def _parse_orca_logfile_fallback(path: str) -> Optional[QMLogParseResult]:
         comment=comment,
         et_energies=et_energies,
         et_oscs=et_oscs,
+        et_transitions=et_transitions,
         nmr_shieldings=nmr_sh,
         **extra,
     )
@@ -1041,7 +1190,20 @@ def _parse_fchk_logfile_native(path: str) -> Optional[QMLogParseResult]:
     # Verify fchk signature in first few lines
     header_found = False
     for line in lines[:5]:
-        if any(kw in line for kw in ("SP ", "Opt ", "Freq ", "RHF", "UHF", "ROHF", "RB3LYP", "UB3LYP", "Number of atoms")):
+        if any(
+            kw in line
+            for kw in (
+                "SP ",
+                "Opt ",
+                "Freq ",
+                "RHF",
+                "UHF",
+                "ROHF",
+                "RB3LYP",
+                "UB3LYP",
+                "Number of atoms",
+            )
+        ):
             header_found = True
             break
     if not header_found and not path.lower().endswith((".fchk", ".fch")):
@@ -1123,7 +1285,9 @@ def _parse_fchk_logfile_native(path: str) -> Optional[QMLogParseResult]:
     if len(coords_bohr) < n_atoms * 3:
         return None
 
-    coords_angstrom = np.array(coords_bohr[:n_atoms * 3], dtype=np.float64).reshape(-1, 3) * BOHR_TO_ANGSTROM
+    coords_angstrom = (
+        np.array(coords_bohr[: n_atoms * 3], dtype=np.float64).reshape(-1, 3) * BOHR_TO_ANGSTROM
+    )
 
     energies_ev = []
     if total_energy_hartree is not None:
@@ -1133,7 +1297,7 @@ def _parse_fchk_logfile_native(path: str) -> Optional[QMLogParseResult]:
     if len(forces_list) >= n_atoms * 3:
         # Negative gradient is force; in fchk Cartesian Gradient is dE/dx (Hartree/Bohr)
         # Convert to eV/Angstrom or keep normalized vector
-        grad_arr = np.array(forces_list[:n_atoms * 3], dtype=np.float64).reshape(-1, 3)
+        grad_arr = np.array(forces_list[: n_atoms * 3], dtype=np.float64).reshape(-1, 3)
         nuclear_forces = -grad_arr
 
     comment = f"Gaussian Formatted Checkpoint (FCHK): {n_atoms} atom(s)"
@@ -1191,7 +1355,9 @@ def parse_qm_logfile(path: str) -> QMLogParseResult:
         parser = cclib.io.ccopen(path)
         data = parser.parse() if parser is not None else None
     except Exception as e_cclib:
-        log.warning(f"cclib parsing error for {path}: {e_cclib}. Attempting native fallback parser...")
+        log.warning(
+            f"cclib parsing error for {path}: {e_cclib}. Attempting native fallback parser..."
+        )
         data = None
         parser = None
 
@@ -1236,7 +1402,9 @@ def parse_qm_logfile(path: str) -> QMLogParseResult:
     # Guard against cclib versions that return only 1 frame for multi-step ORCA optimizations
     if "orca" in program_name.lower() and len(trajectory_coords) <= 1:
         orca_fb_traj = _parse_orca_logfile_fallback(path)
-        if orca_fb_traj is not None and len(orca_fb_traj.trajectory_coords) > len(trajectory_coords):
+        if orca_fb_traj is not None and len(orca_fb_traj.trajectory_coords) > len(
+            trajectory_coords
+        ):
             trajectory_coords = orca_fb_traj.trajectory_coords
             if orca_fb_traj.trajectory_energies:
                 trajectory_energies = orca_fb_traj.trajectory_energies
@@ -1272,6 +1440,8 @@ def parse_qm_logfile(path: str) -> QMLogParseResult:
     # Extract UV-Vis excited state transitions if present
     et_energies = None
     et_oscs = None
+    et_transitions = None
+    et_transitions = None
     raw_et = getattr(data, "etenergies", None)
     raw_oscs = getattr(data, "etoscs", None)
     if raw_et is not None and len(raw_et) > 0:
@@ -1286,8 +1456,18 @@ def parse_qm_logfile(path: str) -> QMLogParseResult:
             if orca_fb.et_energies:
                 et_energies = orca_fb.et_energies
                 et_oscs = orca_fb.et_oscs
+                et_transitions = orca_fb.et_transitions
                 comment += f", {len(et_energies)} electronic transition(s)"
-            if vib_analysis is not None and vib_analysis.raman_activities is None and orca_fb.vibrational_analysis:
+        if et_transitions is None and os.path.isfile(path):
+            orca_fb = _parse_orca_logfile_fallback(path)
+            if orca_fb and orca_fb.et_transitions:
+                et_transitions = orca_fb.et_transitions
+            if (
+                orca_fb is not None
+                and vib_analysis is not None
+                and vib_analysis.raman_activities is None
+                and orca_fb.vibrational_analysis
+            ):
                 vib_analysis.raman_activities = orca_fb.vibrational_analysis.raman_activities
 
         if et_energies is None and os.path.isfile(path):
@@ -1296,7 +1476,7 @@ def parse_qm_logfile(path: str) -> QMLogParseResult:
                     log_txt = f_log.read()
                 # Gaussian format: Excited State   1:      Singlet-A      3.5421 eV   350.04 nm  f=0.0421
                 g_td = re.findall(
-                    r'Excited\s+State\s+\d+:\s*(?:[^\d\n]+)?\s*([+-]?\d+\.?\d*)\s*eV\s+([+-]?\d+\.?\d*)\s*nm\s+f\s*=\s*([+-]?\d+\.?\d*)',
+                    r"Excited\s+State\s+\d+:\s*(?:[^\d\n]+)?\s*([+-]?\d+\.?\d*)\s*eV\s+([+-]?\d+\.?\d*)\s*nm\s+f\s*=\s*([+-]?\d+\.?\d*)",
                     log_txt,
                     re.IGNORECASE,
                 )
@@ -1324,7 +1504,7 @@ def parse_qm_logfile(path: str) -> QMLogParseResult:
                 g_arr = np.asarray(g_step, dtype=np.float64)
                 atom_norms = np.linalg.norm(g_arr, axis=1)
                 trajectory_max_forces.append(float(np.max(atom_norms)))
-                trajectory_rms_forces.append(float(np.sqrt(np.mean(atom_norms ** 2))))
+                trajectory_rms_forces.append(float(np.sqrt(np.mean(atom_norms**2))))
         except Exception:
             trajectory_max_forces = None
             trajectory_rms_forces = None
@@ -1375,11 +1555,15 @@ def parse_qm_logfile(path: str) -> QMLogParseResult:
             "IRC-Calculation" in full_text
             or "Intrinsic Reaction Coordinate" in full_text
             or "Reaction coordinate path" in full_text
-            or re.search(r'\bIRC\b', full_text, re.IGNORECASE)
+            or re.search(r"\bIRC\b", full_text, re.IGNORECASE)
         )
         if is_irc:
             # Extract IRC points if Gaussian or ORCA prints "Point Number: X ... Path Number: Y" or "Net reaction coordinate"
-            rxn_coords = re.findall(r'(?:Net reaction coordinate|Reaction coordinate|Path coordinate|Total mass-weighted coordinate)\s*[:=]\s*([+-]?\d+\.\d+)', full_text, re.IGNORECASE)
+            rxn_coords = re.findall(
+                r"(?:Net reaction coordinate|Reaction coordinate|Path coordinate|Total mass-weighted coordinate)\s*[:=]\s*([+-]?\d+\.\d+)",
+                full_text,
+                re.IGNORECASE,
+            )
             if rxn_coords:
                 try:
                     irc_pts = [float(x) for x in rxn_coords]
@@ -1392,6 +1576,7 @@ def parse_qm_logfile(path: str) -> QMLogParseResult:
                     parse_gaussian_irc_text,
                     parse_orca_irc_text,
                 )
+
                 if "Gaussian" in program_name or "Point Number:" in full_text:
                     irc_pathway = parse_gaussian_irc_text(full_text)
                 elif "ORCA" in program_name or "ORCA INTRINSIC REACTION COORDINATE" in full_text:
@@ -1408,7 +1593,9 @@ def parse_qm_logfile(path: str) -> QMLogParseResult:
 
                 if irc_pathway and irc_pathway.n_points > 0:
                     trajectory_coords = irc_pathway.get_coords_trajectory()
-                    trajectory_energies = [e * 27.211386245988 for e in irc_pathway.get_energies_ha()]
+                    trajectory_energies = [
+                        e * 27.211386245988 for e in irc_pathway.get_energies_ha()
+                    ]
                     irc_pts = irc_pathway.get_reaction_coords()
                     comment += f", ordered IRC pathway ({irc_pathway.n_points} steps, barrier: +{irc_pathway.delta_e_fwd_kcal:.1f} kcal/mol)"
             except Exception:
@@ -1422,9 +1609,16 @@ def parse_qm_logfile(path: str) -> QMLogParseResult:
         homos = getattr(data, "homos", None)
         if moenergies is not None and len(moenergies) > 0 and len(moenergies[0]) > 0:
             from .volumetric import MoldenMO
+
             alpha_energies = moenergies[0]
             mosyms = getattr(data, "mosyms", None)
-            alpha_syms = mosyms[0] if (mosyms is not None and len(mosyms) > 0 and len(mosyms[0]) == len(alpha_energies)) else None
+            alpha_syms = (
+                mosyms[0]
+                if (
+                    mosyms is not None and len(mosyms) > 0 and len(mosyms[0]) == len(alpha_energies)
+                )
+                else None
+            )
             h_idx = int(homos[0]) if (homos is not None and len(homos) > 0) else -1
             parsed_homo_idx = h_idx if h_idx >= 0 else None
 
@@ -1432,8 +1626,10 @@ def parse_qm_logfile(path: str) -> QMLogParseResult:
             for m_i, ev_e in enumerate(alpha_energies):
                 ha_e = float(ev_e) / 27.211386245988
                 occ = 2.0 if m_i <= h_idx else 0.0
-                sym = str(alpha_syms[m_i]) if alpha_syms is not None else f"MO {m_i+1}"
-                parsed_orbitals.append(MoldenMO(sym=sym, energy=ha_e, spin="Alpha", occupancy=occ, coefficients={}))
+                sym = str(alpha_syms[m_i]) if alpha_syms is not None else f"MO {m_i + 1}"
+                parsed_orbitals.append(
+                    MoldenMO(sym=sym, energy=ha_e, spin="Alpha", occupancy=occ, coefficients={})
+                )
     except Exception:
         log.debug("Ignored non-fatal exception extracting MOs from cclib data", exc_info=True)
 
@@ -1441,6 +1637,10 @@ def parse_qm_logfile(path: str) -> QMLogParseResult:
     if nmr_sh:
         comment += f", {len(nmr_sh)} NMR shielding(s)"
 
+    if et_energies and et_transitions is None and os.path.isfile(path):
+        orca_fb = _parse_orca_logfile_fallback(path)
+        if orca_fb and orca_fb.et_transitions:
+            et_transitions = orca_fb.et_transitions
     return QMLogParseResult(
         program_name=program_name,
         symbols=symbols,
@@ -1451,6 +1651,7 @@ def parse_qm_logfile(path: str) -> QMLogParseResult:
         comment=comment,
         et_energies=et_energies,
         et_oscs=et_oscs,
+        et_transitions=et_transitions,
         nuclear_forces=nuclear_forces,
         orbitals=parsed_orbitals,
         homo_idx=parsed_homo_idx,

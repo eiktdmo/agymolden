@@ -238,4 +238,3 @@ def test_qc_doctor_multi_engine_diagnostics():
     assert diag_p is not None
     assert "Optking" in diag_p.title or "Optimization" in diag_p.title
     assert "geom_maxiter" in diag_p.remedy
-

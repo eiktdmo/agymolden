@@ -55,7 +55,9 @@ class NCIRdgPlotDialog(QtWidgets.QDialog):
         ctrl_row.addStretch()
 
         btn_recalc = QtWidgets.QPushButton("🔄 Recompute NCI")
-        btn_recalc.setStyleSheet("background-color: #0d9488; color: #fff; font-weight: bold; padding: 4px 10px;")
+        btn_recalc.setStyleSheet(
+            "background-color: #0d9488; color: #fff; font-weight: bold; padding: 4px 10px;"
+        )
         btn_recalc.clicked.connect(self._compute_rdg_scatter)
         ctrl_row.addWidget(btn_recalc)
 
@@ -78,7 +80,9 @@ class NCIRdgPlotDialog(QtWidgets.QDialog):
 
     def _compute_rdg_scatter(self):
         if not self.molden_path or not os.path.isfile(self.molden_path):
-            QtWidgets.QMessageBox.information(self, "No Molden File", "Please load a .molden file first.")
+            QtWidgets.QMessageBox.information(
+                self, "No Molden File", "Please load a .molden file first."
+            )
             return
 
         self.lbl_status.setText("Computing RDG grid & density Hessian in background (PySCF)...")
@@ -98,7 +102,11 @@ class NCIRdgPlotDialog(QtWidgets.QDialog):
                 return None
             mol = res[0]
             mo_coeff = np.asarray(res[2])
-            mo_occ = np.asarray(res[3]) if len(res) > 3 and res[3] is not None else np.zeros(mo_coeff.shape[-1])
+            mo_occ = (
+                np.asarray(res[3])
+                if len(res) > 3 and res[3] is not None
+                else np.zeros(mo_coeff.shape[-1])
+            )
 
             if mo_coeff.ndim == 3:
                 dm = np.sum([c @ np.diag(occ) @ c.T for c, occ in zip(mo_coeff, mo_occ)], axis=0)
@@ -117,7 +125,7 @@ class NCIRdgPlotDialog(QtWidgets.QDialog):
             rdg_list = []
 
             for i in range(0, n_pts, chunk):
-                sub = coords[i:i + chunk]
+                sub = coords[i : i + chunk]
                 ao_2 = ni.eval_ao(mol, sub, deriv=2)
                 rho_p = np.einsum("pi,ij,pj->p", ao_2[0], dm, ao_2[0])
 
@@ -135,14 +143,32 @@ class NCIRdgPlotDialog(QtWidgets.QDialog):
 
                 # Hessian
                 hess = np.zeros((sub_n, 3, 3), dtype=np.float64)
-                hess[:, 0, 0] = 2.0 * (np.einsum("pi,ij,pj->p", ao_2[4], dm, ao_2[0]) + np.einsum("pi,ij,pj->p", ao_2[1], dm, ao_2[1]))
-                hess[:, 1, 1] = 2.0 * (np.einsum("pi,ij,pj->p", ao_2[7], dm, ao_2[0]) + np.einsum("pi,ij,pj->p", ao_2[2], dm, ao_2[2]))
-                hess[:, 2, 2] = 2.0 * (np.einsum("pi,ij,pj->p", ao_2[9], dm, ao_2[0]) + np.einsum("pi,ij,pj->p", ao_2[3], dm, ao_2[3]))
-                h_xy = 2.0 * (np.einsum("pi,ij,pj->p", ao_2[5], dm, ao_2[0]) + np.einsum("pi,ij,pj->p", ao_2[1], dm, ao_2[2]))
+                hess[:, 0, 0] = 2.0 * (
+                    np.einsum("pi,ij,pj->p", ao_2[4], dm, ao_2[0])
+                    + np.einsum("pi,ij,pj->p", ao_2[1], dm, ao_2[1])
+                )
+                hess[:, 1, 1] = 2.0 * (
+                    np.einsum("pi,ij,pj->p", ao_2[7], dm, ao_2[0])
+                    + np.einsum("pi,ij,pj->p", ao_2[2], dm, ao_2[2])
+                )
+                hess[:, 2, 2] = 2.0 * (
+                    np.einsum("pi,ij,pj->p", ao_2[9], dm, ao_2[0])
+                    + np.einsum("pi,ij,pj->p", ao_2[3], dm, ao_2[3])
+                )
+                h_xy = 2.0 * (
+                    np.einsum("pi,ij,pj->p", ao_2[5], dm, ao_2[0])
+                    + np.einsum("pi,ij,pj->p", ao_2[1], dm, ao_2[2])
+                )
                 hess[:, 0, 1] = hess[:, 1, 0] = h_xy
-                h_xz = 2.0 * (np.einsum("pi,ij,pj->p", ao_2[6], dm, ao_2[0]) + np.einsum("pi,ij,pj->p", ao_2[1], dm, ao_2[3]))
+                h_xz = 2.0 * (
+                    np.einsum("pi,ij,pj->p", ao_2[6], dm, ao_2[0])
+                    + np.einsum("pi,ij,pj->p", ao_2[1], dm, ao_2[3])
+                )
                 hess[:, 0, 2] = hess[:, 2, 0] = h_xz
-                h_yz = 2.0 * (np.einsum("pi,ij,pj->p", ao_2[8], dm, ao_2[0]) + np.einsum("pi,ij,pj->p", ao_2[2], dm, ao_2[3]))
+                h_yz = 2.0 * (
+                    np.einsum("pi,ij,pj->p", ao_2[8], dm, ao_2[0])
+                    + np.einsum("pi,ij,pj->p", ao_2[2], dm, ao_2[3])
+                )
                 hess[:, 1, 2] = hess[:, 2, 1] = h_yz
 
                 eig_v = np.linalg.eigvalsh(hess)
@@ -168,7 +194,14 @@ class NCIRdgPlotDialog(QtWidgets.QDialog):
             self.lbl_status.setText(f"Error: {err}")
             QtWidgets.QMessageBox.critical(self, "NCI Calculation Error", str(err))
 
-        run_in_background(self, "NCI Scatter Plot", "Evaluating Reduced Density Gradient (PySCF)...", _worker, _on_done, _on_error)
+        run_in_background(
+            self,
+            "NCI Scatter Plot",
+            "Evaluating Reduced Density Gradient (PySCF)...",
+            _worker,
+            _on_done,
+            _on_error,
+        )
 
     def _plot_scatter(self, slr: np.ndarray, rdg: np.ndarray):
         self.figure.clear()
@@ -194,8 +227,12 @@ class NCIRdgPlotDialog(QtWidgets.QDialog):
 
         # Annotations
         ax.axvline(0.0, color="#64748b", linestyle=":", linewidth=1.2)
-        ax.axhline(0.5, color="#f59e0b", linestyle="--", linewidth=1.0, label="Standard s = 0.5 Cutoff")
-        ax.text(-0.035, 1.35, "◀ Attractive (H-Bonds)", color="#2563eb", fontweight="bold", fontsize=10)
+        ax.axhline(
+            0.5, color="#f59e0b", linestyle="--", linewidth=1.0, label="Standard s = 0.5 Cutoff"
+        )
+        ax.text(
+            -0.035, 1.35, "◀ Attractive (H-Bonds)", color="#2563eb", fontweight="bold", fontsize=10
+        )
         ax.text(-0.005, 1.35, "van der Waals", color="#16a34a", fontweight="bold", fontsize=10)
         ax.text(0.015, 1.35, "Steric Clash ▶", color="#dc2626", fontweight="bold", fontsize=10)
         ax.legend(loc="upper right", framealpha=0.85)

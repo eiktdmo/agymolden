@@ -33,26 +33,27 @@ HARTREE_TO_KJ = 2625.499639
 HARTREE_TO_EV = 27.211386245988
 EV_TO_HARTREE = 1.0 / 27.211386245988
 KB_KCAL_MOL_K = 0.00198720425864083  # Molar gas constant R in kcal / (mol * K)
-KB_KJ_MOL_K = 0.00831446261815324    # R in kJ / (mol * K)
+KB_KJ_MOL_K = 0.00831446261815324  # R in kJ / (mol * K)
 
 
 @dataclass
 class ConformerRecord:
     """Represents a single conformer from a CREST or multi-frame ensemble."""
-    index: int                          # 1-based display index
-    symbols: List[str]                  # Chemical element symbols
-    coords: np.ndarray                  # (N, 3) coordinate array in Angstroms
-    energy: Optional[float] = None      # Total energy in Hartree (Eh)
-    energy_source: str = "Unknown"      # e.g., "CREST", "Hartree", "kcal/mol", "UFF"
-    delta_e_kcal: float = 0.0           # Relative energy in kcal/mol (>= 0.0)
-    delta_e_kj: float = 0.0             # Relative energy in kJ/mol (>= 0.0)
-    boltzmann_pop: float = 0.0          # Boltzmann population percentage (0.0 - 100.0)
-    cumulative_pop: float = 0.0         # Cumulative population percentage (0.0 - 100.0)
-    rmsd_heavy: float = 0.0             # Kabsch RMSD for heavy atoms against reference (Å)
-    rmsd_all: float = 0.0               # Kabsch RMSD for all atoms against reference (Å)
-    raw_comment: str = ""               # Original comment line from file
-    is_clustered: bool = False          # True if flagged as duplicate/redundant
-    cluster_parent: Optional[int] = None # Index of the centroid conformer it clusters to
+
+    index: int  # 1-based display index
+    symbols: List[str]  # Chemical element symbols
+    coords: np.ndarray  # (N, 3) coordinate array in Angstroms
+    energy: Optional[float] = None  # Total energy in Hartree (Eh)
+    energy_source: str = "Unknown"  # e.g., "CREST", "Hartree", "kcal/mol", "UFF"
+    delta_e_kcal: float = 0.0  # Relative energy in kcal/mol (>= 0.0)
+    delta_e_kj: float = 0.0  # Relative energy in kJ/mol (>= 0.0)
+    boltzmann_pop: float = 0.0  # Boltzmann population percentage (0.0 - 100.0)
+    cumulative_pop: float = 0.0  # Cumulative population percentage (0.0 - 100.0)
+    rmsd_heavy: float = 0.0  # Kabsch RMSD for heavy atoms against reference (Å)
+    rmsd_all: float = 0.0  # Kabsch RMSD for all atoms against reference (Å)
+    raw_comment: str = ""  # Original comment line from file
+    is_clustered: bool = False  # True if flagged as duplicate/redundant
+    cluster_parent: Optional[int] = None  # Index of the centroid conformer it clusters to
 
 
 def extract_energy_from_comment(comment: str) -> Optional[Tuple[float, str]]:
@@ -70,13 +71,13 @@ def extract_energy_from_comment(comment: str) -> Optional[Tuple[float, str]]:
 
     # 1. Look for explicit keyword matches (require word boundary \b to prevent matching scientific 'e')
     pattern = (
-        r'(?:\b(?:energy|total energy|delta\s*e)\b|scf done:?\s*e\([^)]*\)|\be)\s*[:=]?\s*'
-        r'([-+]?\d+\.?\d*(?:[eEdD][-+]?\d+)?)\s*(hartree|eh|a\.u\.|kcal/mol|kj/mol|ev)?'
+        r"(?:\b(?:energy|total energy|delta\s*e)\b|scf done:?\s*e\([^)]*\)|\be)\s*[:=]?\s*"
+        r"([-+]?\d+\.?\d*(?:[eEdD][-+]?\d+)?)\s*(hartree|eh|a\.u\.|kcal/mol|kj/mol|ev)?"
     )
     m = re.search(pattern, s, re.IGNORECASE)
     if m:
         try:
-            val_str = m.group(1).replace('D', 'e').replace('d', 'e')
+            val_str = m.group(1).replace("D", "e").replace("d", "e")
             val = float(val_str)
             unit = (m.group(2) or "hartree").lower()
             if unit in ("hartree", "eh", "a.u."):
@@ -95,7 +96,7 @@ def extract_energy_from_comment(comment: str) -> Optional[Tuple[float, str]]:
     tokens = s.split()
     if tokens:
         try:
-            tok = tokens[0].replace('D', 'e').replace('d', 'e')
+            tok = tokens[0].replace("D", "e").replace("d", "e")
             val = float(tok)
             # Exclude trivial integer-only values like frame counter "1" unless it has decimal point
             if "." in tok or "e" in tok.lower() or val < -0.1:
@@ -236,7 +237,9 @@ def recalculate_rmsds(conformers: List[ConformerRecord], ref_idx: int = 0) -> No
 
         if has_heavy:
             try:
-                _, rmsd_h, _, _ = calculate_kabsch_alignment(ref_coords[heavy_mask], c.coords[heavy_mask])
+                _, rmsd_h, _, _ = calculate_kabsch_alignment(
+                    ref_coords[heavy_mask], c.coords[heavy_mask]
+                )
                 c.rmsd_heavy = float(rmsd_h)
             except Exception:
                 c.rmsd_heavy = c.rmsd_all
@@ -244,7 +247,9 @@ def recalculate_rmsds(conformers: List[ConformerRecord], ref_idx: int = 0) -> No
             c.rmsd_heavy = c.rmsd_all
 
 
-def cluster_conformers(conformers: List[ConformerRecord], rmsd_threshold: float = 0.15) -> List[ConformerRecord]:
+def cluster_conformers(
+    conformers: List[ConformerRecord], rmsd_threshold: float = 0.15
+) -> List[ConformerRecord]:
     """
     Greedy RMSD clustering to identify and flag redundant duplicate conformers.
     Higher-energy conformers within rmsd_threshold of an accepted lower-energy centroid
@@ -269,7 +274,9 @@ def cluster_conformers(conformers: List[ConformerRecord], rmsd_threshold: float 
                 continue
             try:
                 if has_heavy:
-                    _, h_rmsd, _, _ = calculate_kabsch_alignment(cent.coords[heavy_mask], c.coords[heavy_mask])
+                    _, h_rmsd, _, _ = calculate_kabsch_alignment(
+                        cent.coords[heavy_mask], c.coords[heavy_mask]
+                    )
                 else:
                     _, h_rmsd, _, _ = calculate_kabsch_alignment(cent.coords, c.coords)
                 if h_rmsd < rmsd_threshold:
@@ -336,6 +343,7 @@ def load_conformer_ensemble(
         # Provide approximate relative ordering based on simple non-bonded + angle potential
         try:
             from .forcefield import optimize_geometry_force_field
+
             # If coordinates are valid, rank by basic empirical potential
             for r in records:
                 # Use basic LJ potential as relative metric
@@ -352,7 +360,7 @@ def load_conformer_ensemble(
 
     # Sort conformers by energy ascending (lowest first) if energies exist
     if any(r.energy is not None for r in records):
-        records.sort(key=lambda r: (r.energy if r.energy is not None else 1e9))
+        records.sort(key=lambda r: r.energy if r.energy is not None else 1e9)
         for new_idx, r in enumerate(records, start=1):
             r.index = new_idx
 
@@ -395,14 +403,16 @@ def export_ensemble_xyz(
 def export_ensemble_csv(conformers: List[ConformerRecord], filepath: str) -> None:
     """Export conformer thermodynamic and geometric metrics to a CSV file."""
     with open(filepath, "w", encoding="utf-8") as f:
-        f.write("Rank,Energy_Hartree,Source,DeltaE_kcal_mol,DeltaE_kJ_mol,Boltzmann_Pop_Percent,Cumulative_Pop_Percent,RMSD_Heavy_Angstrom,RMSD_All_Angstrom,Is_Clustered,Cluster_Parent,Comment\n")
+        f.write(
+            "Rank,Energy_Hartree,Source,DeltaE_kcal_mol,DeltaE_kJ_mol,Boltzmann_Pop_Percent,Cumulative_Pop_Percent,RMSD_Heavy_Angstrom,RMSD_All_Angstrom,Is_Clustered,Cluster_Parent,Comment\n"
+        )
         for c in conformers:
             e_str = f"{c.energy:.8f}" if c.energy is not None else ""
             parent_str = str(c.cluster_parent) if c.cluster_parent else ""
             clean_comm = c.raw_comment.replace('"', '""')
             f.write(
                 f'{c.index},{e_str},"{c.energy_source}",{c.delta_e_kcal:.4f},{c.delta_e_kj:.4f},'
-                f'{c.boltzmann_pop:.2f},{c.cumulative_pop:.2f},{c.rmsd_heavy:.4f},{c.rmsd_all:.4f},'
+                f"{c.boltzmann_pop:.2f},{c.cumulative_pop:.2f},{c.rmsd_heavy:.4f},{c.rmsd_all:.4f},"
                 f'{"Yes" if c.is_clustered else "No"},{parent_str},"{clean_comm}"\n'
             )
 
@@ -424,7 +434,7 @@ def generate_qm_batch_scripts(
     """
     os.makedirs(output_dir, exist_ok=True)
     generated_files: List[str] = []
-    is_orca = (engine.lower() == "orca")
+    is_orca = engine.lower() == "orca"
 
     for c in conformers:
         tag = f"{prefix}_{c.index:03d}"
@@ -484,17 +494,17 @@ def generate_qm_batch_scripts(
             "#!/bin/bash\n"
             "# Run all ORCA conformer optimizations sequentially\n"
             "for f in *.inp; do\n"
-            "    echo \"Running ORCA on $f...\"\n"
-            "    orca \"$f\" > \"${f%.inp}.out\"\n"
+            '    echo "Running ORCA on $f..."\n'
+            '    orca "$f" > "${f%.inp}.out"\n'
             "done\n"
-            "echo \"Batch complete!\"\n"
+            'echo "Batch complete!"\n'
         )
         bat_content = (
             "@echo off\n"
             "rem Run all ORCA conformer optimizations sequentially\n"
             "for %%f in (*.inp) do (\n"
             "    echo Running ORCA on %%f...\n"
-            "    orca \"%%f\" > \"%%~nf.out\"\n"
+            '    orca "%%f" > "%%~nf.out"\n'
             ")\n"
             "echo Batch complete!\n"
         )
@@ -503,17 +513,17 @@ def generate_qm_batch_scripts(
             "#!/bin/bash\n"
             "# Run all Gaussian conformer optimizations sequentially\n"
             "for f in *.gjf; do\n"
-            "    echo \"Running Gaussian on $f...\"\n"
-            "    g16 < \"$f\" > \"${f%.gjf}.log\"\n"
+            '    echo "Running Gaussian on $f..."\n'
+            '    g16 < "$f" > "${f%.gjf}.log"\n'
             "done\n"
-            "echo \"Batch complete!\"\n"
+            'echo "Batch complete!"\n'
         )
         bat_content = (
             "@echo off\n"
             "rem Run all Gaussian conformer optimizations sequentially\n"
             "for %%f in (*.gjf) do (\n"
             "    echo Running Gaussian on %%f...\n"
-            "    g16 < \"%%f\" > \"%%~nf.log\"\n"
+            '    g16 < "%%f" > "%%~nf.log"\n'
             ")\n"
             "echo Batch complete!\n"
         )

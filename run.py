@@ -3,6 +3,7 @@
 
 Uses the local .venv if present, otherwise the current Python.
 """
+
 import os
 import platform
 import subprocess
@@ -26,7 +27,9 @@ if sys.platform.startswith("linux"):
     ):
         os.environ["_AGYMOLDEN_LIBSTDCPP_CHECKED"] = "1"
         _machine = (platform.machine() or "").strip()
-        _lib_candidates = ([f"/usr/lib/{_machine}-linux-gnu/libstdc++.so.6"] if _machine else []) + [
+        _lib_candidates = (
+            [f"/usr/lib/{_machine}-linux-gnu/libstdc++.so.6"] if _machine else []
+        ) + [
             "/usr/lib/x86_64-linux-gnu/libstdc++.so.6",
             "/usr/lib/aarch64-linux-gnu/libstdc++.so.6",
             "/usr/lib64/libstdc++.so.6",
@@ -39,7 +42,9 @@ if sys.platform.startswith("linux"):
                     # Remember the user's own value so child engines (ORCA etc.) don't inherit our preload
                     os.environ["_AGYMOLDEN_ORIG_LD_PRELOAD"] = current_preload
                     os.environ["LD_PRELOAD"] = f"{sys_lib}:{current_preload}".strip(":")
-                    os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)] + sys.argv[1:])
+                    os.execv(
+                        sys.executable, [sys.executable, os.path.abspath(__file__)] + sys.argv[1:]
+                    )
                 break
 
 
@@ -53,7 +58,9 @@ def _venv_python():
                 return active_py
 
     # Otherwise fallback to local .venv in the project folder
-    sub = os.path.join("Scripts", "python.exe") if os.name == "nt" else os.path.join("bin", "python")
+    sub = (
+        os.path.join("Scripts", "python.exe") if os.name == "nt" else os.path.join("bin", "python")
+    )
     path = os.path.join(ROOT, ".venv", sub)
     return path if os.path.isfile(path) else None
 
@@ -61,7 +68,9 @@ def _venv_python():
 if __name__ == "__main__":
     venv = _venv_python()
     if venv is None and not os.path.isdir(os.path.join(ROOT, ".venv")):
-        setup_script = os.path.join(ROOT, "windows-installer.bat" if os.name == "nt" else "setup.sh")
+        setup_script = os.path.join(
+            ROOT, "windows-installer.bat" if os.name == "nt" else "setup.sh"
+        )
         if os.path.isfile(setup_script):
             print("AgyMolden is not installed yet. Running automatic setup first...")
             if os.name == "nt":
@@ -70,8 +79,13 @@ if __name__ == "__main__":
                 subprocess.call(["/bin/bash", setup_script])
             venv = _venv_python()
 
-    if venv and os.path.abspath(sys.executable) != os.path.abspath(venv) and not sys.prefix.startswith(os.path.join(ROOT, ".venv")):
+    if (
+        venv
+        and os.path.abspath(sys.executable) != os.path.abspath(venv)
+        and not sys.prefix.startswith(os.path.join(ROOT, ".venv"))
+    ):
         sys.exit(subprocess.call([venv, os.path.abspath(__file__)] + sys.argv[1:]))
     sys.path.insert(0, ROOT)
     from agymolden import main
+
     main()

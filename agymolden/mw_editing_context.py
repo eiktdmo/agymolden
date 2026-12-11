@@ -25,7 +25,6 @@ from .zmatrix import (
 log = logging.getLogger(__name__)
 
 
-
 class EditingContextMenuMixin:
     def _on_viewport_atom_context_menu(self, atom_idx: int, global_pos: QtCore.QPoint):
         """Display an intelligent context menu when right-clicking an atom."""
@@ -39,7 +38,7 @@ class EditingContextMenuMixin:
         menu.setStyleSheet("QMenu { font-size: 12px; } QMenu::item { padding: 4px 20px 4px 20px; }")
 
         # Header Title
-        title_act = QtGui.QAction(f"Atom #{atom_idx+1}: {cur_sym}", self)
+        title_act = QtGui.QAction(f"Atom #{atom_idx + 1}: {cur_sym}", self)
         title_font = title_act.font()
         title_font.setBold(True)
         title_act.setFont(title_font)
@@ -89,7 +88,9 @@ class EditingContextMenuMixin:
         for f_name in popular_frags:
             if f_name in FRAGMENTS:
                 act_f = menu_sub.addAction(f_name)
-                act_f.triggered.connect(lambda _c=False, fn=f_name: self._attach_specific_fragment(atom_idx, fn))
+                act_f.triggered.connect(
+                    lambda _c=False, fn=f_name: self._attach_specific_fragment(atom_idx, fn)
+                )
 
         menu_sub.addSeparator()
         act_all_frags = menu_sub.addAction("Browse All Fragments...")
@@ -107,7 +108,9 @@ class EditingContextMenuMixin:
 
         # Freeze / Unfreeze atom for QM & FF Optimization
         is_frozen = atom_idx in getattr(self, "frozen_atoms", set())
-        freeze_lbl = "🔓 Unfreeze Atom Position" if is_frozen else "🔒 Freeze Atom for QM Optimization"
+        freeze_lbl = (
+            "🔓 Unfreeze Atom Position" if is_frozen else "🔒 Freeze Atom for QM Optimization"
+        )
         act_freeze = menu.addAction(freeze_lbl)
         act_freeze.triggered.connect(lambda: self._toggle_freeze_atom(atom_idx))
 
@@ -119,21 +122,27 @@ class EditingContextMenuMixin:
         act_copy.triggered.connect(self._copy_selected_fragment)
 
         act_copy_img = menu.addAction("📷 Copy 3D Image to Clipboard (Ctrl+Shift+C)")
-        act_copy_img.triggered.connect(lambda: self.copy_image_to_clipboard(transparent=True, scale=2, clean_only=True))
+        act_copy_img.triggered.connect(
+            lambda: self.copy_image_to_clipboard(transparent=True, scale=2, clean_only=True)
+        )
 
         act_copy_block = menu.addAction("📄 Copy Coordinates Block (ORCA/Gaussian, Ctrl+Alt+X)")
         act_copy_block.triggered.connect(self._on_copy_coords_block)
 
         if bool(self.stored_fragment or self.last_added_fragment):
             frag = self.stored_fragment or self.last_added_fragment
-            act_paste = menu.addAction(f"📋 Paste Fragment ({frag.get('name', 'Fragment')}) (Ctrl+V)")
+            act_paste = menu.addAction(
+                f"📋 Paste Fragment ({frag.get('name', 'Fragment')}) (Ctrl+V)"
+            )
             act_paste.triggered.connect(self._on_paste)
 
         menu.addSeparator()
 
         # Delete Action
         act_del = menu.addAction("🗑️ Delete Atom (Del)")
-        act_del.triggered.connect(lambda: self._delete_atom_or_orbit(atom_idx, source_label="Deleted"))
+        act_del.triggered.connect(
+            lambda: self._delete_atom_or_orbit(atom_idx, source_label="Deleted")
+        )
 
         menu.exec(global_pos)
 
@@ -158,7 +167,7 @@ class EditingContextMenuMixin:
         menu = QtWidgets.QMenu(self)
         menu.setStyleSheet("QMenu { font-size: 12px; } QMenu::item { padding: 4px 20px 4px 20px; }")
 
-        title_act = QtGui.QAction(f"Bond: {sym_u}{u+1} - {sym_v}{v+1}", self)
+        title_act = QtGui.QAction(f"Bond: {sym_u}{u + 1} - {sym_v}{v + 1}", self)
         title_font = title_act.font()
         title_font.setBold(True)
         title_act.setFont(title_font)
@@ -168,15 +177,18 @@ class EditingContextMenuMixin:
 
         # Bond Orders
         act_s = menu.addAction("Single Bond (Key: 1)")
-        if bo == 1: act_s.setText("✔ Single Bond (Key: 1)")
+        if bo == 1:
+            act_s.setText("✔ Single Bond (Key: 1)")
         act_s.triggered.connect(lambda: self.set_bond_order(u, v, target_bo=1))
 
         act_d = menu.addAction("Double Bond (Key: 2)")
-        if bo == 2: act_d.setText("✔ Double Bond (Key: 2)")
+        if bo == 2:
+            act_d.setText("✔ Double Bond (Key: 2)")
         act_d.triggered.connect(lambda: self.set_bond_order(u, v, target_bo=2))
 
         act_t = menu.addAction("Triple Bond (Key: 3)")
-        if bo == 3: act_t.setText("✔ Triple Bond (Key: 3)")
+        if bo == 3:
+            act_t.setText("✔ Triple Bond (Key: 3)")
         act_t.triggered.connect(lambda: self.set_bond_order(u, v, target_bo=3))
 
         # Stretch / Tweak Bond Length (GaussView Style)
@@ -225,12 +237,20 @@ class EditingContextMenuMixin:
         if not has_pasteable and clip_txt:
             has_pasteable = True
         if has_pasteable:
-            frag_lbl = (self.stored_fragment or self.last_added_fragment or {}).get("name", "Fragment / Molecule")
+            frag_lbl = (self.stored_fragment or self.last_added_fragment or {}).get(
+                "name", "Fragment / Molecule"
+            )
             act_paste = menu.addAction(f"📋 Paste {frag_lbl} (Ctrl+V)")
             local_pos = self.viewer.mapFromGlobal(global_pos)
-            act_paste.triggered.connect(lambda: self._paste_fragment_to_free_space(
-                self.stored_fragment or self.last_added_fragment, screen_pos=local_pos
-            ) if (self.stored_fragment or self.last_added_fragment) else self._on_paste())
+            act_paste.triggered.connect(
+                lambda: (
+                    self._paste_fragment_to_free_space(
+                        self.stored_fragment or self.last_added_fragment, screen_pos=local_pos
+                    )
+                    if (self.stored_fragment or self.last_added_fragment)
+                    else self._on_paste()
+                )
+            )
 
         menu.addSeparator()
         act_esp = menu.addAction("🌈 3D Electrostatic Potential (ESP) Map (Ctrl+Alt+P)")
@@ -249,16 +269,28 @@ class EditingContextMenuMixin:
         menu.addSeparator()
 
         act_sel_all = menu.addAction("Select All Atoms (Ctrl+A)")
-        act_sel_all.triggered.connect(lambda: setattr(self.viewer, 'multi_selected', list(range(len(self.zatoms)))) or self.viewer.update())
+        act_sel_all.triggered.connect(
+            lambda: (
+                setattr(self.viewer, "multi_selected", list(range(len(self.zatoms))))
+                or self.viewer.update()
+            )
+        )
 
         act_desel = menu.addAction("Deselect All (Ctrl+D)")
-        act_desel.triggered.connect(lambda: setattr(self.viewer, 'multi_selected', []) or setattr(self.viewer, 'selected_atom_idx', None) or self.viewer.update())
+        act_desel.triggered.connect(
+            lambda: (
+                setattr(self.viewer, "multi_selected", [])
+                or setattr(self.viewer, "selected_atom_idx", None)
+                or self.viewer.update()
+            )
+        )
 
         menu.exec(global_pos)
 
     def _on_open_lighting_studio(self):
         """Open 3D Lighting, Shaders & Publication Studio."""
         from .dialog_lighting import LightingStudioDialog
+
         dlg = LightingStudioDialog(self.viewer, parent=self)
         dlg.exec()
 
@@ -276,7 +308,11 @@ class EditingContextMenuMixin:
         sym_res = self._get_active_imposed_symmetry()
         if sym_res is not None and len(coords) == len(symbols):
             _, orbit_ops = get_atom_orbit_and_operations(
-                symbols, coords, atom_idx, result=sym_res, tolerance=max(0.25, sym_res.tolerance * 1.5)
+                symbols,
+                coords,
+                atom_idx,
+                result=sym_res,
+                tolerance=max(0.25, sym_res.tolerance * 1.5),
             )
             mutate_indices = sorted({eq_i for eq_i, _ in orbit_ops})
         else:
@@ -327,7 +363,7 @@ class EditingContextMenuMixin:
                         vn = float(np.linalg.norm(v_exist))
                         if vn > 1e-5:
                             R = rotation_matrix_from_vectors(dirs[0], v_exist / vn)
-                            open_dirs = [R @ dv for dv in dirs[1:1 + n_needed]]
+                            open_dirs = [R @ dv for dv in dirs[1 : 1 + n_needed]]
                         else:
                             open_dirs = list(dirs[:n_needed])
                     else:
@@ -345,11 +381,17 @@ class EditingContextMenuMixin:
 
             # relax_iters=0 guarantees the central atom's coordination geometry is NEVER distorted
             self._commit_explicit_structure(
-                new_syms, new_coords, curr_bonds, curr_bo,
-                relax_iters=0, add_h=False, fix_valence=False,
+                new_syms,
+                new_coords,
+                curr_bonds,
+                curr_bo,
+                relax_iters=0,
+                add_h=False,
+                fix_valence=False,
             )
         elif auto_h and new_element not in ("H", "X") and sym_res is None:
             from .alignment import apply_rigid_frame
+
             new_syms = [a.symbol for a in self.zatoms]
             local_coords = zmatrix_to_cartesian(self.zatoms)
             if getattr(self, "_rigid_frame", None) is not None and len(local_coords) > 0:
@@ -362,23 +404,33 @@ class EditingContextMenuMixin:
             # Do not run unconstrained FF relaxation if bonded to a high-coordination central atom (>= 5 bonds)
             bonded_to_center = any(len(adj[nb]) >= 5 for idx in mutate_indices for nb in adj[idx])
             self._commit_explicit_structure(
-                new_syms, new_coords, curr_bonds, curr_bo,
+                new_syms,
+                new_coords,
+                curr_bonds,
+                curr_bo,
                 relax_iters=0 if bonded_to_center else 80,
-                add_h=True, fix_valence=True, target_indices=set(mutate_indices)
+                add_h=True,
+                fix_valence=True,
+                target_indices=set(mutate_indices),
             )
         else:
             self.table_widget.load_zatoms(self.zatoms)
             self.update_geometry_live()
         if len(mutate_indices) > 1:
             self.statusBar().showMessage(
-                f"Mutated {len(mutate_indices)} symmetry-equivalent {old_sym} atoms ➔ {new_element}", 4000
+                f"Mutated {len(mutate_indices)} symmetry-equivalent {old_sym} atoms ➔ {new_element}",
+                4000,
             )
         else:
-            self.statusBar().showMessage(f"Mutated atom #{atom_idx+1}: {old_sym} ➔ {new_element}", 3000)
+            self.statusBar().showMessage(
+                f"Mutated atom #{atom_idx + 1}: {old_sym} ➔ {new_element}", 3000
+            )
 
     def _prompt_mutate_periodic_table(self, atom_idx: int):
         """Open periodic table dialog to choose a mutation element and coordination/hybridization."""
-        dlg = PeriodicTableDialog(self, initial_coordination=getattr(self, "last_coordination_template", "auto"))
+        dlg = PeriodicTableDialog(
+            self, initial_coordination=getattr(self, "last_coordination_template", "auto")
+        )
         if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted and dlg.chosen_element:
             coord_tpl = getattr(dlg, "chosen_coordination", "auto") or "auto"
             self._mutate_atom_element(atom_idx, dlg.chosen_element, coord_tpl=coord_tpl)
@@ -390,8 +442,12 @@ class EditingContextMenuMixin:
         self._push_undo_state()
         frag = FRAGMENTS[frag_name]
         conn_idx = int(frag.get("connect_idx", 0))
-        n_sites = self._attach_fragment_to_atom_or_orbit(atom_idx, frag, conn_idx=conn_idx, relax_iters=100)
-        self.statusBar().showMessage(f"Attached {frag_name} fragment at atom #{atom_idx+1}!", 3500)
+        n_sites = self._attach_fragment_to_atom_or_orbit(
+            atom_idx, frag, conn_idx=conn_idx, relax_iters=100
+        )
+        self.statusBar().showMessage(
+            f"Attached {frag_name} fragment at atom #{atom_idx + 1}!", 3500
+        )
 
     def _break_bond(self, u: int, v: int):
         """Delete / break a specific covalent bond."""
@@ -410,7 +466,9 @@ class EditingContextMenuMixin:
                 existing_zatoms=self.zatoms,
             )
             self.set_molecule_from_zatoms(new_zatoms)
-            self.statusBar().showMessage(f"Broken bond between atom #{u+1} and atom #{v+1}", 3000)
+            self.statusBar().showMessage(
+                f"Broken bond between atom #{u + 1} and atom #{v + 1}", 3000
+            )
 
     def _on_viewport_atom_right_clicked_delete(self, atom_idx: int):
         """Right-click on an atom deletes it directly (Avogadro behavior)."""
@@ -440,7 +498,9 @@ class EditingContextMenuMixin:
 
         symbols = [a.symbol for a in self.zatoms]
         curr_bonds = self._current_explicit_bonds()
-        new_zatoms = cartesian_to_zmatrix(symbols, new_coords, user_bonds=curr_bonds, strict_bonds=True)
+        new_zatoms = cartesian_to_zmatrix(
+            symbols, new_coords, user_bonds=curr_bonds, strict_bonds=True
+        )
         self.set_molecule_from_zatoms(new_zatoms, exact_coords=new_coords)
         self.statusBar().showMessage(f"Chirality / Symmetry: {label}", 4000)
 
@@ -449,6 +509,7 @@ class EditingContextMenuMixin:
         if len(self.coords) < 2:
             return
         from .spatial_index import find_steric_clashes
+
         symbols = [a.symbol for a in self.zatoms]
         bonds = set(self._current_explicit_bonds())
         raw_clashes = find_steric_clashes(symbols, self.coords, bonds=bonds, threshold_ratio=0.70)
@@ -458,14 +519,24 @@ class EditingContextMenuMixin:
             self.viewer.multi_selected = clash_atoms
             self.viewer.selected_atom_idx = clash_atoms[0]
             self.viewer.update()
-            c_desc = ", ".join(f"{u_sym}{u+1}···{v_sym}{v+1} ({d:.2f} Å)" for u, v, u_sym, v_sym, d, _ in raw_clashes[:4])
-            self.statusBar().showMessage(f"⚠️ Detected {len(raw_clashes)} severe steric clash(es): {c_desc} (Selected in 3D)", 5000)
+            c_desc = ", ".join(
+                f"{u_sym}{u + 1}···{v_sym}{v + 1} ({d:.2f} Å)"
+                for u, v, u_sym, v_sym, d, _ in raw_clashes[:4]
+            )
+            self.statusBar().showMessage(
+                f"⚠️ Detected {len(raw_clashes)} severe steric clash(es): {c_desc} (Selected in 3D)",
+                5000,
+            )
         else:
-            self.statusBar().showMessage("✅ Clean geometry: Zero severe steric clashes detected (all non-bonded distances > 70% Σr_vdw).", 3500)
+            self.statusBar().showMessage(
+                "✅ Clean geometry: Zero severe steric clashes detected (all non-bonded distances > 70% Σr_vdw).",
+                3500,
+            )
 
     def _open_unit_converter(self):
         """Open physical constant energy unit converter dialog."""
         from .dialog_unit_converter import UnitConverterDialog
+
         last_ha = 1.0
         last_qm = getattr(self, "_last_qm_res", None)
         if last_qm and getattr(last_qm, "trajectory_energies", None):
@@ -481,10 +552,14 @@ class EditingContextMenuMixin:
             return
         self._push_undo_state()
         new_coords = np.copy(self.coords)
-        if mode == "anchor" and hasattr(self.viewer, "selected_atom_idx") and self.viewer.selected_atom_idx is not None:
+        if (
+            mode == "anchor"
+            and hasattr(self.viewer, "selected_atom_idx")
+            and self.viewer.selected_atom_idx is not None
+        ):
             anchor = self.viewer.selected_atom_idx
             shift = -new_coords[anchor]
-            msg = f"Shifted atom #{anchor+1} ({self.zatoms[anchor].symbol}) to Cartesian Origin (0, 0, 0)"
+            msg = f"Shifted atom #{anchor + 1} ({self.zatoms[anchor].symbol}) to Cartesian Origin (0, 0, 0)"
         else:
             # Center of Mass
             masses = []
@@ -499,7 +574,9 @@ class EditingContextMenuMixin:
         new_coords += shift
         symbols = [a.symbol for a in self.zatoms]
         curr_bonds = self._current_explicit_bonds()
-        new_zatoms = cartesian_to_zmatrix(symbols, new_coords, user_bonds=curr_bonds, strict_bonds=True)
+        new_zatoms = cartesian_to_zmatrix(
+            symbols, new_coords, user_bonds=curr_bonds, strict_bonds=True
+        )
         self.set_molecule_from_zatoms(new_zatoms, exact_coords=new_coords)
         self.statusBar().showMessage(msg, 3500)
 
@@ -547,7 +624,7 @@ class EditingContextMenuMixin:
         self.viewer.set_molecule(
             symbols=[a.symbol for a in self.zatoms],
             coords=self.coords,
-            user_bonds=self._current_explicit_bonds()
+            user_bonds=self._current_explicit_bonds(),
         )
         self.viewer.update()
 
@@ -558,7 +635,9 @@ class EditingContextMenuMixin:
         self._push_undo_state()
         symbols = [a.symbol for a in self.zatoms]
         curr_bonds = self._current_explicit_bonds()
-        new_zatoms = cartesian_to_zmatrix(symbols, self.coords, user_bonds=curr_bonds, strict_bonds=True)
+        new_zatoms = cartesian_to_zmatrix(
+            symbols, self.coords, user_bonds=curr_bonds, strict_bonds=True
+        )
         self.set_molecule_from_zatoms(new_zatoms, exact_coords=self.coords)
         self.statusBar().showMessage("Updated geometry from interactive bond slider.", 3000)
 
@@ -570,7 +649,9 @@ class EditingContextMenuMixin:
         curr_d = float(np.linalg.norm(self.coords[u] - self.coords[v]))
         if hasattr(self, "grp_bond_tweak"):
             self.grp_bond_tweak.setVisible(True)
-            self.lbl_tweak_bond.setText(f"Stretch Bond: {self.zatoms[u].symbol}{u+1} — {self.zatoms[v].symbol}{v+1}")
+            self.lbl_tweak_bond.setText(
+                f"Stretch Bond: {self.zatoms[u].symbol}{u + 1} — {self.zatoms[v].symbol}{v + 1}"
+            )
             self.slider_bond_tweak.blockSignals(True)
             self.slider_bond_tweak.setValue(int(curr_d * 100.0))
             self.slider_bond_tweak.blockSignals(False)
@@ -583,7 +664,9 @@ class EditingContextMenuMixin:
             if not pixmap.isNull():
                 clipboard = QtWidgets.QApplication.clipboard()
                 clipboard.setPixmap(pixmap)
-                self.statusBar().showMessage("📋 Copied high-res 3D molecular image to clipboard!", 3500)
+                self.statusBar().showMessage(
+                    "📋 Copied high-res 3D molecular image to clipboard!", 3500
+                )
             else:
                 self.statusBar().showMessage("Failed to capture viewport image.", 3000)
         except Exception as e:
@@ -595,10 +678,14 @@ class EditingContextMenuMixin:
             self.frozen_atoms = set()
         if atom_idx in self.frozen_atoms:
             self.frozen_atoms.remove(atom_idx)
-            self.statusBar().showMessage(f"Unfroze atom #{atom_idx+1} ({self.zatoms[atom_idx].symbol})", 3000)
+            self.statusBar().showMessage(
+                f"Unfroze atom #{atom_idx + 1} ({self.zatoms[atom_idx].symbol})", 3000
+            )
         else:
             self.frozen_atoms.add(atom_idx)
-            self.statusBar().showMessage(f"Locked / Frozen atom #{atom_idx+1} for QM optimization", 3000)
+            self.statusBar().showMessage(
+                f"Locked / Frozen atom #{atom_idx + 1} for QM optimization", 3000
+            )
         if hasattr(self, "_update_frozen_buttons_ui"):
             self._update_frozen_buttons_ui()
 
@@ -612,7 +699,9 @@ class EditingContextMenuMixin:
             bonds = self._current_explicit_bonds()
             bo = self._current_bond_orders()
             rem_set = set(multi)
-            new_syms, new_coords, new_bonds, new_bo, o2n_del = remove_atoms(symbols, coords, bonds, rem_set, bo)
+            new_syms, new_coords, new_bonds, new_bo, o2n_del = remove_atoms(
+                symbols, coords, bonds, rem_set, bo
+            )
             if getattr(self, "frozen_atoms", None):
                 self.frozen_atoms = {o2n_del[i] for i in self.frozen_atoms if i in o2n_del}
                 if hasattr(self, "_update_frozen_buttons_ui"):
@@ -621,17 +710,31 @@ class EditingContextMenuMixin:
             self.viewer.multi_selected = []
             if not new_syms:
                 self.set_molecule_from_zatoms([])
-                self.statusBar().showMessage(f"Deleted all {len(multi)} selected atoms. Molecule is now empty.", 3500)
+                self.statusBar().showMessage(
+                    f"Deleted all {len(multi)} selected atoms. Molecule is now empty.", 3500
+                )
                 return
-            self._commit_explicit_structure(new_syms, new_coords, new_bonds, new_bo, relax_iters=0, add_h=False, fix_valence=False)
-            self.statusBar().showMessage(f"Deleted {len(multi)} selected atoms and updated Z-matrix.", 4000)
+            self._commit_explicit_structure(
+                new_syms,
+                new_coords,
+                new_bonds,
+                new_bo,
+                relax_iters=0,
+                add_h=False,
+                fix_valence=False,
+            )
+            self.statusBar().showMessage(
+                f"Deleted {len(multi)} selected atoms and updated Z-matrix.", 4000
+            )
             return
 
         idx = self.viewer.selected_atom_idx
         if idx is None and len(multi) == 1:
             idx = multi[0]
         if idx is None or idx < 0 or idx >= n:
-            QtWidgets.QMessageBox.warning(self, "No Atom Selected", "Please click an atom to select it for deletion.")
+            QtWidgets.QMessageBox.warning(
+                self, "No Atom Selected", "Please click an atom to select it for deletion."
+            )
             return
         self._delete_atom_or_orbit(idx, source_label="Deleted")
 
@@ -639,7 +742,11 @@ class EditingContextMenuMixin:
         """Attach a functional group (e.g. -CH3, -OH, -Phenyl, -CO) at selected atom (and its symmetry orbit if imposed)."""
         idx = self.viewer.selected_atom_idx
         if idx is None or idx < 0 or idx >= len(self.coords):
-            QtWidgets.QMessageBox.warning(self, "Selection Required", "Please select an anchor atom in the 3D viewport or table first.")
+            QtWidgets.QMessageBox.warning(
+                self,
+                "Selection Required",
+                "Please select an anchor atom in the 3D viewport or table first.",
+            )
             return
 
         self._push_undo_state()
@@ -671,9 +778,11 @@ class EditingContextMenuMixin:
         n_sites = self._attach_fragment_to_atom_or_orbit(
             idx, frag, conn_idx=conn_idx, custom_dir_u=None, relax_iters=120
         )
-        sym_note = f" across all {n_sites} symmetry-equivalent atoms" if n_sites > 1 else f" at {anchor_sym}{idx+1}"
-        self.statusBar().showMessage(
-            f"Attached {frag_name} fragment (via #{conn_idx+1}: {conn_sym}){sym_note}!",
-            4500
+        sym_note = (
+            f" across all {n_sites} symmetry-equivalent atoms"
+            if n_sites > 1
+            else f" at {anchor_sym}{idx + 1}"
         )
-
+        self.statusBar().showMessage(
+            f"Attached {frag_name} fragment (via #{conn_idx + 1}: {conn_sym}){sym_note}!", 4500
+        )

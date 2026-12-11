@@ -15,11 +15,13 @@ from agymolden.zmatrix import (
 
 def test_pdb_writer_and_parser_roundtrip(tmp_path):
     symbols = ["O", "H", "H"]
-    coords = np.array([
-        [0.0, 0.0, 0.1173],
-        [0.0, 0.7572, -0.4692],
-        [0.0, -0.7572, -0.4692],
-    ])
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.1173],
+            [0.0, 0.7572, -0.4692],
+            [0.0, -0.7572, -0.4692],
+        ]
+    )
     bonds = [(0, 1), (0, 2)]
     pdb_path = str(tmp_path / "water.pdb")
 
@@ -38,14 +40,16 @@ def test_pdb_writer_and_parser_roundtrip(tmp_path):
 def test_sdf_writer_and_parser_roundtrip(tmp_path):
     # Ethylene with a double bond
     symbols = ["C", "C", "H", "H", "H", "H"]
-    coords = np.array([
-        [0.0, 0.0, 0.665],
-        [0.0, 0.0, -0.665],
-        [0.0, 0.923, 1.232],
-        [0.0, -0.923, 1.232],
-        [0.0, 0.923, -1.232],
-        [0.0, -0.923, -1.232],
-    ])
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.665],
+            [0.0, 0.0, -0.665],
+            [0.0, 0.923, 1.232],
+            [0.0, -0.923, 1.232],
+            [0.0, 0.923, -1.232],
+            [0.0, -0.923, -1.232],
+        ]
+    )
     bonds = [(0, 1), (0, 2), (0, 3), (1, 4), (1, 5)]
     bo_dict = {(0, 1): 2, (0, 2): 1, (0, 3): 1, (1, 4): 1, (1, 5): 1}
     sdf_path = str(tmp_path / "ethylene.sdf")
@@ -65,13 +69,15 @@ def test_sdf_writer_and_parser_roundtrip(tmp_path):
 
 def test_pdb_sdf_to_zmatrix_roundtrip(tmp_path):
     symbols = ["C", "H", "H", "H", "H"]
-    coords = np.array([
-        [0.0, 0.0, 0.0],
-        [0.0, 0.0, 1.09],
-        [1.03, 0.0, -0.36],
-        [-0.51, -0.89, -0.36],
-        [-0.51, 0.89, -0.36],
-    ])
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.0],
+            [0.0, 0.0, 1.09],
+            [1.03, 0.0, -0.36],
+            [-0.51, -0.89, -0.36],
+            [-0.51, 0.89, -0.36],
+        ]
+    )
     bonds = [(0, 1), (0, 2), (0, 3), (0, 4)]
     pdb_path = str(tmp_path / "methane.pdb")
     write_pdb(pdb_path, symbols, coords, bonds=bonds)
@@ -81,7 +87,7 @@ def test_pdb_sdf_to_zmatrix_roundtrip(tmp_path):
     assert len(zatoms) == 5
     c_recon = zmatrix_to_cartesian(zatoms)
     # Check that pairwise internal distances match exactly
-    for (i, j) in bonds:
+    for i, j in bonds:
         d_orig = np.linalg.norm(coords[i] - coords[j])
         d_recon = np.linalg.norm(c_recon[i] - c_recon[j])
         assert pytest.approx(d_orig, abs=1e-3) == d_recon
@@ -89,6 +95,7 @@ def test_pdb_sdf_to_zmatrix_roundtrip(tmp_path):
 
 def test_spectrum_vector_exports(tmp_path):
     from matplotlib.figure import Figure
+
     fig = Figure(figsize=(5, 3), dpi=90)
     ax = fig.add_subplot(111)
     ax.plot([400, 1500, 3000], [0.1, 0.8, 0.3], color="crimson")
@@ -110,6 +117,7 @@ def test_spectrum_vector_exports(tmp_path):
 
 def test_parse_cif_crystal_structure(tmp_path):
     from agymolden.zmatrix import parse_cif
+
     cif_content = """
     data_rutile
     _cell_length_a                     4.5937(5)
@@ -143,5 +151,3 @@ def test_parse_cif_crystal_structure(tmp_path):
     np.testing.assert_allclose(coords[0], [0.0, 0.0, 0.0], atol=1e-5)
     # Ti2 at (0.5*a, 0.5*b, 0.5*c)
     np.testing.assert_allclose(coords[1], [0.5 * 4.5937, 0.5 * 4.5937, 0.5 * 2.9587], atol=1e-4)
-
-

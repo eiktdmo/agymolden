@@ -79,7 +79,9 @@ def test_multi_atom_drag_sync_without_tweezers(win):
 
     win.viewer.coords[0] += delta
     win.viewer.coords[1] += delta
-    win._on_atom_moved_by_drag(0, win.viewer.coords[0][0], win.viewer.coords[0][1], win.viewer.coords[0][2])
+    win._on_atom_moved_by_drag(
+        0, win.viewer.coords[0][0], win.viewer.coords[0][1], win.viewer.coords[0][2]
+    )
 
     # Both atoms must have moved in win.coords
     assert np.allclose(win.coords[0], orig_c0 + delta, atol=1e-4)

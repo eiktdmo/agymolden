@@ -1,205 +1,271 @@
 @echo off
+title agymol (AgyMolden) One-Click Windows Installer
 setlocal enabledelayedexpansion
-rem ==============================================================================
-rem AgyMolden (agymol) Unified Bulletproof Windows Installer (No Conda Required)
-rem
-rem Works in BOTH modes automatically:
-rem   1. Standalone 1-file mode: downloads latest AgyMolden from GitHub into
-rem      %USERPROFILE%\AgyMolden, creates .venv, installs, and adds shortcuts.
-rem   2. Local repo mode: if pyproject.toml is next to this script, installs
-rem      in-place without re-downloading.
-rem
-rem Also auto-installs Python 3.12 via winget if Python 3.9+ is not found.
-rem ==============================================================================
 
-set "NO_PAUSE=0"
-if /i "%~1"=="--no-pause" set "NO_PAUSE=1"
-
-set "ZIP_URL=https://github.com/eiktdmo/agymolden/archive/refs/heads/main.zip"
-set "ZIP_FILE=%TEMP%\agymol-main.zip"
-set "EXTRACT_DIR=%TEMP%\agymol-extract"
-
-rem Detect whether we are running inside an existing repo or standalone
-set "LOCAL_MODE=0"
-if exist "%~dp0pyproject.toml" (
-    if exist "%~dp0agymolden\__init__.py" (
-        set "LOCAL_MODE=1"
-    )
+REM Guard against UNC paths or running directly from inside an unextracted .zip
+cd /d "%~dp0" || (
+    echo [ERROR] Could not change directory to "%~dp0".
+    echo If you are running from a network/UNC path or inside a .zip, extract to a local folder first.
+    pause
+    exit /b 1
 )
 
-echo ==========================================================
-echo        AgyMolden (agymol) Windows Installer
-echo ==========================================================
+set "SCRIPT_DIR=%~dp0"
+if "!SCRIPT_DIR:~-1!"=="\" set "SCRIPT_DIR=!SCRIPT_DIR:~0,-1!"
+
+echo ========================================================
+echo      agymol (AgyMolden) One-Click Windows Installer
+echo ========================================================
 echo.
 
-if "%LOCAL_MODE%"=="1" (
-    cd /d "%~dp0" 2>nul
-    if !errorlevel! neq 0 (
-        echo [ERROR] Could not enter the installer folder: "%~dp0"
-        echo If you opened this file directly inside a .zip archive, extract the .zip first!
-        if "%NO_PAUSE%"=="0" pause
-        exit /b 1
-    )
-    set "AGY_ROOT=%~dp0"
-    if "!AGY_ROOT:~-1!"=="\" set "AGY_ROOT=!AGY_ROOT:~0,-1!"
-    echo Mode: Local repository install
-    echo Install folder: "!AGY_ROOT!"
+REM ------------------------------------------------------------------
+REM 1. Detect Mode: Local Repo Mode vs. Standalone 1-File Web Mode
+REM ------------------------------------------------------------------
+set "INSTALL_DIR="
+if exist "!SCRIPT_DIR!\pyproject.toml" (
+    set "INSTALL_DIR=!SCRIPT_DIR!"
+    echo [MODE] Local repository detected: "!INSTALL_DIR!"
 ) else (
-    set "AGY_ROOT=%USERPROFILE%\AgyMolden"
-    echo Mode: Standalone web install
-    echo Install folder: "!AGY_ROOT!"
-)
-echo.
-
-rem 1. Detect Python 3.9+ (or auto-install via winget if missing)
-call :find_python
-if "!PY_CMD!"=="" (
-    echo [INFO] Python 3.9+ was not found. Checking if winget can install Python 3.12...
-    where winget >nul 2>&1
-    if !errorlevel! equ 0 (
-        echo Installing Python 3.12 via winget...
-        winget install -e --id Python.Python.3.12 --scope user --accept-package-agreements --accept-source-agreements
-        call :find_python
-    )
-)
-
-if "!PY_CMD!"=="" (
+    set "INSTALL_DIR=%USERPROFILE%\AgyMolden"
+    echo [MODE] Standalone web installer mode.
+    echo Target directory: "!INSTALL_DIR!"
     echo.
-    echo [ERROR] Python 3.9 or newer was not found.
-    echo Download Python 3.12 from https://www.python.org/downloads/windows/
-    echo Make sure to check "Add python.exe to PATH" during installation, then re-run this installer.
-    if "%NO_PAUSE%"=="0" pause
-    exit /b 1
-)
 
-for /f "delims=" %%V in ('!PY_CMD! -c "import sys; print(sys.version.split()[0])"') do set "PY_VER=%%V"
-echo [OK] Found Python !PY_VER! (!PY_CMD!)
+    if not exist "!INSTALL_DIR!" mkdir "!INSTALL_DIR!"
+    set "ZIP_FILE=%TEMP%\agymolden_main.zip"
+    set "EXTRACT_TMP=%TEMP%\agymolden_extract"
 
-rem 2. If standalone mode, download & sync latest AgyMolden from GitHub
-if "%LOCAL_MODE%"=="0" (
-    echo.
     echo Downloading latest AgyMolden from GitHub...
-    if exist "%ZIP_FILE%" del /f /q "%ZIP_FILE%" >nul 2>&1
-    if exist "%EXTRACT_DIR%" rmdir /s /q "%EXTRACT_DIR%" >nul 2>&1
-
-    powershell -NoProfile -ExecutionPolicy Bypass -Command "try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri '%ZIP_URL%' -OutFile '%ZIP_FILE%' -UseBasicParsing } catch { Write-Error $_; exit 1 }"
-    if !errorlevel! neq 0 (
+    set "REPO_URL=https://github.com/eiktdmo/agymolden/archive/refs/heads/main.zip"
+    set "DL_OK=0"
+    where curl.exe >nul 2>&1
+    if !errorlevel! equ 0 (
+        curl.exe -fSL --progress-bar --connect-timeout 30 --retry 3 --retry-delay 2 -o "!ZIP_FILE!" "!REPO_URL!"
+        if !errorlevel! equ 0 set "DL_OK=1"
+    )
+    if "!DL_OK!"=="0" (
+        echo Trying PowerShell download fallback...
+        powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+            "$ProgressPreference = 'SilentlyContinue'; " ^
+            "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; " ^
+            "Invoke-WebRequest -Uri $env:REPO_URL -OutFile $env:ZIP_FILE -UseBasicParsing"
+        if !errorlevel! equ 0 set "DL_OK=1"
+    )
+    if "!DL_OK!"=="0" (
+        echo.
         echo [ERROR] Failed to download AgyMolden from GitHub.
-        echo Check your internet connection and try again.
-        if "%NO_PAUSE%"=="0" pause
+        echo Please check your internet connection and try again.
+        pause
         exit /b 1
     )
 
-    echo Extracting files...
-    powershell -NoProfile -ExecutionPolicy Bypass -Command "try { Expand-Archive -Path '%ZIP_FILE%' -DestinationPath '%EXTRACT_DIR%' -Force } catch { Write-Error $_; exit 1 }"
-    if !errorlevel! neq 0 (
-        echo [ERROR] Failed to extract "%ZIP_FILE%".
-        if "%NO_PAUSE%"=="0" pause
+    if exist "!EXTRACT_TMP!" rmdir /s /q "!EXTRACT_TMP!"
+    mkdir "!EXTRACT_TMP!" >nul 2>&1
+    echo Extracting archive...
+    set "EXT_OK=0"
+    where tar.exe >nul 2>&1
+    if !errorlevel! equ 0 (
+        tar.exe -xf "!ZIP_FILE!" -C "!EXTRACT_TMP!" >nul 2>&1
+        if !errorlevel! equ 0 set "EXT_OK=1"
+    )
+    if "!EXT_OK!"=="0" (
+        powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+            "$ProgressPreference = 'SilentlyContinue'; " ^
+            "Expand-Archive -Path $env:ZIP_FILE -DestinationPath $env:EXTRACT_TMP -Force"
+        if !errorlevel! equ 0 set "EXT_OK=1"
+    )
+    if "!EXT_OK!"=="0" (
+        echo.
+        echo [ERROR] Failed to extract "!ZIP_FILE!".
+        pause
         exit /b 1
     )
 
-    if not exist "!AGY_ROOT!" mkdir "!AGY_ROOT!"
-    robocopy "%EXTRACT_DIR%\agymolden-main" "!AGY_ROOT!" /E /XD .venv .git __pycache__ /NFL /NDL /NJH /NJS /NC /NS >nul
-    if !errorlevel! geq 8 (
-        echo [ERROR] Failed to copy files into "!AGY_ROOT!".
-        if "%NO_PAUSE%"=="0" pause
+    if exist "!EXTRACT_TMP!\agymolden-main\pyproject.toml" (
+        robocopy "!EXTRACT_TMP!\agymolden-main" "!INSTALL_DIR!" /E /NFL /NDL /NJH /NJS /NC /NS /NP >nul
+        if !errorlevel! geq 8 (
+            echo [ERROR] Failed to copy extracted files to "!INSTALL_DIR!".
+            pause
+            exit /b 1
+        )
+    ) else (
+        echo [ERROR] Unexpected archive layout in downloaded zip.
+        pause
         exit /b 1
     )
 
-    del /f /q "%ZIP_FILE%" >nul 2>&1
-    rmdir /s /q "%EXTRACT_DIR%" >nul 2>&1
-
-    cd /d "!AGY_ROOT!" 2>nul
-    if !errorlevel! neq 0 (
-        echo [ERROR] Could not enter "!AGY_ROOT!".
-        if "%NO_PAUSE%"=="0" pause
-        exit /b 1
-    )
+    del /f /q "!ZIP_FILE!" >nul 2>&1
+    rmdir /s /q "!EXTRACT_TMP!" >nul 2>&1
+    echo [OK] Source downloaded to "!INSTALL_DIR!".
 )
 
-rem 3. Create isolated .venv
-echo.
-echo Setting up isolated virtual environment in .venv...
-if not exist ".venv\Scripts\python.exe" (
-    !PY_CMD! -m venv .venv
-    if !errorlevel! neq 0 (
-        echo [ERROR] Failed to create .venv virtual environment.
-        if "%NO_PAUSE%"=="0" pause
-        exit /b 1
-    )
-)
-
-rem 4. Install core dependencies first (must succeed), then optional chemistry extras
-echo Upgrading pip...
-".venv\Scripts\python.exe" -m pip install --upgrade pip >nul 2>&1
-
-echo Installing core AgyMolden dependencies...
-".venv\Scripts\python.exe" -m pip install -e .
-if !errorlevel! neq 0 (
-    echo [ERROR] Core installation failed. Check your internet connection and try again.
-    if "%NO_PAUSE%"=="0" pause
+cd /d "!INSTALL_DIR!" || (
+    echo [ERROR] Could not enter "!INSTALL_DIR!".
+    pause
     exit /b 1
 )
-
-echo Installing optional chemistry extras (best-effort)...
-for %%P in (basis_set_exchange rdkit ase spglib) do (
-    ".venv\Scripts\python.exe" -m pip install %%P >nul 2>&1 && echo   [OK] %%P || echo   [--] %%P skipped ^(optional^)
-)
-
-rem 5. Verify installation
 echo.
-".venv\Scripts\python.exe" -c "import agymolden, PyQt6, numpy, scipy, matplotlib; print('[OK] Verified AgyMolden', agymolden.__version__)"
-if !errorlevel! neq 0 (
-    echo [ERROR] Verification import failed.
-    echo If PyQt6 failed to load a DLL on a fresh Windows PC, install the Microsoft
-    echo Visual C++ Redistributable: https://aka.ms/vs/17/release/vc_redist.x64.exe
-    if "%NO_PAUSE%"=="0" pause
-    exit /b 1
-)
 
-rem 6. Create Desktop and Start Menu shortcuts (handles spaces in folder paths safely)
-echo.
-echo Creating Desktop and Start Menu shortcuts...
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$root = $env:AGY_ROOT; $ws = New-Object -ComObject WScript.Shell; $s = $ws.CreateShortcut([System.IO.Path]::Combine([Environment]::GetFolderPath('Desktop'), 'AgyMolden.lnk')); $s.TargetPath = [System.IO.Path]::Combine($root, '.venv', 'Scripts', 'pythonw.exe'); $s.Arguments = '\"' + [System.IO.Path]::Combine($root, 'run.py') + '\"'; $s.WorkingDirectory = $root; $s.Description = 'AgyMolden Molecular Builder and Viewer'; $s.Save()" >nul 2>&1
-if !errorlevel! equ 0 (
-    echo [OK] Desktop shortcut created: AgyMolden.lnk
-)
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$root = $env:AGY_ROOT; $ws = New-Object -ComObject WScript.Shell; $s = $ws.CreateShortcut([System.IO.Path]::Combine([Environment]::GetFolderPath('Programs'), 'AgyMolden.lnk')); $s.TargetPath = [System.IO.Path]::Combine($root, '.venv', 'Scripts', 'pythonw.exe'); $s.Arguments = '\"' + [System.IO.Path]::Combine($root, 'run.py') + '\"'; $s.WorkingDirectory = $root; $s.Description = 'AgyMolden Molecular Builder and Viewer'; $s.Save()" >nul 2>&1
-if !errorlevel! equ 0 (
-    echo [OK] Start Menu shortcut created: AgyMolden.lnk
-)
-
-echo.
-echo ==========================================================
-echo [OK] Installation completed successfully!
-echo.
-echo Launch AgyMolden anytime with:
-echo    "!AGY_ROOT!\.venv\Scripts\agymolden.exe"
-echo    (or double-click the AgyMolden Desktop / Start Menu shortcut)
-echo ==========================================================
-echo.
-if "%NO_PAUSE%"=="0" pause
-exit /b 0
-
-:find_python
+REM ------------------------------------------------------------------
+REM 2. Detect real Python 3.9+ (avoids Windows Microsoft Store stub)
+REM ------------------------------------------------------------------
 set "PY_CMD="
+set "PY_IS_EXE=0"
+
 py -3 -c "import sys, venv; assert sys.version_info >= (3, 9)" >nul 2>&1
 if !errorlevel! equ 0 (
     set "PY_CMD=py -3"
-    exit /b 0
+) else (
+    python -c "import sys, venv; assert sys.version_info >= (3, 9)" >nul 2>&1
+    if !errorlevel! equ 0 (
+        set "PY_CMD=python"
+    )
 )
-python -c "import sys, venv; assert sys.version_info >= (3, 9)" >nul 2>&1
-if !errorlevel! equ 0 (
-    set "PY_CMD=python"
-    exit /b 0
-)
-for %%D in (Python313 Python312 Python311 Python310 Python39) do (
-    if exist "%LOCALAPPDATA%\Programs\Python\%%D\python.exe" (
-        "%LOCALAPPDATA%\Programs\Python\%%D\python.exe" -c "import sys, venv; assert sys.version_info >= (3, 9)" >nul 2>&1
-        if !errorlevel! equ 0 (
-            set PY_CMD="%LOCALAPPDATA%\Programs\Python\%%D\python.exe"
-            exit /b 0
+
+REM Probe standard per-user and system install paths if not in PATH
+if "!PY_CMD!"=="" (
+    for %%R in ("%LOCALAPPDATA%\Programs\Python" "%ProgramFiles%") do (
+        for /d %%D in ("%%~R\Python3*") do (
+            if exist "%%D\python.exe" (
+                "%%D\python.exe" -c "import sys, venv; assert sys.version_info >= (3, 9)" >nul 2>&1
+                if !errorlevel! equ 0 (
+                    set "PY_CMD=%%D\python.exe"
+                    set "PY_IS_EXE=1"
+                )
+            )
         )
     )
 )
-exit /b 1
+
+REM Auto-install Python 3.12 via winget if still missing
+if "!PY_CMD!"=="" (
+    echo [NOTICE] Python 3.9+ was not detected on your system.
+    echo Attempting automatic installation via Windows Package Manager (winget)...
+    echo.
+    where winget >nul 2>&1
+    if !errorlevel! equ 0 (
+        echo Installing official Python 3.12...
+        winget install -e --id Python.Python.3.12 --source winget --scope user --accept-source-agreements --accept-package-agreements
+        if !errorlevel! equ 0 (
+            echo [SUCCESS] Python 3.12 installed!
+            for /d %%D in ("%LOCALAPPDATA%\Programs\Python\Python3*") do (
+                if exist "%%D\python.exe" (
+                    "%%D\python.exe" -c "import sys, venv; assert sys.version_info >= (3, 9)" >nul 2>&1
+                    if !errorlevel! equ 0 (
+                        set "PY_CMD=%%D\python.exe"
+                        set "PY_IS_EXE=1"
+                    )
+                )
+            )
+        )
+    )
+)
+
+if "!PY_CMD!"=="" (
+    echo [ERROR] Python 3.9 or newer was not detected on your system.
+    echo.
+    echo Please install Python 3.12 from:
+    echo   https://www.python.org/downloads/windows/
+    echo.
+    echo [IMPORTANT] Check the box "Add Python to PATH" during setup, then double-click this file again!
+    echo.
+    pause
+    exit /b 1
+)
+
+echo [OK] Found Python: !PY_CMD!
+echo.
+
+REM ------------------------------------------------------------------
+REM 3. Create .venv & Install AgyMolden
+REM ------------------------------------------------------------------
+set "VENV_DIR=!INSTALL_DIR!\.venv"
+set "VENV_PY=!VENV_DIR!\Scripts\python.exe"
+set "VENV_PYW=!VENV_DIR!\Scripts\pythonw.exe"
+
+if not exist "!VENV_PY!" (
+    echo Creating virtual environment in ".venv"...
+    if "!PY_IS_EXE!"=="1" (
+        "!PY_CMD!" -m venv "!VENV_DIR!"
+    ) else (
+        !PY_CMD! -m venv "!VENV_DIR!"
+    )
+    if !errorlevel! neq 0 (
+        echo [ERROR] Failed to create virtual environment.
+        pause
+        exit /b 1
+    )
+) else (
+    echo [OK] Using existing virtual environment in ".venv".
+)
+
+echo Upgrading pip...
+"!VENV_PY!" -m pip install --disable-pip-version-check --retries 3 --timeout 30 --upgrade pip
+if !errorlevel! neq 0 (
+    echo [WARNING] Could not upgrade pip; continuing with existing version...
+)
+
+echo Installing agymol (AgyMolden) and dependencies...
+"!VENV_PY!" -m pip install --disable-pip-version-check --retries 3 --timeout 30 -e "!INSTALL_DIR!"
+if !errorlevel! neq 0 (
+    echo.
+    echo [ERROR] Failed to install AgyMolden dependencies.
+    echo Please check your internet connection and try again.
+    pause
+    exit /b 1
+)
+echo.
+
+REM ------------------------------------------------------------------
+REM 4. Verify Core Imports (with VC++ Redistributable Hint)
+REM ------------------------------------------------------------------
+echo Verifying installation...
+"!VENV_PY!" -c "import agymolden, PyQt6, OpenGL, numpy; print('[OK] Core imports succeeded.')"
+if !errorlevel! neq 0 (
+    echo.
+    echo [ERROR] Core import verification failed.
+    echo If PyQt6 failed to load DLLs, install the Microsoft Visual C++ Redistributable:
+    echo   https://aka.ms/vs/17/release/vc_redist.x64.exe
+    echo.
+    pause
+    exit /b 1
+)
+echo.
+
+REM ------------------------------------------------------------------
+REM 5. Create Desktop & Start Menu One-Click Shortcuts
+REM ------------------------------------------------------------------
+echo Creating Desktop and Start Menu shortcuts...
+set "ICON_PATH=!INSTALL_DIR!\agymolden\resources\agymolden.ico"
+if not exist "!ICON_PATH!" set "ICON_PATH="
+
+powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+    "$Wsh = New-Object -ComObject WScript.Shell; " ^
+    "$Desktop = [Environment]::GetFolderPath('Desktop'); " ^
+    "$StartMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'; " ^
+    "foreach ($Dir in @($Desktop, $StartMenu)) { " ^
+    "  if (Test-Path $Dir) { " ^
+    "    $Lnk = $Wsh.CreateShortcut((Join-Path $Dir 'agymol.lnk')); " ^
+    "    $Lnk.TargetPath = $env:VENV_PYW; " ^
+    "    $Lnk.Arguments = '-m agymolden'; " ^
+    "    $Lnk.WorkingDirectory = $env:INSTALL_DIR; " ^
+    "    $Lnk.Description = 'AgyMolden (agymol) 3D Molecular Builder & QM Viewer'; " ^
+    "    if ($env:ICON_PATH) { $Lnk.IconLocation = $env:ICON_PATH; } " ^
+    "    $Lnk.Save(); " ^
+    "  } " ^
+    "}"
+if !errorlevel! neq 0 (
+    echo [WARNING] Could not create one or more shortcuts. You can still launch via:
+    echo   "!VENV_PYW!" -m agymolden
+) else (
+    echo [OK] Desktop and Start Menu shortcuts created ("agymol").
+)
+
+echo.
+echo ========================================================
+echo   Installation Complete! You can now launch "agymol"
+echo   from your Desktop or Start Menu.
+echo ========================================================
+echo.
+pause
+exit /b 0

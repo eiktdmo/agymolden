@@ -19,7 +19,9 @@ class ViewerCameraMixin:
             return
 
         center = np.mean(self.coords, axis=0)
-        max_dist = np.max(np.linalg.norm(self.coords - center, axis=1)) if len(self.coords) > 0 else 5.0
+        max_dist = (
+            np.max(np.linalg.norm(self.coords - center, axis=1)) if len(self.coords) > 0 else 5.0
+        )
         self.pan_x = 0.0
         self.pan_y = 0.0
         self.zoom = max(max_dist * 3.2, 5.0)
@@ -47,7 +49,9 @@ class ViewerCameraMixin:
         try:
             self.rot_x = float(state.get("rot_x", self.rot_x))
             self.rot_y = float(state.get("rot_y", self.rot_y))
-            q = QtGui.QQuaternion(float(q_vals[0]), float(q_vals[1]), float(q_vals[2]), float(q_vals[3]))
+            q = QtGui.QQuaternion(
+                float(q_vals[0]), float(q_vals[1]), float(q_vals[2]), float(q_vals[3])
+            )
             if not q.isNull():
                 self.rot_quat = q.normalized()
             self.pan_x = float(state.get("pan_x", 0.0))
@@ -131,6 +135,7 @@ class ViewerCameraMixin:
             return
         # Compute principal axes of inertia
         from .elements import get_mass
+
         masses = np.array([get_mass(s) for s in self.symbols], dtype=np.float64)
         c = self.coords - np.average(self.coords, axis=0, weights=masses)
         I = np.zeros((3, 3), dtype=np.float64)
@@ -207,7 +212,6 @@ class ViewerCameraMixin:
         self.update()
         return label
 
-
     def _get_projection_matrix(self) -> QtGui.QMatrix4x4:
         mat = QtGui.QMatrix4x4()
         aspect = self.width() / max(1, self.height())
@@ -253,16 +257,20 @@ class ViewerCameraMixin:
         rad_x = math.radians(self.rot_x)
         rad_y = math.radians(self.rot_y)
         # Rotation matrices Rx and Ry
-        rx = np.array([
-            [1.0, 0.0, 0.0],
-            [0.0, math.cos(rad_x), -math.sin(rad_x)],
-            [0.0, math.sin(rad_x), math.cos(rad_x)]
-        ])
-        ry = np.array([
-            [math.cos(rad_y), 0.0, math.sin(rad_y)],
-            [0.0, 1.0, 0.0],
-            [-math.sin(rad_y), 0.0, math.cos(rad_y)]
-        ])
+        rx = np.array(
+            [
+                [1.0, 0.0, 0.0],
+                [0.0, math.cos(rad_x), -math.sin(rad_x)],
+                [0.0, math.sin(rad_x), math.cos(rad_x)],
+            ]
+        )
+        ry = np.array(
+            [
+                [math.cos(rad_y), 0.0, math.sin(rad_y)],
+                [0.0, 1.0, 0.0],
+                [-math.sin(rad_y), 0.0, math.cos(rad_y)],
+            ]
+        )
         # Camera rotation transpose maps camera directions back to world
         r_cam_to_world = (rx @ ry).T
         right_w = r_cam_to_world @ np.array([1.0, 0.0, 0.0])
@@ -278,4 +286,3 @@ class ViewerCameraMixin:
         if norm < 1e-6:
             return right_w
         return dir_w / norm
-

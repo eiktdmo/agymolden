@@ -24,6 +24,7 @@ class OnboardingTourDialog(QtWidgets.QDialog):
 
         self.current_step = 0
         from .session_state import get_settings
+
         self.settings = get_settings("Preferences")
 
         self._init_ui()
@@ -39,6 +40,7 @@ class OnboardingTourDialog(QtWidgets.QDialog):
         if self.palette().color(QtGui.QPalette.ColorRole.Window).lightness() >= 128:
             return True
         from .session_state import get_settings
+
         return get_settings("AgyMol").value("color_theme", "white") == "white"
 
     def _theme_colors(self) -> Dict[str, str]:
@@ -82,8 +84,12 @@ class OnboardingTourDialog(QtWidgets.QDialog):
 
         title_box = QtWidgets.QVBoxLayout()
         self.lbl_title = QtWidgets.QLabel("Welcome to AgyMol")
-        self.lbl_title.setStyleSheet(f"font-size: 18px; font-weight: bold; color: {colors['heading_col']};")
-        self.lbl_subtitle = QtWidgets.QLabel("Interactive Quantum Chemistry & Molecular Modeling Workbench")
+        self.lbl_title.setStyleSheet(
+            f"font-size: 18px; font-weight: bold; color: {colors['heading_col']};"
+        )
+        self.lbl_subtitle = QtWidgets.QLabel(
+            "Interactive Quantum Chemistry & Molecular Modeling Workbench"
+        )
         self.lbl_subtitle.setStyleSheet(f"font-size: 12px; color: {colors['sub_col']};")
         title_box.addWidget(self.lbl_title)
         title_box.addWidget(self.lbl_subtitle)
@@ -106,7 +112,9 @@ class OnboardingTourDialog(QtWidgets.QDialog):
         # Bottom navigation controls
         bottom_row = QtWidgets.QHBoxLayout()
         self.chk_show_on_startup = QtWidgets.QCheckBox("Show this tour on startup")
-        self.chk_show_on_startup.setChecked(self.settings.value("show_onboarding_on_startup", True, type=bool))
+        self.chk_show_on_startup.setChecked(
+            self.settings.value("show_onboarding_on_startup", True, type=bool)
+        )
         self.chk_show_on_startup.toggled.connect(self._on_toggle_startup)
         bottom_row.addWidget(self.chk_show_on_startup)
 
@@ -172,7 +180,9 @@ class OnboardingTourDialog(QtWidgets.QDialog):
         btn_benzene.setStyleSheet(btn_qss)
         btn_benzene.clicked.connect(lambda: self._load_sample("benzene"))
         btn_student = QtWidgets.QPushButton("🎓 Activate Student / Essentials Mode")
-        btn_student.setStyleSheet("background-color: #059669; color: white; font-weight: bold; padding: 5px 10px; border-radius: 4px;")
+        btn_student.setStyleSheet(
+            "background-color: #059669; color: white; font-weight: bold; padding: 5px 10px; border-radius: 4px;"
+        )
         btn_student.clicked.connect(lambda: self._activate_workspace_mode("student"))
         btn_row.addWidget(btn_water)
         btn_row.addWidget(btn_benzene)
@@ -309,10 +319,18 @@ class OnboardingTourDialog(QtWidgets.QDialog):
         elif sample_key == "benzene":
             symbols = ["C"] * 6 + ["H"] * 6
             coords = [
-                [1.397, 0.0, 0.0], [0.699, 1.210, 0.0], [-0.699, 1.210, 0.0],
-                [-1.397, 0.0, 0.0], [-0.699, -1.210, 0.0], [0.699, -1.210, 0.0],
-                [2.481, 0.0, 0.0], [1.241, 2.149, 0.0], [-1.241, 2.149, 0.0],
-                [-2.481, 0.0, 0.0], [-1.241, -2.149, 0.0], [1.241, -2.149, 0.0]
+                [1.397, 0.0, 0.0],
+                [0.699, 1.210, 0.0],
+                [-0.699, 1.210, 0.0],
+                [-1.397, 0.0, 0.0],
+                [-0.699, -1.210, 0.0],
+                [0.699, -1.210, 0.0],
+                [2.481, 0.0, 0.0],
+                [1.241, 2.149, 0.0],
+                [-1.241, 2.149, 0.0],
+                [-2.481, 0.0, 0.0],
+                [-1.241, -2.149, 0.0],
+                [1.241, -2.149, 0.0],
             ]
         else:
             return
@@ -320,6 +338,7 @@ class OnboardingTourDialog(QtWidgets.QDialog):
         import numpy as np
 
         from agymolden.zmatrix import cartesian_to_zmatrix
+
         zatoms = cartesian_to_zmatrix(symbols, np.array(coords, dtype=float))
         if hasattr(parent, "set_molecule_from_zatoms"):
             parent.set_molecule_from_zatoms(zatoms, exact_coords=np.array(coords, dtype=float))

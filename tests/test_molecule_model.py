@@ -14,11 +14,14 @@ from agymolden.molecule_model import MoleculeModel, MoleculeSnapshot
 from agymolden.zmatrix import ZAtom
 
 WATER_SYMBOLS = ["O", "H", "H"]
-WATER_COORDS = np.array([
-    [0.0000, 0.0000, 0.1173],
-    [0.0000, 0.7572, -0.4692],
-    [0.0000, -0.7572, -0.4692],
-], dtype=np.float64)
+WATER_COORDS = np.array(
+    [
+        [0.0000, 0.0000, 0.1173],
+        [0.0000, 0.7572, -0.4692],
+        [0.0000, -0.7572, -0.4692],
+    ],
+    dtype=np.float64,
+)
 
 
 def test_molecule_model_initialization_and_set():

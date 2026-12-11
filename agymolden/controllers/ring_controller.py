@@ -21,6 +21,7 @@ class RingController:
     def open_cycle_welder(self) -> None:
         """Open Molecular Cycle Welder & Ring Fusion Studio (Ctrl+Shift+W)."""
         from ..dialog_cycle_welder import CycleWelderDialog
+
         dlg = CycleWelderDialog(self.mw)
         dlg.exec()
 
@@ -38,11 +39,14 @@ class RingController:
         """Open the Ring Aromaticity (HOMA Index) & Planarity Inspector Dialog (Multiwfn / Krygowski style)."""
         if len(self.mw.zatoms) < 3:
             QtWidgets.QMessageBox.information(
-                self.mw, "Ring Aromaticity (HOMA)", "Please load or build a ring-containing molecule first."
+                self.mw,
+                "Ring Aromaticity (HOMA)",
+                "Please load or build a ring-containing molecule first.",
             )
             return
 
         from ..dialog_ring_aromaticity import RingAromaticityDialog
+
         symbols = [a.symbol for a in self.mw.zatoms]
         coords = np.array(self.mw.coords, dtype=np.float64, copy=True)
         bonds = self.mw._current_explicit_bonds()

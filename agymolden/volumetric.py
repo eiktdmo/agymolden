@@ -62,7 +62,6 @@ _MO_CTX_CACHE: Dict[tuple, dict] = {}
 _MO_CTX_MAX_BYTES = 128 * 1024 * 1024
 
 
-
 def _split_uhf_molden_mo_sections(text: str) -> Optional[str]:
     """Split a single mixed-spin ``[MO]`` section into separate Alpha/Beta ``[MO]`` sections.
 
@@ -96,7 +95,12 @@ def _split_uhf_molden_mo_sections(text: str) -> Optional[str]:
             continue
         low = stripped.lower()
         matched_key = next(
-            (k for k in header_keys if low.startswith(k) and ("=" in low[len(k):len(k) + 3] or low[len(k):len(k) + 1].isspace())),
+            (
+                k
+                for k in header_keys
+                if low.startswith(k)
+                and ("=" in low[len(k) : len(k) + 3] or low[len(k) : len(k) + 1].isspace())
+            ),
             None,
         )
         if matched_key is not None:
@@ -153,6 +157,7 @@ def _load_pyscf_molden(molden_path: str):
     import copy
     import io
     import tempfile
+
     try:
         from pyscf import gto
         from pyscf.tools import molden
@@ -196,6 +201,7 @@ def _load_pyscf_molden(molden_path: str):
         s = mol.intor("int1e_ovlp")
         norms = np.einsum("pi,pq,qi->i", c0, s, c0)
         err_orig = float(np.max(np.abs(norms - 1.0)))
+        mol_cur, s_cur, c0_cur, err_cur = mol, s, c0, err_orig
         if err_orig > 1e-3:
             mol_alt = copy.deepcopy(mol)
             for _sym, bas_list in mol_alt._basis.items():
@@ -215,7 +221,11 @@ def _load_pyscf_molden(molden_path: str):
             else:
                 if mol_alt.cart:
                     scale = np.sqrt(np.diag(s) / np.diag(s_alt))
-                    c_alt = mo_coeff * scale[None, :, None] if mo_coeff.ndim == 3 else mo_coeff * scale[:, None]
+                    c_alt = (
+                        mo_coeff * scale[None, :, None]
+                        if mo_coeff.ndim == 3
+                        else mo_coeff * scale[:, None]
+                    )
                 else:
                     c_alt = mo_coeff
                 c0_alt = c_alt[0] if c_alt.ndim == 3 else c_alt
@@ -224,6 +234,30 @@ def _load_pyscf_molden(molden_path: str):
             if err_alt < err_orig:
                 res[0] = mol_alt
                 res[2] = c_alt
+                mol_cur, s_cur, c0_cur, err_cur = mol_alt, s_alt, c0_alt, err_alt
+
+        # ORCA's orca_2mkl writes opposite signs on spherical f-3/f+3 and g-4/g-3/g+3/g+4
+        if err_cur > 1e-4 and not getattr(mol_cur, "cart", False) and hasattr(mol_cur, "ao_labels"):
+            labels = mol_cur.ao_labels()
+            sign_vec = np.ones(len(labels), dtype=np.float64)
+            for idx, lbl in enumerate(labels):
+                parts = lbl.strip().split()
+                if parts and parts[-1].endswith(("f-3", "f+3", "g-4", "g-3", "g+3", "g+4")):
+                    sign_vec[idx] = -1.0
+            if np.any(sign_vec < 0):
+                c0_flip = c0_cur * sign_vec[:, None]
+                norms_flip = np.einsum("pi,pq,qi->i", c0_flip, s_cur, c0_flip)
+                err_flip = float(np.max(np.abs(norms_flip - 1.0)))
+                if err_flip < err_cur:
+                    cur_c = res[2]
+                    if isinstance(cur_c, (tuple, list)) and len(cur_c) == 2:
+                        res[2] = tuple(np.asarray(ch) * sign_vec[:, None] for ch in cur_c)
+                    else:
+                        cur_arr = np.asarray(cur_c)
+                        if cur_arr.ndim == 3:
+                            res[2] = cur_arr * sign_vec[None, :, None]
+                        else:
+                            res[2] = cur_arr * sign_vec[:, None]
     except Exception:
         log.debug("Ignored non-fatal exception", exc_info=True)
     return tuple(res)
@@ -236,12 +270,20 @@ def _get_mo_grid_context(molden_path, nx, ny, nz, margin_bohr):
     """
     try:
         from pyscf.tools import cubegen
+
         cube_cls = cubegen.Cube
     except ImportError:
         cube_cls = _FallbackCube
 
     try:
-        key = (os.path.abspath(molden_path), os.path.getmtime(molden_path), nx, ny, nz, float(margin_bohr))
+        key = (
+            os.path.abspath(molden_path),
+            os.path.getmtime(molden_path),
+            nx,
+            ny,
+            nz,
+            float(margin_bohr),
+        )
     except OSError:
         return None
 
@@ -254,7 +296,11 @@ def _get_mo_grid_context(molden_path, nx, ny, nz, margin_bohr):
     try:
         res = _load_pyscf_molden(molden_path)
     except Exception:
-        log.debug("PySCF molden.load failed for %s; trying pure-NumPy fallback", molden_path, exc_info=True)
+        log.debug(
+            "PySCF molden.load failed for %s; trying pure-NumPy fallback",
+            molden_path,
+            exc_info=True,
+        )
         res = None
     if not res or not getattr(res[0], "_basis", None) or res[0].natm == 0:
         try:
@@ -330,9 +376,9 @@ def compute_molden_mo_atom_contributions(
         ao_weights = c_vec * (s_mat @ c_vec)
         ao_weights = np.maximum(0.0, ao_weights)
         if float(np.sum(ao_weights)) <= 1e-12:
-            ao_weights = c_vec ** 2
+            ao_weights = c_vec**2
     except Exception:
-        ao_weights = c_vec ** 2
+        ao_weights = c_vec**2
 
     total_w = float(np.sum(ao_weights))
     if total_w <= 1e-12:
@@ -402,7 +448,9 @@ def classify_molden_orbitals_irreps(
         return []
 
     mo_coeff = np.asarray(res[2], dtype=np.float64)
-    mo_energy = np.asarray(res[1], dtype=np.float64) if len(res) > 1 and res[1] is not None else None
+    mo_energy = (
+        np.asarray(res[1], dtype=np.float64) if len(res) > 1 and res[1] is not None else None
+    )
 
     if mo_coeff.ndim == 3:
         n_mo_total = mo_coeff.shape[0] * mo_coeff.shape[2]
@@ -414,6 +462,7 @@ def classify_molden_orbitals_irreps(
         return ["A"] * n_mo_total
 
     from .symmetry import CHARACTER_TABLES, _center_molecule, calculate_symmetry_representations
+
     if group not in CHARACTER_TABLES:
         return []
 
@@ -423,7 +472,11 @@ def classify_molden_orbitals_irreps(
 
     mol_coords_ang = mol.atom_coords() * BOHR_TO_ANGSTROM
     symbols = [mol.atom_symbol(i) for i in range(mol.natm)]
-    reps_coords = coords_ang if (coords_ang is not None and len(coords_ang) == len(symbols)) else mol_coords_ang
+    reps_coords = (
+        coords_ang
+        if (coords_ang is not None and len(coords_ang) == len(symbols))
+        else mol_coords_ang
+    )
     reps_info = calculate_symmetry_representations(symbols, reps_coords, sym_res)
     class_ops = reps_info.get("class_ops", [])
     if len(class_ops) != len(classes):
@@ -474,7 +527,9 @@ def classify_molden_orbitals_irreps(
             best_irr = "-"
             best_err = 1e9
             for irr_name, chi_vec in irreps.items():
-                err = sum(g * ((shell_chars[ci] - chi_vec[ci]) ** 2) for ci, (_, g) in enumerate(classes))
+                err = sum(
+                    g * ((shell_chars[ci] - chi_vec[ci]) ** 2) for ci, (_, g) in enumerate(classes)
+                )
                 if err < best_err:
                     best_err = err
                     best_irr = irr_name
@@ -484,7 +539,10 @@ def classify_molden_orbitals_irreps(
                     c_vec = diag_chars[:, k]
                     b_irr, b_err = "-", 1e9
                     for irr_name, chi_vec in irreps.items():
-                        err = sum(g * ((c_vec[ci] - chi_vec[ci]) ** 2) for ci, (_, g) in enumerate(classes))
+                        err = sum(
+                            g * ((c_vec[ci] - chi_vec[ci]) ** 2)
+                            for ci, (_, g) in enumerate(classes)
+                        )
                         if err < b_err:
                             b_err = err
                             b_irr = irr_name
@@ -523,14 +581,24 @@ def localize_molden_orbitals(
         return None
 
     mol = res[0]
-    mo_energy = np.asarray(res[1], dtype=np.float64) if len(res) > 1 and res[1] is not None else None
+    mo_energy = (
+        np.asarray(res[1], dtype=np.float64) if len(res) > 1 and res[1] is not None else None
+    )
     mo_coeff_raw = np.asarray(res[2], dtype=np.float64)
-    mo_occ_raw = np.asarray(res[3], dtype=np.float64) if len(res) > 3 and res[3] is not None else None
+    mo_occ_raw = (
+        np.asarray(res[3], dtype=np.float64) if len(res) > 3 and res[3] is not None else None
+    )
 
     if mo_coeff_raw.ndim == 3:
         mo_coeff = mo_coeff_raw[0].copy()
-        mo_occ = mo_occ_raw[0].copy() if (mo_occ_raw is not None and mo_occ_raw.ndim == 2) else mo_occ_raw
-        mo_en = mo_energy[0].copy() if (mo_energy is not None and mo_energy.ndim == 2) else mo_energy
+        mo_occ = (
+            mo_occ_raw[0].copy()
+            if (mo_occ_raw is not None and mo_occ_raw.ndim == 2)
+            else mo_occ_raw
+        )
+        mo_en = (
+            mo_energy[0].copy() if (mo_energy is not None and mo_energy.ndim == 2) else mo_energy
+        )
     else:
         mo_coeff = mo_coeff_raw.copy()
         mo_occ = mo_occ_raw.copy() if mo_occ_raw is not None else np.zeros(mo_coeff.shape[1])
@@ -606,8 +674,6 @@ def localize_molden_orbitals(
     return out_path
 
 
-
-
 def evaluate_molden_orbital_grid(
     molden_path: str,
     orbital_index: int = 0,
@@ -669,7 +735,11 @@ def evaluate_molden_orbital_grid(
 
     sym_tag = ""
     if irrep_labels is not None:
-        if isinstance(irrep_labels, (list, tuple, np.ndarray)) and len(irrep_labels) == 2 and mo_coeff.ndim == 3:
+        if (
+            isinstance(irrep_labels, (list, tuple, np.ndarray))
+            and len(irrep_labels) == 2
+            and mo_coeff.ndim == 3
+        ):
             sub_irrep = irrep_labels[spin_idx]
             if sub_irrep is not None and orb_in_spin < len(sub_irrep):
                 sym_tag = f" ({sub_irrep[orb_in_spin]})"
@@ -678,7 +748,11 @@ def evaluate_molden_orbital_grid(
 
     e_tag = ""
     if mo_energy is not None:
-        if mo_energy.ndim == 2 and spin_idx < mo_energy.shape[0] and orb_in_spin < mo_energy.shape[1]:
+        if (
+            mo_energy.ndim == 2
+            and spin_idx < mo_energy.shape[0]
+            and orb_in_spin < mo_energy.shape[1]
+        ):
             e_tag = f" E={float(mo_energy[spin_idx, orb_in_spin]):.4f} a.u."
         elif mo_energy.ndim == 1 and orbital_index < len(mo_energy):
             e_tag = f" E={float(mo_energy[orbital_index]):.4f} a.u."
@@ -741,7 +815,9 @@ def compute_molden_esp_grid(
         return None
 
     mo_coeff = np.asarray(res[2])
-    mo_occ = np.asarray(res[3]) if len(res) > 3 and res[3] is not None else np.zeros(mo_coeff.shape[-1])
+    mo_occ = (
+        np.asarray(res[3]) if len(res) > 3 and res[3] is not None else np.zeros(mo_coeff.shape[-1])
+    )
 
     # Construct total electronic density matrix dm = sum_i occ_i |phi_i><phi_i|
     if mo_coeff.ndim == 3:
@@ -766,8 +842,8 @@ def compute_molden_esp_grid(
     chunk = 4000
     v_elec = np.empty(len(coords), dtype=np.float64)
     for i in range(0, len(coords), chunk):
-        ints = mol.intor("int1e_grids", grids=coords[i:i + chunk])
-        v_elec[i:i + chunk] = np.einsum("gij,ij->g", ints, dm)
+        ints = mol.intor("int1e_grids", grids=coords[i : i + chunk])
+        v_elec[i : i + chunk] = np.einsum("gij,ij->g", ints, dm)
 
     v_esp = (v_nuc - v_elec).reshape((c.nx, c.ny, c.nz)).astype(np.float32)
 
@@ -825,7 +901,11 @@ def compute_molden_electron_density_grid(
         rho = np.zeros(n_pts, dtype=np.float64)
         channels = []
         for s_idx in range(2):
-            occ_s = mo_occ[s_idx] if mo_occ is not None and mo_occ.ndim == 2 else np.zeros(mo_coeff.shape[2])
+            occ_s = (
+                mo_occ[s_idx]
+                if mo_occ is not None and mo_occ.ndim == 2
+                else np.zeros(mo_coeff.shape[2])
+            )
             mask = occ_s > 1e-8
             if np.any(mask):
                 channels.append((mo_coeff[s_idx, :, mask].T, occ_s[mask]))
@@ -913,20 +993,26 @@ def _eval_molden_density_on_coords(res_tuple, mol: Any, coords: np.ndarray) -> n
     rho = np.zeros(n_pts, dtype=np.float64)
     chunk = 8000
     for start in range(0, n_pts, chunk):
-        ao_val = mol.eval_gto("GTOval", coords[start:start + chunk])
+        ao_val = mol.eval_gto("GTOval", coords[start : start + chunk])
         if mo_coeff.ndim == 3 and mo_coeff.shape[0] == 2:
             for s_idx in range(2):
-                occ_s = mo_occ[s_idx] if mo_occ is not None and mo_occ.ndim == 2 else np.zeros(mo_coeff.shape[2])
+                occ_s = (
+                    mo_occ[s_idx]
+                    if mo_occ is not None and mo_occ.ndim == 2
+                    else np.zeros(mo_coeff.shape[2])
+                )
                 mask = occ_s > 1e-8
                 if np.any(mask):
                     psi = ao_val @ mo_coeff[s_idx, :, mask].T
-                    rho[start:start + chunk] += np.sum((psi * psi) * occ_s[mask][None, :], axis=1)
+                    rho[start : start + chunk] += np.sum((psi * psi) * occ_s[mask][None, :], axis=1)
         else:
-            occ_r = mo_occ if mo_occ is not None and mo_occ.ndim == 1 else np.zeros(mo_coeff.shape[1])
+            occ_r = (
+                mo_occ if mo_occ is not None and mo_occ.ndim == 1 else np.zeros(mo_coeff.shape[1])
+            )
             mask = occ_r > 1e-8
             if np.any(mask):
                 psi = ao_val @ mo_coeff[:, mask]
-                rho[start:start + chunk] += np.sum((psi * psi) * occ_r[mask][None, :], axis=1)
+                rho[start : start + chunk] += np.sum((psi * psi) * occ_r[mask][None, :], axis=1)
     return rho
 
 
@@ -943,6 +1029,7 @@ def compute_molden_annihilation_density_grid(
         rho_ann(r) = rho_-(r) * rho_+(r)
     Evaluated on a single shared Cartesian grid spanning both wavefunctions.
     """
+
     def _load_any(path: str):
         res = None
         try:
@@ -1021,6 +1108,7 @@ def compute_molden_spin_density_grid(
     else:
         import contextlib
         import io
+
         try:
             from pyscf.tools import cubegen
         except ImportError:
@@ -1045,7 +1133,9 @@ def compute_molden_spin_density_grid(
     if mo_coeff.ndim == 3 and mo_coeff.shape[0] == 2:
         # Unrestricted: Alpha and Beta channels
         occ_a = mo_occ[0] if mo_occ is not None and mo_occ.ndim == 2 else np.ones(mo_coeff.shape[2])
-        occ_b = mo_occ[1] if mo_occ is not None and mo_occ.ndim == 2 else np.zeros(mo_coeff.shape[2])
+        occ_b = (
+            mo_occ[1] if mo_occ is not None and mo_occ.ndim == 2 else np.zeros(mo_coeff.shape[2])
+        )
         dm_a = mo_coeff[0] @ np.diag(occ_a) @ mo_coeff[0].T
         dm_b = mo_coeff[1] @ np.diag(occ_b) @ mo_coeff[1].T
         spin_dm = dm_a - dm_b
@@ -1162,7 +1252,9 @@ def compute_molden_esp_mapped_density(
         ao_val = mol.eval_gto("GTOval", coords)
 
     mo_coeff = np.asarray(res[2])
-    mo_occ = np.asarray(res[3]) if len(res) > 3 and res[3] is not None else np.zeros(mo_coeff.shape[-1])
+    mo_occ = (
+        np.asarray(res[3]) if len(res) > 3 and res[3] is not None else np.zeros(mo_coeff.shape[-1])
+    )
 
     if mo_coeff.ndim == 3:
         dm = np.sum([c_m @ np.diag(occ) @ c_m.T for c_m, occ in zip(mo_coeff, mo_occ)], axis=0)
@@ -1218,8 +1310,8 @@ def compute_molden_esp_mapped_density(
     chunk = 4000
     v_elec = np.empty(len(verts_bohr), dtype=np.float64)
     for i in range(0, len(verts_bohr), chunk):
-        ints = mol.intor("int1e_grids", grids=verts_bohr[i:i + chunk])
-        v_elec[i:i + chunk] = np.einsum("gij,ij->g", ints, dm)
+        ints = mol.intor("int1e_grids", grids=verts_bohr[i : i + chunk])
+        v_elec[i : i + chunk] = np.einsum("gij,ij->g", ints, dm)
 
     v_esp_verts = v_nuc - v_elec
 
@@ -1228,7 +1320,11 @@ def compute_molden_esp_mapped_density(
     # [-lim, +lim] around 0.0 using the 98th percentile of absolute ESP values on the envelope.
     # This guarantees that 0.0 is strictly at the center (norm_val = 0.5) and both positive (+δ)
     # and negative (-δ) regions use the full dynamic color range without crushing or washing out.
-    if esp_min is None or esp_max is None or (abs(esp_min - (-0.05)) < 1e-6 and abs(esp_max - 0.05) < 1e-6):
+    if (
+        esp_min is None
+        or esp_max is None
+        or (abs(esp_min - (-0.05)) < 1e-6 and abs(esp_max - 0.05) < 1e-6)
+    ):
         abs_vals = np.abs(v_esp_verts)
         max_abs = float(np.percentile(abs_vals, 98.0)) if len(abs_vals) > 0 else 0.05
         lim = max(0.008, round(max_abs * 1.05, 3))
@@ -1267,9 +1363,12 @@ def compute_molden_esp_mapped_density(
         n_v = len(mesh.vertices)
         neighbors = [set() for _ in range(n_v)]
         for f in mesh.faces:
-            neighbors[f[0]].add(f[1]); neighbors[f[0]].add(f[2])
-            neighbors[f[1]].add(f[0]); neighbors[f[1]].add(f[2])
-            neighbors[f[2]].add(f[0]); neighbors[f[2]].add(f[1])
+            neighbors[f[0]].add(f[1])
+            neighbors[f[0]].add(f[2])
+            neighbors[f[1]].add(f[0])
+            neighbors[f[1]].add(f[2])
+            neighbors[f[2]].add(f[0])
+            neighbors[f[2]].add(f[1])
 
         extrema = []
         for vi in range(n_v):
@@ -1285,14 +1384,16 @@ def compute_molden_esp_mapped_density(
                 ev = v_val * 27.211386
                 ext_type = "min" if is_min else "max"
                 lbl = f"{'V_min' if is_min else 'V_max'}: {ev:+.3f} eV ({kcal:+.1f} kcal/mol, {v_val:+.4f} a.u.)"
-                extrema.append({
-                    "type": ext_type,
-                    "pos": mesh.vertices[vi],
-                    "val": float(v_val),
-                    "ev": float(ev),
-                    "kcal": float(kcal),
-                    "label": lbl,
-                })
+                extrema.append(
+                    {
+                        "type": ext_type,
+                        "pos": mesh.vertices[vi],
+                        "val": float(v_val),
+                        "ev": float(ev),
+                        "kcal": float(kcal),
+                        "label": lbl,
+                    }
+                )
 
         # Cluster / prune nearby extrema within 0.8 Angstroms
         pruned_extrema = []
@@ -1349,7 +1450,11 @@ def compute_molden_elf_grid(
             c_s = np.asarray(raw_mo_coeff[s_idx])
             if c_s.ndim != 2 or c_s.size == 0:
                 continue
-            occ_item = raw_occ[s_idx] if isinstance(raw_occ, (tuple, list)) and len(raw_occ) > s_idx else None
+            occ_item = (
+                raw_occ[s_idx]
+                if isinstance(raw_occ, (tuple, list)) and len(raw_occ) > s_idx
+                else None
+            )
             occ_s = np.asarray(occ_item) if occ_item is not None else np.zeros(c_s.shape[1])
             mask = occ_s > 1e-8
             if np.any(mask):
@@ -1358,7 +1463,11 @@ def compute_molden_elf_grid(
         mo_coeff = np.asarray(raw_mo_coeff)
         if mo_coeff.ndim < 2 or mo_coeff.size == 0:
             return None
-        mo_occ = np.asarray(res[3]) if len(res) > 3 and res[3] is not None else np.zeros(mo_coeff.shape[-1])
+        mo_occ = (
+            np.asarray(res[3])
+            if len(res) > 3 and res[3] is not None
+            else np.zeros(mo_coeff.shape[-1])
+        )
         is_uhf = mo_coeff.ndim == 3 and mo_coeff.shape[0] == 2
         if is_uhf:
             for s_idx in range(2):
@@ -1386,9 +1495,9 @@ def compute_molden_elf_grid(
         cf_uhf = 0.3 * (6.0 * np.pi**2) ** (2.0 / 3.0)
 
         for i in range(0, n_pts, chunk):
-            sub_coords = coords[i:i + chunk]
-            ao_val = mol.eval_gto("GTOval", sub_coords)        # (sub_n, nao)
-            ao_grad = mol.eval_gto("GTOval_ip", sub_coords)     # (3, sub_n, nao)
+            sub_coords = coords[i : i + chunk]
+            ao_val = mol.eval_gto("GTOval", sub_coords)  # (sub_n, nao)
+            ao_grad = mol.eval_gto("GTOval_ip", sub_coords)  # (3, sub_n, nao)
 
             if is_uhf:
                 d_tot = np.full(len(sub_coords), 1e-5, dtype=np.float64)
@@ -1416,7 +1525,7 @@ def compute_molden_elf_grid(
 
             chi = d_tot / np.maximum(d_0, 1e-12)
             sub_elf = 1.0 / (1.0 + chi * chi)
-            elf_vals[i:i + chunk] = sub_elf.astype(np.float32)
+            elf_vals[i : i + chunk] = sub_elf.astype(np.float32)
 
         grid_3d = elf_vals.reshape((c.nx, c.ny, c.nz))
 
@@ -1482,7 +1591,9 @@ def compute_molden_localized_orbitals(
         return None
 
     mo_coeff = np.asarray(res[2])
-    mo_occ = np.asarray(res[3]) if len(res) > 3 and res[3] is not None else np.zeros(mo_coeff.shape[-1])
+    mo_occ = (
+        np.asarray(res[3]) if len(res) > 3 and res[3] is not None else np.zeros(mo_coeff.shape[-1])
+    )
 
     # Select occupied space
     if mo_coeff.ndim == 3:
@@ -1517,7 +1628,7 @@ def compute_molden_localized_orbitals(
         r_z = ci @ dip_ints[2] @ ci
         lmo_centers[i] = np.array([r_x, r_y, r_z]) * BOHR_TO_ANGSTROM
 
-    lmo_labels = [f"LMO #{k+1} ({method})" for k in range(lmo_coeff.shape[1])]
+    lmo_labels = [f"LMO #{k + 1} ({method})" for k in range(lmo_coeff.shape[1])]
     return {
         "labels": lmo_labels,
         "lmo_coeff": lmo_coeff,
@@ -1632,7 +1743,9 @@ def compute_molden_nci_rdg(
         return None
 
     mo_coeff = np.asarray(res[2])
-    mo_occ = np.asarray(res[3]) if len(res) > 3 and res[3] is not None else np.zeros(mo_coeff.shape[-1])
+    mo_occ = (
+        np.asarray(res[3]) if len(res) > 3 and res[3] is not None else np.zeros(mo_coeff.shape[-1])
+    )
 
     channels: List[Tuple[np.ndarray, np.ndarray]] = []
     if mo_coeff.ndim == 3 and mo_coeff.shape[0] == 2:
@@ -1660,7 +1773,7 @@ def compute_molden_nci_rdg(
     cf = 2.0 * (3.0 * np.pi**2) ** (1.0 / 3.0)
 
     for i in range(0, n_pts, chunk):
-        sub_coords = coords[i:i + chunk]
+        sub_coords = coords[i : i + chunk]
         ao_1 = ni.eval_ao(mol, sub_coords, deriv=1)  # (4, sub_n, nao)
         rho_p = np.zeros(len(sub_coords), dtype=np.float64)
         gx = np.zeros(len(sub_coords), dtype=np.float64)
@@ -1677,7 +1790,7 @@ def compute_molden_nci_rdg(
         rdg_p = norm_g / (cf * np.maximum(rho_p, 1e-10) ** (4.0 / 3.0))
         if rho_cutoff > 0.0:
             rdg_p = np.where(rho_p > rho_cutoff, 100.0, rdg_p)
-        rdg_flat[i:i + chunk] = rdg_p
+        rdg_flat[i : i + chunk] = rdg_p
 
     # Extract RDG isosurface (typically s = 0.5)
     grid_rdg = rdg_flat.reshape((c.nx, c.ny, c.nz))
@@ -1715,7 +1828,7 @@ def compute_molden_nci_rdg(
 
     v_chunk = 1500
     for vi in range(0, nv, v_chunk):
-        sub_v = verts_bohr[vi:vi + v_chunk]
+        sub_v = verts_bohr[vi : vi + v_chunk]
         ao_2 = ni.eval_ao(mol, sub_v, deriv=2)
         sub_nv = len(sub_v)
         v_rho = np.zeros(sub_nv, dtype=np.float64)
@@ -1749,7 +1862,7 @@ def compute_molden_nci_rdg(
 
         eig_v = np.linalg.eigvalsh(hess)
         lam2_v = eig_v[:, 1]
-        slr[vi:vi + sub_nv] = (np.sign(lam2_v) * v_rho).astype(np.float32)
+        slr[vi : vi + sub_nv] = (np.sign(lam2_v) * v_rho).astype(np.float32)
 
     # Multiwfn-style Blue (attractive) -> Green (vdW) -> Red (steric clash)
     norm_val = np.clip((slr - (-0.035)) / 0.07, 0.0, 1.0)
@@ -1804,8 +1917,12 @@ def compute_molden_alie_mapped_density(
         return None
 
     mo_coeff = np.asarray(res[2])
-    mo_occ = np.asarray(res[3]) if len(res) > 3 and res[3] is not None else np.zeros(mo_coeff.shape[-1])
-    mo_energy = np.asarray(res[1]) if len(res) > 1 and res[1] is not None else np.zeros(mo_coeff.shape[-1])
+    mo_occ = (
+        np.asarray(res[3]) if len(res) > 3 and res[3] is not None else np.zeros(mo_coeff.shape[-1])
+    )
+    mo_energy = (
+        np.asarray(res[1]) if len(res) > 1 and res[1] is not None else np.zeros(mo_coeff.shape[-1])
+    )
 
     if mo_coeff.ndim == 3:
         c_mat = mo_coeff[0]
@@ -1892,9 +2009,12 @@ def compute_molden_alie_mapped_density(
         n_v = len(mesh.vertices)
         neighbors = [set() for _ in range(n_v)]
         for f in mesh.faces:
-            neighbors[f[0]].add(f[1]); neighbors[f[0]].add(f[2])
-            neighbors[f[1]].add(f[0]); neighbors[f[1]].add(f[2])
-            neighbors[f[2]].add(f[0]); neighbors[f[2]].add(f[1])
+            neighbors[f[0]].add(f[1])
+            neighbors[f[0]].add(f[2])
+            neighbors[f[1]].add(f[0])
+            neighbors[f[1]].add(f[2])
+            neighbors[f[2]].add(f[0])
+            neighbors[f[2]].add(f[1])
 
         extrema = []
         for vi in range(n_v):
@@ -1903,12 +2023,14 @@ def compute_molden_alie_mapped_density(
                 continue
             v_val = alie_verts[vi]
             if all(v_val <= alie_verts[nb] for nb in nbrs):
-                extrema.append({
-                    "type": "min",
-                    "pos": mesh.vertices[vi],
-                    "val": float(v_val),
-                    "label": f"ALIE min: {v_val:.2f} eV",
-                })
+                extrema.append(
+                    {
+                        "type": "min",
+                        "pos": mesh.vertices[vi],
+                        "val": float(v_val),
+                        "label": f"ALIE min: {v_val:.2f} eV",
+                    }
+                )
         # Prune
         pruned = []
         for cand in sorted(extrema, key=lambda x: x["val"]):
@@ -1976,12 +2098,98 @@ def compute_molden_orbital_decomposition(
         sym_raw = mol.atom_symbol(atm_id)
         # Strip any appended index in atom_symbol (e.g. 'C1' -> 'C')
         sym_clean = "".join([ch for ch in sym_raw if ch.isalpha()])
-        results.append({
-            "atom_idx": atm_id,
-            "symbol": sym_clean or sym_raw,
-            "percentage": pct,
-        })
+        results.append(
+            {
+                "atom_idx": atm_id,
+                "symbol": sym_clean or sym_raw,
+                "percentage": pct,
+            }
+        )
     return sorted(results, key=lambda x: abs(x["percentage"]), reverse=True)
+
+
+def _compute_chelpg_v_elec_fallback(
+    mol: Any,
+    c_channels: List[np.ndarray],
+    occ_channels: List[np.ndarray],
+    pts: np.ndarray,
+    n_elec: float,
+) -> np.ndarray:
+    """Evaluate electronic electrostatic potential at CHELPG grid points using a pure-NumPy Becke quadrature."""
+    xyz_bohr = mol.atom_coords()
+    znuc = mol.atom_charges().astype(np.float64)
+    natm = len(znuc)
+
+    n_rad, n_ang = 40, 86
+    k = np.arange(1, n_rad + 1, dtype=np.float64)
+    theta = k * np.pi / (n_rad + 1.0)
+    x_rad = np.cos(theta)
+    r_scale = np.where(znuc == 1, 0.5, np.where(znuc <= 10, 0.8, 1.2))
+
+    idx = np.arange(n_ang, dtype=np.float64) + 0.5
+    phi = np.arccos(1.0 - 2.0 * idx / n_ang)
+    ga = np.pi * (1.0 + 5.0**0.5) * idx
+    ang_xyz = np.column_stack([np.sin(phi) * np.cos(ga), np.sin(phi) * np.sin(ga), np.cos(phi)])
+    ang_w = np.full(n_ang, 4.0 * np.pi / n_ang, dtype=np.float64)
+
+    q_pts_list, q_w_list = [], []
+    rij = np.linalg.norm(xyz_bohr[:, None, :] - xyz_bohr[None, :, :], axis=2)
+    np.fill_diagonal(rij, 1.0)
+    for a in range(natm):
+        rm = r_scale[a]
+        r_a = rm * (1.0 + x_rad) / (1.0 - x_rad)
+        w_rad = (np.pi / (n_rad + 1.0)) * np.sin(theta) * (2.0 * rm / (1.0 - x_rad) ** 2) * (r_a**2)
+        pts_a = (xyz_bohr[a][None, None, :] + r_a[:, None, None] * ang_xyz[None, :, :]).reshape(
+            -1, 3
+        )
+        w_a = (w_rad[:, None] * ang_w[None, :]).ravel()
+        d = np.linalg.norm(pts_a[:, None, :] - xyz_bohr[None, :, :], axis=2)
+        p_mat = np.ones((len(pts_a), natm), dtype=np.float64)
+        for i in range(natm):
+            for j in range(i + 1, natm):
+                mu = (d[:, i] - d[:, j]) / rij[i, j]
+                f = mu
+                for _ in range(3):
+                    f = 1.5 * f - 0.5 * f * f * f
+                s_ij = 0.5 * (1.0 - f)
+                p_mat[:, i] *= s_ij
+                p_mat[:, j] *= 1.0 - s_ij
+        becke_w = p_mat[:, a] / np.maximum(p_mat.sum(axis=1), 1e-30)
+        mask = becke_w > 1e-10
+        q_pts_list.append(pts_a[mask])
+        q_w_list.append(w_a[mask] * becke_w[mask])
+
+    q_pts = np.vstack(q_pts_list)
+    q_w = np.concatenate(q_w_list)
+
+    eval_mode = "GTOval_cart" if getattr(mol, "cart", False) else "GTOval_sph"
+    rho = np.zeros(len(q_pts), dtype=np.float64)
+    for i in range(0, len(q_pts), 2048):
+        ao = mol.eval_gto(eval_mode, q_pts[i : i + 2048])
+        blk_rho = np.zeros(len(ao), dtype=np.float64)
+        for c, occ in zip(c_channels, occ_channels):
+            occ_mask = occ > 1e-8
+            if np.any(occ_mask):
+                mo_v = ao @ c[:, occ_mask]
+                blk_rho += np.einsum("gi,i->g", mo_v * mo_v, occ[occ_mask])
+        rho[i : i + 2048] = blk_rho
+
+    q_chg = q_w * rho
+    sig = q_chg > 1e-8
+    q_pts_s = q_pts[sig]
+    q_chg_s = q_chg[sig]
+    q_sum = float(q_chg_s.sum())
+    if n_elec > 0.0 and q_sum > 0.0:
+        q_chg_s = q_chg_s * (n_elec / q_sum)
+
+    v_elec = np.empty(len(pts), dtype=np.float64)
+    q2 = np.sum(q_pts_s**2, axis=1)[None, :]
+    for i in range(0, len(pts), 512):
+        p_blk = pts[i : i + 512]
+        p2 = np.sum(p_blk**2, axis=1)[:, None]
+        d2 = np.maximum(p2 + q2 - 2.0 * (p_blk @ q_pts_s.T), 1e-8)
+        v_elec[i : i + 512] = (1.0 / np.sqrt(d2)) @ q_chg_s
+    return v_elec
 
 
 def compute_molden_chelpg_charges(
@@ -1991,17 +2199,12 @@ def compute_molden_chelpg_charges(
 ) -> Tuple[Optional[np.ndarray], float]:
     """
     Compute rigorous CHELPG atomic partial charges directly from a Molden file.
-    Uses standard Breneman-Wiberg vdW exclusion radii and exact PySCF electrostatic integrals.
-    Optimized 0.45 A grid spacing provides >3x speedup while matching charges within 0.003 e.
+    Uses standard Breneman-Wiberg vdW exclusion radii and PySCF electrostatic integrals
+    (with pure-NumPy Becke-quadrature fallback when PySCF is not installed).
     Returns (charges_array, rmse).
     """
     import contextlib
     import io
-
-    try:
-        from pyscf.tools import molden
-    except ImportError:
-        return None, 0.0
 
     try:
         with contextlib.redirect_stdout(io.StringIO()):
@@ -2017,22 +2220,70 @@ def compute_molden_chelpg_charges(
         return None, 0.0
     if len(res) < 3 or res[2] is None:
         return None, 0.0
-    mo_c_arr = np.asarray(res[2])
-    if mo_c_arr.ndim < 2 or mo_c_arr.size == 0:
+    raw_c = res[2]
+    raw_occ = res[3] if len(res) > 3 and res[3] is not None else None
+    if isinstance(raw_c, (tuple, list)) and len(raw_c) == 2:
+        c_channels = [
+            np.asarray(raw_c[0], dtype=np.float64),
+            np.asarray(raw_c[1], dtype=np.float64),
+        ]
+        if isinstance(raw_occ, (tuple, list)) and len(raw_occ) == 2:
+            occ_channels = [
+                np.asarray(raw_occ[0], dtype=np.float64),
+                np.asarray(raw_occ[1], dtype=np.float64),
+            ]
+        elif raw_occ is not None:
+            occ_arr = np.asarray(raw_occ, dtype=np.float64)
+            occ_channels = [occ_arr[0], occ_arr[1]] if occ_arr.ndim == 2 else [occ_arr, occ_arr]
+        else:
+            occ_channels = [np.zeros(c.shape[1], dtype=np.float64) for c in c_channels]
+    else:
+        mo_coeff = np.asarray(raw_c, dtype=np.float64)
+        if mo_coeff.ndim == 3:
+            c_channels = [mo_coeff[0], mo_coeff[1]]
+            occ_arr = (
+                np.asarray(raw_occ, dtype=np.float64)
+                if raw_occ is not None
+                else np.zeros((2, mo_coeff.shape[-1]), dtype=np.float64)
+            )
+            occ_channels = [occ_arr[0], occ_arr[1]] if occ_arr.ndim == 2 else [occ_arr, occ_arr]
+        elif mo_coeff.ndim == 2:
+            c_channels = [mo_coeff]
+            occ_arr = (
+                np.asarray(raw_occ, dtype=np.float64)
+                if raw_occ is not None
+                else np.zeros(mo_coeff.shape[1], dtype=np.float64)
+            )
+            occ_channels = [occ_arr]
+        else:
+            return None, 0.0
+
+    if any(c.ndim != 2 or c.size == 0 for c in c_channels):
         return None, 0.0
 
-    mo_coeff = np.asarray(res[2])
-    mo_occ = np.asarray(res[3]) if len(res) > 3 and res[3] is not None else np.zeros(mo_coeff.shape[-1])
-    if mo_coeff.ndim == 3:
-        dm = np.sum([c @ np.diag(occ) @ c.T for c, occ in zip(mo_coeff, mo_occ)], axis=0)
-    else:
-        dm = mo_coeff @ np.diag(mo_occ) @ mo_coeff.T
+    dm = sum(c @ np.diag(occ) @ c.T for c, occ in zip(c_channels, occ_channels))
+    n_elec = float(sum(np.sum(occ) for occ in occ_channels))
 
     # Breneman & Wiberg (1990) CHELPG vdW radii (Angstrom)
     chelpg_radii = {
-        1: 1.45, 2: 1.45, 3: 1.50, 4: 1.50, 5: 1.50, 6: 1.50,
-        7: 1.70, 8: 1.70, 9: 1.50, 10: 1.70, 11: 2.00, 12: 2.00,
-        13: 2.00, 14: 2.10, 15: 1.85, 16: 1.80, 17: 1.80, 18: 2.00
+        1: 1.45,
+        2: 1.45,
+        3: 1.50,
+        4: 1.50,
+        5: 1.50,
+        6: 1.50,
+        7: 1.70,
+        8: 1.70,
+        9: 1.50,
+        10: 1.70,
+        11: 2.00,
+        12: 2.00,
+        13: 2.00,
+        14: 2.10,
+        15: 1.85,
+        16: 1.80,
+        17: 1.80,
+        18: 2.00,
     }
 
     xyz_bohr = mol.atom_coords()
@@ -2052,18 +2303,24 @@ def compute_molden_chelpg_charges(
 
     dists = np.linalg.norm(pts[:, None, :] - xyz_bohr[None, :, :], axis=2)
     outside_vdw = np.all(dists >= radii_bohr[None, :], axis=1)
-    inside_ext = np.any(dists <= (radii_bohr + extension_angstrom * ANGSTROM_TO_BOHR)[None, :], axis=1)
+    inside_ext = np.any(
+        dists <= (radii_bohr + extension_angstrom * ANGSTROM_TO_BOHR)[None, :], axis=1
+    )
     pts = pts[outside_vdw & inside_ext]
 
     if len(pts) == 0:
         return None, 0.0
 
-    # Potential of electrons on grid points in chunks
-    chunk = 4000
-    v_elec = np.empty(len(pts), dtype=np.float64)
-    for i in range(0, len(pts), chunk):
-        ints = mol.intor("int1e_grids", grids=pts[i:i + chunk])
-        v_elec[i:i + chunk] = np.einsum("gij,ij->g", ints, dm)
+    # Potential of electrons on grid points (PySCF exact integrals or pure-NumPy Becke quadrature fallback)
+    if hasattr(mol, "intor"):
+        bytes_per_pt = max(1, mol.nao * mol.nao * 8)
+        chunk = max(32, min(4000, (64 * 1024 * 1024) // bytes_per_pt))
+        v_elec = np.empty(len(pts), dtype=np.float64)
+        for i in range(0, len(pts), chunk):
+            ints = mol.intor("int1e_grids", grids=pts[i : i + chunk])
+            v_elec[i : i + chunk] = np.einsum("gij,ij->g", ints, dm)
+    else:
+        v_elec = _compute_chelpg_v_elec_fallback(mol, c_channels, occ_channels, pts, n_elec)
 
     r = np.linalg.norm(pts[:, None, :] - xyz_bohr[None, :, :], axis=2)
     v_total = (znuc[None, :] / np.maximum(r, 1e-8)).sum(axis=1) - v_elec
@@ -2076,10 +2333,12 @@ def compute_molden_chelpg_charges(
     m_mat[:n, n] = 1.0
     m_mat[n, :n] = 1.0
 
-    tot_charge = float(znuc.sum() - mol.nelectron)
+    tot_charge = float(znuc.sum() - n_elec) if n_elec > 0.0 else float(znuc.sum() - mol.nelectron)
     rhs = np.concatenate([a.T @ v_total, [tot_charge]])
-    q = np.linalg.solve(m_mat, rhs)[:n]
+    try:
+        q = np.linalg.solve(m_mat, rhs)[:n]
+    except np.linalg.LinAlgError:
+        q = np.linalg.lstsq(m_mat, rhs, rcond=None)[0][:n]
     rmse = float(np.sqrt(np.mean((a @ q - v_total) ** 2)))
 
     return q, rmse
-

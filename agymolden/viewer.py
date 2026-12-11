@@ -90,7 +90,6 @@ from .aromatic import find_delocalized_bonds
 from .elements import get_color, get_cov_radius, get_vdw_radius
 from .viewer_camera import ViewerCameraMixin
 from .viewer_interaction import ViewerInteractionMixin
-from .viewer_overlays import ViewerOverlaysMixin
 from .viewer_meshes import (
     FRAGMENT_SHADER_SRC,
     SURFACE_FRAGMENT_SHADER,
@@ -100,32 +99,51 @@ from .viewer_meshes import (
     create_cylinder_mesh,
     create_sphere_mesh,
 )
+from .viewer_overlays import ViewerOverlaysMixin
 
 log = logging.getLogger(__name__)
 
 
 class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMixin, QOpenGLWidget):
-    atom_clicked = QtCore.pyqtSignal(int, QtCore.Qt.MouseButton) # atom_index, mouse_button
-    atom_right_clicked = QtCore.pyqtSignal(int, QtCore.QPoint) # atom_index, global_screen_pos
-    bond_right_clicked = QtCore.pyqtSignal(int, int, QtCore.QPoint) # atom1, atom2, global_screen_pos
-    canvas_right_clicked = QtCore.pyqtSignal(QtCore.QPoint) # global_screen_pos
-    atom_right_clicked_delete = QtCore.pyqtSignal(int) # atom_index to delete (legacy/direct)
+    atom_clicked = QtCore.pyqtSignal(int, QtCore.Qt.MouseButton)  # atom_index, mouse_button
+    atom_right_clicked = QtCore.pyqtSignal(int, QtCore.QPoint)  # atom_index, global_screen_pos
+    bond_right_clicked = QtCore.pyqtSignal(
+        int, int, QtCore.QPoint
+    )  # atom1, atom2, global_screen_pos
+    canvas_right_clicked = QtCore.pyqtSignal(QtCore.QPoint)  # global_screen_pos
+    atom_right_clicked_delete = QtCore.pyqtSignal(int)  # atom_index to delete (legacy/direct)
     atom_picked_for_connectivity = QtCore.pyqtSignal(int)
     atom_picked_for_reorder = QtCore.pyqtSignal(int)
-    atom_picked_for_partial_reorder = QtCore.pyqtSignal(int) # clicked atom during 'b', 'a', or 'd' mode
-    quick_add_atom_dragged = QtCore.pyqtSignal(int, float, float) # anchor_atom_idx, screen_dx, screen_dy
-    cross_bond_drawn = QtCore.pyqtSignal(int, int) # (atom1_idx, atom2_idx) when dragging from atom1 and dropping on atom2
-    atom_drag_started = QtCore.pyqtSignal(int) # atom_idx when starting to drag an atom
-    atom_moved_by_drag = QtCore.pyqtSignal(int, float, float, float) # atom_idx, new_x, new_y, new_z
-    atom_drag_finished = QtCore.pyqtSignal(int) # atom_idx after drag completes
-    region_rotation_finished = QtCore.pyqtSignal() # emitted when rotating a selected region finishes
-    atom_double_clicked = QtCore.pyqtSignal(int) # atom_index double-clicked
-    bond_clicked = QtCore.pyqtSignal(int, int) # (atom1_idx, atom2_idx) clicked
-    bond_double_clicked = QtCore.pyqtSignal(int, int) # (atom1_idx, atom2_idx) double-clicked
-    bond_torsion_dragged = QtCore.pyqtSignal(int, int, float) # (atom_u, atom_v, delta_deg)
-    canvas_double_clicked = QtCore.pyqtSignal(QtCore.QPoint) # screen pos where empty canvas was double-clicked
-    canvas_dragged_or_clicked = QtCore.pyqtSignal(QtCore.QPoint, QtCore.QPoint, int) # start_pos, end_pos, drag_distance
-    surface_cleared = QtCore.pyqtSignal() # emitted when user clicks the in-viewport Clear Surface pill
+    atom_picked_for_partial_reorder = QtCore.pyqtSignal(
+        int
+    )  # clicked atom during 'b', 'a', or 'd' mode
+    quick_add_atom_dragged = QtCore.pyqtSignal(
+        int, float, float
+    )  # anchor_atom_idx, screen_dx, screen_dy
+    cross_bond_drawn = QtCore.pyqtSignal(
+        int, int
+    )  # (atom1_idx, atom2_idx) when dragging from atom1 and dropping on atom2
+    atom_drag_started = QtCore.pyqtSignal(int)  # atom_idx when starting to drag an atom
+    atom_moved_by_drag = QtCore.pyqtSignal(
+        int, float, float, float
+    )  # atom_idx, new_x, new_y, new_z
+    atom_drag_finished = QtCore.pyqtSignal(int)  # atom_idx after drag completes
+    region_rotation_finished = (
+        QtCore.pyqtSignal()
+    )  # emitted when rotating a selected region finishes
+    atom_double_clicked = QtCore.pyqtSignal(int)  # atom_index double-clicked
+    bond_clicked = QtCore.pyqtSignal(int, int)  # (atom1_idx, atom2_idx) clicked
+    bond_double_clicked = QtCore.pyqtSignal(int, int)  # (atom1_idx, atom2_idx) double-clicked
+    bond_torsion_dragged = QtCore.pyqtSignal(int, int, float)  # (atom_u, atom_v, delta_deg)
+    canvas_double_clicked = QtCore.pyqtSignal(
+        QtCore.QPoint
+    )  # screen pos where empty canvas was double-clicked
+    canvas_dragged_or_clicked = QtCore.pyqtSignal(
+        QtCore.QPoint, QtCore.QPoint, int
+    )  # start_pos, end_pos, drag_distance
+    surface_cleared = (
+        QtCore.pyqtSignal()
+    )  # emitted when user clicks the in-viewport Clear Surface pill
     measurement_updated = QtCore.pyqtSignal(str)
 
     def __init__(self, parent=None):
@@ -147,22 +165,30 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
         self.show_charges: bool = False
         self.show_hbonds: bool = False
         self.show_forces: bool = False
-        self.nuclear_forces: Optional[np.ndarray] = None  # shape: (n_atoms, 3) in Ha/Bohr or eV/Angstrom
+        self.nuclear_forces: Optional[np.ndarray] = (
+            None  # shape: (n_atoms, 3) in Ha/Bohr or eV/Angstrom
+        )
         self.force_scale: float = 2.5
-        self.qtaim_critical_points: List[Any] = []  # List of CriticalPoint objects from Multiwfn/QTAIM
+        self.qtaim_critical_points: List[
+            Any
+        ] = []  # List of CriticalPoint objects from Multiwfn/QTAIM
         self.show_qtaim_cps: bool = False
-        self.qtaim_bond_paths: List[Any] = []        # List of 3D gradient bond path trajectories
+        self.qtaim_bond_paths: List[Any] = []  # List of 3D gradient bond path trajectories
         self.show_qtaim_bond_paths: bool = False
-        self.unit_cell: Optional[Any] = None         # UnitCell object (Periodic Boundary Conditions)
+        self.unit_cell: Optional[Any] = None  # UnitCell object (Periodic Boundary Conditions)
         self.show_unit_cell: bool = True
-        self.show_ghost_atoms: bool = False          # Translucent periodic boundary ghost atoms (VESTA / Mercury style)
+        self.show_ghost_atoms: bool = (
+            False  # Translucent periodic boundary ghost atoms (VESTA / Mercury style)
+        )
         self.transparent_bg: bool = False
         self.bg_color_mode: str = "white"  # "dark" or "white" (default: white)
         self.mouse_mode: str = "standard"  # "standard", "gaussview", or "chemcraft"
         self._charge_key = None
         self._charge_cache = (np.empty(0), np.zeros(3), 0.0)
         self.custom_charges: Optional[np.ndarray] = None
-        self.is_orthographic: bool = False  # False = Perspective, True = Orthographic (VMD/GaussView style)
+        self.is_orthographic: bool = (
+            False  # False = Perspective, True = Orthographic (VMD/GaussView style)
+        )
         # Rubber-band (Shift/Ctrl + drag on empty canvas) selection state
         self.band_active: bool = False
         self.band_additive: bool = False
@@ -176,16 +202,26 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
 
         # Selection & Picking
         self.selected_atom_idx: Optional[int] = None
-        self.multi_selected: List[int] = [] # For distance / angle / dihedral measurement
-        self.pinned_measurements: List[List[int]] = [] # Pinned persistent measurements [[idx1, idx2], [idx1, idx2, idx3], ...] for publication figures
-        self.frozen_atoms: set = set() # Constrained / frozen atom indices (Chemcraft/GaussView style)
-        self.show_publication_outlines: bool = False # IboView/QuteMol style silhouette outlines & hemisphere lighting
-        self.show_manipulator_gizmo: bool = False # 3D translation & rotation manipulator gizmo on selected atoms (off by default)
-        self.active_gizmo_axis: Optional[str] = None # 'x', 'y', 'z' or None
+        self.multi_selected: List[int] = []  # For distance / angle / dihedral measurement
+        self.pinned_measurements: List[
+            List[int]
+        ] = []  # Pinned persistent measurements [[idx1, idx2], [idx1, idx2, idx3], ...] for publication figures
+        self.frozen_atoms: set = (
+            set()
+        )  # Constrained / frozen atom indices (Chemcraft/GaussView style)
+        self.show_publication_outlines: bool = (
+            False  # IboView/QuteMol style silhouette outlines & hemisphere lighting
+        )
+        self.show_manipulator_gizmo: bool = (
+            False  # 3D translation & rotation manipulator gizmo on selected atoms (off by default)
+        )
+        self.active_gizmo_axis: Optional[str] = None  # 'x', 'y', 'z' or None
         self.gizmo_hover_axis: Optional[str] = None
         self.gizmo_screen_rects: Dict[str, QtCore.QRect] = {}
         self.clear_surface_rect: Optional[QtCore.QRect] = None
-        self.selected_bond: Optional[Tuple[int, int]] = None # Currently clicked bond (u, v) for bond order hotkeys (1, 2, 3)
+        self.selected_bond: Optional[Tuple[int, int]] = (
+            None  # Currently clicked bond (u, v) for bond order hotkeys (1, 2, 3)
+        )
         # Highlight atoms involved in currently selected Z-matrix feature:
         # dict mapping atom_idx -> role ("target", "bond", "angle", "dihedral")
         self.highlighted_feature_atoms: Dict[int, str] = {}
@@ -200,7 +236,7 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
         self.reorder_list: List[int] = []
 
         # Interactive partial Z-matrix adjustment mode ('b' for bond, 'a' for angle, 'd' for dihedral)
-        self.partial_reorder_mode: Optional[str] = None # 'bond', 'angle', 'dihedral' or None
+        self.partial_reorder_mode: Optional[str] = None  # 'bond', 'angle', 'dihedral' or None
         self.partial_reorder_picks: List[int] = []
         self.partial_reorder_needed: int = 0
         self.partial_reorder_banner: str = ""
@@ -242,7 +278,7 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
         self.show_scale_bar: bool = False
         self.sphere_scale: float = 0.35
         self.cylinder_radius: float = 0.08
-        self.style_mode: str = "Ball & Stick" # Ball & Stick, Spacefill, Wireframe
+        self.style_mode: str = "Ball & Stick"  # Ball & Stick, Spacefill, Wireframe
         self.use_modern_shaders: bool = True
         self.use_depth_cueing: bool = True
         self.show_publication_outlines: bool = False
@@ -250,10 +286,9 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
         # Camera state
         self.rot_x: float = 15.0
         self.rot_y: float = -20.0
-        self.rot_quat: QtGui.QQuaternion = (
-            QtGui.QQuaternion.fromAxisAndAngle(1.0, 0.0, 0.0, 15.0) *
-            QtGui.QQuaternion.fromAxisAndAngle(0.0, 1.0, 0.0, -20.0)
-        )
+        self.rot_quat: QtGui.QQuaternion = QtGui.QQuaternion.fromAxisAndAngle(
+            1.0, 0.0, 0.0, 15.0
+        ) * QtGui.QQuaternion.fromAxisAndAngle(0.0, 1.0, 0.0, -20.0)
         self.pan_x: float = 0.0
         self.pan_y: float = 0.0
         self.zoom: float = 15.0
@@ -303,7 +338,13 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
             self.vib_phase = (self.vib_phase + 0.15) % (2.0 * math.pi)
             self.update()
 
-    def set_vibration_mode(self, mode_idx: int, freq: float, displacements: np.ndarray, amplitude: Optional[float] = None):
+    def set_vibration_mode(
+        self,
+        mode_idx: int,
+        freq: float,
+        displacements: np.ndarray,
+        amplitude: Optional[float] = None,
+    ):
         """Set the active vibrational mode displacements and frequency without necessarily animating."""
         self.vib_mode_idx = mode_idx
         self.vib_frequency = freq
@@ -312,7 +353,9 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
             self.vib_amplitude = amplitude
         self.update()
 
-    def start_vibration(self, mode_idx: int, freq: float, displacements: np.ndarray, amplitude: float = 0.5):
+    def start_vibration(
+        self, mode_idx: int, freq: float, displacements: np.ndarray, amplitude: float = 0.5
+    ):
         """Start animated simulation of a vibrational normal mode."""
         self.vib_mode_idx = mode_idx
         self.vib_frequency = freq
@@ -393,13 +436,18 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
             return (q, mu_vec, mu_mag)
 
         try:
-            key = (tuple(self.symbols), tuple(sorted(self.bonds)), np.round(self.coords, 2).tobytes())
+            key = (
+                tuple(self.symbols),
+                tuple(sorted(self.bonds)),
+                np.round(self.coords, 2).tobytes(),
+            )
         except Exception:
             key = None
         if key is not None and key == self._charge_key:
             return self._charge_cache
         try:
             from .forcefield import compute_gasteiger_charges
+
             adj = {i: [] for i in range(n)}
             for u, w in self.bonds:
                 if 0 <= u < n and 0 <= w < n:
@@ -512,7 +560,9 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
 
         return hbonds
 
-    def _detect_non_covalent_interactions(self, coords: np.ndarray) -> List[Tuple[str, np.ndarray, np.ndarray, float]]:
+    def _detect_non_covalent_interactions(
+        self, coords: np.ndarray
+    ) -> List[Tuple[str, np.ndarray, np.ndarray, float]]:
         """
         Detect non-covalent interactions (NCI):
         1. Halogen bonds: C-X ... Y (where X = Cl, Br, I; Y = O, N, S; angle C-X...Y >= 140°, dist 2.4 - 3.8 A)
@@ -557,6 +607,7 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
 
         # 2. Pi-Pi Ring Stacking
         from .ring_perception import RingPerception
+
         try:
             rp = RingPerception(self.symbols, coords, self.bonds)
             rings = rp.find_rings(max_size=6)
@@ -594,14 +645,21 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
         bo = self.bond_orders.get(key, 1)
         return {1: "Single", 2: "Double", 3: "Triple"}.get(bo, f"{bo}-fold")
 
-    def set_molecule(self, symbols: List[str], coords: np.ndarray, user_bonds: Optional[List[Tuple[int, int]]] = None):
+    def set_molecule(
+        self,
+        symbols: List[str],
+        coords: np.ndarray,
+        user_bonds: Optional[List[Tuple[int, int]]] = None,
+    ):
         self.stop_vibration(clear_mode=True)
         self.symbols = list(symbols)
         self.coords = np.array(coords, dtype=np.float64) if len(coords) > 0 else np.empty((0, 3))
         self.user_bonds = list(user_bonds) if user_bonds is not None else None
         n = len(self.symbols)
         # Clean up any stale selection indices that exceed the new molecule size
-        if self.selected_atom_idx is not None and (self.selected_atom_idx < 0 or self.selected_atom_idx >= n):
+        if self.selected_atom_idx is not None and (
+            self.selected_atom_idx < 0 or self.selected_atom_idx >= n
+        ):
             self.selected_atom_idx = None
         self.multi_selected = [i for i in self.multi_selected if 0 <= i < n]
         if self.selected_bond is not None:
@@ -622,7 +680,9 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
         if user_bonds is not None:
             self.user_bonds = list(user_bonds)
         n = len(self.coords)
-        if self.selected_atom_idx is not None and (self.selected_atom_idx < 0 or self.selected_atom_idx >= n):
+        if self.selected_atom_idx is not None and (
+            self.selected_atom_idx < 0 or self.selected_atom_idx >= n
+        ):
             self.selected_atom_idx = None
         self.multi_selected = [i for i in self.multi_selected if 0 <= i < n]
         if self.selected_bond is not None:
@@ -637,8 +697,23 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
         if not getattr(self, "bond_orders", None):
             return
         _MONOVALENT = {
-            "H", "D", "T", "F", "Cl", "Br", "I",
-            "Li", "Na", "K", "Rb", "Cs", "He", "Ne", "Ar", "Kr", "Xe",
+            "H",
+            "D",
+            "T",
+            "F",
+            "Cl",
+            "Br",
+            "I",
+            "Li",
+            "Na",
+            "K",
+            "Rb",
+            "Cs",
+            "He",
+            "Ne",
+            "Ar",
+            "Kr",
+            "Xe",
         }
         n = len(self.symbols)
         bond_set = {(min(u, v), max(u, v)) for u, v in self.bonds}
@@ -661,8 +736,13 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
     def compute_bonds(self):
         """Auto detect covalent bonds based on pairwise covalent radii, strictly honoring user_bonds."""
         from .forcefield import detect_connectivity
-        self.bonds = detect_connectivity(self.symbols, self.coords, user_bonds=self.user_bonds,
-                                         strict=bool(getattr(self, 'strict_bonds', False)))
+
+        self.bonds = detect_connectivity(
+            self.symbols,
+            self.coords,
+            user_bonds=self.user_bonds,
+            strict=bool(getattr(self, "strict_bonds", False)),
+        )
         self._sanitize_bond_orders()
 
     def initializeGL(self):
@@ -670,7 +750,7 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
         glEnable(GL_MULTISAMPLE)
         glEnable(GL_BLEND)
         glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE)
-        glClearColor(0.12, 0.13, 0.16, 1.0) # Modern dark slate background
+        glClearColor(0.12, 0.13, 0.16, 1.0)  # Modern dark slate background
 
         # Compile shaders
         self.shader_program = self._build_shader(VERTEX_SHADER_SRC, FRAGMENT_SHADER_SRC)
@@ -680,14 +760,23 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
         # keeps 24x32 spheres visually smooth while cutting vertex load 4x vs 48x64)
         try:
             raw_renderer = glGetString(GL_RENDERER)
-            renderer_str = (raw_renderer.decode("utf-8", errors="ignore") if isinstance(raw_renderer, bytes) else str(raw_renderer or ""))
+            renderer_str = (
+                raw_renderer.decode("utf-8", errors="ignore")
+                if isinstance(raw_renderer, bytes)
+                else str(raw_renderer or "")
+            )
         except Exception:
             renderer_str = ""
         self.gl_renderer_name = renderer_str
-        is_software_gl = any(k in renderer_str.lower() for k in ("llvmpipe", "swiftshader", "gdi generic", "softpipe"))
+        is_software_gl = any(
+            k in renderer_str.lower()
+            for k in ("llvmpipe", "swiftshader", "gdi generic", "softpipe")
+        )
         self.is_software_gl = is_software_gl
         if renderer_str:
-            logging.getLogger("agymolden").info("OpenGL renderer: %s (software=%s)", renderer_str, is_software_gl)
+            logging.getLogger("agymolden").info(
+                "OpenGL renderer: %s (software=%s)", renderer_str, is_software_gl
+            )
         sphere_stacks, sphere_sectors = (16, 24) if is_software_gl else (24, 32)
         cyl_sectors = 16 if is_software_gl else 24
 
@@ -858,7 +947,10 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
         if n <= 1:
             return np.ones(n, dtype=np.float32)
         key = (n, float(coords[0, 0]), float(coords[-1, -1]), float(radii[0]))
-        if getattr(self, "_ao_cache_key", None) == key and getattr(self, "_ao_cache_val", None) is not None:
+        if (
+            getattr(self, "_ao_cache_key", None) == key
+            and getattr(self, "_ao_cache_val", None) is not None
+        ):
             return self._ao_cache_val
         diff = coords[:, None, :] - coords[None, :, :]
         dist2 = np.sum(diff * diff, axis=2)
@@ -927,8 +1019,15 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
 
         bg_mode = "white" if is_white_bg else "dark"
         s_scale = float(self.sphere_scale)
-        g_rad = np.array([max(0.18, get_cov_radius(sym) * s_scale * 0.85) for sym in self.symbols], dtype=np.float32)
-        g_col = np.array([get_color(sym, bg_mode=bg_mode) for sym in self.symbols], dtype=np.float32) * 0.75 + 0.25
+        g_rad = np.array(
+            [max(0.18, get_cov_radius(sym) * s_scale * 0.85) for sym in self.symbols],
+            dtype=np.float32,
+        )
+        g_col = (
+            np.array([get_color(sym, bg_mode=bg_mode) for sym in self.symbols], dtype=np.float32)
+            * 0.75
+            + 0.25
+        )
 
         ghost_arr = np.empty((n_shifts * n_atoms, 8), dtype=np.float32)
         ghost_arr[:, 0:3] = ghost_pos
@@ -982,8 +1081,8 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
         glViewport(0, 0, max(1, int(round(w * dpr))), max(1, int(round(h * dpr))))
 
     def paintGL(self):
-        is_white_bg = (getattr(self, "bg_color_mode", "dark") == "white")
-        is_white_vp = (is_white_bg and not getattr(self, "transparent_bg", False))
+        is_white_bg = getattr(self, "bg_color_mode", "dark") == "white"
+        is_white_vp = is_white_bg and not getattr(self, "transparent_bg", False)
 
         # QPainter overlays (labels/HUD) leave GL state modified (depth test off, etc.), which made
         # atoms draw in index order instead of by depth. Restore the full 3D state every frame.
@@ -1002,7 +1101,7 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
         elif getattr(self, "bg_color_mode", "dark") == "white":
             glClearColor(1.0, 1.0, 1.0, 1.0)
         else:
-            glClearColor(0.12, 0.13, 0.16, 1.0) # Modern dark slate background
+            glClearColor(0.12, 0.13, 0.16, 1.0)  # Modern dark slate background
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
 
@@ -1011,17 +1110,21 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
             painter = QtGui.QPainter(self)
             painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
             w, h = self.width(), self.height()
-            is_white_vp = (getattr(self, "bg_color_mode", "dark") == "white" and not getattr(self, "transparent_bg", False))
+            is_white_vp = getattr(self, "bg_color_mode", "dark") == "white" and not getattr(
+                self, "transparent_bg", False
+            )
 
             recent_paths: List[str] = []
             try:
                 import time as _time
+
                 now_t = _time.monotonic()
                 if (
                     not hasattr(self, "_cached_recent_paths")
                     or (now_t - getattr(self, "_cached_recent_paths_t", 0.0)) > 5.0
                 ):
                     from .session_state import get_settings
+
                     raw_rec = get_settings("AgyMol").value("recent_files", []) or []
                     if isinstance(raw_rec, str):
                         raw_rec = [raw_rec]
@@ -1035,7 +1138,9 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
                     self._cached_recent_paths_t = now_t
                 recent_paths = list(self._cached_recent_paths)
             except Exception:
-                logging.getLogger(__name__).debug("Ignored exception reading recent_files", exc_info=True)
+                logging.getLogger(__name__).debug(
+                    "Ignored exception reading recent_files", exc_info=True
+                )
 
             card_w = min(480, w - 40)
             card_h = 195 + (24 + len(recent_paths) * 19 if recent_paths else 0)
@@ -1044,7 +1149,9 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
 
             # Background card
             card_rect = QtCore.QRect(card_x, card_y, card_w, card_h)
-            painter.setBrush(QtGui.QColor(248, 250, 252, 235) if is_white_vp else QtGui.QColor(15, 23, 42, 225))
+            painter.setBrush(
+                QtGui.QColor(248, 250, 252, 235) if is_white_vp else QtGui.QColor(15, 23, 42, 225)
+            )
             painter.setPen(QtGui.QPen(QtGui.QColor("#cbd5e1" if is_white_vp else "#334155"), 1.5))
             painter.drawRoundedRect(card_rect, 10, 10)
 
@@ -1056,7 +1163,9 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
             # Quick Tips / Shortcuts subtitle
             painter.setFont(QtGui.QFont("DejaVu Sans", 9))
             painter.setPen(QtGui.QColor("#475569" if is_white_vp else "#94a3b8"))
-            painter.drawText(card_x + 20, card_y + 60, "Click any option below or use its shortcut to begin:")
+            painter.drawText(
+                card_x + 20, card_y + 60, "Click any option below or use its shortcut to begin:"
+            )
 
             # Interactive Clickable Hotspots
             shortcuts = [
@@ -1127,10 +1236,18 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
             cw = inv_q.rotatedVector(QtGui.QVector3D(0.0, 0.0, float(self.zoom)))
             cam_world_pos = (cw.x() + c_x, cw.y() + c_y, cw.z() + c_z)
             lw = inv_q.rotatedVector(QtGui.QVector3D(15.0, 25.0, 20.0))
-            light_world_pos = (cam_world_pos[0] + lw.x(), cam_world_pos[1] + lw.y(), cam_world_pos[2] + lw.z())
+            light_world_pos = (
+                cam_world_pos[0] + lw.x(),
+                cam_world_pos[1] + lw.y(),
+                cam_world_pos[2] + lw.z(),
+            )
         else:
             cam_world_pos = (c_x, c_y, self.zoom + c_z)
-            light_world_pos = (cam_world_pos[0] + 15.0, cam_world_pos[1] + 25.0, cam_world_pos[2] + 20.0)
+            light_world_pos = (
+                cam_world_pos[0] + 15.0,
+                cam_world_pos[1] + 25.0,
+                cam_world_pos[2] + 20.0,
+            )
 
         glUniformMatrix4fv(loc_proj, 1, GL_FALSE, proj_mat.data())
         glUniformMatrix4fv(loc_view, 1, GL_FALSE, view_mat.data())
@@ -1139,7 +1256,9 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
         glUniform1i(loc_use_inst, 0)
         loc_pub_outline = self._uloc("u_publication_outline")
         if loc_pub_outline != -1:
-            glUniform1i(loc_pub_outline, 1 if getattr(self, "show_publication_outlines", False) else 0)
+            glUniform1i(
+                loc_pub_outline, 1 if getattr(self, "show_publication_outlines", False) else 0
+            )
 
         loc_modern_glossy = self._uloc("u_modern_glossy")
         if loc_modern_glossy != -1:
@@ -1189,7 +1308,9 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
                 # 1. Primary candidate: In-plane molecular perpendicular direction (Chemcraft / GaussView standard)
                 #    In planar fragments (like carbonyls, alkenes, aromatics), the double bond should lie
                 #    in the plane formed by the bonded atoms and their substituent neighbors.
-                nbrs = [k for k in adj_graph.get(i1, []) if k != i2] + [k for k in adj_graph.get(i2, []) if k != i1]
+                nbrs = [k for k in adj_graph.get(i1, []) if k != i2] + [
+                    k for k in adj_graph.get(i2, []) if k != i1
+                ]
                 in_plane_candidate = None
                 if nbrs:
                     normals = []
@@ -1270,9 +1391,10 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
                     cyl_rad *= 0.35
 
                 half_len = 0.5 * length
-                is_white_bg = (getattr(self, "bg_color_mode", "dark") == "white")
+                is_white_bg = getattr(self, "bg_color_mode", "dark") == "white"
                 raw_c1 = get_color(self.symbols[i1], bg_mode="white" if is_white_bg else "dark")
                 raw_c2 = get_color(self.symbols[i2], bg_mode="white" if is_white_bg else "dark")
+
                 # Ensure bond halves have crisp visibility and contrast against both dark and white backgrounds
                 def _bond_contrast(c):
                     lum = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
@@ -1286,15 +1408,21 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
                     else:
                         # Against dark backgrounds, make Carbon bonds slightly lighter than Carbon balls
                         if lum < 0.60 and max(c) - min(c) < 0.12:
-                            return (min(1.0, c[0] + 0.12), min(1.0, c[1] + 0.12), min(1.0, c[2] + 0.12))
+                            return (
+                                min(1.0, c[0] + 0.12),
+                                min(1.0, c[1] + 0.12),
+                                min(1.0, c[2] + 0.12),
+                            )
                     return c
+
                 c1 = _bond_contrast(raw_c1)
                 c2 = _bond_contrast(raw_c2)
 
                 is_bond_selected = (
                     not getattr(self, "export_clean_mode", False)
                     and self.selected_bond is not None
-                    and (min(i1, i2), max(i1, i2)) == (min(self.selected_bond), max(self.selected_bond))
+                    and (min(i1, i2), max(i1, i2))
+                    == (min(self.selected_bond), max(self.selected_bond))
                 )
                 if is_bond_selected:
                     cyl_rad *= 1.25
@@ -1314,35 +1442,57 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
                         col2 = c2
                         hl_val = 0.0
 
-                    cyl_instances.append((
-                        float(p1_off[0]), float(p1_off[1]), float(p1_off[2]),
-                        float(cyl_rad),
-                        float(col1[0]), float(col1[1]), float(col1[2]),
-                        hl_val,
-                        float(mid_off[0]), float(mid_off[1]), float(mid_off[2]),
-                    ))
-                    cyl_instances.append((
-                        float(mid_off[0]), float(mid_off[1]), float(mid_off[2]),
-                        float(cyl_rad),
-                        float(col2[0]), float(col2[1]), float(col2[2]),
-                        hl_val,
-                        float(p2_off[0]), float(p2_off[1]), float(p2_off[2]),
-                    ))
+                    cyl_instances.append(
+                        (
+                            float(p1_off[0]),
+                            float(p1_off[1]),
+                            float(p1_off[2]),
+                            float(cyl_rad),
+                            float(col1[0]),
+                            float(col1[1]),
+                            float(col1[2]),
+                            hl_val,
+                            float(mid_off[0]),
+                            float(mid_off[1]),
+                            float(mid_off[2]),
+                        )
+                    )
+                    cyl_instances.append(
+                        (
+                            float(mid_off[0]),
+                            float(mid_off[1]),
+                            float(mid_off[2]),
+                            float(cyl_rad),
+                            float(col2[0]),
+                            float(col2[1]),
+                            float(col2[2]),
+                            hl_val,
+                            float(p2_off[0]),
+                            float(p2_off[1]),
+                            float(p2_off[2]),
+                        )
+                    )
 
             if cyl_instances and self.cyl_vao and self.cyl_inst_vbo:
                 cyl_inst_arr = np.array(cyl_instances, dtype=np.float32)
                 glBindBuffer(GL_ARRAY_BUFFER, self.cyl_inst_vbo)
                 glBufferData(GL_ARRAY_BUFFER, cyl_inst_arr.nbytes, cyl_inst_arr, GL_DYNAMIC_DRAW)
                 glUniform1i(loc_use_inst, 2)
-                glDrawElementsInstanced(GL_TRIANGLES, self.cyl_indices_count, GL_UNSIGNED_INT, None, len(cyl_instances))
+                glDrawElementsInstanced(
+                    GL_TRIANGLES, self.cyl_indices_count, GL_UNSIGNED_INT, None, len(cyl_instances)
+                )
                 glUniform1i(loc_use_inst, 0)
 
         # 1b. Render Hydrogen Bonds (Dashed / segmented cyan cylinders) (Avogadro style)
-        if getattr(self, "show_hbonds", False) and len(self.symbols) > 2 and len(render_coords) == len(self.symbols):
+        if (
+            getattr(self, "show_hbonds", False)
+            and len(self.symbols) > 2
+            and len(render_coords) == len(self.symbols)
+        ):
             hbonds = self._detect_hydrogen_bonds(render_coords)
             cyl_rad_hb = 0.032
             glUniform1i(loc_hl, 0)
-            glUniform3f(loc_color, 0.22, 0.85, 0.95) # Cyan dash
+            glUniform3f(loc_color, 0.22, 0.85, 0.95)  # Cyan dash
 
             for idx_d, idx_h, idx_a in hbonds:
                 ph = render_coords[idx_h]
@@ -1376,7 +1526,9 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
                 for step_i in range(n_dashes):
                     dash_start = ph + u_ha * (step_i * step_len + 0.1 * step_len)
                     m_dash = QtGui.QMatrix4x4()
-                    m_dash.translate(float(dash_start[0]), float(dash_start[1]), float(dash_start[2]))
+                    m_dash.translate(
+                        float(dash_start[0]), float(dash_start[1]), float(dash_start[2])
+                    )
                     if angle_deg != 0:
                         m_dash.rotate(angle_deg, float(axis[0]), float(axis[1]), float(axis[2]))
                     m_dash.scale(cyl_rad_hb, cyl_rad_hb, float(dash_len))
@@ -1386,7 +1538,11 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
                     glDrawElements(GL_TRIANGLES, self.cyl_indices_count, GL_UNSIGNED_INT, None)
 
         # 1c. Render Non-Covalent Interactions (NCI / Halogen Bonds & Pi-Pi Stacking)
-        if getattr(self, "show_nci", False) and len(self.symbols) > 3 and len(render_coords) == len(self.symbols):
+        if (
+            getattr(self, "show_nci", False)
+            and len(self.symbols) > 3
+            and len(render_coords) == len(self.symbols)
+        ):
             ncis = self._detect_non_covalent_interactions(render_coords)
             glUniform1i(loc_hl, 0)
             cyl_rad_nci = 0.030
@@ -1425,7 +1581,9 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
                 for step_i in range(n_dashes):
                     dash_start = p1 + u_nci * (step_i * step_len + 0.1 * step_len)
                     m_dash = QtGui.QMatrix4x4()
-                    m_dash.translate(float(dash_start[0]), float(dash_start[1]), float(dash_start[2]))
+                    m_dash.translate(
+                        float(dash_start[0]), float(dash_start[1]), float(dash_start[2])
+                    )
                     if angle_deg != 0:
                         m_dash.rotate(angle_deg, float(axis[0]), float(axis[1]), float(axis[2]))
                     m_dash.scale(cyl_rad_nci, cyl_rad_nci, float(dash_len))
@@ -1435,13 +1593,17 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
                     glDrawElements(GL_TRIANGLES, self.cyl_indices_count, GL_UNSIGNED_INT, None)
 
         # 2. Render Atoms (Spheres) via GPU Instancing (single draw call for all spheres)
-        charges_arr = self._charges_and_dipole()[0] if getattr(self, 'show_charges', False) else None
+        charges_arr = (
+            self._charges_and_dipole()[0] if getattr(self, "show_charges", False) else None
+        )
         clean_export = getattr(self, "export_clean_mode", False)
         n_atoms = len(self.symbols)
 
         if n_atoms > 0:
             # Build instance data array: 8 float32 per atom [pos.xyz, rad, col.rgb, hl]
-            inst_data = self._build_sphere_instance_data(render_coords, charges_arr, is_white_bg, clean_export)
+            inst_data = self._build_sphere_instance_data(
+                render_coords, charges_arr, is_white_bg, clean_export
+            )
 
             if self.sphere_vao and self.sphere_inst_vbo:
                 glBindVertexArray(self.sphere_vao)
@@ -1449,7 +1611,9 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
                 glBufferData(GL_ARRAY_BUFFER, inst_data.nbytes, inst_data, GL_DYNAMIC_DRAW)
                 glUniform1i(loc_use_inst, 1)
 
-                glDrawElementsInstanced(GL_TRIANGLES, self.sphere_indices_count, GL_UNSIGNED_INT, None, n_atoms)
+                glDrawElementsInstanced(
+                    GL_TRIANGLES, self.sphere_indices_count, GL_UNSIGNED_INT, None, n_atoms
+                )
 
                 # 2b. Optional: Render Translucent Periodic Boundary Ghost Atoms (VESTA / Mercury packing style)
                 if (
@@ -1467,11 +1631,19 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
                         for sz in (-1, 0, 1)
                         if not (sx == 0 and sy == 0 and sz == 0)
                     ]
-                    ghost_arr = self._build_ghost_instance_data(render_coords, face_shifts, is_white_bg)
+                    ghost_arr = self._build_ghost_instance_data(
+                        render_coords, face_shifts, is_white_bg
+                    )
                     if len(ghost_arr) > 0:
                         glBindBuffer(GL_ARRAY_BUFFER, self.sphere_inst_vbo)
                         glBufferData(GL_ARRAY_BUFFER, ghost_arr.nbytes, ghost_arr, GL_DYNAMIC_DRAW)
-                        glDrawElementsInstanced(GL_TRIANGLES, self.sphere_indices_count, GL_UNSIGNED_INT, None, len(ghost_arr))
+                        glDrawElementsInstanced(
+                            GL_TRIANGLES,
+                            self.sphere_indices_count,
+                            GL_UNSIGNED_INT,
+                            None,
+                            len(ghost_arr),
+                        )
 
                 glUniform1i(loc_use_inst, 0)
                 glBindVertexArray(0)
@@ -1672,13 +1844,19 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
                 glDrawElements(GL_TRIANGLES, self.cone_indices_count, GL_UNSIGNED_INT, None)
 
         # 3b-1. Render Dynamic 3D IR Transition Dipole Moment Derivative Vector during vibration
-        if getattr(self, "vibrating", False) and getattr(self, "show_vib_dipole", True) and len(render_coords) > 0:
+        if (
+            getattr(self, "vibrating", False)
+            and getattr(self, "show_vib_dipole", True)
+            and len(render_coords) > 0
+        ):
             vib_disp = getattr(self, "vib_displacements", None)
             if vib_disp is None:
                 vib_disp = getattr(self, "vibration_displacements", None)
             if vib_disp is not None and len(vib_disp) == len(render_coords):
                 # Transition dipole derivative approx: sum(q_i * dr_i)
-                charges_arr = self._charges_and_dipole()[0] if hasattr(self, "_charges_and_dipole") else None
+                charges_arr = (
+                    self._charges_and_dipole()[0] if hasattr(self, "_charges_and_dipole") else None
+                )
                 if charges_arr is not None and len(charges_arr) == len(render_coords):
                     q = charges_arr
                 else:
@@ -1705,7 +1883,9 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
                     angle_deg = 0.0
                     if axis_len > 1e-6:
                         axis = axis / axis_len
-                        angle_deg = math.degrees(math.acos(np.clip(np.dot(z_axis, u_dir), -1.0, 1.0)))
+                        angle_deg = math.degrees(
+                            math.acos(np.clip(np.dot(z_axis, u_dir), -1.0, 1.0))
+                        )
                     elif np.dot(z_axis, u_dir) < 0:
                         axis = np.array([1.0, 0.0, 0.0])
                         angle_deg = 180.0
@@ -1772,7 +1952,9 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
                 glDrawElements(GL_TRIANGLES, self.sphere_indices_count, GL_UNSIGNED_INT, None)
 
         # 3b-3. Render QTAIM / Bader Gradient Bond Paths (Thin cylinders)
-        if getattr(self, "show_qtaim_bond_paths", False) and getattr(self, "qtaim_bond_paths", None):
+        if getattr(self, "show_qtaim_bond_paths", False) and getattr(
+            self, "qtaim_bond_paths", None
+        ):
             glBindVertexArray(self.cyl_vao)
             path_col = (0.10, 0.85, 0.65)  # Vibrant emerald/cyan bond path
             shaft_r = 0.035
@@ -1792,7 +1974,9 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
                     c_len = float(np.linalg.norm(cross))
                     if c_len > 1e-6:
                         axis = cross / c_len
-                        angle_deg = math.degrees(math.acos(np.clip(float(np.dot(z_axis, u_dir)), -1.0, 1.0)))
+                        angle_deg = math.degrees(
+                            math.acos(np.clip(float(np.dot(z_axis, u_dir)), -1.0, 1.0))
+                        )
                     elif float(np.dot(z_axis, u_dir)) < 0.0:
                         axis = np.array([1.0, 0.0, 0.0])
                         angle_deg = 180.0
@@ -1837,7 +2021,12 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
 
             glUniformMatrix4fv(loc_s_proj, 1, GL_FALSE, proj_mat.data())
             glUniformMatrix4fv(loc_s_view, 1, GL_FALSE, view_mat.data())
-            glUniform3f(loc_s_light, cam_world_pos[0] + 15.0, cam_world_pos[1] + 25.0, cam_world_pos[2] + 20.0)
+            glUniform3f(
+                loc_s_light,
+                cam_world_pos[0] + 15.0,
+                cam_world_pos[1] + 25.0,
+                cam_world_pos[2] + 20.0,
+            )
             glUniform3f(loc_s_view_pos, cam_world_pos[0], cam_world_pos[1], cam_world_pos[2])
             opacity = getattr(self, "surface_opacity", 0.82)
             glUniform1f(loc_s_opacity, float(opacity))
@@ -1876,9 +2065,16 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
                     glCullFace(GL_BACK)
 
                 for mesh_obj in active_surfaces:
-                    has_vcol = (getattr(mesh_obj, "vertex_colors", None) is not None and len(mesh_obj.vertex_colors) == len(mesh_obj.vertices))
+                    has_vcol = getattr(mesh_obj, "vertex_colors", None) is not None and len(
+                        mesh_obj.vertex_colors
+                    ) == len(mesh_obj.vertices)
                     glUniform1i(loc_s_use_vcol, 1 if has_vcol else 0)
-                    glUniform3f(loc_s_col, float(mesh_obj.color[0]), float(mesh_obj.color[1]), float(mesh_obj.color[2]))
+                    glUniform3f(
+                        loc_s_col,
+                        float(mesh_obj.color[0]),
+                        float(mesh_obj.color[1]),
+                        float(mesh_obj.color[2]),
+                    )
 
                     # Cache VAO / VBO / EBO on mesh_obj so rotating the camera does not re-upload meshes to GPU every frame
                     gl_cache = getattr(mesh_obj, "_gl_cache", None)
@@ -1889,7 +2085,9 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
                         vbo = glGenBuffers(1)
                         glBindBuffer(GL_ARRAY_BUFFER, vbo)
                         stride = 9 * 4 if has_vcol else 6 * 4
-                        packed_v = np.empty((len(mesh_obj.vertices), 9 if has_vcol else 6), dtype=np.float32)
+                        packed_v = np.empty(
+                            (len(mesh_obj.vertices), 9 if has_vcol else 6), dtype=np.float32
+                        )
                         packed_v[:, 0:3] = mesh_obj.vertices
                         packed_v[:, 3:6] = mesh_obj.normals
                         if has_vcol:
@@ -1899,15 +2097,21 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
                         ebo = glGenBuffers(1)
                         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo)
                         faces_flat = mesh_obj.faces.flatten().astype(np.uint32)
-                        glBufferData(GL_ELEMENT_ARRAY_BUFFER, faces_flat.nbytes, faces_flat, GL_STATIC_DRAW)
+                        glBufferData(
+                            GL_ELEMENT_ARRAY_BUFFER, faces_flat.nbytes, faces_flat, GL_STATIC_DRAW
+                        )
 
                         glEnableVertexAttribArray(0)
                         glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, ctypes.c_void_p(0))
                         glEnableVertexAttribArray(1)
-                        glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride, ctypes.c_void_p(3 * 4))
+                        glVertexAttribPointer(
+                            1, 3, GL_FLOAT, GL_FALSE, stride, ctypes.c_void_p(3 * 4)
+                        )
                         if has_vcol:
                             glEnableVertexAttribArray(2)
-                            glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, stride, ctypes.c_void_p(6 * 4))
+                            glVertexAttribPointer(
+                                2, 3, GL_FLOAT, GL_FALSE, stride, ctypes.c_void_p(6 * 4)
+                            )
 
                         gl_cache = (vao, vbo, ebo, len(faces_flat))
                         try:

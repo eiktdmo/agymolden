@@ -36,10 +36,12 @@ log = logging.getLogger(__name__)
 class FileIOFormatsMixin:
     def _on_import_xyz(self):
         from .controllers import ImportController
+
         ImportController(self).import_xyz()
 
     def _load_xyz_path(self, path: str):
         from .controllers import ImportController
+
         ImportController(self).load_xyz_path(path)
 
     def _load_pdb_path(self, path: str):
@@ -58,10 +60,14 @@ class FileIOFormatsMixin:
             self.cross_bonds = {norm_bond(u, v) for u, v in bonds if norm_bond(u, v) not in tree}
             self.strict_topology = True
             self.set_molecule_from_zatoms(zatoms, exact_coords=coords)
-            self.viewer.bond_orders = {norm_bond(u, v): o for (u, v), o in detected_bo.items() if o != 1}
+            self.viewer.bond_orders = {
+                norm_bond(u, v): o for (u, v), o in detected_bo.items() if o != 1
+            }
             self.viewer.update()
             self._remember_file(path)
-            self.statusBar().showMessage(f"Loaded PDB {os.path.basename(path)} ({len(symbols)} atoms).", 4000)
+            self.statusBar().showMessage(
+                f"Loaded PDB {os.path.basename(path)} ({len(symbols)} atoms).", 4000
+            )
         except Exception as e:
             dialog_service.error(self, "Error Opening PDB", str(e), exc=e)
 
@@ -81,10 +87,14 @@ class FileIOFormatsMixin:
             self.cross_bonds = {norm_bond(u, v) for u, v in bonds if norm_bond(u, v) not in tree}
             self.strict_topology = True
             self.set_molecule_from_zatoms(zatoms, exact_coords=coords)
-            self.viewer.bond_orders = {norm_bond(u, v): o for (u, v), o in bo_dict.items() if o != 1}
+            self.viewer.bond_orders = {
+                norm_bond(u, v): o for (u, v), o in bo_dict.items() if o != 1
+            }
             self.viewer.update()
             self._remember_file(path)
-            self.statusBar().showMessage(f"Loaded SDF/MOL {os.path.basename(path)} ({len(symbols)} atoms).", 4000)
+            self.statusBar().showMessage(
+                f"Loaded SDF/MOL {os.path.basename(path)} ({len(symbols)} atoms).", 4000
+            )
         except Exception as e:
             dialog_service.error(self, "Error Opening SDF/MOL", str(e), exc=e)
 
@@ -104,10 +114,14 @@ class FileIOFormatsMixin:
             self.cross_bonds = {norm_bond(u, v) for u, v in bonds if norm_bond(u, v) not in tree}
             self.strict_topology = True
             self.set_molecule_from_zatoms(zatoms, exact_coords=coords)
-            self.viewer.bond_orders = {norm_bond(u, v): o for (u, v), o in bo_dict.items() if o != 1}
+            self.viewer.bond_orders = {
+                norm_bond(u, v): o for (u, v), o in bo_dict.items() if o != 1
+            }
             self.viewer.update()
             self._remember_file(path)
-            self.statusBar().showMessage(f"Loaded Mol2 {os.path.basename(path)} ({len(symbols)} atoms).", 4000)
+            self.statusBar().showMessage(
+                f"Loaded Mol2 {os.path.basename(path)} ({len(symbols)} atoms).", 4000
+            )
         except Exception as e:
             dialog_service.error(self, "Error Opening Mol2", str(e), exc=e)
 
@@ -122,15 +136,22 @@ class FileIOFormatsMixin:
             detected_bonds = detect_connectivity(symbols, coords, strict=False)
             detected_bo = detect_bond_orders(symbols, coords, detected_bonds)
 
-            zatoms = cartesian_to_zmatrix(symbols, coords, user_bonds=detected_bonds, strict_bonds=True)
+            zatoms = cartesian_to_zmatrix(
+                symbols, coords, user_bonds=detected_bonds, strict_bonds=True
+            )
             tree = {norm_bond(a.ref1, i) for i, a in enumerate(zatoms) if a.ref1 is not None}
-            self.cross_bonds = {norm_bond(u, v) for u, v in detected_bonds if norm_bond(u, v) not in tree}
+            self.cross_bonds = {
+                norm_bond(u, v) for u, v in detected_bonds if norm_bond(u, v) not in tree
+            }
             self.strict_topology = True
 
             self.set_molecule_from_zatoms(zatoms, exact_coords=coords)
-            self.viewer.bond_orders = {norm_bond(u, v): o for (u, v), o in detected_bo.items() if o != 1}
+            self.viewer.bond_orders = {
+                norm_bond(u, v): o for (u, v), o in detected_bo.items() if o != 1
+            }
 
             from .pbc import UnitCell
+
             self.unit_cell = UnitCell.from_dict(cell)
             self.viewer.unit_cell = self.unit_cell
             self.viewer.show_unit_cell = True
@@ -138,8 +159,13 @@ class FileIOFormatsMixin:
             self.viewer.update()
             self._remember_file(path)
 
-            cell_str = f"a={cell.get('a', 0):.2f} b={cell.get('b', 0):.2f} c={cell.get('c', 0):.2f} Å"
-            self.statusBar().showMessage(f"Loaded CIF crystal structure {os.path.basename(path)} ({len(symbols)} sites, {cell_str}).", 5000)
+            cell_str = (
+                f"a={cell.get('a', 0):.2f} b={cell.get('b', 0):.2f} c={cell.get('c', 0):.2f} Å"
+            )
+            self.statusBar().showMessage(
+                f"Loaded CIF crystal structure {os.path.basename(path)} ({len(symbols)} sites, {cell_str}).",
+                5000,
+            )
         except Exception as e:
             dialog_service.error(self, "Error Opening CIF", str(e), exc=e)
 
@@ -152,7 +178,10 @@ class FileIOFormatsMixin:
             return
 
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Save AgyMol Project Bundle", "session.agyproj", "AgyMol Project (*.agyproj);;All Files (*)"
+            self,
+            "Save AgyMol Project Bundle",
+            "session.agyproj",
+            "AgyMol Project (*.agyproj);;All Files (*)",
         )
         if not path:
             return
@@ -184,10 +213,13 @@ class FileIOFormatsMixin:
 
     def _load_project_bundle_path(self, path: str):
         from .project_bundle import load_project_bundle
+
         try:
             data = load_project_bundle(path)
             if not data or not data.get("zatoms"):
-                dialog_service.error(self, "Error Opening Project", "Invalid or empty project bundle.")
+                dialog_service.error(
+                    self, "Error Opening Project", "Invalid or empty project bundle."
+                )
                 return
 
             self._push_undo_state()
@@ -198,13 +230,18 @@ class FileIOFormatsMixin:
                 self.calculation_history = data["calculation_history"]
 
             self._remember_file(path)
-            self.statusBar().showMessage(f"Loaded project bundle {os.path.basename(path)} ({len(self.zatoms)} atoms).", 5000)
+            self.statusBar().showMessage(
+                f"Loaded project bundle {os.path.basename(path)} ({len(self.zatoms)} atoms).", 5000
+            )
         except Exception as e:
             dialog_service.error(self, "Error Opening Project Bundle", str(e), exc=e)
 
     def _on_save_zmat(self):
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Save Z-Matrix File", "molecule.zmat", "Z-Matrix (*.zmat);;Gaussian Input (*.gjf *.inp);;All Files (*)"
+            self,
+            "Save Z-Matrix File",
+            "molecule.zmat",
+            "Z-Matrix (*.zmat);;Gaussian Input (*.gjf *.inp);;All Files (*)",
         )
         if path:
             try:
@@ -219,7 +256,10 @@ class FileIOFormatsMixin:
     def _on_save_zmat_format(self, fmt: str):
         default = "molecule_num.zmat" if fmt == "numeric" else "molecule_var.zmat"
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Save Z-Matrix File", default, "Z-Matrix (*.zmat);;Gaussian Input (*.gjf *.inp);;All Files (*)"
+            self,
+            "Save Z-Matrix File",
+            default,
+            "Z-Matrix (*.zmat);;Gaussian Input (*.gjf *.inp);;All Files (*)",
         )
         if not path:
             return
@@ -233,7 +273,9 @@ class FileIOFormatsMixin:
             with open(path, "w") as f:
                 f.write(txt)
             self._remember_file(path)
-            self.statusBar().showMessage(f"Saved Z-matrix ({fmt}) to {os.path.basename(path)}", 4000)
+            self.statusBar().showMessage(
+                f"Saved Z-matrix ({fmt}) to {os.path.basename(path)}", 4000
+            )
         except (OSError, IOError) as e:
             dialog_service.error(self, "Error Saving File", str(e), exc=e)
 
@@ -248,7 +290,9 @@ class FileIOFormatsMixin:
         self.table_widget.load_zatoms(self.zatoms)
         n_bonds = max(0, len(self.zatoms) - 1)
         self.statusBar().showMessage(
-            f"Assigned {len(self.variables)} symmetric bond variable(s) for {n_bonds} bonds (angles & dihedrals kept fixed).", 6000)
+            f"Assigned {len(self.variables)} symmetric bond variable(s) for {n_bonds} bonds (angles & dihedrals kept fixed).",
+            6000,
+        )
 
     def _on_assign_symmetric_variables(self):
         if len(self.zatoms) < 2:
@@ -259,7 +303,9 @@ class FileIOFormatsMixin:
         self.table_widget.load_zatoms(self.zatoms)
         n_coords = sum(min(i, 3) for i in range(len(self.zatoms)))
         self.statusBar().showMessage(
-            f"Assigned {len(self.variables)} symmetric variables for {n_coords} internal coordinates.", 6000)
+            f"Assigned {len(self.variables)} symmetric variables for {n_coords} internal coordinates.",
+            6000,
+        )
 
     def _on_assign_individual_variables(self):
         if len(self.zatoms) < 2:
@@ -284,31 +330,40 @@ class FileIOFormatsMixin:
 
     def _on_export_xyz(self):
         from .controllers import ExportController
+
         return ExportController(self).export_xyz()
 
     def _on_export_pdb(self):
         from .controllers import ExportController
+
         return ExportController(self).export_pdb()
 
     def _on_export_sdf(self):
         from .controllers import ExportController
+
         return ExportController(self).export_sdf()
 
     def _on_export_mol2(self):
         """Export current molecule and bonds to Tripos Mol2 format."""
         from .controllers import ExportController
+
         return ExportController(self).export_mol2()
 
     def _on_export_cif(self):
         """Export current molecule and unit cell parameters to standard CIF syntax."""
         from .controllers import ExportController
+
         return ExportController(self).export_cif()
 
     def _on_export_html(self):
         """Export current molecule and calculation results to standalone interactive 3D WebGL HTML."""
         from .html_export import generate_interactive_html
+
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Export Interactive 3D HTML", "molecule.html", "HTML Webpage (*.html);;All Files (*)"
+            self,
+            "Export Interactive 3D HTML",
+            "molecule.html",
+            "HTML Webpage (*.html);;All Files (*)",
         )
         if not path:
             return
@@ -332,7 +387,9 @@ class FileIOFormatsMixin:
                     qm_summary["homo_ev"] = res.homo_ev
                 if getattr(res, "lumo_ev", None) is not None:
                     qm_summary["lumo_ev"] = res.lumo_ev
-                if getattr(res, "vibrational_analysis", None) and hasattr(res.vibrational_analysis, "n_modes"):
+                if getattr(res, "vibrational_analysis", None) and hasattr(
+                    res.vibrational_analysis, "n_modes"
+                ):
                     qm_summary["frequencies_count"] = res.vibrational_analysis.n_modes
 
             traj = getattr(self, "trajectory_coords", None)
@@ -355,7 +412,9 @@ class FileIOFormatsMixin:
             with open(path, "w", encoding="utf-8") as f:
                 f.write(html_content)
 
-            self.statusBar().showMessage(f"Exported interactive 3D HTML to {os.path.basename(path)}", 4000)
+            self.statusBar().showMessage(
+                f"Exported interactive 3D HTML to {os.path.basename(path)}", 4000
+            )
             res_box = QtWidgets.QMessageBox.information(
                 self,
                 "HTML Export Complete",
@@ -368,6 +427,7 @@ class FileIOFormatsMixin:
             )
             if res_box == QtWidgets.QMessageBox.StandardButton.Open:
                 import webbrowser
+
                 webbrowser.open(f"file://{os.path.abspath(path)}")
         except Exception as e:
             dialog_service.error(self, "Error Exporting HTML", str(e), exc=e)
@@ -376,7 +436,9 @@ class FileIOFormatsMixin:
         """Export complete Supporting Information (SI) reproducibility bundle (.zip)."""
         if len(self.zatoms) == 0:
             QtWidgets.QMessageBox.information(
-                self, "Export SI Bundle", "Please build or load a molecule before exporting a reproducibility bundle."
+                self,
+                "Export SI Bundle",
+                "Please build or load a molecule before exporting a reproducibility bundle.",
             )
             return
 
@@ -432,7 +494,9 @@ class FileIOFormatsMixin:
                 input_file_path=input_path,
                 job_title=title,
             )
-            self.statusBar().showMessage(f"Exported SI Reproducibility Bundle to {os.path.basename(out_zip)}", 5000)
+            self.statusBar().showMessage(
+                f"Exported SI Reproducibility Bundle to {os.path.basename(out_zip)}", 5000
+            )
             QtWidgets.QMessageBox.information(
                 self,
                 "SI Bundle Exported",
@@ -442,12 +506,22 @@ class FileIOFormatsMixin:
                 f"• CALCULATION_SUMMARY.json (Thermochemical & orbital properties)\n"
                 f"• COMPUTATIONAL_DETAILS.md (Publication-ready SI methods & tables)\n"
                 + (f"• Raw output log: {os.path.basename(log_path)}\n" if log_path else "")
-                + (f"• Raw input file: {os.path.basename(input_path)}\n" if input_path else "")
+                + (f"• Raw input file: {os.path.basename(input_path)}\n" if input_path else ""),
             )
         except Exception as e:
-            dialog_service.error(self, "Export Error", f"Failed to export reproducibility bundle:\n{e}", exc=e)
+            dialog_service.error(
+                self, "Export Error", f"Failed to export reproducibility bundle:\n{e}", exc=e
+            )
 
-    def export_image(self, path: str, transparent: bool = False, bg_mode: Optional[str] = None, scale: int = 2, clean_only: bool = True, dpi: int = 300) -> QtGui.QImage:
+    def export_image(
+        self,
+        path: str,
+        transparent: bool = False,
+        bg_mode: Optional[str] = None,
+        scale: int = 2,
+        clean_only: bool = True,
+        dpi: int = 300,
+    ) -> QtGui.QImage:
         """Render and save a PNG image of the 3D molecule with customizable background (dark, white, or transparent) and embedded DPI metadata."""
         prev_trans = getattr(self.viewer, "transparent_bg", False)
         prev_clean = getattr(self.viewer, "export_clean_mode", False)
@@ -493,7 +567,9 @@ class FileIOFormatsMixin:
             img.save(path, "PNG")
         return img
 
-    def copy_image_to_clipboard(self, transparent: bool = True, scale: int = 2, clean_only: bool = True):
+    def copy_image_to_clipboard(
+        self, transparent: bool = True, scale: int = 2, clean_only: bool = True
+    ):
         """Quickly render and copy high-resolution viewport image to system clipboard (GaussView/Chemcraft style)."""
         try:
             bg_mode = "dark" if not transparent else "dark"
@@ -516,6 +592,7 @@ class FileIOFormatsMixin:
     def _on_export_svg(self):
         """Export current 3D view as an infinite-resolution Scalable Vector Graphics (SVG) file."""
         from .controllers import ExportController
+
         ExportController(self).export_svg()
 
     def _on_export_image(self):
@@ -531,12 +608,29 @@ class FileIOFormatsMixin:
         # Journal Presets
         combo_preset = QtWidgets.QComboBox()
         combo_preset.addItem("Custom Scaling / Resolution", None)
-        combo_preset.addItem("ACS Single Column (3.25 in / 8.25 cm @ 300 DPI - JACS/JOC)", {"scale": 2, "dpi": 300, "bg": "transparent"})
-        combo_preset.addItem("ACS Double Column (7.0 in / 17.8 cm @ 300 DPI)", {"scale": 4, "dpi": 300, "bg": "transparent"})
-        combo_preset.addItem("RSC Single Column (8.3 cm @ 300 DPI - Chem. Sci./PCCP)", {"scale": 2, "dpi": 300, "bg": "transparent"})
-        combo_preset.addItem("Nature / Springer (89 mm @ 300 DPI)", {"scale": 2, "dpi": 300, "bg": "white"})
-        combo_preset.addItem("TOC / Graphical Abstract Square (300 DPI)", {"scale": 3, "dpi": 300, "bg": "transparent"})
-        combo_preset.addItem("Presentation Slide Widescreen (16:9 @ 300 DPI)", {"scale": 3, "dpi": 300, "bg": "transparent"})
+        combo_preset.addItem(
+            "ACS Single Column (3.25 in / 8.25 cm @ 300 DPI - JACS/JOC)",
+            {"scale": 2, "dpi": 300, "bg": "transparent"},
+        )
+        combo_preset.addItem(
+            "ACS Double Column (7.0 in / 17.8 cm @ 300 DPI)",
+            {"scale": 4, "dpi": 300, "bg": "transparent"},
+        )
+        combo_preset.addItem(
+            "RSC Single Column (8.3 cm @ 300 DPI - Chem. Sci./PCCP)",
+            {"scale": 2, "dpi": 300, "bg": "transparent"},
+        )
+        combo_preset.addItem(
+            "Nature / Springer (89 mm @ 300 DPI)", {"scale": 2, "dpi": 300, "bg": "white"}
+        )
+        combo_preset.addItem(
+            "TOC / Graphical Abstract Square (300 DPI)",
+            {"scale": 3, "dpi": 300, "bg": "transparent"},
+        )
+        combo_preset.addItem(
+            "Presentation Slide Widescreen (16:9 @ 300 DPI)",
+            {"scale": 3, "dpi": 300, "bg": "transparent"},
+        )
         form.addRow("<b>Journal Preset:</b>", combo_preset)
 
         # Resolution preset
@@ -600,7 +694,9 @@ class FileIOFormatsMixin:
         btn_box.addWidget(btn_cancel)
 
         btn_save = QtWidgets.QPushButton("💾 Save Image...")
-        btn_save.setStyleSheet("background-color: #2563eb; color: white; font-weight: bold; padding: 6px 14px;")
+        btn_save.setStyleSheet(
+            "background-color: #2563eb; color: white; font-weight: bold; padding: 6px 14px;"
+        )
         btn_save.clicked.connect(dlg.accept)
         btn_box.addWidget(btn_save)
 
@@ -614,7 +710,9 @@ class FileIOFormatsMixin:
         bg_choice = combo_bg.currentData()
         clean_only = chk_clean.isChecked()
 
-        default_path = os.path.join(self._last_dir(), "molecule.png") if self._last_dir() else "molecule.png"
+        default_path = (
+            os.path.join(self._last_dir(), "molecule.png") if self._last_dir() else "molecule.png"
+        )
         path, sel_filter = QtWidgets.QFileDialog.getSaveFileName(
             self,
             "Save Image File",
@@ -629,10 +727,19 @@ class FileIOFormatsMixin:
                 path += ".svg"
             try:
                 from .svg_exporter import export_molecule_svg
+
                 symbols = [a.symbol for a in self.zatoms]
                 coords = np.array(self.coords, copy=True)
-                bonds = self._current_explicit_bonds() if hasattr(self, "_current_explicit_bonds") else getattr(self, "bonds", [])
-                bg = "transparent" if bg_choice == "transparent" else ("#ffffff" if bg_choice == "white" else "#111827")
+                bonds = (
+                    self._current_explicit_bonds()
+                    if hasattr(self, "_current_explicit_bonds")
+                    else getattr(self, "bonds", [])
+                )
+                bg = (
+                    "transparent"
+                    if bg_choice == "transparent"
+                    else ("#ffffff" if bg_choice == "white" else "#111827")
+                )
                 svg_data = export_molecule_svg(
                     symbols,
                     coords,
@@ -642,16 +749,20 @@ class FileIOFormatsMixin:
                 )
                 with open(path, "w", encoding="utf-8") as f:
                     f.write(svg_data)
-                self.statusBar().showMessage(f"Exported publication vector SVG to {os.path.basename(path)}", 4000)
+                self.statusBar().showMessage(
+                    f"Exported publication vector SVG to {os.path.basename(path)}", 4000
+                )
                 return
             except Exception as e:
-                dialog_service.error(self, "Export SVG Error", f"Failed to export SVG vector file:\n{e}", exc=e)
+                dialog_service.error(
+                    self, "Export SVG Error", f"Failed to export SVG vector file:\n{e}", exc=e
+                )
                 return
 
         if not path.lower().endswith(".png"):
             path += ".png"
 
-        transparent = (bg_choice == "transparent")
+        transparent = bg_choice == "transparent"
         bg_mode = "white" if bg_choice == "white" else "dark"
         try:
             img = self.export_image(
@@ -665,7 +776,8 @@ class FileIOFormatsMixin:
 
             self._remember_file(path)
             self.statusBar().showMessage(
-                f"Exported {img.width()}x{img.height()} ({bg_choice}, {scale_factor}x) PNG to {os.path.basename(path)}", 5000
+                f"Exported {img.width()}x{img.height()} ({bg_choice}, {scale_factor}x) PNG to {os.path.basename(path)}",
+                5000,
             )
         except Exception as e:
             dialog_service.error(self, "Error Exporting Image", str(e), exc=e)
@@ -677,18 +789,24 @@ class FileIOFormatsMixin:
         dlg.resize(750, 560)
         layout = QtWidgets.QVBoxLayout(dlg)
 
-        header = QtWidgets.QLabel("<h3>⌨️ Keyboard & Mouse Controls</h3><p style='color: #94a3b8;'>Search or browse shortcuts below:</p>")
+        header = QtWidgets.QLabel(
+            "<h3>⌨️ Keyboard & Mouse Controls</h3><p style='color: #94a3b8;'>Search or browse shortcuts below:</p>"
+        )
         layout.addWidget(header)
 
         filter_edit = QtWidgets.QLineEdit()
-        filter_edit.setPlaceholderText("🔍 Type to filter shortcuts (e.g. bond, select, rotate, delete)...")
+        filter_edit.setPlaceholderText(
+            "🔍 Type to filter shortcuts (e.g. bond, select, rotate, delete)..."
+        )
         layout.addWidget(filter_edit)
 
         table = QtWidgets.QTableWidget()
         table.setColumnCount(3)
         table.setHorizontalHeaderLabels(["Key / Action", "Description", "Context / Category"])
         table.horizontalHeader().setStretchLastSection(True)
-        table.horizontalHeader().setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
+        table.horizontalHeader().setSectionResizeMode(
+            0, QtWidgets.QHeaderView.ResizeMode.ResizeToContents
+        )
         table.horizontalHeader().setSectionResizeMode(1, QtWidgets.QHeaderView.ResizeMode.Stretch)
         table.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
         table.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -702,26 +820,70 @@ class FileIOFormatsMixin:
             ("Space", "Reset camera view & auto-center molecule", "3D Navigation"),
             ("F5", "Toggle Perspective vs Orthographic projection", "3D Navigation"),
             ("Tab", "Toggle ✏️ Build/Draw mode vs 🔍 Inspect/Measure mode", "Modes"),
-            ("Left-Drag from Atom (Build)", "Sprout new bond / atom or close ring to target atom", "Building"),
+            (
+                "Left-Drag from Atom (Build)",
+                "Sprout new bond / atom or close ring to target atom",
+                "Building",
+            ),
             ("Double-Click Canvas / Atom", "Paste current element or fragment", "Building"),
-            ("Double-Click Bond", "Cycle bond order (Single -> Double -> Triple -> Aromatic)", "Building"),
-            ("1 / 2 / 3 (with bond selected)", "Set bond order to Single, Double, or Triple", "Building"),
-            ("C, H, O, N, S, P, F, B, I, X", "Select element brush (or mutate selected atom in Build mode)", "Building"),
-            ("Shift + C, Shift + S, Shift + B", "Select Cl (Chlorine), Si (Silicon), or Br (Bromine)", "Building"),
+            (
+                "Double-Click Bond",
+                "Cycle bond order (Single -> Double -> Triple -> Aromatic)",
+                "Building",
+            ),
+            (
+                "1 / 2 / 3 (with bond selected)",
+                "Set bond order to Single, Double, or Triple",
+                "Building",
+            ),
+            (
+                "C, H, O, N, S, P, F, B, I, X",
+                "Select element brush (or mutate selected atom in Build mode)",
+                "Building",
+            ),
+            (
+                "Shift + C, Shift + S, Shift + B",
+                "Select Cl (Chlorine), Si (Silicon), or Br (Bromine)",
+                "Building",
+            ),
             ("Delete / Backspace", "Delete all currently selected atoms / bonds", "Editing"),
-            ("Shift + Click / Ctrl + Click", "Multi-select atoms to measure Distance, Angle, or Dihedral", "Selection"),
+            (
+                "Shift + Click / Ctrl + Click",
+                "Multi-select atoms to measure Distance, Angle, or Dihedral",
+                "Selection",
+            ),
             ("Shift + Drag (Canvas)", "Rubber-band box selection", "Selection"),
-            ("Ctrl + Left-Drag Atom(s)", "Translate selected atom(s) in camera plane", "Manipulation"),
-            ("Alt + Left-Drag (>= 2 atoms)", "Rotate selected subgroup in 3D around its centroid", "Manipulation"),
-            ("Alt + Left-Drag on Bond", "Interactive 3D dihedral / rotamer torsion twist", "Manipulation"),
+            (
+                "Ctrl + Left-Drag Atom(s)",
+                "Translate selected atom(s) in camera plane",
+                "Manipulation",
+            ),
+            (
+                "Alt + Left-Drag (>= 2 atoms)",
+                "Rotate selected subgroup in 3D around its centroid",
+                "Manipulation",
+            ),
+            (
+                "Alt + Left-Drag on Bond",
+                "Interactive 3D dihedral / rotamer torsion twist",
+                "Manipulation",
+            ),
             ("Ctrl+Z / Ctrl+Y", "Undo / Redo last geometry modification", "History"),
-            ("Ctrl+O", "Universal file opener (.out, .xyz, .molden, .cube, .zmat, .inp)", "File I/O"),
+            (
+                "Ctrl+O",
+                "Universal file opener (.out, .xyz, .molden, .cube, .zmat, .inp)",
+                "File I/O",
+            ),
             ("Ctrl+S", "Save Z-Matrix (.zmat)", "File I/O"),
             ("Ctrl+C / Ctrl+V", "Copy selected atoms / Paste molecule into 3D space", "Clipboard"),
             ("Ctrl+K", "Flush clipboard memory", "Clipboard"),
             ("Ctrl+M", "Quick Optimize Geometry (Force Field / xTB)", "Tools"),
             ("Ctrl+W", "Open Molecular Cycle Welder & Peri-Annulation Studio", "Building"),
-            ("Ctrl+Alt+P", "1-Click 3D Electrostatic Potential (ESP) Mapped Density Surface", "Surfaces"),
+            (
+                "Ctrl+Alt+P",
+                "1-Click 3D Electrostatic Potential (ESP) Mapped Density Surface",
+                "Surfaces",
+            ),
             ("Ctrl+Alt+O", "Molecular Orbitals & Volumetric Isosurfaces Studio", "Surfaces"),
             ("Ctrl+E", "Export high-resolution PNG image", "Export"),
             ("F1", "Open this Keyboard & Mouse Shortcuts dialog", "Help"),
@@ -781,22 +943,28 @@ class FileIOFormatsMixin:
             except Exception as e:
                 txt_edit.setPlainText(f"Error reading log file: {e}")
         else:
-            txt_edit.setPlainText(f"Log file does not exist yet at:\n{log_path}\n(Logs will appear here once warnings or errors occur).")
+            txt_edit.setPlainText(
+                f"Log file does not exist yet at:\n{log_path}\n(Logs will appear here once warnings or errors occur)."
+            )
 
         btn_row = QtWidgets.QHBoxLayout()
         btn_refresh = QtWidgets.QPushButton("🔄 Refresh")
+
         def _refresh():
             if os.path.exists(log_path):
                 with open(log_path, "r", encoding="utf-8", errors="replace") as f:
                     txt_edit.setPlainText(f.read())
                 txt_edit.verticalScrollBar().setValue(txt_edit.verticalScrollBar().maximum())
+
         btn_refresh.clicked.connect(_refresh)
         btn_row.addWidget(btn_refresh)
 
         btn_copy = QtWidgets.QPushButton("📋 Copy Full Log")
+
         def _copy():
             QtWidgets.QApplication.clipboard().setText(txt_edit.toPlainText())
             QtWidgets.QMessageBox.information(dlg, "Copied", "Log contents copied to clipboard!")
+
         btn_copy.clicked.connect(_copy)
         btn_row.addWidget(btn_copy)
 
@@ -825,7 +993,9 @@ class FileIOFormatsMixin:
             path += ".zip"
         try:
             saved = export_diagnostic_bundle(path)
-            self.statusBar().showMessage(f"Exported diagnostic bundle to {os.path.basename(saved)}", 4500)
+            self.statusBar().showMessage(
+                f"Exported diagnostic bundle to {os.path.basename(saved)}", 4500
+            )
             dialog_service.info(
                 self,
                 "Diagnostic Bundle Exported",
@@ -837,27 +1007,33 @@ class FileIOFormatsMixin:
     def _on_open_example_gallery(self):
         """Open the Example Molecule & Calculation Gallery."""
         from .dialog_example_gallery import ExampleGalleryDialog
+
         dlg = ExampleGalleryDialog(self)
         dlg.exec()
 
     def _on_open_onboarding_tour(self):
         """Open the interactive quick tour and onboarding guide."""
         from .dialog_onboarding import OnboardingTourDialog
+
         dlg = OnboardingTourDialog(self)
         dlg.exec()
 
     def _check_first_run_tour(self):
         """Prompt onboarding tour on first launch if not previously dismissed or disabled."""
         import os
+
         if os.environ.get("PYTEST_CURRENT_TEST") or os.environ.get("AGYMOLDEN_HEADLESS"):
             return
         settings = QtCore.QSettings("AgyMolden", "Preferences")
-        if settings.value("show_onboarding_on_startup", True, type=bool) and not settings.value("has_seen_onboarding_tour", False, type=bool):
+        if settings.value("show_onboarding_on_startup", True, type=bool) and not settings.value(
+            "has_seen_onboarding_tour", False, type=bool
+        ):
             self._on_open_onboarding_tour()
 
     def _on_open_manual(self):
         """Open USER_MANUAL.md with the system's default viewer."""
         from .resources import find_resource
+
         path = find_resource("USER_MANUAL.md")
         if path is None:
             QtWidgets.QMessageBox.information(self, "User Manual", "USER_MANUAL.md was not found.")
@@ -943,7 +1119,7 @@ Type=Application
 Name=AgyMol
 Comment=Quantum Chemistry & Molecular Builder Workbench
 Exec="{py_exe}" -m agymolden %f
-Icon={icon_path if os.path.isfile(icon_path) else 'applications-science'}
+Icon={icon_path if os.path.isfile(icon_path) else "applications-science"}
 Terminal=false
 Categories=Science;Chemistry;Education;
 MimeType=chemical/x-molden;chemical/x-xyz;chemical/x-pdb;
@@ -962,11 +1138,14 @@ StartupNotify=true
                 os.chmod(app_menu_file, os.stat(app_menu_file).st_mode | stat.S_IEXEC)
 
                 QtWidgets.QMessageBox.information(
-                    self, "Desktop Shortcut Created",
-                    f"Successfully created shortcut and App Menu entry:\n• {desktop_file}\n• {app_menu_file}\n\nAgyMol is now integrated into your OS launcher and Desktop!"
+                    self,
+                    "Desktop Shortcut Created",
+                    f"Successfully created shortcut and App Menu entry:\n• {desktop_file}\n• {app_menu_file}\n\nAgyMol is now integrated into your OS launcher and Desktop!",
                 )
             except Exception as e:
-                QtWidgets.QMessageBox.warning(self, "Shortcut Error", f"Could not write desktop shortcut: {e}")
+                QtWidgets.QMessageBox.warning(
+                    self, "Shortcut Error", f"Could not write desktop shortcut: {e}"
+                )
 
         # 2. Windows: .bat or VBScript shortcut
         elif sys.platform.startswith("win"):
@@ -975,11 +1154,14 @@ StartupNotify=true
                 with open(bat_file, "w", encoding="utf-8") as f:
                     f.write(f'@echo off\nstart "" "{py_exe}" -m agymolden %*\n')
                 QtWidgets.QMessageBox.information(
-                    self, "Desktop Shortcut Created",
-                    f"Successfully created shortcut:\n{bat_file}\n\nYou can now double-click it on your Desktop."
+                    self,
+                    "Desktop Shortcut Created",
+                    f"Successfully created shortcut:\n{bat_file}\n\nYou can now double-click it on your Desktop.",
                 )
             except Exception as e:
-                QtWidgets.QMessageBox.warning(self, "Shortcut Error", f"Could not write desktop shortcut: {e}")
+                QtWidgets.QMessageBox.warning(
+                    self, "Shortcut Error", f"Could not write desktop shortcut: {e}"
+                )
 
         # 3. macOS: .command shell shortcut
         elif sys.platform == "darwin":
@@ -989,12 +1171,15 @@ StartupNotify=true
                     f.write(f'#!/bin/bash\nexec "{py_exe}" -m agymolden "$@"\n')
                 os.chmod(cmd_file, os.stat(cmd_file).st_mode | stat.S_IEXEC)
                 QtWidgets.QMessageBox.information(
-                    self, "Desktop Shortcut Created",
-                    f"Successfully created shortcut:\n{cmd_file}\n\nYou can now double-click it on your Desktop."
+                    self,
+                    "Desktop Shortcut Created",
+                    f"Successfully created shortcut:\n{cmd_file}\n\nYou can now double-click it on your Desktop.",
                 )
             except Exception as e:
-                QtWidgets.QMessageBox.warning(self, "Shortcut Error", f"Could not write desktop shortcut: {e}")
+                QtWidgets.QMessageBox.warning(
+                    self, "Shortcut Error", f"Could not write desktop shortcut: {e}"
+                )
         else:
-            QtWidgets.QMessageBox.information(self, "Desktop Shortcut", f"Platform {sys.platform} not supported.")
-
-
+            QtWidgets.QMessageBox.information(
+                self, "Desktop Shortcut", f"Platform {sys.platform} not supported."
+            )

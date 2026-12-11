@@ -12,7 +12,7 @@ class ZMatrixTableWidget(QtWidgets.QTableWidget):
     before_data_changed = QtCore.pyqtSignal()
     data_changed = QtCore.pyqtSignal()
     atom_selected = QtCore.pyqtSignal(int)
-    cell_selected = QtCore.pyqtSignal(int, int) # (row, col)
+    cell_selected = QtCore.pyqtSignal(int, int)  # (row, col)
 
     COL_IDX = 0
     COL_SYM = 1
@@ -26,9 +26,9 @@ class ZMatrixTableWidget(QtWidgets.QTableWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setColumnCount(8)
-        self.setHorizontalHeaderLabels([
-            "#", "Sym", "Ref 1", "Bond (Å)", "Ref 2", "Angle (°)", "Ref 3", "Dihed (°)"
-        ])
+        self.setHorizontalHeaderLabels(
+            ["#", "Sym", "Ref 1", "Bond (Å)", "Ref 2", "Angle (°)", "Ref 3", "Dihed (°)"]
+        )
         header = self.horizontalHeader()
         if header is not None:
             header.setSectionResizeMode(QtWidgets.QHeaderView.ResizeMode.Stretch)
@@ -42,9 +42,7 @@ class ZMatrixTableWidget(QtWidgets.QTableWidget):
             v_header.setVisible(False)
             v_header.setDefaultSectionSize(22)  # Compact row height (22px) maximizes visible lines
             v_header.setMinimumSectionSize(18)
-        self.setStyleSheet(
-            "QTableWidget::item { padding: 1px 4px; font-size: 11px; }"
-        )
+        self.setStyleSheet("QTableWidget::item { padding: 1px 4px; font-size: 11px; }")
         self.setAlternatingRowColors(True)
 
         self._updating = False
@@ -102,7 +100,9 @@ class ZMatrixTableWidget(QtWidgets.QTableWidget):
         for row, a in enumerate(zatoms):
             # Index (read-only)
             item_idx = QtWidgets.QTableWidgetItem(str(row + 1))
-            item_idx.setFlags(QtCore.Qt.ItemFlag.ItemIsEnabled | QtCore.Qt.ItemFlag.ItemIsSelectable)
+            item_idx.setFlags(
+                QtCore.Qt.ItemFlag.ItemIsEnabled | QtCore.Qt.ItemFlag.ItemIsSelectable
+            )
             item_idx.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
             item_idx.setForeground(QtGui.QBrush(QtGui.QColor("#90caf9")))
             self.setItem(row, self.COL_IDX, item_idx)
@@ -122,7 +122,9 @@ class ZMatrixTableWidget(QtWidgets.QTableWidget):
                 item_ref1 = QtWidgets.QTableWidgetItem(ref1_str)
                 item_ref1.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
                 item_dist = QtWidgets.QTableWidgetItem(dist_str)
-                item_dist.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
+                item_dist.setTextAlignment(
+                    QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter
+                )
                 if a.dist_var:
                     item_dist.setForeground(QtGui.QBrush(QtGui.QColor("#38bdf8")))
             else:
@@ -140,7 +142,9 @@ class ZMatrixTableWidget(QtWidgets.QTableWidget):
                 item_ref2 = QtWidgets.QTableWidgetItem(ref2_str)
                 item_ref2.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
                 item_ang = QtWidgets.QTableWidgetItem(ang_str)
-                item_ang.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
+                item_ang.setTextAlignment(
+                    QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter
+                )
                 if a.angle_var:
                     item_ang.setForeground(QtGui.QBrush(QtGui.QColor("#38bdf8")))
             else:
@@ -154,11 +158,17 @@ class ZMatrixTableWidget(QtWidgets.QTableWidget):
             # Ref 3 & Dihedral
             if row >= 3:
                 ref3_str = str(a.ref3 + 1) if a.ref3 is not None else "1"
-                dih_str = f"{a.dihedral_var} ({a.dihedral:.3f})" if a.dihedral_var else f"{a.dihedral:.3f}"
+                dih_str = (
+                    f"{a.dihedral_var} ({a.dihedral:.3f})"
+                    if a.dihedral_var
+                    else f"{a.dihedral:.3f}"
+                )
                 item_ref3 = QtWidgets.QTableWidgetItem(ref3_str)
                 item_ref3.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
                 item_dih = QtWidgets.QTableWidgetItem(dih_str)
-                item_dih.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
+                item_dih.setTextAlignment(
+                    QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter
+                )
                 if a.dihedral_var:
                     item_dih.setForeground(QtGui.QBrush(QtGui.QColor("#38bdf8")))
             else:
@@ -193,9 +203,12 @@ class ZMatrixTableWidget(QtWidgets.QTableWidget):
             self.cell_selected.emit(row, col)
 
     @staticmethod
-    def _parse_coord_cell(text: str, current_val: float, current_var: Optional[str], min_val: Optional[float] = None):
+    def _parse_coord_cell(
+        text: str, current_val: float, current_var: Optional[str], min_val: Optional[float] = None
+    ):
         """Parse cell input as either a number, a variable name ('rCC'), 'rCC=1.397', or 'rCC (1.397)'."""
         import re
+
         t = text.strip()
         if not t:
             return current_val, current_var
@@ -244,8 +257,14 @@ class ZMatrixTableWidget(QtWidgets.QTableWidget):
                 atom.symbol = norm_sym
                 item.setText(norm_sym)
                 # If replacing hydrogen with a heavy element (e.g. H -> O), scale bond distance
-                if old_sym == "H" and norm_sym != "H" and atom.ref1 is not None and atom.ref1 < len(self.zatoms):
+                if (
+                    old_sym == "H"
+                    and norm_sym != "H"
+                    and atom.ref1 is not None
+                    and atom.ref1 < len(self.zatoms)
+                ):
                     from .forcefield import estimate_bond_length
+
                     partner_sym = self.zatoms[atom.ref1].symbol
                     nat_dist = estimate_bond_length(norm_sym, partner_sym)
                     atom.dist = nat_dist
@@ -257,19 +276,25 @@ class ZMatrixTableWidget(QtWidgets.QTableWidget):
                 atom.ref1 = ref - 1
                 item.setText(str(ref))
             elif col == self.COL_DIST and row >= 1:
-                atom.dist, atom.dist_var = self._parse_coord_cell(text, atom.dist, atom.dist_var, min_val=0.01)
+                atom.dist, atom.dist_var = self._parse_coord_cell(
+                    text, atom.dist, atom.dist_var, min_val=0.01
+                )
             elif col == self.COL_REF2 and row >= 2:
                 ref = max(1, min(row, int(text)))
                 atom.ref2 = ref - 1
                 item.setText(str(ref))
             elif col == self.COL_ANG and row >= 2:
-                atom.angle, atom.angle_var = self._parse_coord_cell(text, atom.angle, atom.angle_var)
+                atom.angle, atom.angle_var = self._parse_coord_cell(
+                    text, atom.angle, atom.angle_var
+                )
             elif col == self.COL_REF3 and row >= 3:
                 ref = max(1, min(row, int(text)))
                 atom.ref3 = ref - 1
                 item.setText(str(ref))
             elif col == self.COL_DIH and row >= 3:
-                atom.dihedral, atom.dihedral_var = self._parse_coord_cell(text, atom.dihedral, atom.dihedral_var)
+                atom.dihedral, atom.dihedral_var = self._parse_coord_cell(
+                    text, atom.dihedral, atom.dihedral_var
+                )
         except ValueError:
             pass
         finally:

@@ -25,10 +25,11 @@ from .volumetric import IsosurfaceMesh, VolumetricData, extract_isosurface
 @dataclass
 class RealSpaceFieldInfo:
     """Identified metadata for a real-space scalar grid."""
-    field_type: str         # "ELF", "LOL", "NCI_RDG", "ESP", "DENSITY", "LAPLACIAN", "UNKNOWN"
+
+    field_type: str  # "ELF", "LOL", "NCI_RDG", "ESP", "DENSITY", "LAPLACIAN", "UNKNOWN"
     recommended_isovalue: float
     unit: str
-    colormap: str           # "bwr_r", "nci_bgr", "viridis", "coolwarm"
+    colormap: str  # "bwr_r", "nci_bgr", "viridis", "coolwarm"
     description: str
 
 
@@ -122,15 +123,21 @@ def compute_nci_color_mapping(
         elif val < -0.005:
             # Cyan / Sky blue (#06b6d4)
             t = (val - (-0.015)) / 0.010
-            colors[i] = (1.0 - t) * np.array([0.145, 0.388, 0.922]) + t * np.array([0.024, 0.714, 0.831])
+            colors[i] = (1.0 - t) * np.array([0.145, 0.388, 0.922]) + t * np.array(
+                [0.024, 0.714, 0.831]
+            )
         elif val <= 0.005:
             # Pure Green (#22c55e)
             t = (val - (-0.005)) / 0.010
-            colors[i] = (1.0 - t) * np.array([0.024, 0.714, 0.831]) + t * np.array([0.133, 0.773, 0.369])
+            colors[i] = (1.0 - t) * np.array([0.024, 0.714, 0.831]) + t * np.array(
+                [0.133, 0.773, 0.369]
+            )
         elif val < 0.015:
             # Yellow / Orange (#f59e0b)
             t = (val - 0.005) / 0.010
-            colors[i] = (1.0 - t) * np.array([0.133, 0.773, 0.369]) + t * np.array([0.961, 0.620, 0.043])
+            colors[i] = (1.0 - t) * np.array([0.133, 0.773, 0.369]) + t * np.array(
+                [0.961, 0.620, 0.043]
+            )
         else:
             # Red (#dc2626)
             colors[i] = [0.863, 0.149, 0.149]
@@ -159,7 +166,11 @@ def create_nci_isosurface_mesh(
     step_y = sign_lambda2_rho_grid.step_y
     step_z = sign_lambda2_rho_grid.step_z
     data = sign_lambda2_rho_grid.grid_data
-    nx, ny, nz = sign_lambda2_rho_grid.voxels_x, sign_lambda2_rho_grid.voxels_y, sign_lambda2_rho_grid.voxels_z
+    nx, ny, nz = (
+        sign_lambda2_rho_grid.voxels_x,
+        sign_lambda2_rho_grid.voxels_y,
+        sign_lambda2_rho_grid.voxels_z,
+    )
 
     dx_norm = float(np.linalg.norm(step_x))
     dy_norm = float(np.linalg.norm(step_y))

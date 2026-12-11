@@ -283,7 +283,9 @@ def fuse_ring_to_bond(
         prune_set.add(h_idx)
 
     # Check for severe steric collision (< 0.50 A) with remaining existing atoms
-    valid_existing_indices = [i for i in range(n_atoms) if i not in prune_set and i != a1 and i != a2]
+    valid_existing_indices = [
+        i for i in range(n_atoms) if i not in prune_set and i != a1 and i != a2
+    ]
     if valid_existing_indices:
         valid_coords = coords[valid_existing_indices]
         for pt in new_ring_coords:
@@ -293,8 +295,8 @@ def fuse_ring_to_bond(
                 clash_orig_idx = valid_existing_indices[int(np.argmin(d_arr))]
                 clash_sym = symbols[clash_orig_idx]
                 raise ValueError(
-                    f"Edge annulation on bond {symbols[a1]}{a1+1}–{symbols[a2]}{a2+1} causes severe steric collision "
-                    f"({min_d:.2f} Å) with adjacent atom {clash_sym}{clash_orig_idx+1}.\n"
+                    f"Edge annulation on bond {symbols[a1]}{a1 + 1}–{symbols[a2]}{a2 + 1} causes severe steric collision "
+                    f"({min_d:.2f} Å) with adjacent atom {clash_sym}{clash_orig_idx + 1}.\n"
                     f"If you are trying to fuse a ring across a bay region (e.g., Naphthalene to Phenalene), "
                     f"please use the 'Peri-Annulation (3 Atoms / Bay)' feature instead."
                 )
@@ -403,7 +405,7 @@ def bridge_cycle_atoms(
         norm_dir = np.array([0.0, 0.0, 1.0])
 
     # Arc height for bridge
-    h = max(1.15, math.sqrt(max(0.2, 1.54**2 - (dist / 2.0)**2))) if dist < 3.0 else 1.30
+    h = max(1.15, math.sqrt(max(0.2, 1.54**2 - (dist / 2.0) ** 2))) if dist < 3.0 else 1.30
     apex = midpoint + h * norm_dir
 
     # Prune 1 hydrogen on each bridgehead
@@ -432,11 +434,16 @@ def bridge_cycle_atoms(
         p1 = midpoint + (r1 - midpoint) * 0.4 + h * norm_dir
         p2 = midpoint + (r2 - midpoint) * 0.4 + h * norm_dir
         out_syms.extend(["C", "C", "H", "H", "H", "H"])
-        out_coords.extend([
-            p1, p2,
-            p1 + 1.09 * norm_dir, p1 - 1.09 * norm_dir * 0.3,
-            p2 + 1.09 * norm_dir, p2 - 1.09 * norm_dir * 0.3,
-        ])
+        out_coords.extend(
+            [
+                p1,
+                p2,
+                p1 + 1.09 * norm_dir,
+                p1 - 1.09 * norm_dir * 0.3,
+                p2 + 1.09 * norm_dir,
+                p2 - 1.09 * norm_dir * 0.3,
+            ]
+        )
     elif bridge_type == "-O-":
         out_syms.append("O")
         out_coords.append(apex)
@@ -490,7 +497,8 @@ def detect_peri_bays(
         h_on_c = _find_attached_hydrogens(symbols, coords, c)
         if len(h_on_c) == 0:
             h_bearing_neighs = [
-                n for n in neighbors
+                n
+                for n in neighbors
                 if symbols[n] != "H" and len(_find_attached_hydrogens(symbols, coords, n)) > 0
             ]
             if len(h_bearing_neighs) == 2:
@@ -550,7 +558,9 @@ def fuse_ring_to_triad(
     d_L = float(np.linalg.norm(v_L))
     d_R = float(np.linalg.norm(v_R))
     if d_L > 2.2 or d_R > 2.2:
-        raise ValueError(f"Atoms in triad are not covalently bonded: dist(L,C)={d_L:.2f} Å, dist(R,C)={d_R:.2f} Å")
+        raise ValueError(
+            f"Atoms in triad are not covalently bonded: dist(L,C)={d_L:.2f} Å, dist(R,C)={d_R:.2f} Å"
+        )
 
     norm_cross = np.cross(v_L, v_R)
     norm_len = float(np.linalg.norm(norm_cross))

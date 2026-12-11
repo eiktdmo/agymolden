@@ -17,17 +17,20 @@ from agymolden.forcefield import (
 )
 
 ETHANOL_SYMBOLS = ["C", "C", "O", "H", "H", "H", "H", "H", "H"]
-ETHANOL_COORDS = np.array([
-    [-1.233,  0.379,  0.000],
-    [ 0.000, -0.485,  0.000],
-    [ 1.189,  0.312,  0.000],
-    [-2.128, -0.245,  0.000],
-    [-1.258,  1.021,  0.887],
-    [-1.258,  1.021, -0.887],
-    [ 0.039, -1.130,  0.885],
-    [ 0.039, -1.130, -0.885],
-    [ 1.956, -0.266,  0.000],
-], dtype=np.float64)
+ETHANOL_COORDS = np.array(
+    [
+        [-1.233, 0.379, 0.000],
+        [0.000, -0.485, 0.000],
+        [1.189, 0.312, 0.000],
+        [-2.128, -0.245, 0.000],
+        [-1.258, 1.021, 0.887],
+        [-1.258, 1.021, -0.887],
+        [0.039, -1.130, 0.885],
+        [0.039, -1.130, -0.885],
+        [1.956, -0.266, 0.000],
+    ],
+    dtype=np.float64,
+)
 
 
 def test_rdkit_mmff_direct_optimization():
@@ -56,13 +59,16 @@ def test_auto_hybrid_fallback_on_metals():
     """Verify that complex with transition metal or unknown parameters falls back to analytical UFF gracefully."""
     # Ferrocene-like Fe-C complex or metal center
     metal_syms = ["Fe", "C", "C", "H", "H"]
-    metal_crds = np.array([
-        [0.0, 0.0, 0.0],
-        [1.5, 0.0, 0.0],
-        [2.0, 1.2, 0.0],
-        [1.8, -0.9, 0.0],
-        [2.8, 1.5, 0.0],
-    ], dtype=np.float64)
+    metal_crds = np.array(
+        [
+            [0.0, 0.0, 0.0],
+            [1.5, 0.0, 0.0],
+            [2.0, 1.2, 0.0],
+            [1.8, -0.9, 0.0],
+            [2.8, 1.5, 0.0],
+        ],
+        dtype=np.float64,
+    )
 
     # Must not throw, falls back to analytical UFF
     opt_coords, final_e = optimize_geometry_force_field(

@@ -38,7 +38,9 @@ def run_benchmark():
     print(f"  [1] Z-Matrix Assembly & 3D Vector Reconstruction: {(t1 - t0) * 1000:.2f} ms")
 
     # Step 2: Pre-flight Calculation Linting
-    params = QMCalculationParameters(job_type="Opt + Freq", method="B3LYP", basis="def2-SVP", charge=0, multiplicity=1)
+    params = QMCalculationParameters(
+        job_type="Opt + Freq", method="B3LYP", basis="def2-SVP", charge=0, multiplicity=1
+    )
     report = validate_qm_calculation(code_key="orca", symbols=symbols, coords=coords, params=params)
     assert report.is_valid is True
     t2 = time.perf_counter()
@@ -54,13 +56,19 @@ def run_benchmark():
 
     # Step 4: Full Session Persistence (.agyproj Bundle)
     import tempfile
+
     with tempfile.NamedTemporaryFile(suffix=".agyproj", delete=True) as tmp:
         save_project_bundle(tmp.name, zatoms=zatoms, coords=coords)
     t4 = time.perf_counter()
     print(f"  [4] Session Project Bundle (.agyproj) Archive:     {(t4 - t3) * 1000:.2f} ms")
 
     # Step 5: Publication SI Table Generation (LaTeX)
-    summary = {"program": "ORCA", "method": "B3LYP", "basis": "def2-SVP", "final_energy_ha": -76.4089}
+    summary = {
+        "program": "ORCA",
+        "method": "B3LYP",
+        "basis": "def2-SVP",
+        "final_energy_ha": -76.4089,
+    }
     si_tex = generate_si_latex(symbols, coords, summary, title="Water (H2O)")
     assert "\\begin{table}" in si_tex
     t5 = time.perf_counter()
@@ -68,7 +76,9 @@ def run_benchmark():
 
     total_time_ms = (t5 - t0) * 1000
     print("-" * 60)
-    print(f"  ⚡ Total Time-to-First-Calculation Workflow:        {total_time_ms:.2f} ms (< 0.05 s)")
+    print(
+        f"  ⚡ Total Time-to-First-Calculation Workflow:        {total_time_ms:.2f} ms (< 0.05 s)"
+    )
     print("=" * 60)
 
 

@@ -128,18 +128,22 @@ def test_huckel_fused_rings_match_literature():
     nap = solve_huckel_system(syms, list(range(10)), nap_bonds, custom_electrons=10)
     assert [round(o.m_beta, 3) for o in nap.orbitals[:5]] == [2.303, 1.618, 1.303, 1.0, 0.618]
     assert pytest.approx(nap.delocalization_energy_beta, abs=2e-3) == 3.683
-    assert "Polycyclic" in nap.aromaticity_status          # not mislabelled "Acyclic"
-    assert nap.frost_polygon_n is None                      # Frost circle only valid for monocycles
+    assert "Polycyclic" in nap.aromaticity_status  # not mislabelled "Acyclic"
+    assert nap.frost_polygon_n is None  # Frost circle only valid for monocycles
 
     azu = solve_huckel_system(syms, list(range(10)), azu_bonds, custom_electrons=10)
     assert pytest.approx(azu.delocalization_energy_beta, abs=2e-3) == 3.364
-    assert len(azu_bonds) == 11                           # 5+7 fused: 10 atoms, 11 bonds
+    assert len(azu_bonds) == 11  # 5+7 fused: 10 atoms, 11 bonds
     # azulene's non-alternant topology makes it polar
     assert max(abs(azu.pi_charges)) > 0.1
 
 
 def test_huckel_heterocycle_has_no_frost_circle():
-    pyr = solve_huckel_system(["N", "C", "C", "C", "C", "C"], list(range(6)),
-                              [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 0)], custom_electrons=6)
+    pyr = solve_huckel_system(
+        ["N", "C", "C", "C", "C", "C"],
+        list(range(6)),
+        [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 0)],
+        custom_electrons=6,
+    )
     assert "Aromatic" in pyr.aromaticity_status
-    assert pyr.frost_polygon_n is None                      # heteroatom perturbs levels off the circle
+    assert pyr.frost_polygon_n is None  # heteroatom perturbs levels off the circle

@@ -19,12 +19,12 @@ from typing import Dict, List, Optional, Set, Tuple
 class NBOPerturbation:
     donor_idx: int
     donor_label: str
-    donor_type: str        # "BD", "LP", "LV", "RY", "CR"
-    donor_atoms: List[int] # 0-based atom indices
+    donor_type: str  # "BD", "LP", "LV", "RY", "CR"
+    donor_atoms: List[int]  # 0-based atom indices
 
     acceptor_idx: int
     acceptor_label: str
-    acceptor_type: str     # "BD*", "LP*", "LV*", "RY*"
+    acceptor_type: str  # "BD*", "LP*", "LV*", "RY*"
     acceptor_atoms: List[int]
 
     interaction_type: str  # "n -> σ*", "n -> π*", "σ -> σ*", "π -> π*", "Hyperconjugation", "Other"
@@ -33,7 +33,9 @@ class NBOPerturbation:
     fock_element_au: float
 
 
-def _classify_interaction(d_type: str, d_sub: int, d_label: str, a_type: str, a_sub: int, a_label: str) -> str:
+def _classify_interaction(
+    d_type: str, d_sub: int, d_label: str, a_type: str, a_sub: int, a_label: str
+) -> str:
     """Classify the physical donor-acceptor interaction type."""
     is_lp = "LP" in d_type
     is_bd = "BD" in d_type and "BD*" not in d_type
@@ -61,7 +63,7 @@ def _extract_atom_indices_from_label(label: str) -> List[int]:
     Extract 0-based atom indices from NBO labels like:
     'C 1 - H 2', 'N 5', 'O 3 - C 4'
     """
-    matches = re.findall(r'[A-Za-z]+\s*(\d+)', label)
+    matches = re.findall(r"[A-Za-z]+\s*(\d+)", label)
     indices = []
     for m in matches:
         try:
@@ -74,7 +76,7 @@ def _extract_atom_indices_from_label(label: str) -> List[int]:
 def parse_nbo_perturbation_table(text: str) -> List[NBOPerturbation]:
     """
     Parse Gaussian / ORCA NBO Second Order Perturbation Theory Analysis.
-    
+
     Standard Gaussian / ORCA table format:
       Donor NBO (i)                       Acceptor NBO (j)      kcal/mol   a.u.    a.u.
      =======================================================================================
@@ -94,11 +96,15 @@ def parse_nbo_perturbation_table(text: str) -> List[NBOPerturbation]:
     if not start_match:
         return interactions
 
-    table_chunk = text[start_match.end():]
+    table_chunk = text[start_match.end() :]
     # Find table end (usually dotted line or next section)
-    end_match = re.search(r"\n\s*(?:Natural\s+Bond\s+Orbitals|NATURAL\s+LOCALIZED|Summary\s+of\s+Natural)", table_chunk, re.IGNORECASE)
+    end_match = re.search(
+        r"\n\s*(?:Natural\s+Bond\s+Orbitals|NATURAL\s+LOCALIZED|Summary\s+of\s+Natural)",
+        table_chunk,
+        re.IGNORECASE,
+    )
     if end_match:
-        table_chunk = table_chunk[:end_match.start()]
+        table_chunk = table_chunk[: end_match.start()]
 
     # Line regex for matching table entries
     # E.g. "   1. BD ( 1) C   1 - H   2       / 74. BD*( 1) C   1 - C   4     3.12    1.15   0.054"

@@ -164,7 +164,9 @@ def test_all_agemacs_invocation_paths_and_real_ipc(main_win, tmp_path, monkeypat
 
     # 3. All 7 UI entry points
     sent = []
-    monkeypatch.setattr(companion, "send_to_agemacs", lambda files, parent=None: (sent.extend(files), True)[1])
+    monkeypatch.setattr(
+        companion, "send_to_agemacs", lambda files, parent=None: (sent.extend(files), True)[1]
+    )
 
     out_log = tmp_path / "calc.out"
     out_log.write_text("ORCA TERMINATED NORMALLY\n", encoding="utf-8")
@@ -186,7 +188,11 @@ def test_all_agemacs_invocation_paths_and_real_ipc(main_win, tmp_path, monkeypat
 
     # (b) File -> Send / Export to Agemacs submenu
     sent.clear()
-    ag_menus = [a.menu() for a in win.menuBar().actions()[0].menu().actions() if a.menu() and "Agemacs" in a.text()]
+    ag_menus = [
+        a.menu()
+        for a in win.menuBar().actions()[0].menu().actions()
+        if a.menu() and "Agemacs" in a.text()
+    ]
     assert ag_menus
     ag_menus[0].actions()[0].trigger()
     app.processEvents()
@@ -225,7 +231,11 @@ def test_all_agemacs_invocation_paths_and_real_ipc(main_win, tmp_path, monkeypat
     # (g) JobMonitorDialog
     sent.clear()
     jm = JobMonitorDialog(win)
-    jm.runner = type("R", (), {"input_file": str(sample_file), "log_file": str(out_log), "work_dir": str(tmp_path)})()
+    jm.runner = type(
+        "R",
+        (),
+        {"input_file": str(sample_file), "log_file": str(out_log), "work_dir": str(tmp_path)},
+    )()
     jm._on_open_in_agemacs()
     assert str(sample_file) in sent and str(out_log) in sent
     jm.close()

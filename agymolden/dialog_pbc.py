@@ -27,22 +27,39 @@ class PBCDialog(QtWidgets.QDialog):
     """
 
     cellChanged = QtCore.pyqtSignal(object)  # Emits UnitCell
-    supercellApplied = QtCore.pyqtSignal(list, object, object)  # Emits (symbols, coords, new_unit_cell)
+    supercellApplied = QtCore.pyqtSignal(
+        list, object, object
+    )  # Emits (symbols, coords, new_unit_cell)
 
-    def __init__(self, parent=None, symbols: Optional[List[str]] = None, coords: Optional[np.ndarray] = None, unit_cell: Optional[UnitCell] = None, viewer=None):
+    def __init__(
+        self,
+        parent=None,
+        symbols: Optional[List[str]] = None,
+        coords: Optional[np.ndarray] = None,
+        unit_cell: Optional[UnitCell] = None,
+        viewer=None,
+    ):
         super().__init__(parent)
         self.setWindowTitle("Periodic Boundary Conditions (PBC) & Supercell")
         self.resize(750, 600)
 
         self.symbols = list(symbols) if symbols else []
-        self.coords = np.array(coords, copy=True) if coords is not None and len(coords) > 0 else np.empty((0, 3))
+        self.coords = (
+            np.array(coords, copy=True)
+            if coords is not None and len(coords) > 0
+            else np.empty((0, 3))
+        )
         self.viewer = viewer
 
         if unit_cell is not None:
             self.unit_cell = UnitCell(
-                a=unit_cell.a, b=unit_cell.b, c=unit_cell.c,
-                alpha=unit_cell.alpha, beta=unit_cell.beta, gamma=unit_cell.gamma,
-                origin=unit_cell.origin
+                a=unit_cell.a,
+                b=unit_cell.b,
+                c=unit_cell.c,
+                alpha=unit_cell.alpha,
+                beta=unit_cell.beta,
+                gamma=unit_cell.gamma,
+                origin=unit_cell.origin,
             )
         elif len(self.coords) > 0:
             self.unit_cell = create_box_from_molecule(self.coords, padding=5.0)
@@ -80,7 +97,9 @@ class PBCDialog(QtWidgets.QDialog):
         top_bar.addWidget(self.chk_show_box)
 
         self.chk_ghost = QtWidgets.QCheckBox("Ghost Neighbors (Pack Cell)")
-        self.chk_ghost.setToolTip("Renders boundary neighbor atoms across unit cell faces (VESTA / Mercury packing style).")
+        self.chk_ghost.setToolTip(
+            "Renders boundary neighbor atoms across unit cell faces (VESTA / Mercury packing style)."
+        )
         self.chk_ghost.setChecked(False)
         if self.viewer is not None:
             self.chk_ghost.setChecked(getattr(self.viewer, "show_ghost_atoms", False))
@@ -191,7 +210,9 @@ class PBCDialog(QtWidgets.QDialog):
         ops_lay.addWidget(self.spin_pad)
 
         btn_auto_box = QtWidgets.QPushButton("Fit Box to Atoms")
-        btn_auto_box.setToolTip("Creates an orthorhombic unit cell enclosing the atoms with the given padding.")
+        btn_auto_box.setToolTip(
+            "Creates an orthorhombic unit cell enclosing the atoms with the given padding."
+        )
         btn_auto_box.clicked.connect(self._on_auto_fit_box)
         ops_lay.addWidget(btn_auto_box)
 
@@ -239,7 +260,9 @@ class PBCDialog(QtWidgets.QDialog):
         self.spin_nz.valueChanged.connect(self._update_supercell_preview)
         rep_lay.addWidget(self.spin_nz, 0, 5)
 
-        self.chk_remove_dups = QtWidgets.QCheckBox("Remove duplicate boundary atoms (coincident at cell faces)")
+        self.chk_remove_dups = QtWidgets.QCheckBox(
+            "Remove duplicate boundary atoms (coincident at cell faces)"
+        )
         self.chk_remove_dups.setChecked(True)
         rep_lay.addWidget(self.chk_remove_dups, 1, 0, 1, 6)
 
@@ -251,7 +274,9 @@ class PBCDialog(QtWidgets.QDialog):
 
         action_bar = QtWidgets.QHBoxLayout()
         btn_apply = QtWidgets.QPushButton("Apply Supercell to Main Viewport")
-        btn_apply.setStyleSheet("background-color: #0284c7; color: #fff; font-weight: bold; padding: 6px 16px;")
+        btn_apply.setStyleSheet(
+            "background-color: #0284c7; color: #fff; font-weight: bold; padding: 6px 16px;"
+        )
         btn_apply.clicked.connect(self._on_apply_supercell)
         action_bar.addWidget(btn_apply)
 
@@ -319,7 +344,9 @@ class PBCDialog(QtWidgets.QDialog):
 
         action_bar = QtWidgets.QHBoxLayout()
         btn_apply_slab = QtWidgets.QPushButton("Cut & Apply Surface Slab")
-        btn_apply_slab.setStyleSheet("background-color: #0d9488; color: #fff; font-weight: bold; padding: 6px 16px;")
+        btn_apply_slab.setStyleSheet(
+            "background-color: #0d9488; color: #fff; font-weight: bold; padding: 6px 16px;"
+        )
         btn_apply_slab.clicked.connect(self._on_apply_slab)
         action_bar.addWidget(btn_apply_slab)
         action_bar.addStretch()
@@ -333,7 +360,9 @@ class PBCDialog(QtWidgets.QDialog):
         k = self.spin_k.value()
         l = self.spin_l.value()
         if h == 0 and k == 0 and l == 0:
-            QtWidgets.QMessageBox.warning(self, "Invalid Indices", "Miller indices (h, k, l) cannot all be zero.")
+            QtWidgets.QMessageBox.warning(
+                self, "Invalid Indices", "Miller indices (h, k, l) cannot all be zero."
+            )
             return
 
         layers = self.spin_slab_layers.value()
@@ -341,10 +370,17 @@ class PBCDialog(QtWidgets.QDialog):
 
         try:
             slab_syms, slab_coords, new_uc = build_surface_slab(
-                self.symbols, self.coords, self.unit_cell, hkl=(h, k, l), layers=layers, vacuum=vacuum
+                self.symbols,
+                self.coords,
+                self.unit_cell,
+                hkl=(h, k, l),
+                layers=layers,
+                vacuum=vacuum,
             )
         except Exception as e:
-            QtWidgets.QMessageBox.critical(self, "Surface Slab Error", f"Failed to build surface slab: {e}")
+            QtWidgets.QMessageBox.critical(
+                self, "Surface Slab Error", f"Failed to build surface slab: {e}"
+            )
             return
 
         self.symbols = slab_syms
@@ -368,7 +404,9 @@ class PBCDialog(QtWidgets.QDialog):
         self.supercellApplied.emit(self.symbols, self.coords, self.unit_cell)
         if not os.environ.get("PYTEST_CURRENT_TEST"):
             QtWidgets.QMessageBox.information(
-                self, "Slab Generated", f"Successfully cut ({h} {k} {l}) slab with {layers} layers ({len(slab_syms)} atoms)."
+                self,
+                "Slab Generated",
+                f"Successfully cut ({h} {k} {l}) slab with {layers} layers ({len(slab_syms)} atoms).",
             )
 
     # ---------------------------------------------------------------------
@@ -381,9 +419,18 @@ class PBCDialog(QtWidgets.QDialog):
 
         self.tbl_frac = QtWidgets.QTableWidget()
         self.tbl_frac.setColumnCount(8)
-        self.tbl_frac.setHorizontalHeaderLabels([
-            "Atom #", "Symbol", "Frac X", "Frac Y", "Frac Z", "Cart X (Å)", "Cart Y (Å)", "Cart Z (Å)"
-        ])
+        self.tbl_frac.setHorizontalHeaderLabels(
+            [
+                "Atom #",
+                "Symbol",
+                "Frac X",
+                "Frac Y",
+                "Frac Z",
+                "Cart X (Å)",
+                "Cart Y (Å)",
+                "Cart Z (Å)",
+            ]
+        )
         self.tbl_frac.horizontalHeader().setStretchLastSection(True)
         self.tbl_frac.setAlternatingRowColors(True)
         layout.addWidget(self.tbl_frac, stretch=1)
@@ -435,7 +482,9 @@ class PBCDialog(QtWidgets.QDialog):
             total_mass = sum(get_mass(s) for s in self.symbols)
             # g/cm^3 = (amu / A^3) * 1.66053906660
             density = (total_mass / vol) * 1.660539
-            self.lbl_density.setText(f"<b>Estimated Crystal Density:</b> {density:.3f} g/cm³ ({total_mass:.1f} g/mol in cell)")
+            self.lbl_density.setText(
+                f"<b>Estimated Crystal Density:</b> {density:.3f} g/cm³ ({total_mass:.1f} g/mol in cell)"
+            )
         else:
             self.lbl_density.setText("<b>Estimated Crystal Density:</b> —")
 
@@ -457,7 +506,9 @@ class PBCDialog(QtWidgets.QDialog):
                 )
             else:
                 err = sg_res.get("error", "Not detected")
-                self.lbl_spacegroup.setText(f"<b>Space Group:</b> <span style='color: #64748b;'>{err}</span>")
+                self.lbl_spacegroup.setText(
+                    f"<b>Space Group:</b> <span style='color: #64748b;'>{err}</span>"
+                )
 
     def _populate_fractional_table(self):
         if len(self.coords) == 0:
@@ -533,7 +584,13 @@ class PBCDialog(QtWidgets.QDialog):
         rem_dup = self.chk_remove_dups.isChecked()
 
         rep_syms, rep_coords, new_cell = replicate_supercell(
-            self.symbols, self.coords, self.unit_cell, nx=nx, ny=ny, nz=nz, remove_duplicates=rem_dup
+            self.symbols,
+            self.coords,
+            self.unit_cell,
+            nx=nx,
+            ny=ny,
+            nz=nz,
+            remove_duplicates=rem_dup,
         )
 
         self.symbols = rep_syms
@@ -557,7 +614,9 @@ class PBCDialog(QtWidgets.QDialog):
         self.supercellApplied.emit(self.symbols, self.coords, self.unit_cell)
         if not os.environ.get("PYTEST_CURRENT_TEST"):
             QtWidgets.QMessageBox.information(
-                self, "Supercell Applied", f"Successfully created {nx}×{ny}×{nz} supercell ({len(rep_syms)} atoms)."
+                self,
+                "Supercell Applied",
+                f"Successfully created {nx}×{ny}×{nz} supercell ({len(rep_syms)} atoms).",
             )
 
     def _on_export_supercell(self):
@@ -567,20 +626,33 @@ class PBCDialog(QtWidgets.QDialog):
         rem_dup = self.chk_remove_dups.isChecked()
 
         rep_syms, rep_coords, new_cell = replicate_supercell(
-            self.symbols, self.coords, self.unit_cell, nx=nx, ny=ny, nz=nz, remove_duplicates=rem_dup
+            self.symbols,
+            self.coords,
+            self.unit_cell,
+            nx=nx,
+            ny=ny,
+            nz=nz,
+            remove_duplicates=rem_dup,
         )
 
         out_path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Save Supercell XYZ", f"supercell_{nx}x{ny}x{nz}.xyz", "XYZ Files (*.xyz);;All Files (*)"
+            self,
+            "Save Supercell XYZ",
+            f"supercell_{nx}x{ny}x{nz}.xyz",
+            "XYZ Files (*.xyz);;All Files (*)",
         )
         if not out_path:
             return
 
         with open(out_path, "w", encoding="utf-8") as f:
             f.write(f"{len(rep_syms)}\n")
-            f.write(f"Supercell {nx}x{ny}x{nz} a={new_cell.a:.4f} b={new_cell.b:.4f} c={new_cell.c:.4f}\n")
+            f.write(
+                f"Supercell {nx}x{ny}x{nz} a={new_cell.a:.4f} b={new_cell.b:.4f} c={new_cell.c:.4f}\n"
+            )
             for s, c in zip(rep_syms, rep_coords):
                 f.write(f"{s:<4} {c[0]:12.6f} {c[1]:12.6f} {c[2]:12.6f}\n")
 
         if not os.environ.get("PYTEST_CURRENT_TEST"):
-            QtWidgets.QMessageBox.information(self, "Export Successful", f"Saved {len(rep_syms)} atoms to {out_path}.")
+            QtWidgets.QMessageBox.information(
+                self, "Export Successful", f"Saved {len(rep_syms)} atoms to {out_path}."
+            )

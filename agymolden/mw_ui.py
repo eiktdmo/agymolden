@@ -22,7 +22,13 @@ from .theme import DARK_THEME_QSS, LIGHT_THEME_QSS  # noqa: F401
 class _FlowLayout(QtWidgets.QLayout):
     """Responsive wrapping layout so toolbar buttons wrap onto new rows instead of hiding off-screen."""
 
-    def __init__(self, parent: Optional[QtWidgets.QWidget] = None, margin: int = 0, h_spacing: int = 6, v_spacing: int = 4):
+    def __init__(
+        self,
+        parent: Optional[QtWidgets.QWidget] = None,
+        margin: int = 0,
+        h_spacing: int = 6,
+        v_spacing: int = 4,
+    ):
         super().__init__(parent)
         self._items: List[QtWidgets.QLayoutItem] = []
         self._h_spacing = h_spacing
@@ -174,8 +180,12 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         self.btn_dismiss_welcome = QtWidgets.QToolButton()
         self.btn_dismiss_welcome.setText("×")
         self.btn_dismiss_welcome.setMinimumSize(26, 26)
-        self.btn_dismiss_welcome.setToolTip("Dismiss Get Started banner to maximize 3D canvas space")
-        self.btn_dismiss_welcome.setStyleSheet("color: #475569; font-weight: bold; font-size: 14px; border: none;")
+        self.btn_dismiss_welcome.setToolTip(
+            "Dismiss Get Started banner to maximize 3D canvas space"
+        )
+        self.btn_dismiss_welcome.setStyleSheet(
+            "color: #475569; font-weight: bold; font-size: 14px; border: none;"
+        )
         self.btn_dismiss_welcome.clicked.connect(self.welcome_banner.hide)
         wb_layout.addWidget(self.btn_dismiss_welcome)
         left_layout.addWidget(self.welcome_banner)
@@ -190,7 +200,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         self.viewer.atom_right_clicked_delete.connect(self._on_viewport_atom_right_clicked_delete)
         self.viewer.atom_picked_for_connectivity.connect(self._on_atom_picked_for_connectivity)
         self.viewer.atom_picked_for_reorder.connect(self._on_atom_picked_for_reorder)
-        self.viewer.atom_picked_for_partial_reorder.connect(self._on_atom_picked_for_partial_reorder)
+        self.viewer.atom_picked_for_partial_reorder.connect(
+            self._on_atom_picked_for_partial_reorder
+        )
         self.viewer.quick_add_atom_dragged.connect(self._on_quick_add_atom_dragged)
         self.viewer.cross_bond_drawn.connect(self._on_cross_bond_drawn)
         self.viewer.atom_drag_started.connect(self._on_atom_drag_started)
@@ -209,6 +221,7 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         # Transparent teaching / Wacom stylus annotation overlay covering the entire workspace
         # (3D viewport + Inspector / Vibrations / Spectra / Orbitals / Z-Matrix panes)
         from .annotation_overlay import AnnotationOverlay, install_global_annotation_shortcut
+
         self.annotation_overlay = AnnotationOverlay(central_widget)
         install_global_annotation_shortcut()
 
@@ -220,7 +233,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         self.btn_mode_toggle.setCheckable(True)
         self.btn_mode_toggle.setChecked(False)
         self.btn_mode_toggle.setMinimumHeight(28)
-        self.btn_mode_toggle.setStyleSheet("background-color: #059669; color: white; font-weight: bold; padding: 4px 10px;")
+        self.btn_mode_toggle.setStyleSheet(
+            "background-color: #059669; color: white; font-weight: bold; padding: 4px 10px;"
+        )
         self.btn_mode_toggle.setToolTip(
             "Toggle between Build/Draw Mode (✏️) and Inspect/Measure Mode (🔍) (Shortcut: Tab).\n"
             "• ✏️ Build: Dragging from an atom sprouts a new bond/atom; double-clicking mutates/attaches.\n"
@@ -245,7 +260,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         self.btn_ribbon_tweezers.setChecked(False)
         self.btn_ribbon_tweezers.setMinimumHeight(28)
         self.btn_ribbon_tweezers.setStyleSheet(_ribbon_toggle_qss)
-        self.btn_ribbon_tweezers.setToolTip("🧲 Molecular Tweezers (Live Drag & Relax): Click to activate. Once active, simply Left-Click and drag any atom in the 3D viewport to stretch and relax connected bonds in real time!")
+        self.btn_ribbon_tweezers.setToolTip(
+            "🧲 Molecular Tweezers (Live Drag & Relax): Click to activate. Once active, simply Left-Click and drag any atom in the 3D viewport to stretch and relax connected bonds in real time!"
+        )
         self.btn_ribbon_tweezers.toggled.connect(self._on_toggle_tweezers)
         view_ctrls.addWidget(self.btn_ribbon_tweezers)
 
@@ -253,13 +270,22 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         self.btn_auto_relax.setCheckable(True)
         self.btn_auto_relax.setChecked(False)
         self.btn_auto_relax.setMinimumHeight(28)
-        self.btn_auto_relax.setSizePolicy(QtWidgets.QSizePolicy.Policy.Fixed, QtWidgets.QSizePolicy.Policy.Fixed)
+        self.btn_auto_relax.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Fixed, QtWidgets.QSizePolicy.Policy.Fixed
+        )
         self.btn_auto_relax.setStyleSheet(_ribbon_toggle_qss)
-        self.btn_auto_relax.setToolTip("⚡ Auto-Relax (UFF): When active, drawing new atoms or bonds automatically relaxes the 3D geometry with UFF.")
+        self.btn_auto_relax.setToolTip(
+            "⚡ Auto-Relax (UFF): When active, drawing new atoms or bonds automatically relaxes the 3D geometry with UFF."
+        )
         self.btn_auto_relax.toggled.connect(
-            lambda checked: self.statusBar().showMessage(
-                f"⚡ Auto-Relax (UFF): {'ON — new atoms/bonds relax automatically' if checked else 'OFF'}", 3000
-            ) if self.statusBar() else None
+            lambda checked: (
+                self.statusBar().showMessage(
+                    f"⚡ Auto-Relax (UFF): {'ON — new atoms/bonds relax automatically' if checked else 'OFF'}",
+                    3000,
+                )
+                if self.statusBar()
+                else None
+            )
         )
         view_ctrls.addWidget(self.btn_auto_relax)
 
@@ -268,7 +294,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         self.btn_2d_3d_split.setChecked(False)
         self.btn_2d_3d_split.setMinimumHeight(28)
         self.btn_2d_3d_split.setStyleSheet(_ribbon_toggle_qss)
-        self.btn_2d_3d_split.setToolTip("Toggle MolView-style 2-pane 2D Sketcher + live 3D Viewport")
+        self.btn_2d_3d_split.setToolTip(
+            "Toggle MolView-style 2-pane 2D Sketcher + live 3D Viewport"
+        )
         self.btn_2d_3d_split.toggled.connect(self._on_toggle_2d_3d_split)
         view_ctrls.addWidget(self.btn_2d_3d_split)
 
@@ -278,7 +306,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         self.btn_toggle_right_pane.setMinimumHeight(28)
         self.btn_toggle_right_pane.setShortcut("F9")
         self.btn_toggle_right_pane.setStyleSheet(_ribbon_toggle_qss)
-        self.btn_toggle_right_pane.setToolTip("Show/hide Inspector panel: Z-Matrix · XYZ · Fragments · Vibrations · Symmetry · Orbitals (F9)")
+        self.btn_toggle_right_pane.setToolTip(
+            "Show/hide Inspector panel: Z-Matrix · XYZ · Fragments · Vibrations · Symmetry · Orbitals (F9)"
+        )
         self.btn_toggle_right_pane.toggled.connect(self._on_toggle_right_pane)
         view_ctrls.addWidget(self.btn_toggle_right_pane)
 
@@ -343,7 +373,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         for sym in ("C", "H", "O", "N", "P", "S", "F", "Cl"):
             self.combo_brush_element.addItem(f"🧪 {sym}", sym)
         self.combo_brush_element.currentIndexChanged.connect(
-            lambda _idx: self._on_select_brush_element(self.combo_brush_element.currentData() or "C")
+            lambda _idx: self._on_select_brush_element(
+                self.combo_brush_element.currentData() or "C"
+            )
         )
         self.combo_brush_element.setVisible(False)
 
@@ -352,10 +384,23 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         self.btn_quick_stamp.setText("📌 Groups ▾")
         self.btn_quick_stamp.setMinimumHeight(28)
         self.btn_quick_stamp.setPopupMode(QtWidgets.QToolButton.ToolButtonPopupMode.InstantPopup)
-        self.btn_quick_stamp.setToolTip("Attach functional groups or rings onto the selected atom in 1 click")
-        self.btn_quick_stamp.setStyleSheet("background-color: #0d9488; color: white; font-weight: 600; padding: 4px 8px;")
+        self.btn_quick_stamp.setToolTip(
+            "Attach functional groups or rings onto the selected atom in 1 click"
+        )
+        self.btn_quick_stamp.setStyleSheet(
+            "background-color: #0d9488; color: white; font-weight: 600; padding: 4px 8px;"
+        )
         menu_stamp = QtWidgets.QMenu(self)
-        for st_name in ["Phenyl (-C6H5)", "Methyl (-CH3)", "Hydroxyl (-OH)", "Amino (-NH2)", "Carbonyl (=O)", "Nitro (-NO2)", "Carboxyl (-COOH)", "Water (H2O)"]:
+        for st_name in [
+            "Phenyl (-C6H5)",
+            "Methyl (-CH3)",
+            "Hydroxyl (-OH)",
+            "Amino (-NH2)",
+            "Carbonyl (=O)",
+            "Nitro (-NO2)",
+            "Carboxyl (-COOH)",
+            "Water (H2O)",
+        ]:
             act = menu_stamp.addAction(st_name)
             act.triggered.connect(lambda _c=False, n=st_name: self._on_quick_stamp_fragment(n))
         self.btn_quick_stamp.setMenu(menu_stamp)
@@ -409,20 +454,26 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         menu_planes = QtWidgets.QMenu(self)
         for pl_lbl in ("XY", "XZ", "YZ"):
             act_pl = menu_planes.addAction(f"Snap to {pl_lbl} Plane")
-            act_pl.triggered.connect(lambda _c=False, p=pl_lbl: self.viewer.set_camera_plane_view(p))
+            act_pl.triggered.connect(
+                lambda _c=False, p=pl_lbl: self.viewer.set_camera_plane_view(p)
+            )
         btn_planes.setMenu(menu_planes)
         view_ctrls.addWidget(btn_planes)
 
         btn_axes = QtWidgets.QPushButton("Axes")
         btn_axes.setMinimumWidth(48)
         btn_axes.setMinimumHeight(28)
-        btn_axes.setToolTip("Align camera view to look along the molecule's Principal Inertial Axes (Chemcraft / VMD)")
+        btn_axes.setToolTip(
+            "Align camera view to look along the molecule's Principal Inertial Axes (Chemcraft / VMD)"
+        )
         btn_axes.clicked.connect(lambda: self.viewer.align_to_principal_axes())
         view_ctrls.addWidget(btn_axes)
 
         self.btn_orient_sym = QtWidgets.QPushButton("📐 Orient")
         self.btn_orient_sym.setMinimumHeight(28)
-        self.btn_orient_sym.setStyleSheet("font-weight: 600; padding: 4px 8px; background-color: #6366f1; color: #ffffff;")
+        self.btn_orient_sym.setStyleSheet(
+            "font-weight: 600; padding: 4px 8px; background-color: #6366f1; color: #ffffff;"
+        )
         self.btn_orient_sym.setToolTip(
             "Universal Symmetry Orientation (Alt+S):\n"
             "Align molecule coordinates to standard Schoenflies/IUPAC convention for ANY point group\n"
@@ -434,7 +485,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         self.btn_camera_proj = QtWidgets.QPushButton("Persp")
         self.btn_camera_proj.setMinimumWidth(54)
         self.btn_camera_proj.setMinimumHeight(28)
-        self.btn_camera_proj.setToolTip("Toggle between Perspective and Orthographic parallel projection (VMD / GaussView style) (F5)")
+        self.btn_camera_proj.setToolTip(
+            "Toggle between Perspective and Orthographic parallel projection (VMD / GaussView style) (F5)"
+        )
         self.btn_camera_proj.clicked.connect(self._on_toggle_camera_projection)
         view_ctrls.addWidget(self.btn_camera_proj)
 
@@ -443,7 +496,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         self.btn_display_menu.setText("👁️ Display ▾")
         self.btn_display_menu.setMinimumHeight(28)
         self.btn_display_menu.setPopupMode(QtWidgets.QToolButton.ToolButtonPopupMode.InstantPopup)
-        self.btn_display_menu.setToolTip("Configure 3D theme, rendering style, atom labels, and property overlays (Dipole, Charges, H-Bonds, Forces, 3D Gizmo)")
+        self.btn_display_menu.setToolTip(
+            "Configure 3D theme, rendering style, atom labels, and property overlays (Dipole, Charges, H-Bonds, Forces, 3D Gizmo)"
+        )
         self.menu_display_overlays = QtWidgets.QMenu(self)
 
         display_panel = QtWidgets.QWidget()
@@ -481,7 +536,10 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
 
         self.chk_bond_lengths = QtWidgets.QCheckBox("Bond Lengths (Å)")
         self.chk_bond_lengths.setChecked(False)
-        self.chk_bond_lengths.setToolTip("Chemcraft style: Overlay exact bond lengths (Å) at the midpoint of every covalent bond")
+        self.chk_bond_lengths.setToolTip(
+            "Chemcraft style: Overlay exact bond lengths (Å) at the midpoint of every covalent bond"
+        )
+
         def _on_chk_bond_lengths(checked: bool):
             self.viewer.show_bond_lengths = bool(checked)
             if hasattr(self, "act_all_bond_lengths"):
@@ -489,6 +547,7 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
                 self.act_all_bond_lengths.setChecked(bool(checked))
                 self.act_all_bond_lengths.blockSignals(False)
             self.viewer.update()
+
         self.chk_bond_lengths.toggled.connect(_on_chk_bond_lengths)
         display_layout.addWidget(self.chk_bond_lengths)
 
@@ -498,22 +557,30 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         display_layout.addWidget(self.chk_dipole)
 
         self.chk_charges = QtWidgets.QCheckBox("Partial Charges (δ)")
-        self.chk_charges.setToolTip("Color atoms by partial atomic charge (Red δ- to Blue δ+) and show charge labels")
+        self.chk_charges.setToolTip(
+            "Color atoms by partial atomic charge (Red δ- to Blue δ+) and show charge labels"
+        )
         self.chk_charges.toggled.connect(self._on_toggle_charges)
         display_layout.addWidget(self.chk_charges)
 
         self.chk_hbonds = QtWidgets.QCheckBox("Hydrogen Bonds (⋯)")
-        self.chk_hbonds.setToolTip("Avogadro style: Automatically detect and render hydrogen bond networks as dashed cyan cylinders")
+        self.chk_hbonds.setToolTip(
+            "Avogadro style: Automatically detect and render hydrogen bond networks as dashed cyan cylinders"
+        )
         self.chk_hbonds.toggled.connect(self._on_toggle_hbonds)
         display_layout.addWidget(self.chk_hbonds)
 
         self.chk_nci = QtWidgets.QCheckBox("Non-Covalent (NCI / π-π)")
-        self.chk_nci.setToolTip("Real-time Non-Covalent Interactions: Halogen bonds (orange) and aromatic π-π stacking (purple)")
+        self.chk_nci.setToolTip(
+            "Real-time Non-Covalent Interactions: Halogen bonds (orange) and aromatic π-π stacking (purple)"
+        )
         self.chk_nci.toggled.connect(self._on_toggle_nci)
         display_layout.addWidget(self.chk_nci)
 
         self.chk_forces = QtWidgets.QCheckBox("Nuclear Forces (F)")
-        self.chk_forces.setToolTip("GaussView / newBRORSEN style: Display 3D nuclear force / Cartesian gradient vectors (-dE/dx) for geometry optimization diagnostics")
+        self.chk_forces.setToolTip(
+            "GaussView / newBRORSEN style: Display 3D nuclear force / Cartesian gradient vectors (-dE/dx) for geometry optimization diagnostics"
+        )
         self.chk_forces.toggled.connect(self._on_toggle_forces)
         display_layout.addWidget(self.chk_forces)
 
@@ -523,7 +590,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
             "Show interactive 3D Cartesian axis gizmo (X=Red, Y=Green, Z=Blue) on selected atom(s)\n"
             "to slide/translate atoms strictly along the X, Y, or Z axis."
         )
-        self.chk_gizmo.toggled.connect(lambda chk: setattr(self.viewer, "show_manipulator_gizmo", chk) or self.viewer.update())
+        self.chk_gizmo.toggled.connect(
+            lambda chk: setattr(self.viewer, "show_manipulator_gizmo", chk) or self.viewer.update()
+        )
         display_layout.addWidget(self.chk_gizmo)
 
         self.chk_pub_outlines = QtWidgets.QCheckBox("🎨 Publication Outlines")
@@ -533,13 +602,17 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
             "for high-contrast, journal-cover ready molecular figures."
         )
         self.chk_pub_outlines.toggled.connect(
-            lambda chk: setattr(self.viewer, "show_publication_outlines", bool(chk)) or self.viewer.update()
+            lambda chk: (
+                setattr(self.viewer, "show_publication_outlines", bool(chk)) or self.viewer.update()
+            )
         )
         display_layout.addWidget(self.chk_pub_outlines)
 
         self.chk_axis_triad = QtWidgets.QCheckBox("🧭 Corner Axis Triad")
         self.chk_axis_triad.setChecked(True)
-        self.chk_axis_triad.setToolTip("Show 3D X/Y/Z orientation triad in the bottom-right corner of the viewport")
+        self.chk_axis_triad.setToolTip(
+            "Show 3D X/Y/Z orientation triad in the bottom-right corner of the viewport"
+        )
         self.chk_axis_triad.toggled.connect(
             lambda chk: setattr(self.viewer, "show_axis_triad", bool(chk)) or self.viewer.update()
         )
@@ -547,21 +620,29 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
 
         self.chk_scale_bar = QtWidgets.QCheckBox("📏 Scale Bar (Å)")
         self.chk_scale_bar.setChecked(False)
-        self.chk_scale_bar.setToolTip("Show calibrated physical length scale bar (Å) in the bottom-right corner")
+        self.chk_scale_bar.setToolTip(
+            "Show calibrated physical length scale bar (Å) in the bottom-right corner"
+        )
         self.chk_scale_bar.toggled.connect(
             lambda chk: setattr(self.viewer, "show_scale_bar", bool(chk)) or self.viewer.update()
         )
         display_layout.addWidget(self.chk_scale_bar)
 
         self.btn_clear_surface_ribbon = QtWidgets.QPushButton("✖ Clear Surface (Esc)")
-        self.btn_clear_surface_ribbon.setToolTip("Clear any displayed 3D Molecular Orbital / ESP / Density surface (Shortcut: Esc)")
-        self.btn_clear_surface_ribbon.setStyleSheet("background-color: #dc2626; color: white; font-weight: bold; padding: 2px 8px;")
+        self.btn_clear_surface_ribbon.setToolTip(
+            "Clear any displayed 3D Molecular Orbital / ESP / Density surface (Shortcut: Esc)"
+        )
+        self.btn_clear_surface_ribbon.setStyleSheet(
+            "background-color: #dc2626; color: white; font-weight: bold; padding: 2px 8px;"
+        )
         self.btn_clear_surface_ribbon.clicked.connect(self._on_clear_orbital_surface)
         display_layout.addWidget(self.btn_clear_surface_ribbon)
 
         cam_row = QtWidgets.QHBoxLayout()
         btn_copy_cam = QtWidgets.QPushButton("📷 Copy View")
-        btn_copy_cam.setToolTip("Copy current 3D camera angle & zoom to clipboard for matching publication figures")
+        btn_copy_cam.setToolTip(
+            "Copy current 3D camera angle & zoom to clipboard for matching publication figures"
+        )
         btn_copy_cam.clicked.connect(self._on_copy_camera_view)
         cam_row.addWidget(btn_copy_cam)
         btn_paste_cam = QtWidgets.QPushButton("📋 Paste View")
@@ -607,7 +688,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         ):
             view_ctrls.addWidget(w)
 
-        ribbon_widget.setSizePolicy(QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Minimum)
+        ribbon_widget.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Minimum
+        )
         left_layout.addWidget(ribbon_widget)
 
         # Bottom Row — ALL Build, Edit & Optimize Features (ordered by workflow: Mode | Add | Edit | Optimize)
@@ -621,7 +704,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
             b.setCheckable(True)
             b.setChecked(sym == "C")
             b.setMinimumHeight(28)
-            b.setToolTip(f"Select {sym} drawing brush (1 click adds {sym} on empty canvas or starts bond)")
+            b.setToolTip(
+                f"Select {sym} drawing brush (1 click adds {sym} on empty canvas or starts bond)"
+            )
             b.setStyleSheet(
                 "QPushButton { padding: 3px 8px; min-width: 28px; font-weight: bold; font-size: 11px; border-radius: 3px; }"
                 "QPushButton:checked { background-color: #0284c7; color: #ffffff; }"
@@ -633,7 +718,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         self.btn_elem_periodic = QtWidgets.QPushButton("…")
         self.btn_elem_periodic.setMinimumHeight(28)
         self.btn_elem_periodic.setToolTip("Open Periodic Table to pick any element")
-        self.btn_elem_periodic.setStyleSheet("padding: 3px 8px; min-width: 28px; font-weight: bold; font-size: 11px; border-radius: 3px;")
+        self.btn_elem_periodic.setStyleSheet(
+            "padding: 3px 8px; min-width: 28px; font-weight: bold; font-size: 11px; border-radius: 3px;"
+        )
         self.btn_elem_periodic.clicked.connect(self._on_add_line)
         draw_row1.addWidget(self.btn_elem_periodic)
 
@@ -664,7 +751,12 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         draw_row1.addWidget(_mk_vsep())
         # Edit group: Bond, Add H, Auto-H, Tweezers, Delete
         for label, tip, slot, bg in (
-            ("🔗 Bond", "Form bond between 2 selected atoms", self._on_close_ring_clicked, "#0d9488"),
+            (
+                "🔗 Bond",
+                "Form bond between 2 selected atoms",
+                self._on_close_ring_clicked,
+                "#0d9488",
+            ),
         ):
             qb = QtWidgets.QPushButton(label)
             qb.setMinimumHeight(28)
@@ -703,15 +795,21 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
 
         self.combo_opt_method_build = QtWidgets.QComboBox()
         self.combo_opt_method_build.setMinimumHeight(28)
-        self.combo_opt_method_build.addItems([
-            "UFF / MMFF94s",
-            "Auto (MMFF/UFF)",
-            "GFN0-xTB",
-            "MLIP (ANI/MACE)",
-        ])
+        self.combo_opt_method_build.addItems(
+            [
+                "UFF / MMFF94s",
+                "Auto (MMFF/UFF)",
+                "GFN0-xTB",
+                "MLIP (ANI/MACE)",
+            ]
+        )
         self.combo_opt_method_build.setToolTip("Select geometry optimization method")
         self.combo_opt_method_build.currentIndexChanged.connect(
-            lambda i: self.combo_opt_method.setCurrentIndex(i) if hasattr(self, "combo_opt_method") else None
+            lambda i: (
+                self.combo_opt_method.setCurrentIndex(i)
+                if hasattr(self, "combo_opt_method")
+                else None
+            )
         )
         draw_row1.addWidget(self.combo_opt_method_build)
         draw_row1.addWidget(self.btn_auto_relax)
@@ -722,8 +820,11 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         self.btn_toggle_build_sliders.setCheckable(True)
         self.btn_toggle_build_sliders.setChecked(False)
         self.btn_toggle_build_sliders.setMinimumHeight(28)
-        self.btn_toggle_build_sliders.setToolTip("Show/hide Bond, Angle, Dihedral sliders & displacement mode here (without opening Z-Matrix pane)")
+        self.btn_toggle_build_sliders.setToolTip(
+            "Show/hide Bond, Angle, Dihedral sliders & displacement mode here (without opening Z-Matrix pane)"
+        )
         self.btn_toggle_build_sliders.setStyleSheet(_ribbon_toggle_qss)
+
         def _on_toggle_build_sliders(checked: bool):
             if not hasattr(self, "grp_adjust"):
                 return
@@ -737,10 +838,13 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
                     self.grp_adjust.setVisible(True)
                 else:
                     self.grp_adjust.setVisible(False)
+
         self.btn_toggle_build_sliders.toggled.connect(_on_toggle_build_sliders)
         draw_row1.addWidget(self.btn_toggle_build_sliders)
 
-        self.draw_palette_bar.setSizePolicy(QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Minimum)
+        self.draw_palette_bar.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Minimum
+        )
         left_layout.addWidget(self.draw_palette_bar)
 
         # Measurement readout + inline live geometry spinbox (GaussView style)
@@ -748,9 +852,13 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         meas_row.setContentsMargins(0, 0, 0, 0)
         meas_row.setSpacing(8)
 
-        self.lbl_measurement = QtWidgets.QLabel("Shift+Click atoms to measure distances, angles, dihedrals")
+        self.lbl_measurement = QtWidgets.QLabel(
+            "Shift+Click atoms to measure distances, angles, dihedrals"
+        )
         self.lbl_measurement.setStyleSheet("color: #38bdf8; font-weight: bold;")
-        self.lbl_measurement.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Preferred)
+        self.lbl_measurement.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Preferred
+        )
         self.lbl_measurement.setMinimumWidth(80)
         if self.statusBar() is not None:
             self.statusBar().addWidget(self.lbl_measurement, 1)
@@ -766,7 +874,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         self.spin_live_geom.setFixedWidth(92)
         self.spin_live_geom.setDecimals(3)
         self.spin_live_geom.setKeyboardTracking(False)
-        self.spin_live_geom.setToolTip("Directly type or adjust the selected 2-atom Distance (Å), 3-atom Angle (°), or 4-atom Dihedral (°)")
+        self.spin_live_geom.setToolTip(
+            "Directly type or adjust the selected 2-atom Distance (Å), 3-atom Angle (°), or 4-atom Dihedral (°)"
+        )
         self.spin_live_geom.setVisible(False)
         self.spin_live_geom.valueChanged.connect(self._on_live_geom_spin_changed)
         meas_row.addWidget(self.spin_live_geom)
@@ -774,12 +884,16 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         self.slider_live_geom = QtWidgets.QSlider(QtCore.Qt.Orientation.Horizontal)
         self.slider_live_geom.setFixedWidth(120)
         self.slider_live_geom.setRange(0, 1000)
-        self.slider_live_geom.setToolTip("Drag to tune the selected Distance (Å), Angle (°), or Dihedral (°)")
+        self.slider_live_geom.setToolTip(
+            "Drag to tune the selected Distance (Å), Angle (°), or Dihedral (°)"
+        )
         self.slider_live_geom.setVisible(False)
+
         def _on_live_slider_moved(val: int):
             lo, hi = self.spin_live_geom.minimum(), self.spin_live_geom.maximum()
             if hi > lo:
                 self.spin_live_geom.setValue(lo + (hi - lo) * (val / 1000.0))
+
         def _sync_live_slider(val: float):
             lo, hi = self.spin_live_geom.minimum(), self.spin_live_geom.maximum()
             self.slider_live_geom.setVisible(self.spin_live_geom.isVisible())
@@ -787,18 +901,23 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
                 self.slider_live_geom.blockSignals(True)
                 self.slider_live_geom.setValue(int(round(1000.0 * (val - lo) / (hi - lo))))
                 self.slider_live_geom.blockSignals(False)
+
         self.slider_live_geom.valueChanged.connect(_on_live_slider_moved)
         self.spin_live_geom.valueChanged.connect(_sync_live_slider)
         meas_row.addWidget(self.slider_live_geom)
 
         self.btn_scan_selected_coord = QtWidgets.QPushButton("📈 Scan...")
-        self.btn_scan_selected_coord.setStyleSheet("background-color: #0284c7; color: white; font-weight: bold; padding: 2px 8px;")
+        self.btn_scan_selected_coord.setStyleSheet(
+            "background-color: #0284c7; color: white; font-weight: bold; padding: 2px 8px;"
+        )
         self.btn_scan_selected_coord.setToolTip(
             "GaussView style: Open QM Calculation Setup with a Relaxed PES Scan pre-configured\n"
             "for the currently selected 2-atom Bond, 3-atom Angle, or 4-atom Dihedral!"
         )
         self.btn_scan_selected_coord.setVisible(False)
-        self.btn_scan_selected_coord.clicked.connect(lambda: self._on_open_qm_dialog(auto_enable_scan=True))
+        self.btn_scan_selected_coord.clicked.connect(
+            lambda: self._on_open_qm_dialog(auto_enable_scan=True)
+        )
         meas_row.addWidget(self.btn_scan_selected_coord)
 
         left_layout.addLayout(meas_row)
@@ -815,24 +934,34 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         self.lbl_qm_summary = QtWidgets.QLabel("")
         self.lbl_qm_summary.setStyleSheet("color: #f8fafc; font-size: 11px; border: none;")
         self.lbl_qm_summary.setWordWrap(True)
-        self.lbl_qm_summary.setTextInteractionFlags(QtCore.Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.lbl_qm_summary.setTextInteractionFlags(
+            QtCore.Qt.TextInteractionFlag.TextSelectableByMouse
+        )
         qm_sum_layout.addWidget(self.lbl_qm_summary, stretch=1)
 
         self.btn_view_qm_log = QtWidgets.QPushButton("📄 View Log...")
-        self.btn_view_qm_log.setStyleSheet("background-color: #0d9488; color: white; font-weight: bold; padding: 2px 8px; font-size: 11px;")
+        self.btn_view_qm_log.setStyleSheet(
+            "background-color: #0d9488; color: white; font-weight: bold; padding: 2px 8px; font-size: 11px;"
+        )
         self.btn_view_qm_log.setToolTip("Open full calculation output log viewer (F2)")
         self.btn_view_qm_log.clicked.connect(self._on_view_qm_output_file)
         qm_sum_layout.addWidget(self.btn_view_qm_log)
 
         self.btn_qm_sum_agemacs = QtWidgets.QPushButton("🚀 Agemacs")
-        self.btn_qm_sum_agemacs.setStyleSheet("background-color: #0f766e; color: white; font-weight: bold; padding: 2px 8px; font-size: 11px;")
+        self.btn_qm_sum_agemacs.setStyleSheet(
+            "background-color: #0f766e; color: white; font-weight: bold; padding: 2px 8px; font-size: 11px;"
+        )
         self.btn_qm_sum_agemacs.setToolTip("Open active QM output log or Molden file in Agemacs")
         self.btn_qm_sum_agemacs.clicked.connect(self._on_send_qm_output_to_agemacs)
         qm_sum_layout.addWidget(self.btn_qm_sum_agemacs)
 
         self.btn_copy_qm_summary = QtWidgets.QPushButton("📋 Copy Summary")
-        self.btn_copy_qm_summary.setStyleSheet("background-color: #2563eb; color: white; font-weight: bold; padding: 2px 8px; font-size: 11px;")
-        self.btn_copy_qm_summary.setToolTip("Copy calculation summary (Energy, HOMO-LUMO, Dipole, ZPE, H, G, Imaginary Modes) to clipboard")
+        self.btn_copy_qm_summary.setStyleSheet(
+            "background-color: #2563eb; color: white; font-weight: bold; padding: 2px 8px; font-size: 11px;"
+        )
+        self.btn_copy_qm_summary.setToolTip(
+            "Copy calculation summary (Energy, HOMO-LUMO, Dipole, ZPE, H, G, Imaginary Modes) to clipboard"
+        )
         self.btn_copy_qm_summary.clicked.connect(self._on_copy_qm_summary)
         qm_sum_layout.addWidget(self.btn_copy_qm_summary)
 
@@ -846,7 +975,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         left_layout.addWidget(self.grp_qm_summary)
 
         # Floating Interactive Quick Bond Stretch Bar (GaussView Style)
-        self.grp_bond_tweak = QtWidgets.QGroupBox("📏 Interactive Bond Length Tweaker (GaussView Style)")
+        self.grp_bond_tweak = QtWidgets.QGroupBox(
+            "📏 Interactive Bond Length Tweaker (GaussView Style)"
+        )
         tweak_layout = QtWidgets.QHBoxLayout(self.grp_bond_tweak)
         tweak_layout.setContentsMargins(6, 4, 6, 4)
         tweak_layout.setSpacing(6)
@@ -862,7 +993,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         tweak_layout.addWidget(self.slider_bond_tweak, stretch=1)
 
         self.lbl_tweak_val = QtWidgets.QLabel("1.540 Å")
-        self.lbl_tweak_val.setStyleSheet("font-weight: bold; font-family: monospace; min-width: 65px;")
+        self.lbl_tweak_val.setStyleSheet(
+            "font-weight: bold; font-family: monospace; min-width: 65px;"
+        )
         tweak_layout.addWidget(self.lbl_tweak_val)
 
         btn_tweak_close = QtWidgets.QPushButton("✕")
@@ -922,13 +1055,16 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         row1_layout.addWidget(self.slider_trajectory, stretch=1)
 
         self.lbl_trajectory_step = QtWidgets.QLabel("Step 0/0")
-        self.lbl_trajectory_step.setStyleSheet("font-weight: bold; color: #38bdf8; min-width: 65px;")
+        self.lbl_trajectory_step.setStyleSheet(
+            "font-weight: bold; color: #38bdf8; min-width: 65px;"
+        )
         row1_layout.addWidget(self.lbl_trajectory_step)
 
         traj_box_layout.addLayout(row1_layout)
 
         # Interactive Mini Energy Trajectory Profile Curve (Sparkline)
         from .widget_sparkline import SparklinePlot
+
         self.sparkline_trajectory = SparklinePlot(self)
         self.sparkline_trajectory.step_clicked.connect(lambda s: self.slider_trajectory.setValue(s))
         traj_box_layout.addWidget(self.sparkline_trajectory)
@@ -946,7 +1082,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         self.combo_traj_mode.addItem("Loop 🔁", "loop")
         self.combo_traj_mode.addItem("Bounce ⮂", "bounce")
         self.combo_traj_mode.addItem("Once ➔", "once")
-        self.combo_traj_mode.setToolTip("Trajectory animation repeat behavior (Bounce is ideal for IRC pathways)")
+        self.combo_traj_mode.setToolTip(
+            "Trajectory animation repeat behavior (Bounce is ideal for IRC pathways)"
+        )
         self.combo_traj_mode.setFixedWidth(92)
         row2_layout.addWidget(self.combo_traj_mode)
 
@@ -962,11 +1100,15 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         row2_layout.addWidget(self.combo_traj_speed)
 
         self.lbl_trajectory_energy = QtWidgets.QLabel("")
-        self.lbl_trajectory_energy.setStyleSheet("color: #a7f3d0; font-family: monospace; font-size: 11px; white-space: nowrap;")
+        self.lbl_trajectory_energy.setStyleSheet(
+            "color: #a7f3d0; font-family: monospace; font-size: 11px; white-space: nowrap;"
+        )
         row2_layout.addWidget(self.lbl_trajectory_energy)
 
         self.btn_adopt_traj_frame = QtWidgets.QPushButton("📌 Adopt Frame")
-        self.btn_adopt_traj_frame.setStyleSheet("background-color: #059669; color: #ffffff; padding: 3px 10px; font-weight: bold; font-size: 11px; white-space: nowrap;")
+        self.btn_adopt_traj_frame.setStyleSheet(
+            "background-color: #059669; color: #ffffff; padding: 3px 10px; font-weight: bold; font-size: 11px; white-space: nowrap;"
+        )
         self.btn_adopt_traj_frame.setToolTip(
             "Chemcraft style: Adopt the currently displayed trajectory/IRC/conformer frame into the editable Z-Matrix table (with Undo)"
         )
@@ -974,32 +1116,52 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         row2_layout.addWidget(self.btn_adopt_traj_frame)
 
         self.btn_export_traj_movie = QtWidgets.QPushButton("🎬 Movie...")
-        self.btn_export_traj_movie.setStyleSheet("background-color: #7c3aed; color: #ffffff; padding: 3px 10px; font-weight: bold; font-size: 11px; white-space: nowrap;")
-        self.btn_export_traj_movie.setToolTip("Export molecular optimization or MD trajectory as an animated GIF or MP4/WebM video")
+        self.btn_export_traj_movie.setStyleSheet(
+            "background-color: #7c3aed; color: #ffffff; padding: 3px 10px; font-weight: bold; font-size: 11px; white-space: nowrap;"
+        )
+        self.btn_export_traj_movie.setToolTip(
+            "Export molecular optimization or MD trajectory as an animated GIF or MP4/WebM video"
+        )
         self.btn_export_traj_movie.clicked.connect(self._on_export_trajectory_movie)
         row2_layout.addWidget(self.btn_export_traj_movie)
 
         self.btn_pes_plot = QtWidgets.QPushButton("📈 Energy...")
-        self.btn_pes_plot.setStyleSheet("background-color: #0284c7; color: #ffffff; padding: 3px 10px; font-weight: bold; font-size: 11px; white-space: nowrap;")
-        self.btn_pes_plot.setToolTip("GaussView / newBRORSEN style: Open interactive Potential Energy Surface (PES) Scan & Morse Fit plot")
+        self.btn_pes_plot.setStyleSheet(
+            "background-color: #0284c7; color: #ffffff; padding: 3px 10px; font-weight: bold; font-size: 11px; white-space: nowrap;"
+        )
+        self.btn_pes_plot.setToolTip(
+            "GaussView / newBRORSEN style: Open interactive Potential Energy Surface (PES) Scan & Morse Fit plot"
+        )
         self.btn_pes_plot.clicked.connect(self._on_open_pes_plot)
         row2_layout.addWidget(self.btn_pes_plot)
 
         self.btn_crest_explorer = QtWidgets.QPushButton("🧬 Ensemble...")
-        self.btn_crest_explorer.setStyleSheet("background-color: #0d9488; color: #ffffff; padding: 3px 10px; font-weight: bold; font-size: 11px; white-space: nowrap;")
-        self.btn_crest_explorer.setToolTip("Open CREST & Conformer Ensemble Explorer (Boltzmann populations, RMSDs, duplicate pruning) (Ctrl+Shift+E)")
+        self.btn_crest_explorer.setStyleSheet(
+            "background-color: #0d9488; color: #ffffff; padding: 3px 10px; font-weight: bold; font-size: 11px; white-space: nowrap;"
+        )
+        self.btn_crest_explorer.setToolTip(
+            "Open CREST & Conformer Ensemble Explorer (Boltzmann populations, RMSDs, duplicate pruning) (Ctrl+Shift+E)"
+        )
         self.btn_crest_explorer.clicked.connect(self._on_open_crest_explorer)
         row2_layout.addWidget(self.btn_crest_explorer)
 
         self.btn_irc_sweeper = QtWidgets.QPushButton("⚛️ IRC...")
-        self.btn_irc_sweeper.setStyleSheet("background-color: #6366f1; color: #ffffff; padding: 3px 10px; font-weight: bold; font-size: 11px; white-space: nowrap;")
-        self.btn_irc_sweeper.setToolTip("Open Interactive IRC Reaction Sweeper & Energy Profile (MEP, activation barriers, landmark jumps) (Ctrl+Shift+I)")
+        self.btn_irc_sweeper.setStyleSheet(
+            "background-color: #6366f1; color: #ffffff; padding: 3px 10px; font-weight: bold; font-size: 11px; white-space: nowrap;"
+        )
+        self.btn_irc_sweeper.setToolTip(
+            "Open Interactive IRC Reaction Sweeper & Energy Profile (MEP, activation barriers, landmark jumps) (Ctrl+Shift+I)"
+        )
         self.btn_irc_sweeper.clicked.connect(self._on_open_irc_sweeper)
         row2_layout.addWidget(self.btn_irc_sweeper)
 
         self.btn_view_loaded_log = QtWidgets.QPushButton("📄 Log...")
-        self.btn_view_loaded_log.setStyleSheet("background-color: #0891b2; color: #ffffff; padding: 3px 10px; font-weight: bold; font-size: 11px; white-space: nowrap;")
-        self.btn_view_loaded_log.setToolTip("Open full calculation output log with search and section indexing (F2)")
+        self.btn_view_loaded_log.setStyleSheet(
+            "background-color: #0891b2; color: #ffffff; padding: 3px 10px; font-weight: bold; font-size: 11px; white-space: nowrap;"
+        )
+        self.btn_view_loaded_log.setToolTip(
+            "Open full calculation output log with search and section indexing (F2)"
+        )
         self.btn_view_loaded_log.clicked.connect(self._on_view_qm_output_file)
         row2_layout.addWidget(self.btn_view_loaded_log)
 
@@ -1034,7 +1196,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
 
         self.btn_detach_inspector = QtWidgets.QToolButton()
         self.btn_detach_inspector.setText("↗")
-        self.btn_detach_inspector.setToolTip("Detach Inspector panel into a floating window (click again to re-dock)")
+        self.btn_detach_inspector.setToolTip(
+            "Detach Inspector panel into a floating window (click again to re-dock)"
+        )
         self.btn_detach_inspector.setAutoRaise(True)
         self.btn_detach_inspector.setFixedSize(22, 20)
         self.btn_detach_inspector.clicked.connect(self._on_toggle_detach_right_pane)
@@ -1042,7 +1206,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
 
         self.btn_close_inspector = QtWidgets.QToolButton()
         self.btn_close_inspector.setText("✕")
-        self.btn_close_inspector.setToolTip("Hide Inspector panel (re-open anytime from the ◧ Z-Mat toolbar button)")
+        self.btn_close_inspector.setToolTip(
+            "Hide Inspector panel (re-open anytime from the ◧ Z-Mat toolbar button)"
+        )
         self.btn_close_inspector.setAutoRaise(True)
         self.btn_close_inspector.setFixedSize(22, 20)
         self.btn_close_inspector.clicked.connect(lambda: self._on_toggle_right_pane(False))
@@ -1084,7 +1250,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         # Table
         self.table_widget = ZMatrixTableWidget()
         self.table_widget.setMinimumHeight(150)
-        self.table_widget.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Expanding)
+        self.table_widget.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Expanding
+        )
         self.txt_zmat_filter.textChanged.connect(self.table_widget.filter_rows)
         self.table_widget.before_data_changed.connect(self._push_undo_state)
         self.table_widget.data_changed.connect(self._on_table_data_changed)
@@ -1116,15 +1284,23 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         self.btn_add_atom.clicked.connect(self._on_add_line)
 
         self.btn_add_hydrogens = QtWidgets.QPushButton("💧 Add H")
-        self.btn_add_hydrogens.setStyleSheet("background-color: #0284c7; color: #ffffff; font-size: 11px; font-weight: bold; padding: 4px 6px;")
+        self.btn_add_hydrogens.setStyleSheet(
+            "background-color: #0284c7; color: #ffffff; font-size: 11px; font-weight: bold; padding: 4px 6px;"
+        )
         self.btn_add_hydrogens.setMinimumWidth(65)
-        self.btn_add_hydrogens.setToolTip("Complete valence of all atoms with standard geometric hydrogens (Ctrl+H)")
+        self.btn_add_hydrogens.setToolTip(
+            "Complete valence of all atoms with standard geometric hydrogens (Ctrl+H)"
+        )
         self.btn_add_hydrogens.clicked.connect(self._on_add_hydrogens)
 
         self.btn_del_atom = QtWidgets.QPushButton("🗑️ Delete")
-        self.btn_del_atom.setStyleSheet("background-color: #dc2626; color: #ffffff; font-size: 11px; font-weight: bold; padding: 4px 6px;")
+        self.btn_del_atom.setStyleSheet(
+            "background-color: #dc2626; color: #ffffff; font-size: 11px; font-weight: bold; padding: 4px 6px;"
+        )
         self.btn_del_atom.setMinimumWidth(65)
-        self.btn_del_atom.setToolTip("Delete currently selected atom(s) from Z-Matrix (Shortcut: Del)")
+        self.btn_del_atom.setToolTip(
+            "Delete currently selected atom(s) from Z-Matrix (Shortcut: Del)"
+        )
         self.btn_del_atom.clicked.connect(self._on_delete_selected_atom)
 
         row_action_layout1.addWidget(self.btn_add_atom)
@@ -1136,22 +1312,34 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         row_action_layout2 = QtWidgets.QHBoxLayout()
         row_action_layout2.setSpacing(5)
         self.btn_close_ring = QtWidgets.QPushButton("🔗 Form Bond")
-        self.btn_close_ring.setStyleSheet("background-color: #0d9488; color: #ffffff; font-size: 11px; font-weight: bold; padding: 4px 6px;")
+        self.btn_close_ring.setStyleSheet(
+            "background-color: #0d9488; color: #ffffff; font-size: 11px; font-weight: bold; padding: 4px 6px;"
+        )
         self.btn_close_ring.setMinimumWidth(85)
-        self.btn_close_ring.setToolTip("Select 2 atoms and click to bond them (ring closure or any new bond). Keeps all existing bonds, removes the H that is replaced, and verifies valence everywhere")
+        self.btn_close_ring.setToolTip(
+            "Select 2 atoms and click to bond them (ring closure or any new bond). Keeps all existing bonds, removes the H that is replaced, and verifies valence everywhere"
+        )
         self.btn_close_ring.clicked.connect(self._on_close_ring_clicked)
 
         self.btn_reorder_zmat = QtWidgets.QPushButton("🔄 Reorder ZMAT")
-        self.btn_reorder_zmat.setStyleSheet("background-color: #059669; color: #ffffff; font-size: 11px; font-weight: bold; padding: 4px 6px;")
+        self.btn_reorder_zmat.setStyleSheet(
+            "background-color: #059669; color: #ffffff; font-size: 11px; font-weight: bold; padding: 4px 6px;"
+        )
         self.btn_reorder_zmat.setMinimumWidth(85)
-        self.btn_reorder_zmat.setToolTip("Click atoms sequentially in 3D viewport to reorder Z-matrix connectivity (Molden ZMEORD)")
+        self.btn_reorder_zmat.setToolTip(
+            "Click atoms sequentially in 3D viewport to reorder Z-matrix connectivity (Molden ZMEORD)"
+        )
         self.btn_reorder_zmat.clicked.connect(self._on_reorder_zmat_clicked)
 
         self.btn_read_zmat = QtWidgets.QPushButton("📂 Open ZMAT")
-        self.btn_read_zmat.setStyleSheet("background-color: #2563eb; color: #ffffff; font-size: 11px; font-weight: bold; padding: 4px 6px;")
+        self.btn_read_zmat.setStyleSheet(
+            "background-color: #2563eb; color: #ffffff; font-size: 11px; font-weight: bold; padding: 4px 6px;"
+        )
         self.btn_read_zmat.setToolTip("Open and load a Z-matrix file (*.zmat, *.dat, *.inp, *.txt)")
         self.btn_read_zmat.clicked.connect(self._on_open_zmat)
-        self.btn_read_zmat.setVisible(False)  # Accessible via File -> Open File (Ctrl+O) and Raw ZMAT tab
+        self.btn_read_zmat.setVisible(
+            False
+        )  # Accessible via File -> Open File (Ctrl+O) and Raw ZMAT tab
 
         row_action_layout2.addWidget(self.btn_close_ring)
         row_action_layout2.addWidget(self.btn_reorder_zmat)
@@ -1160,8 +1348,12 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         self.btn_more_tools = QtWidgets.QPushButton("🧰 More Tools ▾")
         self.btn_more_tools.setCheckable(True)
         self.btn_more_tools.setChecked(False)
-        self.btn_more_tools.setStyleSheet("background-color: #0891b2; color: #ffffff; font-size: 11px; font-weight: bold; padding: 4px 8px;")
-        self.btn_more_tools.setToolTip("Show/hide secondary tools (Form Bond, Reorder ZMAT, Conformers, Z-Matrix Variables)")
+        self.btn_more_tools.setStyleSheet(
+            "background-color: #0891b2; color: #ffffff; font-size: 11px; font-weight: bold; padding: 4px 8px;"
+        )
+        self.btn_more_tools.setToolTip(
+            "Show/hide secondary tools (Form Bond, Reorder ZMAT, Conformers, Z-Matrix Variables)"
+        )
         self.more_tools_widget = QtWidgets.QWidget()
         more_tools_layout = QtWidgets.QVBoxLayout(self.more_tools_widget)
         more_tools_layout.setContentsMargins(0, 0, 0, 0)
@@ -1195,9 +1387,13 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         self.combo_opt_method.currentIndexChanged.connect(self._on_opt_method_changed)
 
         self.btn_optimize_ff = QtWidgets.QPushButton("⚡ Optimize")
-        self.btn_optimize_ff.setStyleSheet("background-color: #7c3aed; color: #ffffff; font-size: 11px; font-weight: bold; padding: 4px 8px;")
+        self.btn_optimize_ff.setStyleSheet(
+            "background-color: #7c3aed; color: #ffffff; font-size: 11px; font-weight: bold; padding: 4px 8px;"
+        )
         self.btn_optimize_ff.setMinimumWidth(75)
-        self.btn_optimize_ff.setToolTip("Optimize molecular geometry using the selected force field or semiempirical QM method (Ctrl+M)")
+        self.btn_optimize_ff.setToolTip(
+            "Optimize molecular geometry using the selected force field or semiempirical QM method (Ctrl+M)"
+        )
         self.btn_optimize_ff.clicked.connect(self._on_optimize_geometry)
 
         row_action_layout_opt.addWidget(self.combo_opt_method, stretch=3)
@@ -1209,7 +1405,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         row_action_layout_adv.setSpacing(5)
 
         self.btn_conformer_search = QtWidgets.QPushButton("🔄 Conformers")
-        self.btn_conformer_search.setStyleSheet("background-color: #b45309; color: #ffffff; font-size: 11px; font-weight: bold; padding: 4px 6px;")
+        self.btn_conformer_search.setStyleSheet(
+            "background-color: #b45309; color: #ffffff; font-size: 11px; font-weight: bold; padding: 4px 6px;"
+        )
         self.btn_conformer_search.setMinimumWidth(85)
         self.btn_conformer_search.setToolTip(
             "Avogadro / Gabedit style: Systematic & stochastic rotor conformational search.\n"
@@ -1221,9 +1419,13 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         self.btn_vars_menu = QtWidgets.QToolButton()
         self.btn_vars_menu.setText("🔤 Variables ▾")
         self.btn_vars_menu.setPopupMode(QtWidgets.QToolButton.ToolButtonPopupMode.InstantPopup)
-        self.btn_vars_menu.setStyleSheet("background-color: #0369a1; color: #ffffff; font-size: 11px; font-weight: bold; padding: 4px 8px; border-radius: 4px;")
+        self.btn_vars_menu.setStyleSheet(
+            "background-color: #0369a1; color: #ffffff; font-size: 11px; font-weight: bold; padding: 4px 8px; border-radius: 4px;"
+        )
         self.btn_vars_menu.setMinimumWidth(85)
-        self.btn_vars_menu.setToolTip("Assign or clear symbolic Z-Matrix variables (Symm. Bonds, Symm. All, All Variables, Numbers Only)")
+        self.btn_vars_menu.setToolTip(
+            "Assign or clear symbolic Z-Matrix variables (Symm. Bonds, Symm. All, All Variables, Numbers Only)"
+        )
         menu_zmat_vars = QtWidgets.QMenu(self)
 
         vars_panel = QtWidgets.QWidget()
@@ -1232,27 +1434,47 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         row_vars_layout.setSpacing(5)
 
         self.btn_sym_bonds = QtWidgets.QPushButton("🔗 Symm. Bonds Only")
-        self.btn_sym_bonds.setStyleSheet("background-color: #0369a1; color: #ffffff; font-size: 11px; font-weight: bold;")
+        self.btn_sym_bonds.setStyleSheet(
+            "background-color: #0369a1; color: #ffffff; font-size: 11px; font-weight: bold;"
+        )
         self.btn_sym_bonds.setToolTip(
             "Assign symmetric variables ONLY to bond distances (e.g. R1 for C-C, R2 for C-H in benzene)\n"
             "while keeping all angles and dihedrals as fixed numerical constants."
         )
-        self.btn_sym_bonds.clicked.connect(lambda: (menu_zmat_vars.close(), self._on_assign_symmetric_bond_variables()))
+        self.btn_sym_bonds.clicked.connect(
+            lambda: (menu_zmat_vars.close(), self._on_assign_symmetric_bond_variables())
+        )
 
         self.btn_sym_all = QtWidgets.QPushButton("🔗 Symm. All (Bonds/Angles/Dihedrals)")
-        self.btn_sym_all.setStyleSheet("background-color: #0284c7; color: #ffffff; font-size: 11px; font-weight: bold;")
-        self.btn_sym_all.setToolTip("Assign shared variables to all symmetry-equivalent bonds, angles, and dihedrals")
-        self.btn_sym_all.clicked.connect(lambda: (menu_zmat_vars.close(), self._on_assign_symmetric_variables()))
+        self.btn_sym_all.setStyleSheet(
+            "background-color: #0284c7; color: #ffffff; font-size: 11px; font-weight: bold;"
+        )
+        self.btn_sym_all.setToolTip(
+            "Assign shared variables to all symmetry-equivalent bonds, angles, and dihedrals"
+        )
+        self.btn_sym_all.clicked.connect(
+            lambda: (menu_zmat_vars.close(), self._on_assign_symmetric_variables())
+        )
 
         self.btn_indiv_vars = QtWidgets.QPushButton("🔤 All Individual Variables")
-        self.btn_indiv_vars.setStyleSheet("background-color: #6366f1; color: #ffffff; font-size: 11px; font-weight: bold;")
-        self.btn_indiv_vars.setToolTip("Assign an individual variable (R1..Rn, A1..An, D1..Dn) to every coordinate")
-        self.btn_indiv_vars.clicked.connect(lambda: (menu_zmat_vars.close(), self._on_assign_individual_variables()))
+        self.btn_indiv_vars.setStyleSheet(
+            "background-color: #6366f1; color: #ffffff; font-size: 11px; font-weight: bold;"
+        )
+        self.btn_indiv_vars.setToolTip(
+            "Assign an individual variable (R1..Rn, A1..An, D1..Dn) to every coordinate"
+        )
+        self.btn_indiv_vars.clicked.connect(
+            lambda: (menu_zmat_vars.close(), self._on_assign_individual_variables())
+        )
 
         self.btn_clear_vars = QtWidgets.QPushButton("🔢 Numbers Only (Clear Variables)")
-        self.btn_clear_vars.setStyleSheet("background-color: #d97706; color: #ffffff; font-size: 11px; font-weight: bold;")
+        self.btn_clear_vars.setStyleSheet(
+            "background-color: #d97706; color: #ffffff; font-size: 11px; font-weight: bold;"
+        )
         self.btn_clear_vars.setToolTip("Clear all symbolic variables and use explicit numbers")
-        self.btn_clear_vars.clicked.connect(lambda: (menu_zmat_vars.close(), self._on_clear_variables()))
+        self.btn_clear_vars.clicked.connect(
+            lambda: (menu_zmat_vars.close(), self._on_clear_variables())
+        )
 
         row_vars_layout.addWidget(self.btn_sym_bonds)
         row_vars_layout.addWidget(self.btn_sym_all)
@@ -1269,10 +1491,14 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         more_tools_layout.addLayout(row_action_layout_adv)
 
         # Selected Atom Fine Adjustment Group (Molden Style Slider Adjustment + GaussView SmartSlides)
-        self.grp_adjust = QtWidgets.QGroupBox("Interactive Parameter Tuning / SmartSlides (Selected Atom or 2/3/4-Atom Selection)")
+        self.grp_adjust = QtWidgets.QGroupBox(
+            "Interactive Parameter Tuning / SmartSlides (Selected Atom or 2/3/4-Atom Selection)"
+        )
         self.grp_adjust.setCheckable(True)
         self.grp_adjust.setChecked(True)
-        self.grp_adjust.setToolTip("Toggle to expand or collapse Interactive Parameter Tuning / SmartSlides")
+        self.grp_adjust.setToolTip(
+            "Toggle to expand or collapse Interactive Parameter Tuning / SmartSlides"
+        )
         adjust_layout = QtWidgets.QGridLayout(self.grp_adjust)
         adjust_layout.setHorizontalSpacing(8)
         adjust_layout.setVerticalSpacing(5)
@@ -1298,7 +1524,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
 
         self.btn_invert_center = QtWidgets.QPushButton("🔄 Invert R/S")
         self.btn_invert_center.setMaximumWidth(105)
-        self.btn_invert_center.setStyleSheet("background-color: #b45309; color: #ffffff; font-weight: bold; font-size: 11px; padding: 2px 6px;")
+        self.btn_invert_center.setStyleSheet(
+            "background-color: #b45309; color: #ffffff; font-weight: bold; font-size: 11px; padding: 2px 6px;"
+        )
         self.btn_invert_center.setToolTip(
             "Invert local tetrahedral/pyramidal stereocenter (select chiral center atom or center + 2 substituents)\n"
             "without flipping the rest of the molecule!"
@@ -1319,7 +1547,7 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         adjust_layout.addWidget(self.spin_bond, 2, 1)
 
         self.slider_bond = QtWidgets.QSlider(QtCore.Qt.Orientation.Horizontal)
-        self.slider_bond.setRange(50, 400) # 0.5 to 4.0 Å (step 0.01)
+        self.slider_bond.setRange(50, 400)  # 0.5 to 4.0 Å (step 0.01)
         self.slider_bond.sliderPressed.connect(self._push_undo_state)
         self.slider_bond.valueChanged.connect(self._on_slider_bond_changed)
         adjust_layout.addWidget(self.slider_bond, 2, 2)
@@ -1336,7 +1564,7 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         adjust_layout.addWidget(self.spin_angle, 3, 1)
 
         self.slider_angle = QtWidgets.QSlider(QtCore.Qt.Orientation.Horizontal)
-        self.slider_angle.setRange(0, 1800) # 0 to 180 deg (step 0.1)
+        self.slider_angle.setRange(0, 1800)  # 0 to 180 deg (step 0.1)
         self.slider_angle.sliderPressed.connect(self._push_undo_state)
         self.slider_angle.valueChanged.connect(self._on_slider_angle_changed)
         adjust_layout.addWidget(self.slider_angle, 3, 2)
@@ -1353,7 +1581,7 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         adjust_layout.addWidget(self.spin_dihedral, 4, 1)
 
         self.slider_dihedral = QtWidgets.QSlider(QtCore.Qt.Orientation.Horizontal)
-        self.slider_dihedral.setRange(-1800, 1800) # -180 to 180 deg (step 0.1)
+        self.slider_dihedral.setRange(-1800, 1800)  # -180 to 180 deg (step 0.1)
         self.slider_dihedral.sliderPressed.connect(self._push_undo_state)
         self.slider_dihedral.valueChanged.connect(self._on_slider_dihedral_changed)
         adjust_layout.addWidget(self.slider_dihedral, 4, 2)
@@ -1370,8 +1598,8 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
 
         bottom_scroll.setWidget(bottom_container)
         zmat_splitter.addWidget(bottom_scroll)
-        zmat_splitter.setStretchFactor(0, 5) # Table gets 70-80% height!
-        zmat_splitter.setStretchFactor(1, 2) # Sliders get remaining height
+        zmat_splitter.setStretchFactor(0, 5)  # Table gets 70-80% height!
+        zmat_splitter.setStretchFactor(1, 2)  # Sliders get remaining height
         zmat_splitter.setSizes([450, 220])
         tab_table_layout.addWidget(zmat_splitter)
 
@@ -1403,14 +1631,20 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
                 super().keyPressEvent(event)
 
         self.text_raw_zmat = RawZMatPlainTextEdit(self)
-        self.text_raw_zmat.setPlaceholderText("Enter Z-matrix coordinates or variables...\nPress Ctrl+Enter or Shift+Enter to immediately apply changes.")
+        self.text_raw_zmat.setPlaceholderText(
+            "Enter Z-matrix coordinates or variables...\nPress Ctrl+Enter or Shift+Enter to immediately apply changes."
+        )
 
         raw_header_layout = QtWidgets.QHBoxLayout()
         raw_header_layout.addWidget(QtWidgets.QLabel("Z-Matrix Text:"))
         self.chk_auto_apply_raw = QtWidgets.QCheckBox("Auto-apply")
         self.chk_auto_apply_raw.setChecked(True)
-        self.chk_auto_apply_raw.setToolTip("When checked, valid Z-matrix text changes update the 3D model automatically without having to press any buttons.")
-        raw_header_layout.addWidget(self.chk_auto_apply_raw, alignment=QtCore.Qt.AlignmentFlag.AlignRight)
+        self.chk_auto_apply_raw.setToolTip(
+            "When checked, valid Z-matrix text changes update the 3D model automatically without having to press any buttons."
+        )
+        raw_header_layout.addWidget(
+            self.chk_auto_apply_raw, alignment=QtCore.Qt.AlignmentFlag.AlignRight
+        )
         tab_raw_layout.addLayout(raw_header_layout)
         tab_raw_layout.addWidget(self.text_raw_zmat, stretch=1)
 
@@ -1424,11 +1658,17 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         raw_vars_layout = QtWidgets.QGridLayout()
         raw_vars_layout.setSpacing(5)
         btn_raw_sym_bonds = QtWidgets.QPushButton("🔗 Symm. Bonds")
-        btn_raw_sym_bonds.setStyleSheet("background-color: #0369a1; color: #ffffff; font-weight: bold;")
-        btn_raw_sym_bonds.setToolTip("Assign symmetric variables ONLY to bond distances (keep angles & dihedrals fixed)")
+        btn_raw_sym_bonds.setStyleSheet(
+            "background-color: #0369a1; color: #ffffff; font-weight: bold;"
+        )
+        btn_raw_sym_bonds.setToolTip(
+            "Assign symmetric variables ONLY to bond distances (keep angles & dihedrals fixed)"
+        )
         btn_raw_sym_bonds.clicked.connect(self._on_assign_symmetric_bond_variables)
         btn_raw_sym_all = QtWidgets.QPushButton("🔗 Symm. All")
-        btn_raw_sym_all.setStyleSheet("background-color: #0284c7; color: #ffffff; font-weight: bold;")
+        btn_raw_sym_all.setStyleSheet(
+            "background-color: #0284c7; color: #ffffff; font-weight: bold;"
+        )
         btn_raw_sym_all.clicked.connect(self._on_assign_symmetric_variables)
         btn_raw_indiv = QtWidgets.QPushButton("🔤 All Variables")
         btn_raw_indiv.setStyleSheet("background-color: #6366f1; color: #ffffff; font-weight: bold;")
@@ -1453,7 +1693,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         btn_save_raw.clicked.connect(self._on_save_zmat)
         btn_apply_raw = QtWidgets.QPushButton("⚡ Apply (Ctrl+Enter)")
         btn_apply_raw.setStyleSheet("background-color: #0284c7; color: #ffffff; font-weight: bold;")
-        btn_apply_raw.setToolTip("Apply the raw Z-matrix text to the 3D model and table (Shortcut: Ctrl+Enter or Shift+Enter)")
+        btn_apply_raw.setToolTip(
+            "Apply the raw Z-matrix text to the 3D model and table (Shortcut: Ctrl+Enter or Shift+Enter)"
+        )
         btn_apply_raw.clicked.connect(self._on_apply_text_zmat)
         raw_btn_layout.addWidget(btn_open_raw)
         raw_btn_layout.addWidget(btn_save_raw)
@@ -1497,8 +1739,12 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         xyz_header_layout.addWidget(QtWidgets.QLabel("Direct Cartesian XYZ Text:"))
         self.chk_auto_apply_xyz = QtWidgets.QCheckBox("Auto-apply changes as you type")
         self.chk_auto_apply_xyz.setChecked(True)
-        self.chk_auto_apply_xyz.setToolTip("When checked, valid XYZ text updates the 3D model automatically without having to press any buttons.")
-        xyz_header_layout.addWidget(self.chk_auto_apply_xyz, alignment=QtCore.Qt.AlignmentFlag.AlignRight)
+        self.chk_auto_apply_xyz.setToolTip(
+            "When checked, valid XYZ text updates the 3D model automatically without having to press any buttons."
+        )
+        xyz_header_layout.addWidget(
+            self.chk_auto_apply_xyz, alignment=QtCore.Qt.AlignmentFlag.AlignRight
+        )
         tab_xyz_layout.addLayout(xyz_header_layout)
         tab_xyz_layout.addWidget(self.text_raw_xyz, stretch=1)
 
@@ -1512,13 +1758,21 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         xyz_quick_actions = QtWidgets.QHBoxLayout()
         xyz_quick_actions.setSpacing(6)
         btn_paste_clip = QtWidgets.QPushButton("📋 Paste Clipboard")
-        btn_paste_clip.setToolTip("Paste whatever is currently in the system clipboard into this XYZ editor")
-        btn_paste_clip.setStyleSheet("background-color: #0369a1; color: #ffffff; font-weight: bold;")
+        btn_paste_clip.setToolTip(
+            "Paste whatever is currently in the system clipboard into this XYZ editor"
+        )
+        btn_paste_clip.setStyleSheet(
+            "background-color: #0369a1; color: #ffffff; font-weight: bold;"
+        )
         btn_paste_clip.clicked.connect(self._on_xyz_tab_paste_clipboard)
         btn_copy_xyz_tab = QtWidgets.QPushButton("📋 Copy XYZ")
         btn_copy_xyz_tab.setToolTip("Copy the current XYZ text to system clipboard")
-        btn_copy_xyz_tab.setStyleSheet("background-color: #0284c7; color: #ffffff; font-weight: bold;")
-        btn_copy_xyz_tab.clicked.connect(lambda: QtWidgets.QApplication.clipboard().setText(self.text_raw_xyz.toPlainText()))
+        btn_copy_xyz_tab.setStyleSheet(
+            "background-color: #0284c7; color: #ffffff; font-weight: bold;"
+        )
+        btn_copy_xyz_tab.clicked.connect(
+            lambda: QtWidgets.QApplication.clipboard().setText(self.text_raw_xyz.toPlainText())
+        )
         btn_clear_xyz = QtWidgets.QPushButton("🧹 Clear")
         btn_clear_xyz.setStyleSheet("background-color: #d97706; color: #ffffff; font-weight: bold;")
         btn_clear_xyz.clicked.connect(lambda: self.text_raw_xyz.clear())
@@ -1529,16 +1783,22 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
 
         xyz_btn_layout = QtWidgets.QHBoxLayout()
         btn_import_xyz_file = QtWidgets.QPushButton("📂 Open XYZ")
-        btn_import_xyz_file.setStyleSheet("background-color: #0d9488; color: #ffffff; font-weight: bold;")
+        btn_import_xyz_file.setStyleSheet(
+            "background-color: #0d9488; color: #ffffff; font-weight: bold;"
+        )
         btn_import_xyz_file.setToolTip("Open Cartesian XYZ file...")
         btn_import_xyz_file.clicked.connect(self._on_import_xyz)
         btn_export_xyz_file = QtWidgets.QPushButton("💾 Save XYZ")
-        btn_export_xyz_file.setStyleSheet("background-color: #059669; color: #ffffff; font-weight: bold;")
+        btn_export_xyz_file.setStyleSheet(
+            "background-color: #059669; color: #ffffff; font-weight: bold;"
+        )
         btn_export_xyz_file.setToolTip("Save Cartesian XYZ file...")
         btn_export_xyz_file.clicked.connect(self._on_export_xyz)
         btn_apply_xyz = QtWidgets.QPushButton("⚡ Apply XYZ (Ctrl+Enter)")
         btn_apply_xyz.setStyleSheet("background-color: #0284c7; color: #ffffff; font-weight: bold;")
-        btn_apply_xyz.setToolTip("Apply the Cartesian coordinates to the 3D model, table, and Z-Matrix (Ctrl+Enter)")
+        btn_apply_xyz.setToolTip(
+            "Apply the Cartesian coordinates to the 3D model, table, and Z-Matrix (Ctrl+Enter)"
+        )
         btn_apply_xyz.clicked.connect(self._on_apply_text_xyz)
         xyz_btn_layout.addWidget(btn_import_xyz_file)
         xyz_btn_layout.addWidget(btn_export_xyz_file)
@@ -1556,7 +1816,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         self.combo_presets = QtWidgets.QComboBox()
         self.combo_presets.addItems(list(SAMPLE_MOLECULES.keys()))
         btn_load_preset = QtWidgets.QPushButton("Load Preset")
-        btn_load_preset.clicked.connect(lambda: self.load_preset_molecule(self.combo_presets.currentText()))
+        btn_load_preset.clicked.connect(
+            lambda: self.load_preset_molecule(self.combo_presets.currentText())
+        )
         preset_layout.addWidget(self.combo_presets, stretch=1)
         preset_layout.addWidget(btn_load_preset)
         tab_builder_layout.addWidget(grp_preset)
@@ -1575,7 +1837,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         row_frag_cat.addWidget(self.combo_frag_category, stretch=1)
 
         btn_save_custom_frag = QtWidgets.QPushButton("💾 Save Selection as Custom Fragment...")
-        btn_save_custom_frag.setStyleSheet("background-color: #059669; color: #ffffff; font-weight: bold; padding: 4px 8px;")
+        btn_save_custom_frag.setStyleSheet(
+            "background-color: #059669; color: #ffffff; font-weight: bold; padding: 4px 8px;"
+        )
         btn_save_custom_frag.setToolTip(
             "Save the currently selected atoms (or whole molecule) to your persistent Custom User Library\n"
             "(~/.config/AgyMolden/custom_fragments.json) for reuse across sessions."
@@ -1593,7 +1857,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
 
         frag_layout.addWidget(QtWidgets.QLabel("Fragment Attachment Atom (binds to molecule):"))
         self.combo_frag_connect = QtWidgets.QComboBox()
-        self.combo_frag_connect.setToolTip("Select which atom in the fragment binds to the selected molecule atom")
+        self.combo_frag_connect.setToolTip(
+            "Select which atom in the fragment binds to the selected molecule atom"
+        )
         self.combo_frag_connect.currentIndexChanged.connect(self._on_frag_connect_atom_changed)
         frag_layout.addWidget(self.combo_frag_connect)
 
@@ -1604,7 +1870,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         row_frag_btns.addWidget(btn_attach_frag)
 
         btn_add_free_mol = QtWidgets.QPushButton("💧 Add to Free Space (Canvas)")
-        btn_add_free_mol.setStyleSheet("background-color: #0284c7; color: #ffffff; font-weight: bold;")
+        btn_add_free_mol.setStyleSheet(
+            "background-color: #0284c7; color: #ffffff; font-weight: bold;"
+        )
         btn_add_free_mol.setToolTip(
             "Add selected molecule (Water, Solvent, or Fragment) into free space on the canvas without bonding to existing atoms.\n"
             "Perfect for building water clusters, solvent cages, and multi-component systems!"
@@ -1636,14 +1904,20 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         row_freeze = QtWidgets.QHBoxLayout()
         row_freeze.setSpacing(6)
         self.btn_freeze_sel = QtWidgets.QPushButton("❄️ Freeze Selected Atoms")
-        self.btn_freeze_sel.setStyleSheet("background-color: #0369a1; color: #ffffff; font-weight: bold;")
-        self.btn_freeze_sel.setToolTip("Lock selected atoms at their exact 3D coordinates during geometry optimization")
+        self.btn_freeze_sel.setStyleSheet(
+            "background-color: #0369a1; color: #ffffff; font-weight: bold;"
+        )
+        self.btn_freeze_sel.setToolTip(
+            "Lock selected atoms at their exact 3D coordinates during geometry optimization"
+        )
         self.btn_freeze_sel.clicked.connect(self._on_freeze_selected_atoms)
         self.btn_freeze_sel.setVisible(False)
         row_freeze.addWidget(self.btn_freeze_sel)
 
         self.btn_unfreeze_all = QtWidgets.QPushButton("🔥 Unfreeze All (0 frozen)")
-        self.btn_unfreeze_all.setStyleSheet("background-color: #d97706; color: #ffffff; font-weight: bold;")
+        self.btn_unfreeze_all.setStyleSheet(
+            "background-color: #d97706; color: #ffffff; font-weight: bold;"
+        )
         self.btn_unfreeze_all.setVisible(False)
         self.btn_unfreeze_all.setToolTip("Clear all frozen atom coordinate constraints")
         self.btn_unfreeze_all.clicked.connect(self._on_unfreeze_all_atoms)
@@ -1653,8 +1927,12 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         row_invert_scan = QtWidgets.QHBoxLayout()
         row_invert_scan.setSpacing(6)
         btn_invert_local = QtWidgets.QPushButton("🔄 Invert R/S")
-        btn_invert_local.setStyleSheet("background-color: #b45309; color: #ffffff; font-weight: bold; padding: 3px 8px;")
-        btn_invert_local.setToolTip("Invert local tetrahedral/pyramidal stereocenter (or whole molecule if 0 atoms selected)")
+        btn_invert_local.setStyleSheet(
+            "background-color: #b45309; color: #ffffff; font-weight: bold; padding: 3px 8px;"
+        )
+        btn_invert_local.setToolTip(
+            "Invert local tetrahedral/pyramidal stereocenter (or whole molecule if 0 atoms selected)"
+        )
         btn_invert_local.clicked.connect(self._on_invert_stereocenter)
         row_invert_scan.addWidget(btn_invert_local)
 
@@ -1691,7 +1969,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         btn_c_cent.setToolTip("Translate molecule so Geometric Centroid is at (0, 0, 0)")
         btn_c_cent.clicked.connect(lambda: self._on_center_molecule_mode("centroid"))
         btn_c_atom = QtWidgets.QPushButton("🎯 Selected Atom → (0,0,0)")
-        btn_c_atom.setToolTip("Translate molecule so the currently selected atom is placed at (0, 0, 0)")
+        btn_c_atom.setToolTip(
+            "Translate molecule so the currently selected atom is placed at (0, 0, 0)"
+        )
         btn_c_atom.clicked.connect(lambda: self._on_center_molecule_mode("atom"))
         row_center_btns.addWidget(btn_c_com)
         row_center_btns.addWidget(btn_c_cent)
@@ -1703,7 +1983,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         row_axis_btns.addWidget(QtWidgets.QLabel("Align Axis/Bond:"))
         for ax_name in ("+X", "+Y", "+Z"):
             b_ax = QtWidgets.QPushButton(f"→ {ax_name}")
-            b_ax.setStyleSheet("background-color: #0d9488; color: #ffffff; font-weight: bold; padding: 4px 8px;")
+            b_ax.setStyleSheet(
+                "background-color: #0d9488; color: #ffffff; font-weight: bold; padding: 4px 8px;"
+            )
             b_ax.setToolTip(
                 f"Rotate molecule around origin so the selected 2-atom vector (or 1-atom vector / principal axis) points along {ax_name}"
             )
@@ -1716,7 +1998,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         row_plane_btns.addWidget(QtWidgets.QLabel("Align Plane:"))
         for pl_name in ("XY", "XZ", "YZ"):
             b_pl = QtWidgets.QPushButton(f"→ {pl_name} Plane")
-            b_pl.setStyleSheet("background-color: #0284c7; color: #ffffff; font-weight: bold; padding: 4px 8px;")
+            b_pl.setStyleSheet(
+                "background-color: #0284c7; color: #ffffff; font-weight: bold; padding: 4px 8px;"
+            )
             b_pl.setToolTip(
                 f"Rotate molecule around origin so the plane of 3 selected atoms (or molecular plane) lies in the {pl_name} plane"
             )
@@ -1750,7 +2034,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
 
         right_layout.addWidget(self.tabs)
         # Tab contents must never dictate the window width
-        self.tabs.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Expanding)
+        self.tabs.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Expanding
+        )
         self.right_container = right_container
         self.right_stack = QtWidgets.QStackedWidget()
         self.right_stack.setMinimumWidth(260)
@@ -1778,6 +2064,5 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
 
         # Initialize Dockable Workspace System
         from .dock_panels import WorkspaceDockManager
+
         self.dock_manager = WorkspaceDockManager(self)
-
-

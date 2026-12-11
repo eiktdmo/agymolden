@@ -37,9 +37,13 @@ class RedoxPotentialsDialog(QtWidgets.QDialog):
         layout.setSpacing(10)
 
         header = QtWidgets.QFrame()
-        header.setStyleSheet("background-color: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px;")
+        header.setStyleSheet(
+            "background-color: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px;"
+        )
         h_lay = QtWidgets.QVBoxLayout(header)
-        h_title = QtWidgets.QLabel("<b>Electrochemical Redox Potentials (Born-Haber Thermodynamic Cycle)</b>")
+        h_title = QtWidgets.QLabel(
+            "<b>Electrochemical Redox Potentials (Born-Haber Thermodynamic Cycle)</b>"
+        )
         h_title.setStyleSheet("font-size: 14px; color: #38bdf8;")
         h_desc = QtWidgets.QLabel(
             "Computes standard reduction and oxidation potentials (E° vs. SHE, SCE, Ag/AgCl, and Fc/Fc⁺) "
@@ -105,7 +109,9 @@ class RedoxPotentialsDialog(QtWidgets.QDialog):
 
         # Output Results Browser
         self.txt_result = QtWidgets.QTextBrowser()
-        self.txt_result.setStyleSheet("background-color: #090d16; color: #e2e8f0; font-family: monospace; font-size: 12px;")
+        self.txt_result.setStyleSheet(
+            "background-color: #090d16; color: #e2e8f0; font-family: monospace; font-size: 12px;"
+        )
         layout.addWidget(self.txt_result)
 
         # Buttons
@@ -137,7 +143,9 @@ class RedoxPotentialsDialog(QtWidgets.QDialog):
 
             v_she = res.e0_she_v
             v_sce = res.potentials_vs_ref.get("SCE (Sat. Calomel, +0.241 V vs SHE)", v_she - 0.241)
-            v_fc = res.potentials_vs_ref.get("Fc/Fc+ (Ferrocene in MeCN, +0.641 V vs SHE)", v_she - 0.641)
+            v_fc = res.potentials_vs_ref.get(
+                "Fc/Fc+ (Ferrocene in MeCN, +0.641 V vs SHE)", v_she - 0.641
+            )
             v_agcl = res.potentials_vs_ref.get("Ag/AgCl (Sat. KCl, +0.197 V vs SHE)", v_she - 0.197)
 
             html = f"""
@@ -172,4 +180,6 @@ class RedoxPotentialsDialog(QtWidgets.QDialog):
     def _copy_results(self):
         clip = QtWidgets.QApplication.clipboard()
         clip.setText(self.txt_result.toPlainText())
-        QtWidgets.QMessageBox.information(self, "Copied", "Redox potential table copied to clipboard.")
+        QtWidgets.QMessageBox.information(
+            self, "Copied", "Redox potential table copied to clipboard."
+        )

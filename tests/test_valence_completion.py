@@ -68,7 +68,9 @@ def test_fix_valence_explicit_strips_spurious_h_h_bond_on_polyvalent_molecule():
     assert (0, 1) in bonds and (0, 2) in bonds
 
 
-@pytest.mark.parametrize("elem,expected_h", [("Li", 1), ("Be", 2), ("F", 1), ("Cl", 1), ("Br", 1), ("I", 1)])
+@pytest.mark.parametrize(
+    "elem,expected_h", [("Li", 1), ("Be", 2), ("F", 1), ("Cl", 1), ("Br", 1), ("I", 1)]
+)
 def test_adjust_hydrogens_to_valence_main_group(elem, expected_h):
     assert elem in DEFAULT_VALENCES
     syms, coords = adjust_hydrogens_to_valence(
@@ -103,11 +105,36 @@ def test_double_click_atom_suppresses_trailing_move_and_release(qapp, monkeypatc
 
     # Full Qt double-click sequence: Press -> Release -> DblClick -> Move -> Release
     for etype, pos, btn, btns in [
-        (QtCore.QEvent.Type.MouseButtonPress, pt, QtCore.Qt.MouseButton.LeftButton, QtCore.Qt.MouseButton.LeftButton),
-        (QtCore.QEvent.Type.MouseButtonRelease, pt, QtCore.Qt.MouseButton.LeftButton, QtCore.Qt.MouseButton.NoButton),
-        (QtCore.QEvent.Type.MouseButtonDblClick, pt, QtCore.Qt.MouseButton.LeftButton, QtCore.Qt.MouseButton.LeftButton),
-        (QtCore.QEvent.Type.MouseMove, pt_moved, QtCore.Qt.MouseButton.NoButton, QtCore.Qt.MouseButton.LeftButton),
-        (QtCore.QEvent.Type.MouseButtonRelease, pt_moved, QtCore.Qt.MouseButton.LeftButton, QtCore.Qt.MouseButton.NoButton),
+        (
+            QtCore.QEvent.Type.MouseButtonPress,
+            pt,
+            QtCore.Qt.MouseButton.LeftButton,
+            QtCore.Qt.MouseButton.LeftButton,
+        ),
+        (
+            QtCore.QEvent.Type.MouseButtonRelease,
+            pt,
+            QtCore.Qt.MouseButton.LeftButton,
+            QtCore.Qt.MouseButton.NoButton,
+        ),
+        (
+            QtCore.QEvent.Type.MouseButtonDblClick,
+            pt,
+            QtCore.Qt.MouseButton.LeftButton,
+            QtCore.Qt.MouseButton.LeftButton,
+        ),
+        (
+            QtCore.QEvent.Type.MouseMove,
+            pt_moved,
+            QtCore.Qt.MouseButton.NoButton,
+            QtCore.Qt.MouseButton.LeftButton,
+        ),
+        (
+            QtCore.QEvent.Type.MouseButtonRelease,
+            pt_moved,
+            QtCore.Qt.MouseButton.LeftButton,
+            QtCore.Qt.MouseButton.NoButton,
+        ),
     ]:
         ev = QtGui.QMouseEvent(etype, pos, pos, btn, btns, QtCore.Qt.KeyboardModifier.NoModifier)
         QtWidgets.QApplication.sendEvent(viewer, ev)
@@ -125,7 +152,13 @@ def test_double_click_p_with_h_no_adjust_h_adds_non_clashing_hydrogens(qapp):
     win = MainWindow()
     win.chk_auto_h.setChecked(False)
     win._commit_explicit_structure(
-        ["P"], np.array([[0.0, 0.0, 0.0]], dtype=np.float64), [], {}, relax_iters=0, add_h=False, fix_valence=False
+        ["P"],
+        np.array([[0.0, 0.0, 0.0]], dtype=np.float64),
+        [],
+        {},
+        relax_iters=0,
+        add_h=False,
+        fix_valence=False,
     )
     win._on_select_brush_element("H")
 
@@ -226,7 +259,6 @@ def test_qm_summary_card_displays_rich_properties_and_exports_text(qapp):
     dlg.deleteLater()
 
 
-
 def test_workspace_dock_widget_has_detach_redock_and_close_buttons(qapp):
     """All WorkspaceDockWidget panels must expose 1-click Detach/Re-dock (↗/↙) and Close (✕) buttons."""
     from PyQt6 import QtCore, QtWidgets
@@ -254,7 +286,3 @@ def test_workspace_dock_widget_has_detach_redock_and_close_buttons(qapp):
 
     mw.close()
     mw.deleteLater()
-
-
-
-

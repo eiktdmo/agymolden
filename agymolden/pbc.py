@@ -26,6 +26,7 @@ class UnitCell:
     Represents a crystallographic or simulation unit cell.
     Lattice lengths in Angstrom, angles in degrees.
     """
+
     a: float = 10.0
     b: float = 10.0
     c: float = 10.0
@@ -102,7 +103,9 @@ class UnitCell:
         """Converts Cartesian coordinates to fractional coordinates (0 to 1)."""
         if len(coords) == 0:
             return np.empty((0, 3), dtype=np.float64)
-        coords_arr = np.asarray(coords, dtype=np.float64) - np.asarray(self.origin, dtype=np.float64)
+        coords_arr = np.asarray(coords, dtype=np.float64) - np.asarray(
+            self.origin, dtype=np.float64
+        )
         M = self.lattice_vectors
         # coords = frac @ M => frac = coords @ inv(M)
         M_inv = np.linalg.inv(M)
@@ -199,7 +202,9 @@ def create_box_from_molecule(coords: np.ndarray, padding: float = 6.0) -> UnitCe
     Constructs an orthorhombic unit cell enclosing the molecule with the specified padding.
     """
     if len(coords) == 0:
-        return UnitCell(a=20.0, b=20.0, c=20.0, alpha=90.0, beta=90.0, gamma=90.0, origin=(-10.0, -10.0, -10.0))
+        return UnitCell(
+            a=20.0, b=20.0, c=20.0, alpha=90.0, beta=90.0, gamma=90.0, origin=(-10.0, -10.0, -10.0)
+        )
 
     coords_arr = np.asarray(coords, dtype=np.float64)
     min_xyz = np.min(coords_arr, axis=0) - padding
@@ -293,17 +298,26 @@ def replicate_supercell(
     return rep_symbols, all_coords, new_cell
 
 
-def _classify_bravais_crystal_system(unit_cell: UnitCell, tol: float = 0.05, angle_tol: float = 0.5) -> Tuple[str, str, int]:
+def _classify_bravais_crystal_system(
+    unit_cell: UnitCell, tol: float = 0.05, angle_tol: float = 0.5
+) -> Tuple[str, str, int]:
     """Pure-Python crystallographic system and default space group classifier when spglib is unavailable."""
     a, b, c = unit_cell.a, unit_cell.b, unit_cell.c
     al, be, ga = unit_cell.alpha, unit_cell.beta, unit_cell.gamma
     ab_eq = abs(a - b) <= tol
     bc_eq = abs(b - c) <= tol
-    all_90 = abs(al - 90.0) <= angle_tol and abs(be - 90.0) <= angle_tol and abs(ga - 90.0) <= angle_tol
+    all_90 = (
+        abs(al - 90.0) <= angle_tol and abs(be - 90.0) <= angle_tol and abs(ga - 90.0) <= angle_tol
+    )
 
     if ab_eq and bc_eq and all_90:
         return "Pm-3m", "m-3m", 221
-    if ab_eq and abs(al - 90.0) <= angle_tol and abs(be - 90.0) <= angle_tol and abs(ga - 120.0) <= angle_tol:
+    if (
+        ab_eq
+        and abs(al - 90.0) <= angle_tol
+        and abs(be - 90.0) <= angle_tol
+        and abs(ga - 120.0) <= angle_tol
+    ):
         return "P6/mmm", "6/mmm", 191
     if ab_eq and all_90:
         return "P4/mmm", "4/mmm", 123
@@ -452,24 +466,35 @@ def _pure_numpy_surface_slab(
     R = np.vstack([e1, e2, e3])
 
     rep_syms, rep_coords, _ = replicate_supercell(
-        symbols, coords, unit_cell, nx=max(2, layers), ny=max(2, layers), nz=max(2, layers), remove_duplicates=True
+        symbols,
+        coords,
+        unit_cell,
+        nx=max(2, layers),
+        ny=max(2, layers),
+        nz=max(2, layers),
+        remove_duplicates=True,
     )
     proj = rep_coords @ R.T
     slab_thickness = layers * d_spacing
     c_len = slab_thickness + 2.0 * max(1.0, vacuum)
 
-    slab_basis = np.array([
-        [a_len, 0.0, 0.0],
-        [b_len * cos_gamma, b_len * np.sin(np.radians(gamma_deg)), 0.0],
-        [0.0, 0.0, c_len],
-    ])
+    slab_basis = np.array(
+        [
+            [a_len, 0.0, 0.0],
+            [b_len * cos_gamma, b_len * np.sin(np.radians(gamma_deg)), 0.0],
+            [0.0, 0.0, c_len],
+        ]
+    )
     inv_basis = np.linalg.inv(slab_basis)
     frac = proj @ inv_basis
 
     mask = (
-        (frac[:, 0] >= -1e-4) & (frac[:, 0] < 1.0 - 1e-4) &
-        (frac[:, 1] >= -1e-4) & (frac[:, 1] < 1.0 - 1e-4) &
-        (proj[:, 2] >= -1e-3) & (proj[:, 2] <= slab_thickness + 1e-3)
+        (frac[:, 0] >= -1e-4)
+        & (frac[:, 0] < 1.0 - 1e-4)
+        & (frac[:, 1] >= -1e-4)
+        & (frac[:, 1] < 1.0 - 1e-4)
+        & (proj[:, 2] >= -1e-3)
+        & (proj[:, 2] <= slab_thickness + 1e-3)
     )
     sel_indices = np.nonzero(mask)[0]
     if len(sel_indices) == 0:
@@ -551,4 +576,3 @@ def build_surface_slab(
     )
 
     return slab_syms, slab_coords, new_uc
-

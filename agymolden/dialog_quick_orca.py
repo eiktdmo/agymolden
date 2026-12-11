@@ -21,7 +21,7 @@ COURSE_PRESETS = [
         "basis": "",
         "job": "Opt",
         "desc": "Extremely fast geometry optimization for large molecules using Grimme's xTB method.",
-        "icon": "⚡"
+        "icon": "⚡",
     },
     {
         "name": "🌐 Molecular Orbitals / HOMO-LUMO (B3LYP / def2-SVP SP)",
@@ -30,7 +30,7 @@ COURSE_PRESETS = [
         "basis": "def2-SVP",
         "job": "SP",
         "desc": "Single point energy to calculate molecular orbital energies, HOMO-LUMO gap, and dipole moment.",
-        "icon": "🌐"
+        "icon": "🌐",
     },
     {
         "name": "⚡ Geometry Optimization (B3LYP / def2-SVP)",
@@ -39,7 +39,7 @@ COURSE_PRESETS = [
         "basis": "def2-SVP",
         "job": "Opt",
         "desc": "Standard ground-state geometry optimization. Finds the minimum energy structure.",
-        "icon": "📐"
+        "icon": "📐",
     },
     {
         "name": "🎵 Vibrations & IR Spectrum (B3LYP / def2-SVP Freq)",
@@ -48,7 +48,7 @@ COURSE_PRESETS = [
         "basis": "def2-SVP",
         "job": "Opt Freq",
         "desc": "Optimizes geometry and computes harmonic vibrational frequencies and IR intensities.",
-        "icon": "🎵"
+        "icon": "🎵",
     },
     {
         "name": "🌌 Anions & Diffuse Orbitals (ma-def2-SVP)",
@@ -57,7 +57,7 @@ COURSE_PRESETS = [
         "basis": "ma-def2-SVP",
         "job": "Opt",
         "desc": "Minimally augmented diffuse basis set for anions, Rydberg states, and bound positron species.",
-        "icon": "🌌"
+        "icon": "🌌",
     },
     {
         "name": "⚡ Transition State Search (OptTS + NumFreq)",
@@ -66,7 +66,7 @@ COURSE_PRESETS = [
         "basis": "def2-SVP",
         "job": "OptTS NumFreq",
         "desc": "Optimizes to a first-order saddle point transition state and calculates frequencies to confirm 1 imaginary mode.",
-        "icon": "⚡"
+        "icon": "⚡",
     },
     {
         "name": "🛠️ Custom Route Line",
@@ -75,8 +75,8 @@ COURSE_PRESETS = [
         "basis": "6-31G*",
         "job": "Opt",
         "desc": "Specify your own custom ORCA keywords (e.g. ! wB97X-D3 def2-TZVP).",
-        "icon": "✏️"
-    }
+        "icon": "✏️",
+    },
 ]
 
 ORCA_METHODS = [
@@ -141,10 +141,16 @@ ORCA_JOBS = [
 class QuickOrcaDialog(QtWidgets.QDialog):
     """Rich interactive modal dialog for setting up and running ORCA calculations."""
 
-    def __init__(self, parent: Optional[QtWidgets.QWidget], zatoms: List[ZAtom], coords: Optional[np.ndarray] = None):
+    def __init__(
+        self,
+        parent: Optional[QtWidgets.QWidget],
+        zatoms: List[ZAtom],
+        coords: Optional[np.ndarray] = None,
+    ):
         super().__init__(parent if isinstance(parent, QtWidgets.QWidget) else None)
         self.setWindowTitle("🚀 ORCA Quantum Chemistry Studio & Input Generator")
         from .theme import fit_dialog_to_screen
+
         fit_dialog_to_screen(self, 780, 900, full_height=True)
         self.zatoms = zatoms
         self.coords = coords
@@ -169,8 +175,12 @@ class QuickOrcaDialog(QtWidgets.QDialog):
 
         btn_full_studio = QtWidgets.QPushButton("🎛️ Full Multi-Code QM Studio...")
         btn_full_studio.setMinimumHeight(28)
-        btn_full_studio.setStyleSheet("background-color: #4f46e5; color: white; padding: 5px 10px; font-size: 11px; font-weight: bold;")
-        btn_full_studio.setToolTip("Switch to the advanced multi-tab GaussView-style QM generator (Gaussian, ORCA, PySCF, xTB)")
+        btn_full_studio.setStyleSheet(
+            "background-color: #4f46e5; color: white; padding: 5px 10px; font-size: 11px; font-weight: bold;"
+        )
+        btn_full_studio.setToolTip(
+            "Switch to the advanced multi-tab GaussView-style QM generator (Gaussian, ORCA, PySCF, xTB)"
+        )
         btn_full_studio.clicked.connect(self._on_switch_to_full_studio)
         hdr_layout.addWidget(btn_full_studio, 0, QtCore.Qt.AlignmentFlag.AlignTop)
         layout.addLayout(hdr_layout)
@@ -187,7 +197,9 @@ class QuickOrcaDialog(QtWidgets.QDialog):
 
         # 1. Theory & Basis Section
         grp_theory = QtWidgets.QGroupBox("1. Method, Basis Set && Job Type")
-        grp_theory.setSizePolicy(QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Minimum)
+        grp_theory.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Minimum
+        )
         theory_grid = QtWidgets.QGridLayout(grp_theory)
         theory_grid.setVerticalSpacing(8)
         theory_grid.setHorizontalSpacing(10)
@@ -230,7 +242,9 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         basis_row.addWidget(self.combo_basis, 1)
 
         self.btn_browse_basis = QtWidgets.QPushButton("🔍 Browse BSE...")
-        self.btn_browse_basis.setToolTip("Open Smart Basis Set Selector (Basis Set Exchange + STO/Pople/def2/Dunning catalog)")
+        self.btn_browse_basis.setToolTip(
+            "Open Smart Basis Set Selector (Basis Set Exchange + STO/Pople/def2/Dunning catalog)"
+        )
         self.btn_browse_basis.clicked.connect(self._on_browse_basis)
         basis_row.addWidget(self.btn_browse_basis)
         theory_grid.addLayout(basis_row, 2, 1)
@@ -252,7 +266,9 @@ class QuickOrcaDialog(QtWidgets.QDialog):
 
         # 2. Environment (Solvent & Dispersion)
         grp_env = QtWidgets.QGroupBox("2. Environment && Dispersion")
-        grp_env.setSizePolicy(QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Minimum)
+        grp_env.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Minimum
+        )
         env_grid = QtWidgets.QGridLayout(grp_env)
         env_grid.setVerticalSpacing(8)
         env_grid.setHorizontalSpacing(10)
@@ -260,11 +276,20 @@ class QuickOrcaDialog(QtWidgets.QDialog):
 
         env_grid.addWidget(QtWidgets.QLabel("Solvent (CPCM):"), 0, 0)
         self.combo_solvent = QtWidgets.QComboBox()
-        self.combo_solvent.addItems([
-            "None (Gas Phase)", "Water (CPCM)", "Dichloromethane (CPCM)",
-            "Acetonitrile (CPCM)", "Chloroform (CPCM)", "DMSO (CPCM)",
-            "THF (CPCM)", "Toluene (CPCM)", "Ethanol (CPCM)", "Methanol (CPCM)"
-        ])
+        self.combo_solvent.addItems(
+            [
+                "None (Gas Phase)",
+                "Water (CPCM)",
+                "Dichloromethane (CPCM)",
+                "Acetonitrile (CPCM)",
+                "Chloroform (CPCM)",
+                "DMSO (CPCM)",
+                "THF (CPCM)",
+                "Toluene (CPCM)",
+                "Ethanol (CPCM)",
+                "Methanol (CPCM)",
+            ]
+        )
         self.combo_solvent.currentIndexChanged.connect(self._on_combo_options_changed)
         env_grid.addWidget(self.combo_solvent, 0, 1)
 
@@ -278,12 +303,18 @@ class QuickOrcaDialog(QtWidgets.QDialog):
 
         # 3. Properties to Calculate
         grp_props = QtWidgets.QGroupBox("3. Properties && Wavefunction Output")
-        grp_props.setSizePolicy(QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Minimum)
+        grp_props.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Minimum
+        )
         props_layout = QtWidgets.QGridLayout(grp_props)
         props_layout.setVerticalSpacing(4)
 
-        self.chk_molden = QtWidgets.QCheckBox("📁 Auto-Generate Molden File (.molden.input / .molden)")
-        self.chk_molden.setToolTip("Automatically run orca_2mkl upon completion to generate .molden.input / .molden file for 3D orbital, ESP, and property analysis")
+        self.chk_molden = QtWidgets.QCheckBox(
+            "📁 Auto-Generate Molden File (.molden.input / .molden)"
+        )
+        self.chk_molden.setToolTip(
+            "Automatically run orca_2mkl upon completion to generate .molden.input / .molden file for 3D orbital, ESP, and property analysis"
+        )
         self.chk_molden.setChecked(True)
         props_layout.addWidget(self.chk_molden, 0, 0)
 
@@ -295,14 +326,20 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         self.chk_polar.toggled.connect(self._on_combo_options_changed)
         props_layout.addWidget(self.chk_polar, 1, 0)
 
-        self.chk_mo_cubes = QtWidgets.QCheckBox("🌐 Export Frontier Orbitals (HOMO & LUMO Cube Files)")
-        self.chk_mo_cubes.setToolTip("Appends %plots Format Cube; mo(\"homo.cube\", ...); mo(\"lumo.cube\", ...); end to evaluate 3D MO cube grids")
+        self.chk_mo_cubes = QtWidgets.QCheckBox(
+            "🌐 Export Frontier Orbitals (HOMO & LUMO Cube Files)"
+        )
+        self.chk_mo_cubes.setToolTip(
+            'Appends %plots Format Cube; mo("homo.cube", ...); mo("lumo.cube", ...); end to evaluate 3D MO cube grids'
+        )
         self.chk_mo_cubes.setChecked(False)
         self.chk_mo_cubes.toggled.connect(self._update_deck_preview)
         props_layout.addWidget(self.chk_mo_cubes, 1, 1)
 
         self.chk_esp = QtWidgets.QCheckBox("⚡ Calculate Electrostatic Potential (ESP)")
-        self.chk_esp.setToolTip("Request ESP analysis via Molden orca_2mkl conversion and companion grid generation")
+        self.chk_esp.setToolTip(
+            "Request ESP analysis via Molden orca_2mkl conversion and companion grid generation"
+        )
         self.chk_esp.setChecked(False)
         self.chk_esp.toggled.connect(self._update_deck_preview)
         props_layout.addWidget(self.chk_esp, 2, 0)
@@ -320,7 +357,9 @@ class QuickOrcaDialog(QtWidgets.QDialog):
 
         # 4. Molecule State & Resources
         grp_state = QtWidgets.QGroupBox("4. Electronic State && Hardware Resources")
-        grp_state.setSizePolicy(QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Minimum)
+        grp_state.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Minimum
+        )
         state_grid = QtWidgets.QGridLayout(grp_state)
         state_grid.setVerticalSpacing(6)
 
@@ -400,8 +439,17 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         row_route.addWidget(self.txt_route, 1)
         opts_layout.addLayout(row_route)
 
-        for cb in (self.combo_job, self.combo_method, self.combo_basis, self.combo_grid, self.combo_solvent, self.combo_dispersion):
-            cb.setSizeAdjustPolicy(QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        for cb in (
+            self.combo_job,
+            self.combo_method,
+            self.combo_basis,
+            self.combo_grid,
+            self.combo_solvent,
+            self.combo_dispersion,
+        ):
+            cb.setSizeAdjustPolicy(
+                QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+            )
             cb.setMinimumContentsLength(22)
             cb.setMinimumHeight(30)
             cb.view().setTextElideMode(QtCore.Qt.TextElideMode.ElideNone)
@@ -421,7 +469,9 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         prev_layout = QtWidgets.QVBoxLayout(tab_preview)
         prev_layout.setSpacing(8)
 
-        lbl_prev_info = QtWidgets.QLabel("Full ORCA input deck (*.inp) generated from your current configuration:")
+        lbl_prev_info = QtWidgets.QLabel(
+            "Full ORCA input deck (*.inp) generated from your current configuration:"
+        )
         lbl_prev_info.setStyleSheet("color: #94a3b8; font-size: 11px;")
         prev_layout.addWidget(lbl_prev_info)
 
@@ -435,11 +485,15 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         btn_copy_deck.clicked.connect(self._on_copy_deck)
         row_prev_btns.addWidget(btn_copy_deck)
         self.btn_open_agemacs_prev = QtWidgets.QPushButton("🚀 Open Deck in Agemacs")
-        self.btn_open_agemacs_prev.setStyleSheet("background-color: #0d9488; color: white; font-weight: bold; padding: 4px 10px;")
+        self.btn_open_agemacs_prev.setStyleSheet(
+            "background-color: #0d9488; color: white; font-weight: bold; padding: 4px 10px;"
+        )
         self.btn_open_agemacs_prev.clicked.connect(self._on_open_deck_in_agemacs)
         row_prev_btns.addWidget(self.btn_open_agemacs_prev)
         btn_save_prev = QtWidgets.QPushButton("💾 Save Input Only...")
-        btn_save_prev.setStyleSheet("background-color: #059669; color: white; font-weight: bold; padding: 4px 10px;")
+        btn_save_prev.setStyleSheet(
+            "background-color: #059669; color: white; font-weight: bold; padding: 4px 10px;"
+        )
         btn_save_prev.clicked.connect(self._on_save_input_only)
         row_prev_btns.addWidget(btn_save_prev)
         row_prev_btns.addStretch()
@@ -465,7 +519,9 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         presets_layout.addWidget(self.combo_preset)
 
         self.lbl_preset_desc = QtWidgets.QLabel(COURSE_PRESETS[0]["desc"])
-        self.lbl_preset_desc.setStyleSheet("color: #475569; font-style: italic; font-size: 12px; padding: 6px;")
+        self.lbl_preset_desc.setStyleSheet(
+            "color: #475569; font-style: italic; font-size: 12px; padding: 6px;"
+        )
         self.lbl_preset_desc.setWordWrap(True)
         presets_layout.addWidget(self.lbl_preset_desc)
         presets_layout.addStretch()
@@ -493,11 +549,14 @@ class QuickOrcaDialog(QtWidgets.QDialog):
 
         # ORCA Executable / Route row (lets users paste, browse, or search anywhere on Linux/macOS/Win)
         from agymolden.qm_detect import detect_qm_executable, get_qm_route
+
         orca_init_info = detect_qm_executable("orca")
         orca_row = QtWidgets.QHBoxLayout()
         self.txt_orca_path = QtWidgets.QLineEdit(get_qm_route("orca"))
         self.txt_orca_path.setPlaceholderText(
-            orca_init_info.resolved_path if orca_init_info.found else "Auto-detect failed — paste path, Browse..., or click Search"
+            orca_init_info.resolved_path
+            if orca_init_info.found
+            else "Auto-detect failed — paste path, Browse..., or click Search"
         )
         self.txt_orca_path.setToolTip(
             "Path to the 'orca' executable (or its folder, or full launch command). Saved automatically."
@@ -511,7 +570,9 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         orca_row.addWidget(btn_orca_browse)
 
         btn_orca_search = QtWidgets.QPushButton("🔍 Search")
-        btn_orca_search.setToolTip("Search home directory, /opt, /usr/local, and system folders for ORCA")
+        btn_orca_search.setToolTip(
+            "Search home directory, /opt, /usr/local, and system folders for ORCA"
+        )
         btn_orca_search.clicked.connect(self._on_search_orca)
         orca_row.addWidget(btn_orca_search)
         bot_layout.addRow("ORCA Executable:", orca_row)
@@ -532,19 +593,27 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         btn_box.addWidget(btn_cancel)
 
         self.btn_open_agemacs = QtWidgets.QPushButton("🚀 Open in Agemacs")
-        self.btn_open_agemacs.setStyleSheet("background-color: #0d9488; color: white; font-weight: bold; padding: 6px 12px; border-radius: 4px;")
+        self.btn_open_agemacs.setStyleSheet(
+            "background-color: #0d9488; color: white; font-weight: bold; padding: 6px 12px; border-radius: 4px;"
+        )
         self.btn_open_agemacs.setToolTip("Open this ORCA input deck in Agemacs for editing")
         self.btn_open_agemacs.clicked.connect(self._on_open_deck_in_agemacs)
         btn_box.addWidget(self.btn_open_agemacs)
 
         self.btn_load_input = QtWidgets.QPushButton("📂 Load Input...")
-        self.btn_load_input.setToolTip("Load an existing ORCA input file (.inp) into the Deck Preview to modify or run")
+        self.btn_load_input.setToolTip(
+            "Load an existing ORCA input file (.inp) into the Deck Preview to modify or run"
+        )
         self.btn_load_input.clicked.connect(self._on_load_input)
         btn_box.addWidget(self.btn_load_input)
 
         self.btn_save_only = QtWidgets.QPushButton("💾 Save Input Only...")
-        self.btn_save_only.setStyleSheet("background-color: #059669; color: white; font-weight: bold; padding: 6px 12px; border-radius: 4px;")
-        self.btn_save_only.setToolTip("Save this ORCA input file (.inp) to disk to run outside AgyMol (e.g. on an HPC cluster or terminal) without launching ORCA locally")
+        self.btn_save_only.setStyleSheet(
+            "background-color: #059669; color: white; font-weight: bold; padding: 6px 12px; border-radius: 4px;"
+        )
+        self.btn_save_only.setToolTip(
+            "Save this ORCA input file (.inp) to disk to run outside AgyMol (e.g. on an HPC cluster or terminal) without launching ORCA locally"
+        )
         self.btn_save_only.clicked.connect(self._on_save_input_only)
         btn_box.addWidget(self.btn_save_only)
 
@@ -593,7 +662,10 @@ class QuickOrcaDialog(QtWidgets.QDialog):
 
     def _restore_last_calc_settings(self):
         """Restore settings from the previous ORCA calculation if stored."""
-        if os.environ.get("PYTEST_CURRENT_TEST") and os.environ.get("AGYMOLDEN_TEST_RESTORE_CALC") != "1":
+        if (
+            os.environ.get("PYTEST_CURRENT_TEST")
+            and os.environ.get("AGYMOLDEN_TEST_RESTORE_CALC") != "1"
+        ):
             return
         try:
             from agymolden.session_state import get_settings
@@ -603,7 +675,11 @@ class QuickOrcaDialog(QtWidgets.QDialog):
             try:
                 if not s.childKeys():
                     return
-                for combo, key in ((self.combo_job, "job"), (self.combo_method, "method"), (self.combo_grid, "grid")):
+                for combo, key in (
+                    (self.combo_job, "job"),
+                    (self.combo_method, "method"),
+                    (self.combo_grid, "grid"),
+                ):
                     val = s.value(key, None)
                     if val is not None:
                         idx = combo.findData(val)
@@ -618,7 +694,10 @@ class QuickOrcaDialog(QtWidgets.QDialog):
                         self.combo_basis.setCurrentIndex(idx)
                     else:
                         self.combo_basis.setCurrentText(str(basis_val))
-                for combo, key in ((self.combo_solvent, "solvent"), (self.combo_dispersion, "dispersion")):
+                for combo, key in (
+                    (self.combo_solvent, "solvent"),
+                    (self.combo_dispersion, "dispersion"),
+                ):
                     val = s.value(key, None)
                     if val is not None:
                         idx = combo.findText(str(val))
@@ -673,13 +752,17 @@ class QuickOrcaDialog(QtWidgets.QDialog):
             return
         for i in range(self.combo_basis.count()):
             data = str(self.combo_basis.itemData(i) or "")
-            if data.lower() == bs.lower() or self.combo_basis.itemText(i).split(" (")[0].strip().lower() == bs.lower():
+            if (
+                data.lower() == bs.lower()
+                or self.combo_basis.itemText(i).split(" (")[0].strip().lower() == bs.lower()
+            ):
                 self.combo_basis.setCurrentIndex(i)
                 return
         self.combo_basis.setEditText(bs)
 
     def _on_browse_basis(self):
         from .brorsen_builder.dialog_basis import SmartBasisDialog
+
         elements = [getattr(a, "symbol", "C") for a in self.zatoms] if self.zatoms else []
         dlg = SmartBasisDialog(self, elements=elements, current_basis=self._current_basis_value())
         if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted and dlg.selected_basis_name:
@@ -708,10 +791,14 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         self.combo_dispersion.setEnabled(not is_composite)
         if hasattr(self, "lbl_compat_info"):
             if is_composite:
-                self.lbl_compat_info.setText(f"ℹ️ {method} is a composite/tight-binding method with intrinsic basis set & dispersion.")
+                self.lbl_compat_info.setText(
+                    f"ℹ️ {method} is a composite/tight-binding method with intrinsic basis set & dispersion."
+                )
                 self.lbl_compat_info.setVisible(True)
             elif method == "DLPNO-CCSD(T)" and not str(basis).startswith("def2"):
-                self.lbl_compat_info.setText("💡 Tip: DLPNO-CCSD(T) performs best with Karlsruhe def2 basis sets (def2-TZVP / def2-QZVP).")
+                self.lbl_compat_info.setText(
+                    "💡 Tip: DLPNO-CCSD(T) performs best with Karlsruhe def2 basis sets (def2-TZVP / def2-QZVP)."
+                )
                 self.lbl_compat_info.setVisible(True)
             else:
                 self.lbl_compat_info.setVisible(False)
@@ -783,9 +870,19 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         # Check for MO cubes (valid ORCA %plots block syntax)
         if hasattr(self, "chk_mo_cubes") and self.chk_mo_cubes.isChecked():
             from .chemistry_checker import check_calculation_sanity
+
             symbols = [getattr(a, "symbol", "C") for a in self.zatoms]
-            c_check = self.coords if self.coords is not None and len(self.coords) == len(self.zatoms) else np.zeros((len(symbols), 3))
-            res_s = check_calculation_sanity(symbols, coords=c_check, charge=self.spn_charge.value(), multiplicity=self.spn_mult.value())
+            c_check = (
+                self.coords
+                if self.coords is not None and len(self.coords) == len(self.zatoms)
+                else np.zeros((len(symbols), 3))
+            )
+            res_s = check_calculation_sanity(
+                symbols,
+                coords=c_check,
+                charge=self.spn_charge.value(),
+                multiplicity=self.spn_mult.value(),
+            )
             n_elec = res_s.get("info", {}).get("n_electrons", 10)
             homo_idx = max(0, (n_elec // 2) - 1)
             lumo_idx = homo_idx + 1
@@ -806,6 +903,7 @@ class QuickOrcaDialog(QtWidgets.QDialog):
             c_use = self.coords
         elif self.zatoms:
             from .zmatrix import zmatrix_to_cartesian
+
             try:
                 c_use = zmatrix_to_cartesian(self.zatoms)
             except Exception:
@@ -870,10 +968,12 @@ class QuickOrcaDialog(QtWidgets.QDialog):
     def _run_preflight_sanity(self) -> dict:
         """Run chemistry_checker pre-flight sanity checks."""
         from .chemistry_checker import check_calculation_sanity
+
         symbols = [getattr(a, "symbol", "C") for a in self.zatoms]
         coords_arr = self.coords
         if coords_arr is None or len(coords_arr) != len(symbols):
             from .zmatrix import zmatrix_to_cartesian
+
             try:
                 coords_arr = zmatrix_to_cartesian(self.zatoms)
             except Exception:
@@ -892,6 +992,7 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         """Auto-adjust multiplicity parity when net charge changes, then re-validate."""
         if self.zatoms:
             from .chemistry_checker import predict_default_multiplicity
+
             symbols = [getattr(a, "symbol", "C") for a in self.zatoms]
             pred_mult = predict_default_multiplicity(symbols, self.spn_charge.value())
             if ((self.spn_mult.value() - 1) % 2) != ((pred_mult - 1) % 2):
@@ -903,7 +1004,9 @@ class QuickOrcaDialog(QtWidgets.QDialog):
     def _validate_charge_multiplicity(self):
         """Validates electron count parity, interatomic clashes, and basis suitability."""
         if not self.zatoms:
-            self.lbl_parity_warning.setText("<span style='color: #64748b;'>No molecule loaded</span>")
+            self.lbl_parity_warning.setText(
+                "<span style='color: #64748b;'>No molecule loaded</span>"
+            )
             return
 
         res = self._run_preflight_sanity()
@@ -913,7 +1016,11 @@ class QuickOrcaDialog(QtWidgets.QDialog):
 
         if res["errors"]:
             err_msg = res["errors"][0]
-            prefix = "⚠️ Spin mismatch / Pre-flight Error:" if "Spin state" in err_msg else "⚠️ Pre-flight Error:"
+            prefix = (
+                "⚠️ Spin mismatch / Pre-flight Error:"
+                if "Spin state" in err_msg
+                else "⚠️ Pre-flight Error:"
+            )
             self.lbl_parity_warning.setText(
                 f"<span style='color: #dc2626; font-weight: bold;'>{prefix}</span> "
                 f"<span style='color: #dc2626;'>{err_msg}</span>"
@@ -934,6 +1041,7 @@ class QuickOrcaDialog(QtWidgets.QDialog):
     def _get_default_working_dir() -> str:
         try:
             from agymolden.session_state import get_settings
+
             last_dir = str(get_settings("AgyMol").value("orca_last_dir", "") or "").strip()
             if last_dir and os.path.isdir(last_dir):
                 return last_dir
@@ -946,11 +1054,14 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         return cwd
 
     def _on_browse_dir(self):
-        d = QtWidgets.QFileDialog.getExistingDirectory(self, "Select Working Directory", self.txt_dir.text())
+        d = QtWidgets.QFileDialog.getExistingDirectory(
+            self, "Select Working Directory", self.txt_dir.text()
+        )
         if d:
             self.txt_dir.setText(d)
             try:
                 from agymolden.session_state import get_settings
+
                 get_settings("AgyMol").setValue("orca_last_dir", d)
             except Exception:
                 pass
@@ -958,14 +1069,20 @@ class QuickOrcaDialog(QtWidgets.QDialog):
     def _refresh_orca_status(self, info=None):
         if info is None:
             from agymolden.qm_detect import detect_qm_executable
-            info = detect_qm_executable("orca", custom_route=self.txt_orca_path.text().strip() or None)
+
+            info = detect_qm_executable(
+                "orca", custom_route=self.txt_orca_path.text().strip() or None
+            )
         if info.found:
-            self.lbl_orca_status.setText(f"<span style='color: #16a34a; font-weight: bold;'>{info.message}</span>")
+            self.lbl_orca_status.setText(
+                f"<span style='color: #16a34a; font-weight: bold;'>{info.message}</span>"
+            )
         else:
             self.lbl_orca_status.setText(f"<span style='color: #d97706;'>{info.message}</span>")
 
     def _on_orca_path_changed(self, text: str):
         from agymolden.qm_detect import detect_qm_executable, save_qm_route
+
         save_qm_route("orca", text.strip())
         info = detect_qm_executable("orca", custom_route=text.strip() or None)
         self._refresh_orca_status(info)
@@ -981,6 +1098,7 @@ class QuickOrcaDialog(QtWidgets.QDialog):
 
     def _on_search_orca(self):
         from agymolden.qm_detect import search_qm_executable_anywhere
+
         QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.CursorShape.WaitCursor)
         try:
             matches = search_qm_executable_anywhere("orca", timeout_sec=5.0)
@@ -1010,12 +1128,17 @@ class QuickOrcaDialog(QtWidgets.QDialog):
             )
 
     def _on_run_clicked(self):
-        has_deck = hasattr(self, "txt_deck_preview") and bool(self.txt_deck_preview.toPlainText().strip())
+        has_deck = hasattr(self, "txt_deck_preview") and bool(
+            self.txt_deck_preview.toPlainText().strip()
+        )
         if not self.zatoms and not has_deck:
-            QtWidgets.QMessageBox.warning(self, "No Molecule", "Please build or load a molecule first before running ORCA.")
+            QtWidgets.QMessageBox.warning(
+                self, "No Molecule", "Please build or load a molecule first before running ORCA."
+            )
             return
 
         from agymolden.qm_detect import detect_qm_executable, get_qm_route
+
         info = detect_qm_executable("orca", custom_route=self.txt_orca_path.text().strip() or None)
         if not info.found:
             msg = (
@@ -1030,16 +1153,23 @@ class QuickOrcaDialog(QtWidgets.QDialog):
             dlg_box.setWindowTitle("ORCA Not Detected")
             dlg_box.setIcon(QtWidgets.QMessageBox.Icon.Warning)
             dlg_box.setText(msg)
-            btn_cfg = dlg_box.addButton("⚙️ Configure Route...", QtWidgets.QMessageBox.ButtonRole.ActionRole)
-            btn_save = dlg_box.addButton("💾 Save Input Only", QtWidgets.QMessageBox.ButtonRole.AcceptRole)
+            btn_cfg = dlg_box.addButton(
+                "⚙️ Configure Route...", QtWidgets.QMessageBox.ButtonRole.ActionRole
+            )
+            btn_save = dlg_box.addButton(
+                "💾 Save Input Only", QtWidgets.QMessageBox.ButtonRole.AcceptRole
+            )
             btn_cancel = dlg_box.addButton("Cancel", QtWidgets.QMessageBox.ButtonRole.RejectRole)
             dlg_box.exec()
 
             if dlg_box.clickedButton() == btn_cfg:
                 from agymolden.qm_detect import QMEnginesStatusDialog
+
                 QMEnginesStatusDialog.show_dialog(self)
                 self.txt_orca_path.setText(get_qm_route("orca"))
-                info = detect_qm_executable("orca", custom_route=self.txt_orca_path.text().strip() or None)
+                info = detect_qm_executable(
+                    "orca", custom_route=self.txt_orca_path.text().strip() or None
+                )
                 self._refresh_orca_status(info)
                 if not info.found:
                     return
@@ -1071,12 +1201,18 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         target_dir = self.txt_dir.text().strip() or os.path.abspath(".")
         target_path = os.path.join(target_dir, fname)
 
-        content = self.txt_deck_preview.toPlainText() if hasattr(self, "txt_deck_preview") else self._generate_deck_content()
+        content = (
+            self.txt_deck_preview.toPlainText()
+            if hasattr(self, "txt_deck_preview")
+            else self._generate_deck_content()
+        )
         try:
             with open(target_path, "w", encoding="utf-8") as f:
                 f.write(content)
         except Exception as e:
-            QtWidgets.QMessageBox.critical(self, "Save Error", f"Could not write ORCA input file:\n{e}")
+            QtWidgets.QMessageBox.critical(
+                self, "Save Error", f"Could not write ORCA input file:\n{e}"
+            )
             return
 
         self._save_last_calc_settings()
@@ -1088,12 +1224,18 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         from .companion import send_text_to_agemacs
 
         self._save_last_calc_settings()
-        fname = (self.txt_filename.text().strip() or "orca_calc.inp")
+        fname = self.txt_filename.text().strip() or "orca_calc.inp"
         if not fname.endswith(".inp"):
             fname += ".inp"
-        content = self.txt_deck_preview.toPlainText() if hasattr(self, "txt_deck_preview") else self._generate_deck_content()
+        content = (
+            self.txt_deck_preview.toPlainText()
+            if hasattr(self, "txt_deck_preview")
+            else self._generate_deck_content()
+        )
         if not send_text_to_agemacs(fname, content, self):
-            QtWidgets.QMessageBox.information(self, "Open in Agemacs", "Could not launch 'agemacs'.")
+            QtWidgets.QMessageBox.information(
+                self, "Open in Agemacs", "Could not launch 'agemacs'."
+            )
 
     def _on_load_input(self):
         """Load an existing ORCA input file (.inp) into the Deck Preview for editing or running."""
@@ -1140,12 +1282,18 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         if not path.endswith(".inp"):
             path += ".inp"
 
-        content = self.txt_deck_preview.toPlainText() if hasattr(self, "txt_deck_preview") else self._generate_deck_content()
+        content = (
+            self.txt_deck_preview.toPlainText()
+            if hasattr(self, "txt_deck_preview")
+            else self._generate_deck_content()
+        )
         try:
             with open(path, "w", encoding="utf-8") as fh:
                 fh.write(content)
         except Exception as e:
-            QtWidgets.QMessageBox.critical(self, "Save Error", f"Could not write ORCA input file:\n{e}")
+            QtWidgets.QMessageBox.critical(
+                self, "Save Error", f"Could not write ORCA input file:\n{e}"
+            )
             return None
 
         chosen_dir = os.path.dirname(os.path.abspath(path))
@@ -1155,6 +1303,7 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         self._save_last_calc_settings()
         try:
             from agymolden.session_state import get_settings
+
             get_settings("AgyMol").setValue("orca_last_dir", chosen_dir)
         except Exception:
             pass

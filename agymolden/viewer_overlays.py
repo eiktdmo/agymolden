@@ -21,7 +21,11 @@ class ViewerOverlaysMixin:
         charges_arr: Optional[np.ndarray],
     ) -> None:
         # Rubber-band selection rectangle
-        if getattr(self, "band_active", False) and self.band_start is not None and self.band_current is not None:
+        if (
+            getattr(self, "band_active", False)
+            and self.band_start is not None
+            and self.band_current is not None
+        ):
             bp = QtGui.QPainter(self)
             bp.setPen(QtGui.QPen(QtGui.QColor(80, 190, 255), 1, QtCore.Qt.PenStyle.DashLine))
             bp.setBrush(QtGui.QColor(80, 190, 255, 45))
@@ -29,8 +33,12 @@ class ViewerOverlaysMixin:
             bp.end()
 
         # 4. Render 2D overlays (Atom labels & indices, active status banners, selection rings)
-        is_white_vp = (getattr(self, "bg_color_mode", "dark") == "white")
-        has_selection = (self.selected_atom_idx is not None) or bool(self.multi_selected) or (self.selected_bond is not None)
+        is_white_vp = getattr(self, "bg_color_mode", "dark") == "white"
+        has_selection = (
+            (self.selected_atom_idx is not None)
+            or bool(self.multi_selected)
+            or (self.selected_bond is not None)
+        )
         frozen_set = set(getattr(self, "frozen_atoms", set()) or set())
         surface_extrema = []
         for s in active_surfaces:
@@ -48,7 +56,10 @@ class ViewerOverlaysMixin:
             or getattr(self, "show_bond_lengths", False)
             or getattr(self, "show_axis_triad", True)
             or getattr(self, "show_scale_bar", False)
-            or (getattr(self, "show_unit_cell", True) and getattr(self, "unit_cell", None) is not None)
+            or (
+                getattr(self, "show_unit_cell", True)
+                and getattr(self, "unit_cell", None) is not None
+            )
             or self.vibrating
             or self.partial_reorder_mode
             or self.reordering_active
@@ -67,10 +78,13 @@ class ViewerOverlaysMixin:
             h = self.height()
 
             # Render Periodic Boundary Conditions (PBC) Unit Cell wireframe & axis labels
-            if getattr(self, "show_unit_cell", True) and getattr(self, "unit_cell", None) is not None:
+            if (
+                getattr(self, "show_unit_cell", True)
+                and getattr(self, "unit_cell", None) is not None
+            ):
                 uc = self.unit_cell
                 edges = uc.get_box_edges() if hasattr(uc, "get_box_edges") else []
-                is_white_vp = (self.bg_color_mode == "white" and not self.transparent_bg)
+                is_white_vp = self.bg_color_mode == "white" and not self.transparent_bg
 
                 pen_a = QtGui.QPen(QtGui.QColor("#ef4444"), 2.2)
                 pen_b = QtGui.QPen(QtGui.QColor("#10b981"), 2.2)
@@ -83,8 +97,12 @@ class ViewerOverlaysMixin:
 
                 origin_pt = getattr(uc, "origin", (0.0, 0.0, 0.0))
                 for start_pt, end_pt, ax_label in edges:
-                    p4_s = mvp * QtGui.QVector4D(float(start_pt[0]), float(start_pt[1]), float(start_pt[2]), 1.0)
-                    p4_e = mvp * QtGui.QVector4D(float(end_pt[0]), float(end_pt[1]), float(end_pt[2]), 1.0)
+                    p4_s = mvp * QtGui.QVector4D(
+                        float(start_pt[0]), float(start_pt[1]), float(start_pt[2]), 1.0
+                    )
+                    p4_e = mvp * QtGui.QVector4D(
+                        float(end_pt[0]), float(end_pt[1]), float(end_pt[2]), 1.0
+                    )
                     if p4_s.w() <= 0.05 or p4_e.w() <= 0.05:
                         continue
                     ndc_s = p4_s / p4_s.w()
@@ -121,9 +139,9 @@ class ViewerOverlaysMixin:
             # Render glowing high-contrast selection rings & frozen constraint rings around atoms
             if (has_selection or bool(frozen_set)) and len(render_coords) == len(self.symbols):
                 for i in range(len(self.symbols)):
-                    is_prim = (i == self.selected_atom_idx)
-                    is_multi = (i in self.multi_selected)
-                    is_froz = (i in frozen_set)
+                    is_prim = i == self.selected_atom_idx
+                    is_multi = i in self.multi_selected
+                    is_froz = i in frozen_set
                     if not (is_prim or is_multi or is_froz):
                         continue
                     pos = render_coords[i]
@@ -139,7 +157,9 @@ class ViewerOverlaysMixin:
                     painter.setBrush(QtCore.Qt.BrushStyle.NoBrush)
                     if is_froz:
                         # Frozen atom constraint halo (dashed icy blue-violet ring)
-                        froz_pen = QtGui.QPen(QtGui.QColor(99, 102, 241, 215), 2.2, QtCore.Qt.PenStyle.DashLine)
+                        froz_pen = QtGui.QPen(
+                            QtGui.QColor(99, 102, 241, 215), 2.2, QtCore.Qt.PenStyle.DashLine
+                        )
                         painter.setPen(froz_pen)
                         painter.drawEllipse(QtCore.QPoint(sx, sy), int(r_px + 9), int(r_px + 9))
                     if is_prim:
@@ -176,8 +196,12 @@ class ViewerOverlaysMixin:
                 if 0 <= drag_i < len(render_coords):
                     curr_pt = render_coords[drag_i]
                     orig_pt = self.atom_move_drag_start_coord
-                    p4_curr = mvp * QtGui.QVector4D(float(curr_pt[0]), float(curr_pt[1]), float(curr_pt[2]), 1.0)
-                    p4_orig = mvp * QtGui.QVector4D(float(orig_pt[0]), float(orig_pt[1]), float(orig_pt[2]), 1.0)
+                    p4_curr = mvp * QtGui.QVector4D(
+                        float(curr_pt[0]), float(curr_pt[1]), float(curr_pt[2]), 1.0
+                    )
+                    p4_orig = mvp * QtGui.QVector4D(
+                        float(orig_pt[0]), float(orig_pt[1]), float(orig_pt[2]), 1.0
+                    )
                     if p4_curr.w() > 0.05 and p4_orig.w() > 0.05:
                         ndc_c = p4_curr / p4_curr.w()
                         ndc_o = p4_orig / p4_orig.w()
@@ -201,7 +225,14 @@ class ViewerOverlaysMixin:
 
                             # Draw origin anchor ring
                             painter.setBrush(QtCore.Qt.BrushStyle.NoBrush)
-                            painter.setPen(QtGui.QPen(QtGui.QColor(strain_col.red(), strain_col.green(), strain_col.blue(), 180), 1.5))
+                            painter.setPen(
+                                QtGui.QPen(
+                                    QtGui.QColor(
+                                        strain_col.red(), strain_col.green(), strain_col.blue(), 180
+                                    ),
+                                    1.5,
+                                )
+                            )
                             painter.drawEllipse(QtCore.QPoint(so_x, so_y), 6, 6)
 
                             # Strain badge at midpoint
@@ -220,7 +251,12 @@ class ViewerOverlaysMixin:
 
             if self.show_labels or self.show_indices or self.show_charges or bool(frozen_set):
                 for i, (sym, pos) in enumerate(zip(self.symbols, render_coords)):
-                    if not (self.show_labels or self.show_indices or self.show_charges or (i in frozen_set)):
+                    if not (
+                        self.show_labels
+                        or self.show_indices
+                        or self.show_charges
+                        or (i in frozen_set)
+                    ):
                         continue
                     p4 = mvp * QtGui.QVector4D(float(pos[0]), float(pos[1]), float(pos[2]), 1.0)
                     if p4.w() <= 0.05:
@@ -235,18 +271,20 @@ class ViewerOverlaysMixin:
                             order_num = self.reorder_list.index(i) + 1
                             label_text = f"#{order_num} ({sym})"
                         else:
-                            label_text = f"{sym}{i+1}"
+                            label_text = f"{sym}{i + 1}"
                     elif self.show_labels and self.show_indices:
-                        label_text = f"{sym}{i+1}"
+                        label_text = f"{sym}{i + 1}"
                     elif self.show_labels:
                         label_text = sym
                     elif self.show_indices:
-                        label_text = f"{i+1}"
+                        label_text = f"{i + 1}"
                     if self.show_charges and charges_arr is not None and i < len(charges_arr):
                         q_str = f"{charges_arr[i]:+.2f}e"
                         label_text = f"{label_text} ({q_str})" if label_text else q_str
                     if i in frozen_set:
-                        label_text = f"{label_text} 🔒".strip() if label_text else f"{sym}{i+1} 🔒"
+                        label_text = (
+                            f"{label_text} 🔒".strip() if label_text else f"{sym}{i + 1} 🔒"
+                        )
 
                     # Role tag when feature box is clicked in Z-Matrix
                     if i in self.highlighted_feature_atoms:
@@ -254,60 +292,130 @@ class ViewerOverlaysMixin:
                         label_text = f"[{role_name}] {label_text}"
 
                     # Text pill styling: high-contrast background and crisp border adapted to dark/white viewport
-                    is_white_vp = (getattr(self, "bg_color_mode", "dark") == "white")
+                    is_white_vp = getattr(self, "bg_color_mode", "dark") == "white"
                     if is_white_vp:
                         bg_color = QtGui.QColor(248, 250, 252, 235)  # Light porcelain background
                         border_color = QtGui.QColor("#0284c7")
-                        text_color = QtGui.QColor("#0f172a")          # Deep charcoal
+                        text_color = QtGui.QColor("#0f172a")  # Deep charcoal
                     else:
-                        bg_color = QtGui.QColor(15, 23, 42, 220)      # Dark slate semi-transparent
+                        bg_color = QtGui.QColor(15, 23, 42, 220)  # Dark slate semi-transparent
                         border_color = QtGui.QColor("#38bdf8")
                         text_color = QtGui.QColor("#ffffff")
 
                     if self.partial_reorder_mode and i in self.partial_reorder_picks:
                         step_idx = self.partial_reorder_picks.index(i)
-                        role = ["Target", "Bond", "Angle", "Dihedral"][step_idx] if step_idx < 4 else f"#{step_idx+1}"
-                        label_text = f"[{role}] {sym}{i+1}"
-                        text_color = QtGui.QColor("#854d0e") if is_white_vp else QtGui.QColor("#fef08a")
-                        border_color = QtGui.QColor("#d97706") if is_white_vp else QtGui.QColor("#f59e0b")
-                        bg_color = QtGui.QColor(254, 243, 199, 240) if is_white_vp else QtGui.QColor(69, 26, 3, 230)
+                        role = (
+                            ["Target", "Bond", "Angle", "Dihedral"][step_idx]
+                            if step_idx < 4
+                            else f"#{step_idx + 1}"
+                        )
+                        label_text = f"[{role}] {sym}{i + 1}"
+                        text_color = (
+                            QtGui.QColor("#854d0e") if is_white_vp else QtGui.QColor("#fef08a")
+                        )
+                        border_color = (
+                            QtGui.QColor("#d97706") if is_white_vp else QtGui.QColor("#f59e0b")
+                        )
+                        bg_color = (
+                            QtGui.QColor(254, 243, 199, 240)
+                            if is_white_vp
+                            else QtGui.QColor(69, 26, 3, 230)
+                        )
                     elif i in self.highlighted_feature_atoms:
                         role = self.highlighted_feature_atoms[i]
                         if role == "target":
-                            text_color = QtGui.QColor("#854d0e") if is_white_vp else QtGui.QColor("#fef08a")
-                            border_color = QtGui.QColor("#ca8a04") if is_white_vp else QtGui.QColor("#eab308")
-                            bg_color = QtGui.QColor(254, 249, 195, 240) if is_white_vp else QtGui.QColor(50, 40, 5, 235)
+                            text_color = (
+                                QtGui.QColor("#854d0e") if is_white_vp else QtGui.QColor("#fef08a")
+                            )
+                            border_color = (
+                                QtGui.QColor("#ca8a04") if is_white_vp else QtGui.QColor("#eab308")
+                            )
+                            bg_color = (
+                                QtGui.QColor(254, 249, 195, 240)
+                                if is_white_vp
+                                else QtGui.QColor(50, 40, 5, 235)
+                            )
                         elif role == "bond":
-                            text_color = QtGui.QColor("#0e7490") if is_white_vp else QtGui.QColor("#a5f3fc")
-                            border_color = QtGui.QColor("#0891b2") if is_white_vp else QtGui.QColor("#06b6d4")
-                            bg_color = QtGui.QColor(207, 250, 254, 240) if is_white_vp else QtGui.QColor(8, 47, 73, 235)
+                            text_color = (
+                                QtGui.QColor("#0e7490") if is_white_vp else QtGui.QColor("#a5f3fc")
+                            )
+                            border_color = (
+                                QtGui.QColor("#0891b2") if is_white_vp else QtGui.QColor("#06b6d4")
+                            )
+                            bg_color = (
+                                QtGui.QColor(207, 250, 254, 240)
+                                if is_white_vp
+                                else QtGui.QColor(8, 47, 73, 235)
+                            )
                         elif role == "angle":
-                            text_color = QtGui.QColor("#86198f") if is_white_vp else QtGui.QColor("#f5d0fe")
-                            border_color = QtGui.QColor("#a21caf") if is_white_vp else QtGui.QColor("#c026d3")
-                            bg_color = QtGui.QColor(250, 232, 255, 240) if is_white_vp else QtGui.QColor(59, 7, 100, 235)
+                            text_color = (
+                                QtGui.QColor("#86198f") if is_white_vp else QtGui.QColor("#f5d0fe")
+                            )
+                            border_color = (
+                                QtGui.QColor("#a21caf") if is_white_vp else QtGui.QColor("#c026d3")
+                            )
+                            bg_color = (
+                                QtGui.QColor(250, 232, 255, 240)
+                                if is_white_vp
+                                else QtGui.QColor(59, 7, 100, 235)
+                            )
                         elif role == "dihedral":
-                            text_color = QtGui.QColor("#9a3412") if is_white_vp else QtGui.QColor("#fed7aa")
-                            border_color = QtGui.QColor("#ea580c") if is_white_vp else QtGui.QColor("#f97316")
-                            bg_color = QtGui.QColor(255, 237, 213, 240) if is_white_vp else QtGui.QColor(67, 20, 7, 235)
+                            text_color = (
+                                QtGui.QColor("#9a3412") if is_white_vp else QtGui.QColor("#fed7aa")
+                            )
+                            border_color = (
+                                QtGui.QColor("#ea580c") if is_white_vp else QtGui.QColor("#f97316")
+                            )
+                            bg_color = (
+                                QtGui.QColor(255, 237, 213, 240)
+                                if is_white_vp
+                                else QtGui.QColor(67, 20, 7, 235)
+                            )
                     elif self.reordering_active and i in self.reorder_list:
-                        text_color = QtGui.QColor("#15803d") if is_white_vp else QtGui.QColor("#86efac")
-                        border_color = QtGui.QColor("#16a34a") if is_white_vp else QtGui.QColor("#22c55e")
-                        if is_white_vp: bg_color = QtGui.QColor(220, 252, 231, 240)
+                        text_color = (
+                            QtGui.QColor("#15803d") if is_white_vp else QtGui.QColor("#86efac")
+                        )
+                        border_color = (
+                            QtGui.QColor("#16a34a") if is_white_vp else QtGui.QColor("#22c55e")
+                        )
+                        if is_white_vp:
+                            bg_color = QtGui.QColor(220, 252, 231, 240)
                     elif i in self.picked_references:
-                        text_color = QtGui.QColor("#15803d") if is_white_vp else QtGui.QColor("#86efac")
-                        border_color = QtGui.QColor("#16a34a") if is_white_vp else QtGui.QColor("#22c55e")
-                        if is_white_vp: bg_color = QtGui.QColor(220, 252, 231, 240)
+                        text_color = (
+                            QtGui.QColor("#15803d") if is_white_vp else QtGui.QColor("#86efac")
+                        )
+                        border_color = (
+                            QtGui.QColor("#16a34a") if is_white_vp else QtGui.QColor("#22c55e")
+                        )
+                        if is_white_vp:
+                            bg_color = QtGui.QColor(220, 252, 231, 240)
                     elif i == self.selected_atom_idx:
-                        text_color = QtGui.QColor("#854d0e") if is_white_vp else QtGui.QColor("#fef08a")
-                        border_color = QtGui.QColor("#d97706") if is_white_vp else QtGui.QColor("#fbbf24")
-                        if is_white_vp: bg_color = QtGui.QColor(254, 243, 199, 245)
+                        text_color = (
+                            QtGui.QColor("#854d0e") if is_white_vp else QtGui.QColor("#fef08a")
+                        )
+                        border_color = (
+                            QtGui.QColor("#d97706") if is_white_vp else QtGui.QColor("#fbbf24")
+                        )
+                        if is_white_vp:
+                            bg_color = QtGui.QColor(254, 243, 199, 245)
                     elif i in self.multi_selected:
-                        text_color = QtGui.QColor("#0369a1") if is_white_vp else QtGui.QColor("#a5f3fc")
-                        border_color = QtGui.QColor("#0284c7") if is_white_vp else QtGui.QColor("#38bdf8")
-                        if is_white_vp: bg_color = QtGui.QColor(224, 242, 254, 245)
+                        text_color = (
+                            QtGui.QColor("#0369a1") if is_white_vp else QtGui.QColor("#a5f3fc")
+                        )
+                        border_color = (
+                            QtGui.QColor("#0284c7") if is_white_vp else QtGui.QColor("#38bdf8")
+                        )
+                        if is_white_vp:
+                            bg_color = QtGui.QColor(224, 242, 254, 245)
                     else:
-                        text_color = QtGui.QColor("#0f172a") if is_white_vp else QtGui.QColor("#f1f5f9")
-                        border_color = QtGui.QColor(148, 163, 184, 200) if is_white_vp else QtGui.QColor(100, 116, 139, 180)
+                        text_color = (
+                            QtGui.QColor("#0f172a") if is_white_vp else QtGui.QColor("#f1f5f9")
+                        )
+                        border_color = (
+                            QtGui.QColor(148, 163, 184, 200)
+                            if is_white_vp
+                            else QtGui.QColor(100, 116, 139, 180)
+                        )
 
                     # Draw pill background
                     t_w = fm.horizontalAdvance(label_text)
@@ -324,7 +432,11 @@ class ViewerOverlaysMixin:
                     painter.drawText(pill_x + 5, pill_y + t_h - 1, label_text)
 
             # Render Chemcraft-style "Show All Bond Lengths" 3D overlays at bond midpoints
-            if getattr(self, "show_bond_lengths", False) and self.bonds and len(render_coords) == len(self.symbols):
+            if (
+                getattr(self, "show_bond_lengths", False)
+                and self.bonds
+                and len(render_coords) == len(self.symbols)
+            ):
                 bl_font = QtGui.QFont("DejaVu Sans", 8, QtGui.QFont.Weight.Bold)
                 painter.setFont(bl_font)
                 bl_fm = painter.fontMetrics()
@@ -356,7 +468,9 @@ class ViewerOverlaysMixin:
                         painter.setBrush(QtGui.QColor(18, 22, 34, 215))
                         painter.setPen(QtGui.QPen(QtGui.QColor(56, 189, 248, 200), 1.2))
                     painter.drawRoundedRect(b_rect, 4, 4)
-                    painter.setPen(QtGui.QColor(15, 23, 42) if is_white_vp else QtGui.QColor(186, 230, 253))
+                    painter.setPen(
+                        QtGui.QColor(15, 23, 42) if is_white_vp else QtGui.QColor(186, 230, 253)
+                    )
                     painter.drawText(bx + 4, by + th - 2, bl_txt)
                 painter.setFont(QtGui.QFont("DejaVu Sans", 9, QtGui.QFont.Weight.Bold))
 
@@ -369,8 +483,11 @@ class ViewerOverlaysMixin:
                     active_measurements.append(pm)
 
             if active_measurements and len(render_coords) == len(self.symbols):
+
                 def _proj_pos(pos_arr):
-                    p4 = mvp * QtGui.QVector4D(float(pos_arr[0]), float(pos_arr[1]), float(pos_arr[2]), 1.0)
+                    p4 = mvp * QtGui.QVector4D(
+                        float(pos_arr[0]), float(pos_arr[1]), float(pos_arr[2]), 1.0
+                    )
                     if p4.w() <= 0.05:
                         return None
                     ndc = p4 / p4.w()
@@ -411,7 +528,13 @@ class ViewerOverlaysMixin:
                         s_a = _proj_pos(pa)
                         s_b = _proj_pos(pb)
                         if s_a and s_b:
-                            painter.setPen(QtGui.QPen(QtGui.QColor(56, 189, 248, 200), 2.0, QtCore.Qt.PenStyle.DashLine))
+                            painter.setPen(
+                                QtGui.QPen(
+                                    QtGui.QColor(56, 189, 248, 200),
+                                    2.0,
+                                    QtCore.Qt.PenStyle.DashLine,
+                                )
+                            )
                             painter.drawLine(s_a[0], s_a[1], s_b[0], s_b[1])
                             s_mid = _proj_pos((pa + pb) * 0.5)
                             if s_mid:
@@ -432,14 +555,24 @@ class ViewerOverlaysMixin:
                         deg = float(math.degrees(math.acos(np.clip(cos_th, -1.0, 1.0))))
                         s_a, s_b, s_c = _proj_pos(pa), _proj_pos(pb), _proj_pos(pc)
                         if s_a and s_b and s_c:
-                            painter.setPen(QtGui.QPen(QtGui.QColor(192, 38, 211, 200), 2.0, QtCore.Qt.PenStyle.DashLine))
+                            painter.setPen(
+                                QtGui.QPen(
+                                    QtGui.QColor(192, 38, 211, 200),
+                                    2.0,
+                                    QtCore.Qt.PenStyle.DashLine,
+                                )
+                            )
                             painter.drawLine(s_a[0], s_a[1], s_b[0], s_b[1])
                             painter.drawLine(s_c[0], s_c[1], s_b[0], s_b[1])
                             u1 = v1 / (np.linalg.norm(v1) + 1e-12)
                             u2 = v2 / (np.linalg.norm(v2) + 1e-12)
                             bisect = u1 + u2
                             norm_b = np.linalg.norm(bisect)
-                            pos_badge = pb + (bisect / norm_b) * 0.65 if norm_b > 1e-5 else pb + np.array([0.0, 0.5, 0.0])
+                            pos_badge = (
+                                pb + (bisect / norm_b) * 0.65
+                                if norm_b > 1e-5
+                                else pb + np.array([0.0, 0.5, 0.0])
+                            )
                             s_badge = _proj_pos(pos_badge) or (s_b[0] + 25, s_b[1] - 25)
                             # Educational hint: compare with ideal tetrahedral (109.5°), planar (120°), or linear (180°)
                             ref_txt = ""
@@ -449,21 +582,45 @@ class ViewerOverlaysMixin:
                                 ref_txt = " (~sp²)"
                             elif abs(deg - 180.0) <= 3.5:
                                 ref_txt = " (~sp)"
-                            _draw_badge(s_badge[0], s_badge[1], f"θ = {deg:.1f}°{ref_txt}", "#c026d3")
+                            _draw_badge(
+                                s_badge[0], s_badge[1], f"θ = {deg:.1f}°{ref_txt}", "#c026d3"
+                            )
 
                     elif k_sel >= 4:
                         a, b, c, d = meas[:4]
-                        pa, pb, pc, pd = render_coords[a], render_coords[b], render_coords[c], render_coords[d]
+                        pa, pb, pc, pd = (
+                            render_coords[a],
+                            render_coords[b],
+                            render_coords[c],
+                            render_coords[d],
+                        )
                         b0 = -1.0 * (pb - pa)
                         b1 = pc - pb
                         b2 = pd - pc
                         b1_u = b1 / (np.linalg.norm(b1) + 1e-12)
                         v_vec = b0 - np.dot(b0, b1_u) * b1_u
                         w_vec = b2 - np.dot(b2, b1_u) * b1_u
-                        deg = float(math.degrees(math.atan2(np.dot(np.cross(b1_u, v_vec), w_vec), np.dot(v_vec, w_vec))))
-                        s_a, s_b, s_c, s_d = _proj_pos(pa), _proj_pos(pb), _proj_pos(pc), _proj_pos(pd)
+                        deg = float(
+                            math.degrees(
+                                math.atan2(
+                                    np.dot(np.cross(b1_u, v_vec), w_vec), np.dot(v_vec, w_vec)
+                                )
+                            )
+                        )
+                        s_a, s_b, s_c, s_d = (
+                            _proj_pos(pa),
+                            _proj_pos(pb),
+                            _proj_pos(pc),
+                            _proj_pos(pd),
+                        )
                         if s_a and s_b and s_c and s_d:
-                            painter.setPen(QtGui.QPen(QtGui.QColor(249, 115, 22, 200), 2.0, QtCore.Qt.PenStyle.DashLine))
+                            painter.setPen(
+                                QtGui.QPen(
+                                    QtGui.QColor(249, 115, 22, 200),
+                                    2.0,
+                                    QtCore.Qt.PenStyle.DashLine,
+                                )
+                            )
                             painter.drawLine(s_a[0], s_a[1], s_b[0], s_b[1])
                             painter.drawLine(s_b[0], s_b[1], s_c[0], s_c[1])
                             painter.drawLine(s_c[0], s_c[1], s_d[0], s_d[1])
@@ -484,7 +641,7 @@ class ViewerOverlaysMixin:
                     sx = int((ndc.x() * 0.5 + 0.5) * w)
                     sy = int((-ndc.y() * 0.5 + 0.5) * h)
 
-                    is_min = (ext.get("type") == "min")
+                    is_min = ext.get("type") == "min"
                     lbl = ext.get("label", "")
                     tw = e_fm.horizontalAdvance(lbl)
                     th = e_fm.height()
@@ -510,7 +667,9 @@ class ViewerOverlaysMixin:
             border_banner = QtGui.QColor("#38bdf8")
 
             if self.vibrating:
-                mode_str = f"Mode #{self.vib_mode_idx + 1}: " if self.vib_mode_idx is not None else ""
+                mode_str = (
+                    f"Mode #{self.vib_mode_idx + 1}: " if self.vib_mode_idx is not None else ""
+                )
                 banner_msg = f"🎵 Vibrating Mode: {mode_str}{self.vib_frequency:.1f} cm⁻¹ (Amp: {self.vib_amplitude:.2f})"
                 border_banner = QtGui.QColor("#f59e0b")
             elif self.partial_reorder_mode and self.partial_reorder_banner:
@@ -541,8 +700,14 @@ class ViewerOverlaysMixin:
                 d_fm = painter.fontMetrics()
                 d_tw = d_fm.horizontalAdvance(dip_txt)
                 d_rect = QtCore.QRect(w - d_tw - 26, 8, d_tw + 16, 24)
-                painter.setBrush(QtGui.QColor(248, 250, 252, 240) if is_white_vp else QtGui.QColor(15, 23, 42, 220))
-                painter.setPen(QtGui.QPen(QtGui.QColor("#db2777" if is_white_vp else "#ec4899"), 1.2))
+                painter.setBrush(
+                    QtGui.QColor(248, 250, 252, 240)
+                    if is_white_vp
+                    else QtGui.QColor(15, 23, 42, 220)
+                )
+                painter.setPen(
+                    QtGui.QPen(QtGui.QColor("#db2777" if is_white_vp else "#ec4899"), 1.2)
+                )
                 painter.drawRoundedRect(d_rect, 5, 5)
                 painter.setPen(QtGui.QColor("#831843" if is_white_vp else "#fdf2f8"))
                 painter.drawText(d_rect, QtCore.Qt.AlignmentFlag.AlignCenter, dip_txt)
@@ -556,36 +721,63 @@ class ViewerOverlaysMixin:
                 b_tw = b_fm.horizontalAdvance(brush_text)
                 # Layout: 8px pad | 10px dot | 6px gap | text | 10px pad
                 b_rect = QtCore.QRect(10, 8, 8 + 10 + 6 + b_tw + 10, 24)
-                painter.setBrush(QtGui.QColor(248, 250, 252, 240) if is_white_vp else QtGui.QColor(15, 23, 42, 215))
+                painter.setBrush(
+                    QtGui.QColor(248, 250, 252, 240)
+                    if is_white_vp
+                    else QtGui.QColor(15, 23, 42, 215)
+                )
                 painter.setPen(QtGui.QPen(QtGui.QColor("#0284c7" if is_white_vp else "#38bdf8"), 1))
                 painter.drawRoundedRect(b_rect, 5, 5)
                 # Dot in element color
                 brush_col = get_color(brush_sym, bg_mode="white" if is_white_vp else "dark")
-                painter.setBrush(QtGui.QColor(int(brush_col[0]*255), int(brush_col[1]*255), int(brush_col[2]*255)))
+                painter.setBrush(
+                    QtGui.QColor(
+                        int(brush_col[0] * 255), int(brush_col[1] * 255), int(brush_col[2] * 255)
+                    )
+                )
                 painter.setPen(QtCore.Qt.PenStyle.NoPen)
                 painter.drawEllipse(b_rect.left() + 8, b_rect.center().y() - 4, 10, 10)
                 painter.setPen(QtGui.QColor("#0f172a" if is_white_vp else "#f1f5f9"))
-                text_rect = QtCore.QRect(b_rect.left() + 24, b_rect.top(), b_tw + 10, b_rect.height())
-                painter.drawText(text_rect, QtCore.Qt.AlignmentFlag.AlignVCenter | QtCore.Qt.AlignmentFlag.AlignLeft, brush_text)
+                text_rect = QtCore.QRect(
+                    b_rect.left() + 24, b_rect.top(), b_tw + 10, b_rect.height()
+                )
+                painter.drawText(
+                    text_rect,
+                    QtCore.Qt.AlignmentFlag.AlignVCenter | QtCore.Qt.AlignmentFlag.AlignLeft,
+                    brush_text,
+                )
 
             # Left-Click drag visual line (elastic rubberband indicating new atom addition or cross-bond)
             if self.atom_add_drag_active:
                 # Check if hovered over another atom
                 hovered_target = self._pick_atom(self.atom_add_drag_current_pos, tolerance_px=30.0)
-                is_cross = (hovered_target is not None and hovered_target != self.atom_add_drag_anchor_idx)
-                line_color = QtGui.QColor("#4ade80") if is_cross else QtGui.QColor("#38bdf8") # green for connect, blue for new
+                is_cross = (
+                    hovered_target is not None and hovered_target != self.atom_add_drag_anchor_idx
+                )
+                line_color = (
+                    QtGui.QColor("#4ade80") if is_cross else QtGui.QColor("#38bdf8")
+                )  # green for connect, blue for new
                 pen = QtGui.QPen(line_color, 2, QtCore.Qt.PenStyle.DashLine)
                 painter.setPen(pen)
                 painter.drawLine(self.atom_add_drag_start_pos, self.atom_add_drag_current_pos)
                 # Circle at end of drag
-                painter.setBrush(QtGui.QColor(line_color.red(), line_color.green(), line_color.blue(), 190))
+                painter.setBrush(
+                    QtGui.QColor(line_color.red(), line_color.green(), line_color.blue(), 190)
+                )
                 painter.drawEllipse(self.atom_add_drag_current_pos, 8, 8)
                 if is_cross:
                     # Label indicating connection / ring closure
-                    tgt_sym = self.symbols[hovered_target] if hovered_target < len(self.symbols) else ""
-                    snap_txt = f"Connect to {tgt_sym}{hovered_target+1} (Ring / Cross-Bond)"
+                    tgt_sym = (
+                        self.symbols[hovered_target] if hovered_target < len(self.symbols) else ""
+                    )
+                    snap_txt = f"Connect to {tgt_sym}{hovered_target + 1} (Ring / Cross-Bond)"
                     painter.setFont(QtGui.QFont("DejaVu Sans", 9, QtGui.QFont.Weight.Bold))
-                    snap_rect = QtCore.QRect(self.atom_add_drag_current_pos.x() + 12, self.atom_add_drag_current_pos.y() - 12, 230, 22)
+                    snap_rect = QtCore.QRect(
+                        self.atom_add_drag_current_pos.x() + 12,
+                        self.atom_add_drag_current_pos.y() - 12,
+                        230,
+                        22,
+                    )
                     painter.setBrush(QtGui.QColor(22, 101, 52, 220))
                     painter.setPen(QtGui.QPen(QtGui.QColor("#86efac"), 1.2))
                     painter.drawRoundedRect(snap_rect, 4, 4)
@@ -596,12 +788,19 @@ class ViewerOverlaysMixin:
                     painter.setFont(QtGui.QFont("DejaVu Sans", 9, QtGui.QFont.Weight.Bold))
                     d_fm = painter.fontMetrics()
                     d_tw = d_fm.horizontalAdvance(self.active_drag_label)
-                    snap_rect = QtCore.QRect(self.atom_add_drag_current_pos.x() + 12, self.atom_add_drag_current_pos.y() - 12, d_tw + 16, 22)
+                    snap_rect = QtCore.QRect(
+                        self.atom_add_drag_current_pos.x() + 12,
+                        self.atom_add_drag_current_pos.y() - 12,
+                        d_tw + 16,
+                        22,
+                    )
                     painter.setBrush(QtGui.QColor(15, 23, 42, 220))
                     painter.setPen(QtGui.QPen(QtGui.QColor("#38bdf8"), 1.2))
                     painter.drawRoundedRect(snap_rect, 4, 4)
                     painter.setPen(QtGui.QColor("#f8fafc"))
-                    painter.drawText(snap_rect, QtCore.Qt.AlignmentFlag.AlignCenter, self.active_drag_label)
+                    painter.drawText(
+                        snap_rect, QtCore.Qt.AlignmentFlag.AlignCenter, self.active_drag_label
+                    )
 
             # Top-left HUD badge: Publication Molecule Watermark / Figure Overlay (positioned below Element Brush badge)
             if getattr(self, "show_watermark", False) and len(self.symbols) > 0:
@@ -610,8 +809,13 @@ class ViewerOverlaysMixin:
                 for s in self.symbols:
                     sym_counts[s] = sym_counts.get(s, 0) + 1
                 # Hill system sorting: C first, then H, then alphabetical
-                sorted_elems = sorted(sym_counts.keys(), key=lambda e: (0, e) if e == "C" else ((1, e) if e == "H" else (2, e)))
-                formula = "".join(f"{e}{sym_counts[e] if sym_counts[e] > 1 else ''}" for e in sorted_elems)
+                sorted_elems = sorted(
+                    sym_counts.keys(),
+                    key=lambda e: (0, e) if e == "C" else ((1, e) if e == "H" else (2, e)),
+                )
+                formula = "".join(
+                    f"{e}{sym_counts[e] if sym_counts[e] > 1 else ''}" for e in sorted_elems
+                )
                 pt_grp = getattr(self, "current_point_group_label", "")
                 wm_txt = f"{formula}  [{pt_grp}]" if pt_grp else formula
 
@@ -637,21 +841,27 @@ class ViewerOverlaysMixin:
                     u, v = self.selected_bond
                     if 0 <= u < n_syms and 0 <= v < n_syms:
                         bo_name = self._bond_order_name(u, v)
-                        sel_str = f"Selected Bond: {self.symbols[u]}{u+1} — {self.symbols[v]}{v+1} ({bo_name}) | Press 1, 2, 3 to change order"
+                        sel_str = f"Selected Bond: {self.symbols[u]}{u + 1} — {self.symbols[v]}{v + 1} ({bo_name}) | Press 1, 2, 3 to change order"
                     else:
                         sel_str = "Selected: Bond"
                 else:
                     valid_sel = [i for i in self.multi_selected if 0 <= i < n_syms]
-                    if not valid_sel and self.selected_atom_idx is not None and 0 <= self.selected_atom_idx < n_syms:
+                    if (
+                        not valid_sel
+                        and self.selected_atom_idx is not None
+                        and 0 <= self.selected_atom_idx < n_syms
+                    ):
                         valid_sel = [self.selected_atom_idx]
                     sel_count = len(valid_sel)
                     if sel_count > 0:
-                        atoms_list = [f"{self.symbols[i]}{i+1}" for i in valid_sel]
+                        atoms_list = [f"{self.symbols[i]}{i + 1}" for i in valid_sel]
                         if sel_count <= 8:
                             sel_str = f"Selected ({sel_count}): {', '.join(atoms_list)}"
                         else:
                             shown = ", ".join(atoms_list[:6])
-                            sel_str = f"Selected ({sel_count}): {shown}, ... (+{sel_count - 6} more)"
+                            sel_str = (
+                                f"Selected ({sel_count}): {shown}, ... (+{sel_count - 6} more)"
+                            )
                     else:
                         sel_str = "Selected: 0 atoms"
 
@@ -703,14 +913,22 @@ class ViewerOverlaysMixin:
                 s_rect = QtCore.QRect(w - s_w - 12, y_surf, s_w, 26)
                 self.clear_surface_rect = s_rect
                 is_hover_clear = getattr(self, "clear_surface_hovered", False)
-                painter.setBrush(QtGui.QColor(220, 38, 38, 235) if is_hover_clear else QtGui.QColor(15, 23, 42, 225))
+                painter.setBrush(
+                    QtGui.QColor(220, 38, 38, 235)
+                    if is_hover_clear
+                    else QtGui.QColor(15, 23, 42, 225)
+                )
                 painter.setPen(QtGui.QPen(QtGui.QColor("#f87171"), 1.5))
                 painter.drawRoundedRect(s_rect, 5, 5)
-                painter.setPen(QtGui.QColor("#ffffff") if is_hover_clear else QtGui.QColor("#fecaca"))
+                painter.setPen(
+                    QtGui.QColor("#ffffff") if is_hover_clear else QtGui.QColor("#fecaca")
+                )
                 painter.drawText(s_rect, QtCore.Qt.AlignmentFlag.AlignCenter, surf_txt)
 
                 # If an ESP-mapped surface with a potential range is active, render a colorbar legend
-                esp_mesh = next((m for m in active_surfaces if getattr(m, "esp_range", None) is not None), None)
+                esp_mesh = next(
+                    (m for m in active_surfaces if getattr(m, "esp_range", None) is not None), None
+                )
                 if esp_mesh is not None:
                     e_min, e_max = esp_mesh.esp_range
                     cbar_w = 170
@@ -732,12 +950,16 @@ class ViewerOverlaysMixin:
                     cmap_loaded = False
                     try:
                         import matplotlib as _mpl
+
                         _cmap = _mpl.colormaps.get(cmap_raw)
                         if _cmap is not None:
                             for i_s in range(9):
                                 t_s = i_s / 8.0
                                 r_c, g_c, b_c, _ = _cmap(t_s)
-                                grad.setColorAt(t_s, QtGui.QColor(int(r_c * 255), int(g_c * 255), int(b_c * 255)))
+                                grad.setColorAt(
+                                    t_s,
+                                    QtGui.QColor(int(r_c * 255), int(g_c * 255), int(b_c * 255)),
+                                )
                             cmap_loaded = True
                     except Exception:
                         cmap_loaded = False
@@ -769,12 +991,32 @@ class ViewerOverlaysMixin:
                     cbar_title = getattr(esp_mesh, "colorbar_title", "ESP Heatmap (a.u.)")
                     is_sym = (e_min < 0.0 < e_max) and ("log" not in cbar_title.lower())
                     painter.setFont(QtGui.QFont("DejaVu Sans", 7, QtGui.QFont.Weight.Bold))
-                    painter.setPen(QtGui.QColor("#dc2626" if is_sym and is_white_vp else ("#f87171" if is_sym else ("#334155" if is_white_vp else "#cbd5e1"))))
-                    painter.drawText(cbar_x - 2, cbar_y + cbar_h + 13, f"{e_min:+.2f}" if is_sym else f"{e_min:.2g}")
+                    painter.setPen(
+                        QtGui.QColor(
+                            "#dc2626"
+                            if is_sym and is_white_vp
+                            else (
+                                "#f87171" if is_sym else ("#334155" if is_white_vp else "#cbd5e1")
+                            )
+                        )
+                    )
+                    painter.drawText(
+                        cbar_x - 2,
+                        cbar_y + cbar_h + 13,
+                        f"{e_min:+.2f}" if is_sym else f"{e_min:.2g}",
+                    )
                     painter.setPen(QtGui.QColor("#475569" if is_white_vp else "#cbd5e1"))
                     mid_lbl = "0" if is_sym else f"{0.5 * (e_min + e_max):.2g}"
                     painter.drawText(cbar_x + cbar_w // 2 - 8, cbar_y + cbar_h + 13, mid_lbl)
-                    painter.setPen(QtGui.QColor("#2563eb" if is_sym and is_white_vp else ("#60a5fa" if is_sym else ("#334155" if is_white_vp else "#cbd5e1"))))
+                    painter.setPen(
+                        QtGui.QColor(
+                            "#2563eb"
+                            if is_sym and is_white_vp
+                            else (
+                                "#60a5fa" if is_sym else ("#334155" if is_white_vp else "#cbd5e1")
+                            )
+                        )
+                    )
                     e_max_str = f"{e_max:+.2f}" if is_sym else f"{e_max:.2g}"
                     painter.drawText(cbar_x + cbar_w - 42, cbar_y + cbar_h + 13, e_max_str)
                     painter.setPen(QtGui.QColor("#334155" if is_white_vp else "#94a3b8"))
@@ -784,13 +1026,13 @@ class ViewerOverlaysMixin:
 
             # 4. Render 3D Translation & Manipulation Gizmo (X=Red, Y=Green, Z=Blue) on selection center
             # Also render circular Torsion / Dihedral ring gizmo when exactly a single bond or 2 bonded atoms are selected
-            if (
-                has_selection
-                and len(render_coords) > 0
-                and not self.atom_add_drag_active
-            ):
+            if has_selection and len(render_coords) > 0 and not self.atom_add_drag_active:
                 valid_sel = [i for i in self.multi_selected if 0 <= i < len(render_coords)]
-                if not valid_sel and self.selected_atom_idx is not None and 0 <= self.selected_atom_idx < len(render_coords):
+                if (
+                    not valid_sel
+                    and self.selected_atom_idx is not None
+                    and 0 <= self.selected_atom_idx < len(render_coords)
+                ):
                     valid_sel = [self.selected_atom_idx]
 
                 # 4a. 3D Torsion Ring Gizmo around selected bond axis
@@ -807,7 +1049,9 @@ class ViewerOverlaysMixin:
                         p_u = render_coords[u]
                         p_v = render_coords[v]
                         mid_w = (p_u + p_v) * 0.5
-                        p4_mid = mvp * QtGui.QVector4D(float(mid_w[0]), float(mid_w[1]), float(mid_w[2]), 1.0)
+                        p4_mid = mvp * QtGui.QVector4D(
+                            float(mid_w[0]), float(mid_w[1]), float(mid_w[2]), 1.0
+                        )
                         if p4_mid.w() > 0.05:
                             ndc_mid = p4_mid / p4_mid.w()
                             mid_sx = int((ndc_mid.x() * 0.5 + 0.5) * w)
@@ -816,11 +1060,21 @@ class ViewerOverlaysMixin:
                             # Torsion ring radius on screen
                             ring_r = 28
                             is_torsion_active = getattr(self, "torsion_drag_active", False)
-                            ring_col = QtGui.QColor("#38bdf8") if not is_torsion_active else QtGui.QColor("#fbbf24")
+                            ring_col = (
+                                QtGui.QColor("#38bdf8")
+                                if not is_torsion_active
+                                else QtGui.QColor("#fbbf24")
+                            )
 
                             painter.save()
                             painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing, True)
-                            pen_ring = QtGui.QPen(ring_col, 2.5 if is_torsion_active else 1.8, QtCore.Qt.PenStyle.DashLine if not is_torsion_active else QtCore.Qt.PenStyle.SolidLine)
+                            pen_ring = QtGui.QPen(
+                                ring_col,
+                                2.5 if is_torsion_active else 1.8,
+                                QtCore.Qt.PenStyle.DashLine
+                                if not is_torsion_active
+                                else QtCore.Qt.PenStyle.SolidLine,
+                            )
                             painter.setPen(pen_ring)
                             painter.setBrush(QtCore.Qt.BrushStyle.NoBrush)
                             painter.drawEllipse(QtCore.QPoint(mid_sx, mid_sy), ring_r, ring_r)
@@ -832,13 +1086,17 @@ class ViewerOverlaysMixin:
                             painter.drawRoundedRect(badge_rect, 4, 4)
                             painter.setFont(QtGui.QFont("DejaVu Sans", 8, QtGui.QFont.Weight.Bold))
                             painter.setPen(QtGui.QColor("#f8fafc"))
-                            painter.drawText(badge_rect, QtCore.Qt.AlignmentFlag.AlignCenter, "Alt+Drag ↻")
+                            painter.drawText(
+                                badge_rect, QtCore.Qt.AlignmentFlag.AlignCenter, "Alt+Drag ↻"
+                            )
                             painter.restore()
 
                 # 4b. Translation gizmo (when show_manipulator_gizmo is enabled)
                 if getattr(self, "show_manipulator_gizmo", False) and valid_sel:
                     center_world = np.mean(render_coords[valid_sel], axis=0)
-                    p4_c = mvp * QtGui.QVector4D(float(center_world[0]), float(center_world[1]), float(center_world[2]), 1.0)
+                    p4_c = mvp * QtGui.QVector4D(
+                        float(center_world[0]), float(center_world[1]), float(center_world[2]), 1.0
+                    )
                     if p4_c.w() > 0.05:
                         ndc_c = p4_c / p4_c.w()
                         c_sx = int((ndc_c.x() * 0.5 + 0.5) * w)
@@ -847,9 +1105,24 @@ class ViewerOverlaysMixin:
                         # Arm length in world space
                         arm_len_w = 1.6
                         axes_data = [
-                            ("X", np.array([arm_len_w, 0.0, 0.0]), QtGui.QColor("#ef4444"), QtGui.QColor("#fca5a5")),
-                            ("Y", np.array([0.0, arm_len_w, 0.0]), QtGui.QColor("#22c55e"), QtGui.QColor("#86efac")),
-                            ("Z", np.array([0.0, 0.0, arm_len_w]), QtGui.QColor("#3b82f6"), QtGui.QColor("#93c5fd")),
+                            (
+                                "X",
+                                np.array([arm_len_w, 0.0, 0.0]),
+                                QtGui.QColor("#ef4444"),
+                                QtGui.QColor("#fca5a5"),
+                            ),
+                            (
+                                "Y",
+                                np.array([0.0, arm_len_w, 0.0]),
+                                QtGui.QColor("#22c55e"),
+                                QtGui.QColor("#86efac"),
+                            ),
+                            (
+                                "Z",
+                                np.array([0.0, 0.0, arm_len_w]),
+                                QtGui.QColor("#3b82f6"),
+                                QtGui.QColor("#93c5fd"),
+                            ),
                         ]
                         self.gizmo_screen_rects = {}
                         hover_ax = getattr(self, "gizmo_hover_axis", None)
@@ -862,7 +1135,9 @@ class ViewerOverlaysMixin:
 
                         for ax_name, ax_vec, ax_col, ax_light in axes_data:
                             tip_w = center_world + ax_vec
-                            p4_tip = mvp * QtGui.QVector4D(float(tip_w[0]), float(tip_w[1]), float(tip_w[2]), 1.0)
+                            p4_tip = mvp * QtGui.QVector4D(
+                                float(tip_w[0]), float(tip_w[1]), float(tip_w[2]), 1.0
+                            )
                             if p4_tip.w() <= 0.05:
                                 continue
                             ndc_tip = p4_tip / p4_tip.w()
@@ -879,7 +1154,9 @@ class ViewerOverlaysMixin:
 
                             # Handle handle / box at tip
                             box_size = 14 if is_highlight else 10
-                            handle_rect = QtCore.QRect(t_sx - box_size // 2, t_sy - box_size // 2, box_size, box_size)
+                            handle_rect = QtCore.QRect(
+                                t_sx - box_size // 2, t_sy - box_size // 2, box_size, box_size
+                            )
                             self.gizmo_screen_rects[ax_name] = handle_rect
 
                             painter.setBrush(col)
@@ -897,13 +1174,23 @@ class ViewerOverlaysMixin:
                 triad_cy = h - (58 if getattr(self, "show_scale_bar", False) else 42)
                 triad_len = 26.0
                 # Background disc
-                painter.setBrush(QtGui.QColor(248, 250, 252, 200) if is_white_vp else QtGui.QColor(15, 23, 42, 185))
-                painter.setPen(QtGui.QPen(QtGui.QColor("#cbd5e1" if is_white_vp else "#334155"), 1.0))
+                painter.setBrush(
+                    QtGui.QColor(248, 250, 252, 200)
+                    if is_white_vp
+                    else QtGui.QColor(15, 23, 42, 185)
+                )
+                painter.setPen(
+                    QtGui.QPen(QtGui.QColor("#cbd5e1" if is_white_vp else "#334155"), 1.0)
+                )
                 painter.drawEllipse(QtCore.QPoint(triad_cx, triad_cy), 34, 34)
 
-                q_rot = self.rot_quat if (hasattr(self, "rot_quat") and not self.rot_quat.isNull()) else (
-                    QtGui.QQuaternion.fromAxisAndAngle(1.0, 0.0, 0.0, self.rot_x)
-                    * QtGui.QQuaternion.fromAxisAndAngle(0.0, 1.0, 0.0, self.rot_y)
+                q_rot = (
+                    self.rot_quat
+                    if (hasattr(self, "rot_quat") and not self.rot_quat.isNull())
+                    else (
+                        QtGui.QQuaternion.fromAxisAndAngle(1.0, 0.0, 0.0, self.rot_x)
+                        * QtGui.QQuaternion.fromAxisAndAngle(0.0, 1.0, 0.0, self.rot_y)
+                    )
                 )
                 triad_axes = [
                     ("X", QtGui.QVector3D(1.0, 0.0, 0.0), QtGui.QColor("#ef4444")),
@@ -947,8 +1234,14 @@ class ViewerOverlaysMixin:
                 bx1 = bx2 - bar_px
                 by = h - 18
                 sb_rect = QtCore.QRect(bx1 - 8, by - 18, bar_px + 16, 26)
-                painter.setBrush(QtGui.QColor(248, 250, 252, 225) if is_white_vp else QtGui.QColor(15, 23, 42, 215))
-                painter.setPen(QtGui.QPen(QtGui.QColor("#cbd5e1" if is_white_vp else "#475569"), 1.0))
+                painter.setBrush(
+                    QtGui.QColor(248, 250, 252, 225)
+                    if is_white_vp
+                    else QtGui.QColor(15, 23, 42, 215)
+                )
+                painter.setPen(
+                    QtGui.QPen(QtGui.QColor("#cbd5e1" if is_white_vp else "#475569"), 1.0)
+                )
                 painter.drawRoundedRect(sb_rect, 4, 4)
 
                 fg_col = QtGui.QColor("#0f172a" if is_white_vp else "#f8fafc")
@@ -965,6 +1258,7 @@ class ViewerOverlaysMixin:
             # Live Molecular Formula & Mass HUD Pill (Top-Right Viewport)
             if len(self.symbols) > 0:
                 from .elements import get_formula_and_weight
+
                 formula, mw = get_formula_and_weight(self.symbols)
                 pill_text = f"✨ {formula}  •  {mw:.2f} g/mol"
 
@@ -981,13 +1275,25 @@ class ViewerOverlaysMixin:
                 pill_y = 12
 
                 pill_rect = QtCore.QRect(pill_x, pill_y, pill_w, pill_h)
-                is_white_vp = (self.bg_color_mode == "white" and not getattr(self, "transparent_bg", False))
-                painter.setBrush(QtGui.QBrush(QtGui.QColor(255, 255, 255, 215) if is_white_vp else QtGui.QColor(15, 23, 42, 210)))
-                painter.setPen(QtGui.QPen(QtGui.QColor("#0284c7" if is_white_vp else "#38bdf8"), 1.2))
+                is_white_vp = self.bg_color_mode == "white" and not getattr(
+                    self, "transparent_bg", False
+                )
+                painter.setBrush(
+                    QtGui.QBrush(
+                        QtGui.QColor(255, 255, 255, 215)
+                        if is_white_vp
+                        else QtGui.QColor(15, 23, 42, 210)
+                    )
+                )
+                painter.setPen(
+                    QtGui.QPen(QtGui.QColor("#0284c7" if is_white_vp else "#38bdf8"), 1.2)
+                )
                 painter.drawRoundedRect(pill_rect, 6, 6)
 
                 painter.setPen(QtGui.QColor("#0f172a" if is_white_vp else "#f8fafc"))
-                painter.drawText(pill_x + pill_pad_x, pill_y + pill_pad_y + p_fm.ascent(), pill_text)
+                painter.drawText(
+                    pill_x + pill_pad_x, pill_y + pill_pad_y + p_fm.ascent(), pill_text
+                )
 
             # Live Distance / Angle / Dihedral Measurement HUD Pill (Bottom-Left Viewport)
             hud_meas = getattr(self, "_hud_measurement_text", "")
@@ -997,9 +1303,17 @@ class ViewerOverlaysMixin:
                 m_tw = m_fm.horizontalAdvance(hud_meas)
                 m_th = m_fm.height()
                 m_rect = QtCore.QRect(12, max(12, h - m_th - 22), m_tw + 20, m_th + 10)
-                is_white_vp = (self.bg_color_mode == "white" and not getattr(self, "transparent_bg", False))
-                painter.setBrush(QtGui.QColor(255, 255, 255, 225) if is_white_vp else QtGui.QColor(15, 23, 42, 220))
-                painter.setPen(QtGui.QPen(QtGui.QColor("#0284c7" if is_white_vp else "#38bdf8"), 1.3))
+                is_white_vp = self.bg_color_mode == "white" and not getattr(
+                    self, "transparent_bg", False
+                )
+                painter.setBrush(
+                    QtGui.QColor(255, 255, 255, 225)
+                    if is_white_vp
+                    else QtGui.QColor(15, 23, 42, 220)
+                )
+                painter.setPen(
+                    QtGui.QPen(QtGui.QColor("#0284c7" if is_white_vp else "#38bdf8"), 1.3)
+                )
                 painter.drawRoundedRect(m_rect, 6, 6)
                 painter.setPen(QtGui.QColor("#0f172a" if is_white_vp else "#f8fafc"))
                 painter.drawText(m_rect.x() + 10, m_rect.y() + 5 + m_fm.ascent(), hud_meas)
@@ -1008,7 +1322,6 @@ class ViewerOverlaysMixin:
                 self._draw_drop_overlay(painter, w, h)
 
             painter.end()
-
 
     def _draw_drop_overlay(self, painter: QtGui.QPainter, w: int, h: int) -> None:
         """Draw a PyMOL/Chimera-style drop-target highlight when dragging files over the 3D viewport."""
@@ -1034,4 +1347,3 @@ class ViewerOverlaysMixin:
         painter.setPen(QtGui.QColor("#f8fafc"))
         painter.drawText(bx + 14, by + 8 + fm.ascent(), msg)
         painter.restore()
-

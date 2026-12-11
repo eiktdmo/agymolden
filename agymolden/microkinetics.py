@@ -50,21 +50,21 @@ def eyring_rate_constant(delta_g_kcal_mol: float, temperature_k: float = 298.15)
 class ElementaryStep(NamedTuple):
     name: str
     reactants: Dict[str, float]  # {species_name: stoichiometric_coeff}
-    products: Dict[str, float]   # {species_name: stoichiometric_coeff}
-    delta_g_act_fwd: float       # kcal/mol forward activation barrier
+    products: Dict[str, float]  # {species_name: stoichiometric_coeff}
+    delta_g_act_fwd: float  # kcal/mol forward activation barrier
     delta_g_act_rev: Optional[float] = None  # kcal/mol reverse barrier (None = irreversible)
 
 
 class MicrokineticsResult(NamedTuple):
-    time_grid: np.ndarray             # Time points (s)
-    species_names: List[str]          # Ordered species names
-    concentrations: np.ndarray        # Shape (len(species_names), len(time_grid)) (M or mol/L)
-    rate_constants_fwd: List[float]   # k_fwd for each step
-    rate_constants_rev: List[float]   # k_rev for each step
-    turnover_frequency_tof: float     # TOF (s^-1) at quasi-steady-state
-    turnover_number_ton: float        # Total TON at final time
-    catalyst_species: Optional[str]   # Identified catalyst species
-    product_species: Optional[str]    # Identified target product species
+    time_grid: np.ndarray  # Time points (s)
+    species_names: List[str]  # Ordered species names
+    concentrations: np.ndarray  # Shape (len(species_names), len(time_grid)) (M or mol/L)
+    rate_constants_fwd: List[float]  # k_fwd for each step
+    rate_constants_rev: List[float]  # k_rev for each step
+    turnover_frequency_tof: float  # TOF (s^-1) at quasi-steady-state
+    turnover_number_ton: float  # Total TON at final time
+    catalyst_species: Optional[str]  # Identified catalyst species
+    product_species: Optional[str]  # Identified target product species
 
 
 def solve_microkinetics(
@@ -100,7 +100,11 @@ def solve_microkinetics(
     k_rev_list: List[float] = []
     for s in steps:
         kf = eyring_rate_constant(s.delta_g_act_fwd, temperature_k)
-        kr = eyring_rate_constant(s.delta_g_act_rev, temperature_k) if s.delta_g_act_rev is not None else 0.0
+        kr = (
+            eyring_rate_constant(s.delta_g_act_rev, temperature_k)
+            if s.delta_g_act_rev is not None
+            else 0.0
+        )
         k_fwd_list.append(kf)
         k_rev_list.append(kr)
 
@@ -117,14 +121,14 @@ def solve_microkinetics(
             # Forward rate: r_fwd = kf * Prod [C_react]^nu
             r_fwd = kf
             for r_name, nu in step.reactants.items():
-                r_fwd *= (c[species_idx[r_name]] ** nu)
+                r_fwd *= c[species_idx[r_name]] ** nu
 
             # Reverse rate: r_rev = kr * Prod [C_prod]^nu
             r_rev = 0.0
             if kr > 0.0:
                 r_rev = kr
                 for p_name, nu in step.products.items():
-                    r_rev *= (c[species_idx[p_name]] ** nu)
+                    r_rev *= c[species_idx[p_name]] ** nu
 
             net_rate = r_fwd - r_rev
 

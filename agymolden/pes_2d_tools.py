@@ -37,8 +37,7 @@ def generate_orca_2d_scan_input(
 ) -> str:
     """Generates an ORCA input deck for a 2D relaxed surface scan."""
     geom_str = "\n".join(
-        f"  {s:<2}  {c[0]:12.6f}  {c[1]:12.6f}  {c[2]:12.6f}"
-        for s, c in zip(symbols, coords)
+        f"  {s:<2}  {c[0]:12.6f}  {c[1]:12.6f}  {c[2]:12.6f}" for s, c in zip(symbols, coords)
     )
 
     def _orca_scan_line(s_def: ScanCoordinateDef) -> str:
@@ -49,7 +48,9 @@ def generate_orca_2d_scan_input(
             prefix = "A"
         else:
             prefix = "D"
-        return f"  {prefix} {idx_str} = {s_def.start_val:.3f}, {s_def.end_val:.3f}, {s_def.num_steps}"
+        return (
+            f"  {prefix} {idx_str} = {s_def.start_val:.3f}, {s_def.end_val:.3f}, {s_def.num_steps}"
+        )
 
     line1 = _orca_scan_line(scan1)
     line2 = _orca_scan_line(scan2)
@@ -81,8 +82,7 @@ def generate_gaussian_2d_scan_input(
 ) -> str:
     """Generates a Gaussian ModRedundant input deck for a 2D relaxed surface scan."""
     geom_str = "\n".join(
-        f" {s:<2}  {c[0]:12.6f}  {c[1]:12.6f}  {c[2]:12.6f}"
-        for s, c in zip(symbols, coords)
+        f" {s:<2}  {c[0]:12.6f}  {c[1]:12.6f}  {c[2]:12.6f}" for s, c in zip(symbols, coords)
     )
 
     def _gau_line(s_def: ScanCoordinateDef) -> str:

@@ -24,7 +24,9 @@ class QMDiagnosticResult:
         self.suggested_keywords = suggested_keywords or {}
 
 
-def patch_input_file_with_remedy(input_path: str, diag: QMDiagnosticResult, engine: str = "orca") -> bool:
+def patch_input_file_with_remedy(
+    input_path: str, diag: QMDiagnosticResult, engine: str = "orca"
+) -> bool:
     """
     Safely inject QC Doctor recommended keywords and blocks into a quantum chemistry input file.
     Supports ORCA, Gaussian, and Psi4 syntax.
@@ -76,7 +78,9 @@ def patch_input_file_with_remedy(input_path: str, diag: QMDiagnosticResult, engi
     return True
 
 
-def diagnose_qm_error(raw_log: str, engine: str = "orca", exit_code: int = 1) -> Optional[QMDiagnosticResult]:
+def diagnose_qm_error(
+    raw_log: str, engine: str = "orca", exit_code: int = 1
+) -> Optional[QMDiagnosticResult]:
     """
     Universal QC Doctor diagnostic parser.
     Inspects stdout/stderr log text from ORCA, Gaussian, PySCF, Psi4, or xTB to identify common
@@ -103,7 +107,11 @@ def diagnose_xtb_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiagnosti
         return None
 
     # 1. SCC Convergence
-    if re.search(r"(SCC not converged|convergence not reached in SCC|SCC did not converge)", raw_log, re.IGNORECASE):
+    if re.search(
+        r"(SCC not converged|convergence not reached in SCC|SCC did not converge)",
+        raw_log,
+        re.IGNORECASE,
+    ):
         return QMDiagnosticResult(
             title="xTB SCC Convergence Failure",
             summary="The self-consistent charge (SCC) loop in xTB failed to converge to the required energy or charge threshold.",
@@ -112,11 +120,15 @@ def diagnose_xtb_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiagnosti
                 "• Increase electronic temperature: '--etemp 500' (default is 300 K) to assist fractional orbital occupations.\n"
                 "• Use Broyden damping/mixer settings if working with open-shell or metal complexes."
             ),
-            suggested_keywords={"iterations": "250", "etemp": "500"}
+            suggested_keywords={"iterations": "250", "etemp": "500"},
         )
 
     # 2. Geometry Optimization limit
-    if re.search(r"(GEOMETRY OPTIMIZATION FAILED|optimization did not converge|ANC optimizer failed)", raw_log, re.IGNORECASE):
+    if re.search(
+        r"(GEOMETRY OPTIMIZATION FAILED|optimization did not converge|ANC optimizer failed)",
+        raw_log,
+        re.IGNORECASE,
+    ):
         return QMDiagnosticResult(
             title="xTB Geometry Optimization Did Not Converge",
             summary="xTB reached the maximum geometry cycles without satisfying gradient and displacement criteria.",
@@ -125,18 +137,22 @@ def diagnose_xtb_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiagnosti
                 "• Increase optimization steps: '--cycles 200'.\n"
                 "• Pre-optimize with UFF/MMFF or ensure initial coordinates have no severe steric clashes."
             ),
-            suggested_keywords={"cycles": "200"}
+            suggested_keywords={"cycles": "200"},
         )
 
     # 3. Abnormal atomic distance / coordination error
-    if re.search(r"(abnormal distance|unphysically short distance|atoms too close|clash)", raw_log, re.IGNORECASE):
+    if re.search(
+        r"(abnormal distance|unphysically short distance|atoms too close|clash)",
+        raw_log,
+        re.IGNORECASE,
+    ):
         return QMDiagnosticResult(
             title="Unphysical Interatomic Distance in xTB",
             summary="xTB detected atomic coordinates that overlap (< 0.5 Å) or exceed realistic bonding distances.",
             remedy=(
                 "• Inspect input structure in AgyMol viewer for overlapping atoms.\n"
                 "• Run pre-flight check ('agymolden check <file>') to isolate atomic clashes."
-            )
+            ),
         )
 
     return None
@@ -148,7 +164,11 @@ def diagnose_psi4_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiagnost
         return None
 
     # 1. SCF Convergence failure
-    if re.search(r"(Could not converge SCF|SCF iterations did not converge|Convergence error)", raw_log, re.IGNORECASE):
+    if re.search(
+        r"(Could not converge SCF|SCF iterations did not converge|Convergence error)",
+        raw_log,
+        re.IGNORECASE,
+    ):
         return QMDiagnosticResult(
             title="Psi4 SCF Convergence Failure",
             summary="The self-consistent field iterations in Psi4 failed to reach the energy and density convergence criteria.",
@@ -162,7 +182,11 @@ def diagnose_psi4_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiagnost
         )
 
     # 2. Geometry Optimization failure
-    if re.search(r"(Optimization failed to converge|Maxiter exceeded in optking|optking.*error)", raw_log, re.IGNORECASE):
+    if re.search(
+        r"(Optimization failed to converge|Maxiter exceeded in optking|optking.*error)",
+        raw_log,
+        re.IGNORECASE,
+    ):
         return QMDiagnosticResult(
             title="Psi4 Optimization Did Not Converge (Optking)",
             summary="The geometry optimization reached maximum iterations without satisfying force/gradient convergence thresholds.",
@@ -175,7 +199,11 @@ def diagnose_psi4_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiagnost
         )
 
     # 3. Memory limit
-    if re.search(r"(Out of memory|memory allocation failed|bad_alloc|insufficient memory)", raw_log, re.IGNORECASE):
+    if re.search(
+        r"(Out of memory|memory allocation failed|bad_alloc|insufficient memory)",
+        raw_log,
+        re.IGNORECASE,
+    ):
         return QMDiagnosticResult(
             title="Psi4 Memory Limit Exceeded",
             summary="Psi4 ran out of system memory during tensor operations or integral evaluation.",
@@ -186,7 +214,11 @@ def diagnose_psi4_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiagnost
         )
 
     # 4. Basis set missing
-    if re.search(r"(BasisSetNotFound|Could not find basis|Basis set .* not available)", raw_log, re.IGNORECASE):
+    if re.search(
+        r"(BasisSetNotFound|Could not find basis|Basis set .* not available)",
+        raw_log,
+        re.IGNORECASE,
+    ):
         return QMDiagnosticResult(
             title="Psi4 Basis Set Not Found",
             summary="Psi4 could not find the requested basis set for one or more elements in the molecule.",
@@ -205,7 +237,11 @@ def diagnose_gaussian_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiag
         return None
 
     # 1. SCF Convergence failure (l502.exe)
-    if re.search(r"(l502\.exe|Convergence failure -- run terminated|SCF failed to converge)", raw_log, re.IGNORECASE):
+    if re.search(
+        r"(l502\.exe|Convergence failure -- run terminated|SCF failed to converge)",
+        raw_log,
+        re.IGNORECASE,
+    ):
         return QMDiagnosticResult(
             title="Gaussian SCF Convergence Failure (Error 2070 / Link 502)",
             summary="The self-consistent field (SCF) calculation failed to reach convergence within the allowed cycles.",
@@ -214,11 +250,15 @@ def diagnose_gaussian_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiag
                 "• Increase damping with 'scf=(damp,maxcycle=150)'.\n"
                 "• If using open-shell transition metals, try 'guess=mix' or unrestricted broken-symmetry."
             ),
-            suggested_keywords={"scf": "scf=(xqc,maxcycle=150)"}
+            suggested_keywords={"scf": "scf=(xqc,maxcycle=150)"},
         )
 
     # 2. Geometry optimization exceeded max cycles (l9999.exe)
-    if re.search(r"(l9999\.exe|Maximum number of optimization cycles reached|Optimization stopped)", raw_log, re.IGNORECASE):
+    if re.search(
+        r"(l9999\.exe|Maximum number of optimization cycles reached|Optimization stopped)",
+        raw_log,
+        re.IGNORECASE,
+    ):
         return QMDiagnosticResult(
             title="Geometry Optimization Exceeded Max Cycles (Link 9999)",
             summary="Gaussian reached the maximum geometric optimization steps without meeting convergence criteria.",
@@ -227,11 +267,15 @@ def diagnose_gaussian_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiag
                 "• Recalculate exact force constants periodically: 'opt=(calcfc,maxcycles=100)'.\n"
                 "• Re-read last geometry with 'geom=check' and re-optimize."
             ),
-            suggested_keywords={"opt": "opt=(calcfc,maxcycles=100)"}
+            suggested_keywords={"opt": "opt=(calcfc,maxcycles=100)"},
         )
 
     # 3. Coordinate / Z-matrix / Internal coordinate error (l103.exe)
-    if re.search(r"(l103\.exe|Linear bend in angle|FormBX had a problem|Error in internal coordinate)", raw_log, re.IGNORECASE):
+    if re.search(
+        r"(l103\.exe|Linear bend in angle|FormBX had a problem|Error in internal coordinate)",
+        raw_log,
+        re.IGNORECASE,
+    ):
         return QMDiagnosticResult(
             title="Linear Angle / Coordinate Breakdown (Link 103)",
             summary="Redundant internal coordinates encountered a near-linear bond angle (approaching 180°).",
@@ -239,11 +283,15 @@ def diagnose_gaussian_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiag
                 "• Switch to Cartesian coordinate optimization in Gaussian: 'opt=cartesian'.\n"
                 "• Or re-orient near-linear angles slightly away from exact 180° in the Z-matrix."
             ),
-            suggested_keywords={"opt": "opt=cartesian"}
+            suggested_keywords={"opt": "opt=cartesian"},
         )
 
     # 4. Memory or Disk limit (l1.exe / alloc)
-    if re.search(r"(Out-of-memory error|allocation failure|galloc|cannot allocate memory)", raw_log, re.IGNORECASE):
+    if re.search(
+        r"(Out-of-memory error|allocation failure|galloc|cannot allocate memory)",
+        raw_log,
+        re.IGNORECASE,
+    ):
         return QMDiagnosticResult(
             title="Gaussian Memory Allocation Failure",
             summary="Calculation demanded more memory than specified in the '%mem' directive.",
@@ -251,11 +299,15 @@ def diagnose_gaussian_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiag
                 "• Increase %mem directive at the very top of your input (e.g. '%mem=8GB').\n"
                 "• Ensure physical RAM on your system matches the allocated memory."
             ),
-            suggested_keywords={"mem": "%mem=8GB"}
+            suggested_keywords={"mem": "%mem=8GB"},
         )
 
     # 5. Route Syntax Error / Unrecognized Keyword (QPErr / Link 1)
-    if re.search(r"(QPErr|syntax error was detected in the input line|ambiguous keyword|unrecognized keyword)", raw_log, re.IGNORECASE):
+    if re.search(
+        r"(QPErr|syntax error was detected in the input line|ambiguous keyword|unrecognized keyword)",
+        raw_log,
+        re.IGNORECASE,
+    ):
         return QMDiagnosticResult(
             title="Gaussian Route Card Syntax Error (QPErr / Link 1)",
             summary="Gaussian rejected a keyword, basis set, or functional name in the '#p' route line.",
@@ -265,29 +317,37 @@ def diagnose_gaussian_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiag
                 "• Specify dispersion as 'EmpiricalDispersion=GD3BJ'.\n"
                 "• Check for misspelled keywords or unsupported options in Gaussian."
             ),
-            suggested_keywords={"basis": "def2SVP"}
+            suggested_keywords={"basis": "def2SVP"},
         )
 
     # 6. Coordinate Format Error (Link 101 / Floating point requirement)
-    if re.search(r"(Wanted a floating point number as input|Found an integer as input|RdGeom|routine RdGeom)", raw_log, re.IGNORECASE):
+    if re.search(
+        r"(Wanted a floating point number as input|Found an integer as input|RdGeom|routine RdGeom)",
+        raw_log,
+        re.IGNORECASE,
+    ):
         return QMDiagnosticResult(
             title="Gaussian Coordinate Format Error (Link 101)",
             summary="Gaussian's Fortran reader strictly requires all coordinates to include decimal points (e.g. '0.0', not '0').",
             remedy=(
                 "• Ensure all Cartesian coordinates have explicit decimal points.\n"
                 "• If using Z-matrix, ensure all distances and angles have decimal points and no illegal header labels exist."
-            )
+            ),
         )
 
     # 7. Gaussian Environment Misconfigured (GAUSS_EXEDIR)
-    if re.search(r"(No executable for file|Search path GAUSS_EXEDIR is|cannot execute.*l\d+\.exe)", raw_log, re.IGNORECASE):
+    if re.search(
+        r"(No executable for file|Search path GAUSS_EXEDIR is|cannot execute.*l\d+\.exe)",
+        raw_log,
+        re.IGNORECASE,
+    ):
         return QMDiagnosticResult(
             title="Gaussian Environment Misconfigured (GAUSS_EXEDIR)",
             summary="Gaussian cannot locate its link executables because GAUSS_EXEDIR or g16root is not configured.",
             remedy=(
                 "• Ensure Gaussian 16 root folder is properly configured under 'Executable & Route'.\n"
                 "• AgyMol automatically synthesizes GAUSS_EXEDIR and GAUSS_SCRDIR when launched through the app."
-            )
+            ),
         )
 
     return None
@@ -298,7 +358,9 @@ def diagnose_pyscf_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiagnos
     if not raw_log:
         return None
 
-    if re.search(r"(scf not converged|scf iteration failed|did not converge)", raw_log, re.IGNORECASE):
+    if re.search(
+        r"(scf not converged|scf iteration failed|did not converge)", raw_log, re.IGNORECASE
+    ):
         return QMDiagnosticResult(
             title="PySCF SCF Convergence Failure",
             summary="PySCF SCF solver did not converge to the required energy or density threshold.",
@@ -307,10 +369,12 @@ def diagnose_pyscf_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiagnos
                 "• Increase maximum cycles: mf.max_cycle = 150\n"
                 "• Enable level shift for small HOMO-LUMO gaps: mf.level_shift = 0.2"
             ),
-            suggested_keywords={"solver": "mf.newton().run()"}
+            suggested_keywords={"solver": "mf.newton().run()"},
         )
 
-    if re.search(r"(linear dependency|overlap matrix.*singular|near singular)", raw_log, re.IGNORECASE):
+    if re.search(
+        r"(linear dependency|overlap matrix.*singular|near singular)", raw_log, re.IGNORECASE
+    ):
         return QMDiagnosticResult(
             title="Basis Set Linear Dependency in PySCF",
             summary="Diffuse basis functions or overlapping atoms produced a near-singular overlap matrix.",
@@ -318,7 +382,7 @@ def diagnose_pyscf_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiagnos
                 "• Remove linear dependencies: mf.lindep_threshold = 1e-4\n"
                 "• Switch from diffuse basis (e.g., aug-cc-pVTZ) to def2-TZVP."
             ),
-            suggested_keywords={"lindep": "mf.lindep_threshold = 1e-4"}
+            suggested_keywords={"lindep": "mf.lindep_threshold = 1e-4"},
         )
 
     return None
@@ -330,7 +394,11 @@ def diagnose_orca_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiagnost
         return None
 
     # 1. MPI / Parallel execution issues
-    if re.search(r"(ORCA finished by error in ORCA_Init|orterun|mpirun|Open MPI|prun.*failed|No such file or directory.*opal)", raw_log, re.IGNORECASE):
+    if re.search(
+        r"(ORCA finished by error in ORCA_Init|orterun|mpirun|Open MPI|prun.*failed|No such file or directory.*opal)",
+        raw_log,
+        re.IGNORECASE,
+    ):
         return QMDiagnosticResult(
             title="Parallel Execution / MPI Configuration Issue",
             summary="ORCA encountered a problem launching its parallel helper processes (OpenMPI / %pal nprocs).",
@@ -338,11 +406,15 @@ def diagnose_orca_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiagnost
                 "• Try running with serial execution first (%pal nprocs 1 end).\n"
                 "• Verify that OpenMPI binaries (mpirun) match the exact version ORCA was compiled with.\n"
                 "• On Linux/macOS, check if full path to ORCA directory is in your PATH and LD_LIBRARY_PATH."
-            )
+            ),
         )
 
     # 2. SCF Convergence failure
-    if re.search(r"(SCF NOT CONVERGED|SCF failed to converge|This wavefunction IS NOT FULLY CONVERGED|DIIS error)", raw_log, re.IGNORECASE):
+    if re.search(
+        r"(SCF NOT CONVERGED|SCF failed to converge|This wavefunction IS NOT FULLY CONVERGED|DIIS error)",
+        raw_log,
+        re.IGNORECASE,
+    ):
         return QMDiagnosticResult(
             title="SCF Did Not Converge",
             summary="The self-consistent field (SCF) calculation failed to reach energy convergence within the allowed iteration limit.",
@@ -351,11 +423,15 @@ def diagnose_orca_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiagnost
                 "• Increase maximum SCF iterations: %scf maxiter 150 end\n"
                 "• For open-shell or transition metal systems, consider ! KDIIS or ! SOSCF."
             ),
-            suggested_keywords={"extra": "SlowConv", "scf_block": "%scf maxiter 150 end"}
+            suggested_keywords={"extra": "SlowConv", "scf_block": "%scf maxiter 150 end"},
         )
 
     # 3. Basis set missing or unrecognized
-    if re.search(r"(Basis set.*not found|Unknown basis set|There are no basis functions|Basis set not available for element)", raw_log, re.IGNORECASE):
+    if re.search(
+        r"(Basis set.*not found|Unknown basis set|There are no basis functions|Basis set not available for element)",
+        raw_log,
+        re.IGNORECASE,
+    ):
         m = re.search(r"Basis set\s+([^\s]+)\s+not (found|available)", raw_log, re.IGNORECASE)
         basis_name = m.group(1) if m else "specified basis set"
         return QMDiagnosticResult(
@@ -364,33 +440,45 @@ def diagnose_orca_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiagnost
             remedy=(
                 "• Check the spelling of the basis set (e.g. def2-SVP, def2-TZVP, 6-31G*, cc-pVDZ).\n"
                 "• If using heavy elements (beyond Kr/Rb), ensure an effective core potential (ECP) or def2/relativistic basis set is used."
-            )
+            ),
         )
 
     # 4. Memory limit / Out of memory
-    if re.search(r"(Out of memory|allocate memory|cannot allocate|insufficient memory|maxcore)", raw_log, re.IGNORECASE):
+    if re.search(
+        r"(Out of memory|allocate memory|cannot allocate|insufficient memory|maxcore)",
+        raw_log,
+        re.IGNORECASE,
+    ):
         return QMDiagnosticResult(
             title="Insufficient Memory Limit (%maxcore)",
             summary="The calculation required more RAM than allocated in the %maxcore setting.",
             remedy=(
                 "• In your input file, increase memory per core, for example: %maxcore 4000 (in MB).\n"
                 "• If running with multiple processors (%pal nprocs 4), remember total memory required is nprocs × maxcore."
-            )
+            ),
         )
 
     # 5. Geometry optimization / Max cycles exceeded
-    if re.search(r"(GEOMETRY OPTIMIZATION CYCLE.*EXCEEDED|Geometry optimization failed|Optimization did not converge)", raw_log, re.IGNORECASE):
+    if re.search(
+        r"(GEOMETRY OPTIMIZATION CYCLE.*EXCEEDED|Geometry optimization failed|Optimization did not converge)",
+        raw_log,
+        re.IGNORECASE,
+    ):
         return QMDiagnosticResult(
             title="Geometry Optimization Did Not Converge",
             summary="The optimization reached the maximum number of geometric steps without satisfying gradient and displacement criteria.",
             remedy=(
                 "• In your %geom block, increase MaxIter: %geom MaxIter 100 end\n"
                 "• Check the starting geometry: make sure atoms are not overlapping or bond distances are reasonable."
-            )
+            ),
         )
 
     # 6. MORead / Stale Guess Geometry Mismatch
-    if re.search(r"(Input geometry does not match current geometry|Error: Input geometry does not match)", raw_log, re.IGNORECASE):
+    if re.search(
+        r"(Input geometry does not match current geometry|Error: Input geometry does not match)",
+        raw_log,
+        re.IGNORECASE,
+    ):
         return QMDiagnosticResult(
             title="Stale Molecular Orbitals Guess Geometry Mismatch",
             summary="ORCA automatically attempted to read an initial guess from an existing .ges or .gbw file in the working directory, but the current molecule's geometry or atom count does not match that previous file.",
@@ -398,22 +486,28 @@ def diagnose_orca_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiagnost
                 "• Delete leftover temporary files (.ges, .gbw, .tmp) with the same job name.\n"
                 "• Alternatively, save your input under a fresh job name (e.g. benzene_opt.inp instead of orca_calc.inp).\n"
                 "• If running fresh, ensure '! MORead' is not present so ORCA starts from a fresh atom-density guess."
-            )
+            ),
         )
 
     # 7. Syntax error in input file
-    if re.search(r"(INPUT ERROR|Error in input|Unknown keyword|PARSER ERROR)", raw_log, re.IGNORECASE):
+    if re.search(
+        r"(INPUT ERROR|Error in input|Unknown keyword|PARSER ERROR)", raw_log, re.IGNORECASE
+    ):
         return QMDiagnosticResult(
             title="Input Syntax Error",
             summary="ORCA found unrecognized keywords or syntax formatting issues in your .inp file.",
             remedy=(
                 "• Check the top exclamation mark line (e.g. '! B3LYP def2-SVP Opt').\n"
                 "• Check the coordinate block: ensure charge and multiplicity ('* xyz 0 1') are specified and closed with an asterisk '*'."
-            )
+            ),
         )
 
     # 8. Quasi-Newton / Trust Radius / Line Search Oscillations
-    if re.search(r"(Trust radius too small|Line search failed|Hessian update failed|GDIIS failed)", raw_log, re.IGNORECASE):
+    if re.search(
+        r"(Trust radius too small|Line search failed|Hessian update failed|GDIIS failed)",
+        raw_log,
+        re.IGNORECASE,
+    ):
         return QMDiagnosticResult(
             title="Geometry Optimizer Line Search / Trust Radius Failure",
             summary="ORCA's geometry optimizer encountered an oscillating potential energy surface or a very flat mode where the trust radius collapsed.",
@@ -422,11 +516,15 @@ def diagnose_orca_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiagnost
                 "• Switch optimizer to trust-region step: %geom Trust 0.1 end\n"
                 "• Consider relaxing with UFF/xTB before running ab initio optimization."
             ),
-            suggested_keywords={"geom": "%geom Recalc_Hess 5 end"}
+            suggested_keywords={"geom": "%geom Recalc_Hess 5 end"},
         )
 
     # 9. Linear Dependency in Basis Set
-    if re.search(r"(linear dependency|overlap matrix is singular|near singular overlap|zero or negative eigenvalue)", raw_log, re.IGNORECASE):
+    if re.search(
+        r"(linear dependency|overlap matrix is singular|near singular overlap|zero or negative eigenvalue)",
+        raw_log,
+        re.IGNORECASE,
+    ):
         return QMDiagnosticResult(
             title="Basis Set Linear Dependency in ORCA",
             summary="The atomic orbital overlap matrix has very small eigenvalues, caused by redundant diffuse basis functions or close atoms.",
@@ -435,7 +533,7 @@ def diagnose_orca_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiagnost
                 "• Check for overlapping or ghost atoms in the structure.\n"
                 "• Switch from heavy diffuse sets (e.g. aug-cc-pVTZ) to def2-TZVP."
             ),
-            suggested_keywords={"scf": "%scf TolLinDep 1e-5 end"}
+            suggested_keywords={"scf": "%scf TolLinDep 1e-5 end"},
         )
 
     # 10. Executable not found
@@ -446,7 +544,7 @@ def diagnose_orca_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiagnost
             remedy=(
                 "• Configure ORCA path in AgyMol: Menu -> Configure QM Engines & Routes.\n"
                 "• Or add the ORCA installation directory to your system PATH."
-            )
+            ),
         )
 
     return None

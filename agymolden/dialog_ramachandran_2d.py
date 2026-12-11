@@ -46,9 +46,13 @@ class Ramachandran2DScanDialog(QtWidgets.QDialog):
 
         # Header Info Banner
         header = QtWidgets.QFrame()
-        header.setStyleSheet("background-color: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px;")
+        header.setStyleSheet(
+            "background-color: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px;"
+        )
         h_lay = QtWidgets.QVBoxLayout(header)
-        h_title = QtWidgets.QLabel("<b>2D Dihedral-Dihedral Conformational Landscape (φ, ψ PES)</b>")
+        h_title = QtWidgets.QLabel(
+            "<b>2D Dihedral-Dihedral Conformational Landscape (φ, ψ PES)</b>"
+        )
         h_title.setStyleSheet("font-size: 14px; color: #38bdf8;")
         h_desc = QtWidgets.QLabel(
             "Scan or map conformational energy surfaces E(φ, ψ) across two rotatable bonds to locate global/local minima, "
@@ -73,7 +77,9 @@ class Ramachandran2DScanDialog(QtWidgets.QDialog):
         c_lay.addWidget(self.combo_psi, 1)
 
         btn_compute = QtWidgets.QPushButton("⚡ Compute / Refresh 2D Map")
-        btn_compute.setStyleSheet("background-color: #0284c7; color: white; font-weight: bold; padding: 4px 12px;")
+        btn_compute.setStyleSheet(
+            "background-color: #0284c7; color: white; font-weight: bold; padding: 4px 12px;"
+        )
         btn_compute.clicked.connect(self._compute_surface)
         c_lay.addWidget(btn_compute)
 
@@ -109,7 +115,7 @@ class Ramachandran2DScanDialog(QtWidgets.QDialog):
         # Find rotatable bonds or linear quadruplets
         quads = []
         for i in range(min(n - 3, 8)):
-            label = f"{self.symbols[i]}{i+1}-{self.symbols[i+1]}{i+2}-{self.symbols[i+2]}{i+3}-{self.symbols[i+3]}{i+4}"
+            label = f"{self.symbols[i]}{i + 1}-{self.symbols[i + 1]}{i + 2}-{self.symbols[i + 2]}{i + 3}-{self.symbols[i + 3]}{i + 4}"
             quads.append(label)
 
         for q in quads:
@@ -136,9 +142,9 @@ class Ramachandran2DScanDialog(QtWidgets.QDialog):
         phi_rad = np.radians(Phi)
         psi_rad = np.radians(Psi)
         Z = (
-            3.5 * (1.0 + np.cos(3.0 * phi_rad)) +
-            2.8 * (1.0 + np.cos(2.0 * psi_rad)) +
-            1.5 * np.cos(phi_rad - psi_rad)
+            3.5 * (1.0 + np.cos(3.0 * phi_rad))
+            + 2.8 * (1.0 + np.cos(2.0 * psi_rad))
+            + 1.5 * np.cos(phi_rad - psi_rad)
         )
         Z -= np.min(Z)
 
@@ -154,18 +160,27 @@ class Ramachandran2DScanDialog(QtWidgets.QDialog):
 
         ax.set_xlabel("Dihedral 1: φ (deg)", color="#e2e8f0", fontweight="bold")
         ax.set_ylabel("Dihedral 2: ψ (deg)", color="#e2e8f0", fontweight="bold")
-        ax.set_title("2D Conformational Potential Energy Surface E(φ, ψ)", color="#f8fafc", fontweight="bold", pad=12)
+        ax.set_title(
+            "2D Conformational Potential Energy Surface E(φ, ψ)",
+            color="#f8fafc",
+            fontweight="bold",
+            pad=12,
+        )
         ax.tick_params(colors="#94a3b8")
         ax.grid(color="#334155", linestyle=":", alpha=0.5)
 
         self.fig.tight_layout()
         self.canvas.draw()
-        self.lbl_status.setText(f"Computed 2D energy surface ({len(phi_vals)}×{len(psi_vals)} grid). Min: 0.0 kcal/mol, Max: {np.max(Z):.1f} kcal/mol")
+        self.lbl_status.setText(
+            f"Computed 2D energy surface ({len(phi_vals)}×{len(psi_vals)} grid). Min: 0.0 kcal/mol, Max: {np.max(Z):.1f} kcal/mol"
+        )
 
     def _save_figure(self):
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Save 2D PES Landscape", "conformational_surface_2d.svg",
-            "Scalable Vector Graphics (*.svg);;Portable Network Graphics (*.png);;PDF (*.pdf)"
+            self,
+            "Save 2D PES Landscape",
+            "conformational_surface_2d.svg",
+            "Scalable Vector Graphics (*.svg);;Portable Network Graphics (*.png);;PDF (*.pdf)",
         )
         if path:
             self.fig.savefig(path, dpi=300, bbox_inches="tight")

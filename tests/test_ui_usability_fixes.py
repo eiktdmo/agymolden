@@ -127,7 +127,9 @@ def test_agemacs_export_visibility_and_attr_lookup(main_win, tmp_path, monkeypat
 
     app, win = main_win
     sent = []
-    monkeypatch.setattr(companion, "send_to_agemacs", lambda files, parent=None: (sent.extend(files), True)[1])
+    monkeypatch.setattr(
+        companion, "send_to_agemacs", lambda files, parent=None: (sent.extend(files), True)[1]
+    )
 
     # Primary toolbar remains visible when Simple Mode hides toolbar_qm
     win._on_toggle_simple_mode(True)
@@ -173,7 +175,9 @@ def test_orca_runner_prefers_openmpi_over_hydra(tmp_path, monkeypatch):
     conda_bin = tmp_path / "conda" / "bin"
     conda_bin.mkdir(parents=True)
     hydra_mpirun = conda_bin / "mpirun"
-    hydra_mpirun.write_text("#!/bin/sh\necho 'HYDRA build details: Version 4.1.1'\n", encoding="utf-8")
+    hydra_mpirun.write_text(
+        "#!/bin/sh\necho 'HYDRA build details: Version 4.1.1'\n", encoding="utf-8"
+    )
     hydra_mpirun.chmod(0o755)
 
     ompi_prefix = tmp_path / "openmpi"
@@ -211,7 +215,10 @@ def test_output_viewer_dock_dialog_parent_and_widget_flags(main_win, tmp_path):
     dock = win.dock_manager.get_or_create_output_viewer(str(g_log))
     assert not dock.viewer_dlg.isWindow()
     assert dock.viewer_dlg._dialog_parent() is win
-    labels = [dock.viewer_dlg.list_sections.item(i).text() for i in range(dock.viewer_dlg.list_sections.count())]
+    labels = [
+        dock.viewer_dlg.list_sections.item(i).text()
+        for i in range(dock.viewer_dlg.list_sections.count())
+    ]
     assert any("Optimization Step 1" in lbl for lbl in labels)
     assert any("Optimization Step 2" in lbl for lbl in labels)
 
@@ -224,7 +231,9 @@ def test_ui_safeguards_skips_messagebox_and_filedialog(qapp, monkeypatch):
     from agymolden import ui_safeguards
 
     called = []
-    monkeypatch.setattr(ui_safeguards, "clamp_window_to_screen", lambda obj: (called.append(obj), True)[1])
+    monkeypatch.setattr(
+        ui_safeguards, "clamp_window_to_screen", lambda obj: (called.append(obj), True)[1]
+    )
     flt = ui_safeguards.LowResolutionSafeguardFilter()
     msg = QtWidgets.QMessageBox()
     fdlg = QtWidgets.QFileDialog()
@@ -242,8 +251,12 @@ def test_mainwindow_event_filter_returns_bool_on_copy_paste(main_win, monkeypatc
     monkeypatch.setattr(win, "_copy_selected_fragment", lambda: None)
     monkeypatch.setattr(win, "_on_paste", lambda: None)
     win.viewer.setFocus()
-    ev_c = QtGui.QKeyEvent(QtCore.QEvent.Type.KeyPress, QtCore.Qt.Key.Key_C, QtCore.Qt.KeyboardModifier.ControlModifier)
-    ev_v = QtGui.QKeyEvent(QtCore.QEvent.Type.KeyPress, QtCore.Qt.Key.Key_V, QtCore.Qt.KeyboardModifier.ControlModifier)
+    ev_c = QtGui.QKeyEvent(
+        QtCore.QEvent.Type.KeyPress, QtCore.Qt.Key.Key_C, QtCore.Qt.KeyboardModifier.ControlModifier
+    )
+    ev_v = QtGui.QKeyEvent(
+        QtCore.QEvent.Type.KeyPress, QtCore.Qt.Key.Key_V, QtCore.Qt.KeyboardModifier.ControlModifier
+    )
     assert isinstance(win.eventFilter(win, ev_c), bool)
     assert isinstance(win.eventFilter(win, ev_v), bool)
 
@@ -388,7 +401,9 @@ def test_default_cores_is_one_and_persists_last_calc(main_win, tmp_path, monkeyp
     q2.close()
 
 
-def test_output_viewer_section_scroll_and_nonmodal_workers_and_companion_env(qapp, tmp_path, monkeypatch):
+def test_output_viewer_section_scroll_and_nonmodal_workers_and_companion_env(
+    qapp, tmp_path, monkeypatch
+):
     """Section clicks/selection scroll Output Viewer, run_in_background is NonModal/delayed, and companion env is clean."""
     from PyQt6 import QtCore, QtWidgets
 
@@ -420,7 +435,9 @@ def test_output_viewer_section_scroll_and_nonmodal_workers_and_companion_env(qap
     monkeypatch.setattr(QtWidgets, "QProgressDialog", _TrackedQPD)
     monkeypatch.setattr(workers, "SYNCHRONOUS", False)
     done_vals = []
-    workers.run_in_background(None, "Busy", "Working...", lambda: 42, lambda r: done_vals.append(r), lambda e: None)
+    workers.run_in_background(
+        None, "Busy", "Working...", lambda: 42, lambda r: done_vals.append(r), lambda e: None
+    )
     assert created_dlgs
     assert created_dlgs[0].windowModality() == QtCore.Qt.WindowModality.NonModal
     assert not created_dlgs[0].isVisible()
@@ -636,12 +653,6 @@ def test_huckel_teaching_studio_benzene_and_heteroatom(main_win):
         dlg.close()
 
 
-
-
-
-
-
-
 def test_ctrl_double_click_does_not_mutate_atom(qapp):
     """Rapid Ctrl+click (firing mouseDoubleClickEvent) must not emit atom_double_clicked (painting/mutating)."""
     import numpy as np
@@ -695,3 +706,26 @@ def test_volumetric_dialog_small_difference_density_isovalue(qapp):
     # Dragging the slider should keep isovalue in the 1e-5..2e-4 range, not jump to >= 0.001
     dlg._on_slider_iso_changed(dlg.slider_iso.value() // 2)
     assert 0.0 < dlg.spin_iso.value() < 1.9836e-4
+
+
+def test_density_integration_dialog_guide_and_hints(qapp):
+    """DensityIntegrationDialog must expose Guide & Examples, Evaluate ρ Grid, and dynamic basin method hints."""
+    from agymolden.dialog_density_integration import DensityIntegrationDialog
+
+    dlg = DensityIntegrationDialog(None, vol_data=None, molden_path=None)
+    try:
+        assert hasattr(dlg, "btn_guide_examples")
+        assert hasattr(dlg, "btn_eval_molden_grid")
+        assert hasattr(dlg, "lbl_basin_method_hint")
+        assert dlg.lbl_basin_method_hint.text().strip() != ""
+
+        first_hint = dlg.lbl_basin_method_hint.text()
+        dlg.combo_basin_method.setCurrentIndex(2)  # Becke Fuzzy
+        assert dlg.lbl_basin_method_hint.text() != first_hint
+        assert "Becke" in dlg.lbl_basin_method_hint.text()
+
+        guide_dlg = dlg._build_guide_dialog()
+        assert guide_dlg is not None
+        guide_dlg.close()
+    finally:
+        dlg.close()

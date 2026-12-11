@@ -24,6 +24,7 @@ log = logging.getLogger(__name__)
 @dataclass
 class PluginMetadata:
     """Metadata describing an AgyMol plugin."""
+
     name: str
     version: str = "1.0.0"
     author: str = "Community"
@@ -44,6 +45,7 @@ def register_plugin(
     category: str = "General",
 ) -> Callable[[Any], Any]:
     """Decorator to declare and register an AgyMol plugin class with metadata."""
+
     def decorator(cls: Any) -> Any:
         cls.metadata = PluginMetadata(
             name=name,
@@ -55,6 +57,7 @@ def register_plugin(
             category=category,
         )
         return cls
+
     return decorator
 
 
@@ -97,7 +100,11 @@ class PluginContext:
         self._window.coords = arr
         if hasattr(self._window, "viewer") and self._window.viewer:
             if hasattr(self._window.viewer, "update_coords"):
-                user_bonds = self._window._current_explicit_bonds() if hasattr(self._window, "_current_explicit_bonds") else None
+                user_bonds = (
+                    self._window._current_explicit_bonds()
+                    if hasattr(self._window, "_current_explicit_bonds")
+                    else None
+                )
                 self._window.viewer.update_coords(arr, user_bonds=user_bonds)
             elif hasattr(self._window.viewer, "set_coords"):
                 self._window.viewer.set_coords(arr)
@@ -113,6 +120,7 @@ class PluginContext:
         if hasattr(self._window, "_push_undo_state"):
             self._window._push_undo_state()
         from .zmatrix import cartesian_to_zmatrix
+
         zatoms = cartesian_to_zmatrix(symbols, arr)
         self._window.zatoms = zatoms
         self._window.coords = arr
@@ -127,6 +135,7 @@ class PluginContext:
     def show_message(self, title: str, text: str) -> None:
         """Display an informational popup message dialog."""
         import os
+
         if os.environ.get("PYTEST_CURRENT_TEST") or os.environ.get("AGYMOLDEN_HEADLESS"):
             log.info("[%s] %s", title, text)
             return
@@ -141,11 +150,13 @@ class PluginContext:
         if True:
             try:
                 from PyQt6 import QtWidgets
+
                 app = QtWidgets.QApplication.instance()
                 if app is not None:
                     QtWidgets.QMessageBox.information(
                         self._window if isinstance(self._window, QtWidgets.QWidget) else None,
-                        title, text
+                        title,
+                        text,
                     )
                 else:
                     log.info("[%s] %s", title, text)
@@ -176,7 +187,9 @@ class PluginBase:
         """Entry point executed when the user activates the plugin from the menu or dialog."""
         raise NotImplementedError("Plugins must implement the run() method.")
 
-    def on_geometry_change(self, context: PluginContext, symbols: List[str], coords: np.ndarray) -> None:
+    def on_geometry_change(
+        self, context: PluginContext, symbols: List[str], coords: np.ndarray
+    ) -> None:
         """Optional hook called when the molecule geometry is edited or refreshed."""
         pass
 
@@ -226,6 +239,7 @@ def verify_plugin_trust(
     digest = hashlib.sha256(script_text.encode("utf-8", errors="replace")).hexdigest()
     try:
         from .session_state import get_settings
+
         settings = get_settings("TrustedPlugins")
         raw = settings.value("trusted_hashes", "[]")
         trusted = set(json.loads(raw) if isinstance(raw, str) else (raw or []))
@@ -238,6 +252,7 @@ def verify_plugin_trust(
 
     try:
         from PyQt6 import QtWidgets
+
         app = QtWidgets.QApplication.instance()
         if app is None or os.environ.get("QT_QPA_PLATFORM") == "offscreen":
             if enforce:
@@ -309,7 +324,11 @@ class PluginManager:
             # Find PluginBase subclass or legacy hook
             for attr_name in dir(mod):
                 attr = getattr(mod, attr_name)
-                if isinstance(attr, type) and issubclass(attr, PluginBase) and attr is not PluginBase:
+                if (
+                    isinstance(attr, type)
+                    and issubclass(attr, PluginBase)
+                    and attr is not PluginBase
+                ):
                     plugin_instance = attr()
                     self.register_plugin(plugin_instance)
                     return plugin_instance
@@ -322,6 +341,7 @@ class PluginManager:
 
                 class SimpleScriptPlugin(PluginBase):
                     metadata = meta
+
                     def run(self, ctx):
                         return mod.run(ctx)
 

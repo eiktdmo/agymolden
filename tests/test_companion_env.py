@@ -97,5 +97,3 @@ def test_linux_grab_guard_releases_grabs_and_drag_state_on_deactivate(qapp, monk
     assert FakeTop.viewer.band_active is False
     assert FakeTop.viewer.right_dragged is False
     assert FakeTop.viewer.active_gizmo_axis is None
-
-

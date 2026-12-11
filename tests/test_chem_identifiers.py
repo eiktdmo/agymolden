@@ -15,13 +15,15 @@ from agymolden.chem_identifiers import (
 
 def test_format_xyz_string():
     symbols = ["C", "H", "H", "H", "H"]
-    coords = np.array([
-        [0.0, 0.0, 0.0],
-        [0.0, 0.0, 1.09],
-        [1.03, 0.0, -0.36],
-        [-0.51, -0.89, -0.36],
-        [-0.51, 0.89, -0.36],
-    ])
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.0],
+            [0.0, 0.0, 1.09],
+            [1.03, 0.0, -0.36],
+            [-0.51, -0.89, -0.36],
+            [-0.51, 0.89, -0.36],
+        ]
+    )
     txt = format_xyz_string(symbols, coords, comment="Methane test")
     lines = txt.strip().splitlines()
     assert lines[0] == "5"
@@ -36,11 +38,13 @@ def test_smiles_and_inchi_generation():
 
     # Water H2O
     symbols = ["O", "H", "H"]
-    coords = np.array([
-        [0.0, 0.0, 0.12],
-        [0.0, 0.76, -0.48],
-        [0.0, -0.76, -0.48],
-    ])
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.12],
+            [0.0, 0.76, -0.48],
+            [0.0, -0.76, -0.48],
+        ]
+    )
     bonds = [(0, 1), (0, 2)]
     bo = {(0, 1): 1, (0, 2): 1}
 
@@ -76,6 +80,7 @@ def test_parse_smiles_and_inchi_to_3d():
 
 def test_offline_template_resolution():
     from agymolden.chem_identifiers import parse_smiles_or_inchi_to_3d
+
     # Offline template for water
     syms, coords, bonds, bo = parse_smiles_or_inchi_to_3d("water")
     assert syms == ["O", "H", "H"]
@@ -97,6 +102,7 @@ def test_offline_template_resolution():
 
 def test_chemical_name_to_3d():
     from agymolden.chem_identifiers import parse_smiles_or_inchi_to_3d
+
     # Test resolving chemical names (works both online and offline via fallback dictionary)
     syms, coords, bonds, bo = parse_smiles_or_inchi_to_3d("aspirin")
     assert len(syms) == 21
@@ -107,6 +113,7 @@ def test_chemical_name_to_3d():
 
 def test_uv_vis_spectrum_multi_units(qapp):
     from agymolden.spectrum_widget import UVVisSpectrumWidget, calculate_uv_vis_spectrum
+
     wls = [340.0, 420.0, 510.0]
     oscs = [0.15, 0.45, 0.08]
 
@@ -129,10 +136,9 @@ def test_uv_vis_spectrum_multi_units(qapp):
     w = UVVisSpectrumWidget()
     w.set_uv_vis_data(wls, oscs)
     assert len(w.wavelengths) == 3
-    w._on_unit_changed(1) # eV
+    w._on_unit_changed(1)  # eV
     assert w.current_unit == "eV"
-    w._on_profile_changed(1) # Lorentzian
+    w._on_profile_changed(1)  # Lorentzian
     assert w.current_profile == "lorentzian"
     csv = w.get_csv_string()
     assert "X_eV" in csv
-

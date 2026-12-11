@@ -23,7 +23,11 @@ class DialogService:
         self._mock_confirm_responses: List[bool] = []
 
     def _is_headless(self) -> bool:
-        return self._headless_mode or (QtWidgets.QApplication.instance() is None) or bool(os.environ.get("PYTEST_CURRENT_TEST"))
+        return (
+            self._headless_mode
+            or (QtWidgets.QApplication.instance() is None)
+            or bool(os.environ.get("PYTEST_CURRENT_TEST"))
+        )
 
     def set_headless(self, enabled: bool = True):
         """Enable or disable headless mode (suppresses GUI popups for testing)."""
@@ -80,7 +84,10 @@ class DialogService:
         msg_box.setText(message)
         if exc is not None:
             import traceback
-            msg_box.setDetailedText("".join(traceback.format_exception(type(exc), exc, exc.__traceback__)))
+
+            msg_box.setDetailedText(
+                "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
+            )
         msg_box.exec()
 
     def confirm(

@@ -1,4 +1,5 @@
 """Every dialog added in the apex/quintet/Hückel releases must open without raising."""
+
 import os
 
 import numpy as np
@@ -38,7 +39,9 @@ def _factories():
     }
 
 
-@pytest.mark.parametrize("name", sorted(["eda", "huckel", "marcus", "mecp", "pes2d", "redox", "spin", "sterics"]))
+@pytest.mark.parametrize(
+    "name", sorted(["eda", "huckel", "marcus", "mecp", "pes2d", "redox", "spin", "sterics"])
+)
 def test_dialog_opens(app, name):
     dlg = _factories()[name]()
     assert dlg is not None

@@ -63,15 +63,17 @@ def generate_si_latex(
     for sym, (x, y, z) in zip(symbols, coords):
         lines.append(f"{sym} & {x:12.6f} & {y:12.6f} & {z:12.6f} \\\\")
 
-    lines.extend([
-        "\\hline",
-        "\\end{tabular}",
-        "\\\\[1ex]",
-        "\\footnotesize",
-        f"\\textbf{{Electronic Energy (\\textit{{E}})}}: {e_str} a.u. \\quad \\textbf{{ZPE}}: {zpe_str} a.u. \\quad \\textbf{{Gibbs Free Energy (\\textit{{G}})}}: {g_str} a.u.",
-        "\\end{table}",
-        "",
-    ])
+    lines.extend(
+        [
+            "\\hline",
+            "\\end{tabular}",
+            "\\\\[1ex]",
+            "\\footnotesize",
+            f"\\textbf{{Electronic Energy (\\textit{{E}})}}: {e_str} a.u. \\quad \\textbf{{ZPE}}: {zpe_str} a.u. \\quad \\textbf{{Gibbs Free Energy (\\textit{{G}})}}: {g_str} a.u.",
+            "\\end{table}",
+            "",
+        ]
+    )
     return "\n".join(lines)
 
 
@@ -94,7 +96,11 @@ def generate_si_markdown(
     gap = summary.get("gap_ev")
     n_imag = summary.get("n_imaginary_frequencies", 0)
 
-    char_str = "local minimum with zero imaginary vibrational frequencies" if n_imag == 0 else f"transition state / higher-order saddle point with {n_imag} imaginary vibrational frequency(ies)"
+    char_str = (
+        "local minimum with zero imaginary vibrational frequencies"
+        if n_imag == 0
+        else f"transition state / higher-order saddle point with {n_imag} imaginary vibrational frequency(ies)"
+    )
 
     md = []
     md.append(f"# Supporting Information: {title}\n")
@@ -114,16 +120,24 @@ def generate_si_markdown(
     md.append("| Property | Value (a.u.) | Value (eV / kcal/mol) |")
     md.append("| :--- | :--- | :--- |")
     if e_ha is not None:
-        md.append(f"| **Electronic Energy ($E_{{el}}$)** | `{e_ha:.8f} Ha` | `{(e_ha * 27.211386):.4f} eV` |")
+        md.append(
+            f"| **Electronic Energy ($E_{{el}}$)** | `{e_ha:.8f} Ha` | `{(e_ha * 27.211386):.4f} eV` |"
+        )
     if summary.get("zpe_ha") is not None:
         zpe = summary["zpe_ha"]
-        md.append(f"| **Zero-Point Energy (ZPE)** | `{zpe:.6f} Ha` | `{(zpe * 627.5095):.2f} kcal/mol` |")
+        md.append(
+            f"| **Zero-Point Energy (ZPE)** | `{zpe:.6f} Ha` | `{(zpe * 627.5095):.2f} kcal/mol` |"
+        )
     if summary.get("enthalpy_ha") is not None:
         h = summary["enthalpy_ha"]
-        md.append(f"| **Enthalpy ($H_{{298}}$)** | `{h:.8f} Ha` | `{(h * 627.5095):.2f} kcal/mol` |")
+        md.append(
+            f"| **Enthalpy ($H_{{298}}$)** | `{h:.8f} Ha` | `{(h * 627.5095):.2f} kcal/mol` |"
+        )
     if summary.get("gibbs_ha") is not None:
         g = summary["gibbs_ha"]
-        md.append(f"| **Gibbs Free Energy ($G_{{298}}$)** | `{g:.8f} Ha` | `{(g * 627.5095):.2f} kcal/mol` |")
+        md.append(
+            f"| **Gibbs Free Energy ($G_{{298}}$)** | `{g:.8f} Ha` | `{(g * 627.5095):.2f} kcal/mol` |"
+        )
     if homo is not None and lumo is not None:
         md.append(f"| **HOMO** | `{(homo / 27.211386):.5f} Ha` | `{homo:.3f} eV` |")
         md.append(f"| **LUMO** | `{(lumo / 27.211386):.5f} Ha` | `{lumo:.3f} eV` |")
@@ -169,7 +183,7 @@ def create_reproducibility_bundle(
 ) -> str:
     """
     Export all relevant computational chemistry files into a portable Supporting Information ZIP archive.
-    
+
     Returns the absolute path of the created ZIP archive.
     """
     output_archive_path = os.path.abspath(output_archive_path)
@@ -183,7 +197,9 @@ def create_reproducibility_bundle(
     summary: Dict[str, Any] = {
         "title": job_title,
         "n_atoms": len(symbols),
-        "formula": "".join(f"{s}{symbols.count(s) if symbols.count(s) > 1 else ''}" for s in sorted(set(symbols))),
+        "formula": "".join(
+            f"{s}{symbols.count(s) if symbols.count(s) > 1 else ''}" for s in sorted(set(symbols))
+        ),
         "export_date": datetime.datetime.now().isoformat(),
         "agymolden_version": "2.0.0",
     }
@@ -193,30 +209,45 @@ def create_reproducibility_bundle(
 
     if log_result:
         final_e = log_result.trajectory_energies[-1] if log_result.trajectory_energies else None
-        freqs = list(log_result.vibrational_analysis.frequencies) if (log_result.vibrational_analysis and getattr(log_result.vibrational_analysis, "frequencies", None) is not None) else []
-        gap_ev = (log_result.lumo_ev - log_result.homo_ev) if (log_result.homo_ev is not None and log_result.lumo_ev is not None) else None
+        freqs = (
+            list(log_result.vibrational_analysis.frequencies)
+            if (
+                log_result.vibrational_analysis
+                and getattr(log_result.vibrational_analysis, "frequencies", None) is not None
+            )
+            else []
+        )
+        gap_ev = (
+            (log_result.lumo_ev - log_result.homo_ev)
+            if (log_result.homo_ev is not None and log_result.lumo_ev is not None)
+            else None
+        )
         n_imag = len([f for f in freqs if f < -1.0])
 
-        summary.update({
-            "program": log_result.program_name or "QM Program",
-            "converged": log_result.converged,
-            "final_energy_ha": final_e,
-            "homo_ev": log_result.homo_ev,
-            "lumo_ev": log_result.lumo_ev,
-            "gap_ev": gap_ev,
-            "dipole_debye": log_result.dipole_debye,
-            "zpe_ha": log_result.zpe_ha,
-            "enthalpy_ha": log_result.enthalpy_ha,
-            "gibbs_ha": log_result.gibbs_ha,
-            "frequencies_cm1": freqs,
-            "n_imaginary_frequencies": n_imag,
-            "is_irc": log_result.is_irc,
-        })
+        summary.update(
+            {
+                "program": log_result.program_name or "QM Program",
+                "converged": log_result.converged,
+                "final_energy_ha": final_e,
+                "homo_ev": log_result.homo_ev,
+                "lumo_ev": log_result.lumo_ev,
+                "gap_ev": gap_ev,
+                "dipole_debye": log_result.dipole_debye,
+                "zpe_ha": log_result.zpe_ha,
+                "enthalpy_ha": log_result.enthalpy_ha,
+                "gibbs_ha": log_result.gibbs_ha,
+                "frequencies_cm1": freqs,
+                "n_imaginary_frequencies": n_imag,
+                "is_irc": log_result.is_irc,
+            }
+        )
     else:
         summary.setdefault("program", "AgyMol Modeling Environment")
 
     # Generate XYZ
-    xyz_comment = f"{job_title} | E = {summary.get('final_energy_ha', 'N/A')} Ha | Generated by AgyMol"
+    xyz_comment = (
+        f"{job_title} | E = {summary.get('final_energy_ha', 'N/A')} Ha | Generated by AgyMol"
+    )
     xyz_content = format_xyz_string(symbols, coords_arr, comment=xyz_comment)
 
     # Generate Z-Matrix

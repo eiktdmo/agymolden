@@ -29,13 +29,15 @@ from agymolden.spectrum_widget import calculate_broadened_spectrum
 
 def test_qm_input_generators():
     symbols = ["C", "H", "H", "H", "H"]
-    coords = np.array([
-        [0.0, 0.0, 0.0],
-        [0.0, 0.0, 1.09],
-        [1.03, 0.0, -0.36],
-        [-0.51, -0.89, -0.36],
-        [-0.51, 0.89, -0.36],
-    ])
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.0],
+            [0.0, 0.0, 1.09],
+            [1.03, 0.0, -0.36],
+            [-0.51, -0.89, -0.36],
+            [-0.51, 0.89, -0.36],
+        ]
+    )
     params = QMCalculationParameters(
         job_type="Opt + Freq",
         method="B3LYP",
@@ -71,7 +73,7 @@ def test_qm_input_generators():
     # Test PySCF Python script output
     p_out = PySCFGenerator().generate_input(symbols, coords, params)
     assert "from pyscf import gto, scf, dft" in p_out
-    assert "mol.basis = \"def2-SVP\"" in p_out
+    assert 'mol.basis = "def2-SVP"' in p_out
     assert "dft.RKS(mol)" in p_out
 
     # Test openLOWDIN APMO input output
@@ -90,12 +92,16 @@ def test_qm_input_generators():
     class MyCustomQM(BaseQMGenerator):
         code_name = "CustomQM"
         file_extension = ".cqm"
+
         def generate_input(self, syms, crds, p, zatoms=None, variables=None) -> str:
             return f"RUN {p.method} ON {len(syms)} ATOMS"
 
     register_qm_generator("CustomQM", MyCustomQM)
     assert "CustomQM" in QM_GENERATORS
-    assert QM_GENERATORS["CustomQM"]().generate_input(symbols, coords, params) == "RUN B3LYP ON 5 ATOMS"
+    assert (
+        QM_GENERATORS["CustomQM"]().generate_input(symbols, coords, params)
+        == "RUN B3LYP ON 5 ATOMS"
+    )
 
 
 def test_broadened_spectrum_calculation():
@@ -103,7 +109,13 @@ def test_broadened_spectrum_calculation():
     intensities = [10.0, 50.0, 100.0]
 
     w, curve = calculate_broadened_spectrum(
-        freqs, intensities, fwhm=20.0, w_min=400.0, w_max=3500.0, n_points=500, lineshape="Lorentzian"
+        freqs,
+        intensities,
+        fwhm=20.0,
+        w_min=400.0,
+        w_max=3500.0,
+        n_points=500,
+        lineshape="Lorentzian",
     )
     assert len(w) == 500
     assert len(curve) == 500
@@ -195,6 +207,7 @@ def test_psi4_generator_options():
 
 def test_generic_runner_psi4(tmp_path):
     from agymolden.calc_runner.generic_runner import GenericQMRunner
+
     in_file = tmp_path / "test.dat"
     in_file.write_text("molecule { H 0 0 0 \n H 0 0 0.74 }", encoding="utf-8")
     runner = GenericQMRunner(code_key="psi4")
@@ -208,6 +221,7 @@ def test_generic_runner_psi4(tmp_path):
 
 def test_export_image_dpi_metadata(tmp_path):
     from PyQt6 import QtGui
+
     img = QtGui.QImage(200, 200, QtGui.QImage.Format.Format_ARGB32)
     img.fill(QtGui.QColor("white"))
     dpi = 300
@@ -222,4 +236,3 @@ def test_export_image_dpi_metadata(tmp_path):
     assert loaded.dotsPerMeterX() == dpm
     assert loaded.dotsPerMeterY() == dpm
     assert round(loaded.dotsPerMeterX() * 0.0254) == 300
-

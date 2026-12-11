@@ -15,7 +15,8 @@ SPIN_DOWN_LIGHT_PATH = os.path.join(RESOURCES_DIR, "spin_down_light.svg").replac
 SPIN_UP_DARK_PATH = os.path.join(RESOURCES_DIR, "spin_up_dark.svg").replace("\\", "/")
 SPIN_DOWN_DARK_PATH = os.path.join(RESOURCES_DIR, "spin_down_dark.svg").replace("\\", "/")
 
-DARK_THEME_QSS = """
+DARK_THEME_QSS = (
+    """
 QMainWindow, QDialog {
     background-color: #1e1e24;
     color: #e0e0e0;
@@ -329,9 +330,14 @@ QStatusBar {
     border-top: 1px solid #24242c;
     font-size: 12px;
 }
-""".replace("__ARROW_LIGHT_PATH__", ARROW_LIGHT_PATH).replace("__CHECKMARK_PATH__", CHECKMARK_PATH).replace("__SPIN_UP_LIGHT_PATH__", SPIN_UP_LIGHT_PATH).replace("__SPIN_DOWN_LIGHT_PATH__", SPIN_DOWN_LIGHT_PATH)
+""".replace("__ARROW_LIGHT_PATH__", ARROW_LIGHT_PATH)
+    .replace("__CHECKMARK_PATH__", CHECKMARK_PATH)
+    .replace("__SPIN_UP_LIGHT_PATH__", SPIN_UP_LIGHT_PATH)
+    .replace("__SPIN_DOWN_LIGHT_PATH__", SPIN_DOWN_LIGHT_PATH)
+)
 
-LIGHT_THEME_QSS = """
+LIGHT_THEME_QSS = (
+    """
 QMainWindow, QDialog {
     background-color: #f8fafc;
     color: #1e293b;
@@ -647,13 +653,18 @@ QStatusBar {
     border-top: 1px solid #cbd5e1;
     font-size: 12px;
 }
-""".replace("__ARROW_DARK_PATH__", ARROW_DARK_PATH).replace("__CHECKMARK_PATH__", CHECKMARK_PATH).replace("__SPIN_UP_DARK_PATH__", SPIN_UP_DARK_PATH).replace("__SPIN_DOWN_DARK_PATH__", SPIN_DOWN_DARK_PATH)
+""".replace("__ARROW_DARK_PATH__", ARROW_DARK_PATH)
+    .replace("__CHECKMARK_PATH__", CHECKMARK_PATH)
+    .replace("__SPIN_UP_DARK_PATH__", SPIN_UP_DARK_PATH)
+    .replace("__SPIN_DOWN_DARK_PATH__", SPIN_DOWN_DARK_PATH)
+)
 
 
 def fit_dialog_to_screen(dialog, pref_w: int, pref_h: int, full_height: bool = False):
     """Resize a dialog to preferred dimensions, clamped cleanly to the primary screen's available area."""
     try:
         from PyQt6 import QtGui
+
         scr = QtGui.QGuiApplication.primaryScreen()
         if scr is not None:
             avail = scr.availableGeometry()

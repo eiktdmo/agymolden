@@ -30,16 +30,18 @@ def test_dihedral_twist_rotamer_ethane():
     """Verify exact numerical dihedral rotation of a terminal methyl group around central C-C bond."""
     # Staggered ethane model along X axis
     syms = ["C", "C", "H", "H", "H", "H", "H", "H"]
-    coords = np.array([
-        [0.0, 0.0, 0.0],
-        [1.54, 0.0, 0.0],
-        [-0.36, 1.02, 0.0],
-        [-0.36, -0.51, 0.89],
-        [-0.36, -0.51, -0.89],
-        [1.90, 1.02, 0.0],
-        [1.90, -0.51, 0.89],
-        [1.90, -0.51, -0.89],
-    ])
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.0],
+            [1.54, 0.0, 0.0],
+            [-0.36, 1.02, 0.0],
+            [-0.36, -0.51, 0.89],
+            [-0.36, -0.51, -0.89],
+            [1.90, 1.02, 0.0],
+            [1.90, -0.51, 0.89],
+            [1.90, -0.51, -0.89],
+        ]
+    )
     bonds = [(0, 1), (0, 2), (0, 3), (0, 4), (1, 5), (1, 6), (1, 7)]
 
     # Subgraph on atom 1's side should be [5, 6, 7]
@@ -47,7 +49,9 @@ def test_dihedral_twist_rotamer_ethane():
     assert sorted(moving) == [5, 6, 7]
 
     # Rotate by 60 degrees around C0 -> C1
-    out_coords = modify_dihedral(syms, coords, bonds, 2, 0, 1, 5, target_dihedral_deg=60.0, mode="group")
+    out_coords = modify_dihedral(
+        syms, coords, bonds, 2, 0, 1, 5, target_dihedral_deg=60.0, mode="group"
+    )
     assert out_coords.shape == coords.shape
     # Atoms 0, 2, 3, 4 should not have moved
     assert np.allclose(out_coords[:5], coords[:5], atol=1e-6)

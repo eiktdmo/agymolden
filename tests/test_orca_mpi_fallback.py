@@ -13,7 +13,10 @@ from agymolden.calc_runner.orca_runner import OrcaRunner
 def test_extract_nprocs_variants():
     assert OrcaRunner._extract_nprocs("! B3LYP def2-SVP\n* xyz 0 1\nH 0 0 0\n*") == 1
     assert OrcaRunner._extract_nprocs("! B3LYP def2-SVP PAL4\n* xyz 0 1\nH 0 0 0\n*") == 4
-    assert OrcaRunner._extract_nprocs("! B3LYP def2-SVP\n%pal nprocs 6 end\n* xyz 0 1\nH 0 0 0\n*") == 6
+    assert (
+        OrcaRunner._extract_nprocs("! B3LYP def2-SVP\n%pal nprocs 6 end\n* xyz 0 1\nH 0 0 0\n*")
+        == 6
+    )
     assert OrcaRunner._extract_nprocs("! HF\n%pal\n  nprocs 8\nend\n") == 8
 
 
@@ -71,7 +74,11 @@ def test_resolve_orca_mpi_env_prefers_openmpi41_strips_conda_and_sets_mca(tmp_pa
 
     monkeypatch.setenv("PATH", f"{conda_bin}{os.pathsep}{ompi5_bin}{os.pathsep}{ompi41_bin}")
     monkeypatch.setenv("LD_LIBRARY_PATH", f"{tmp_path / 'anaconda3' / 'lib'}")
-    for key in ("OMPI_MCA_rmaps_base_oversubscribe", "OMPI_MCA_btl_vader_single_copy_mechanism", "PMIX_MCA_gds"):
+    for key in (
+        "OMPI_MCA_rmaps_base_oversubscribe",
+        "OMPI_MCA_btl_vader_single_copy_mechanism",
+        "PMIX_MCA_gds",
+    ):
         monkeypatch.delenv(key, raising=False)
 
     env = OrcaRunner._resolve_orca_mpi_env()
@@ -95,8 +102,16 @@ def test_preflight_fallback_rewrites_input_to_serial(tmp_path, monkeypatch, qapp
     runner = OrcaRunner()
     runner.configure(str(fake_orca))
     launched = []
-    monkeypatch.setattr(OrcaRunner, "check_mpi_health", classmethod(lambda cls, orca_bin=None, force=False: (False, "no mpirun")))
-    monkeypatch.setattr(runner, "_setup_process", lambda prog, args, work_dir, extra_env=None: launched.append((prog, args)))
+    monkeypatch.setattr(
+        OrcaRunner,
+        "check_mpi_health",
+        classmethod(lambda cls, orca_bin=None, force=False: (False, "no mpirun")),
+    )
+    monkeypatch.setattr(
+        runner,
+        "_setup_process",
+        lambda prog, args, work_dir, extra_env=None: launched.append((prog, args)),
+    )
 
     lines = []
     runner.line_received.connect(lambda msg, _err: lines.append(msg))
@@ -120,8 +135,16 @@ def test_runtime_mpi_failure_retries_once_in_serial(tmp_path, monkeypatch, qapp)
     runner = OrcaRunner()
     runner.configure(str(fake_orca))
     calls = []
-    monkeypatch.setattr(OrcaRunner, "check_mpi_health", classmethod(lambda cls, orca_bin=None, force=False: (True, "OpenMPI 4.1.8 ready")))
-    monkeypatch.setattr(runner, "_setup_process", lambda prog, args, work_dir, extra_env=None: calls.append((prog, args)))
+    monkeypatch.setattr(
+        OrcaRunner,
+        "check_mpi_health",
+        classmethod(lambda cls, orca_bin=None, force=False: (True, "OpenMPI 4.1.8 ready")),
+    )
+    monkeypatch.setattr(
+        runner,
+        "_setup_process",
+        lambda prog, args, work_dir, extra_env=None: calls.append((prog, args)),
+    )
 
     finished_events = []
     runner.finished.connect(lambda ok, msg: finished_events.append((ok, msg)))
@@ -131,12 +154,14 @@ def test_runtime_mpi_failure_retries_once_in_serial(tmp_path, monkeypatch, qapp)
     assert runner._requested_nprocs == 4
 
     # Simulate ORCA crashing during MPI startup with exit code 134
-    runner._raw_log_buffer.extend([
-        "BAD TERMINATION OF ONE OF YOUR APPLICATION PROCESSES",
-        "EXIT CODE: 134",
-        "ORCA finished by error termination in Startup",
-        "Calling Command: mpirun -np 4 orca_startup_mpi",
-    ])
+    runner._raw_log_buffer.extend(
+        [
+            "BAD TERMINATION OF ONE OF YOUR APPLICATION PROCESSES",
+            "EXIT CODE: 134",
+            "ORCA finished by error termination in Startup",
+            "Calling Command: mpirun -np 4 orca_startup_mpi",
+        ]
+    )
     runner._on_process_finished(134, QtCore.QProcess.ExitStatus.NormalExit)
 
     # Should have backed up, rewritten to serial, and triggered 1 retry without emitting finished yet

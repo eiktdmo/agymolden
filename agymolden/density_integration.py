@@ -199,7 +199,7 @@ def voxel_volumes(vol: VolumetricData) -> Tuple[float, float]:
         ]
     )
     dv_ang3 = abs(float(np.linalg.det(step_mat)))
-    dv_bohr3 = dv_ang3 * (ANGSTROM_TO_BOHR ** 3)
+    dv_bohr3 = dv_ang3 * (ANGSTROM_TO_BOHR**3)
     return dv_bohr3, dv_ang3
 
 
@@ -291,16 +291,16 @@ def combine_region_weights(
             normal=-planes[0].normal,
             label=planes[0].label,
         )
-        w = plane_subvoxel_weights(vol, p_low, subvoxel=subvoxel, centers=centers) * plane_subvoxel_weights(
-            vol, p_high, subvoxel=subvoxel, centers=centers
-        )
+        w = plane_subvoxel_weights(
+            vol, p_low, subvoxel=subvoxel, centers=centers
+        ) * plane_subvoxel_weights(vol, p_high, subvoxel=subvoxel, centers=centers)
     elif not planes:
         w = np.ones(shape, dtype=np.float64)
     elif mode_l == "or":
         inv_prod = np.ones(shape, dtype=np.float64)
         for pl in planes:
             wp = plane_subvoxel_weights(vol, pl, subvoxel=subvoxel, centers=centers)
-            inv_prod *= (1.0 - wp)
+            inv_prod *= 1.0 - wp
         w = 1.0 - inv_prod
     else:  # "and"
         w = np.ones(shape, dtype=np.float64)
@@ -308,7 +308,10 @@ def combine_region_weights(
             w *= plane_subvoxel_weights(vol, pl, subvoxel=subvoxel, centers=centers)
 
     if sphere is not None:
-        center_ang, radius_ang = np.asarray(sphere[0], dtype=np.float64).reshape(3), float(sphere[1])
+        center_ang, radius_ang = (
+            np.asarray(sphere[0], dtype=np.float64).reshape(3),
+            float(sphere[1]),
+        )
         dist = np.linalg.norm(centers - center_ang.reshape(1, 1, 1, 3), axis=3)
         if subvoxel:
             h_sph = 0.5 * max(
@@ -427,7 +430,9 @@ def compute_charge_displacement_curve(
 
     dv_bohr3, _ = voxel_volumes(vol)
     centers = compute_voxel_centers(vol)
-    s = np.tensordot(centers - plane.origin_ang.reshape(1, 1, 1, 3), plane.normal, axes=([3], [0])).ravel()
+    s = np.tensordot(
+        centers - plane.origin_ang.reshape(1, 1, 1, 3), plane.normal, axes=([3], [0])
+    ).ravel()
     q = (np.asarray(target.grid_data, dtype=np.float64) * dv_bohr3).ravel()
 
     s_min = float(np.min(s))
@@ -509,7 +514,9 @@ def _hybrid_trust_sphere_correction(
     if res is None:
         res = _load_fallback_molden(molden_path)
     if res is None:
-        raise RuntimeError(f"Could not load Molden wavefunction from '{molden_path}' for trust-sphere refinement.")
+        raise RuntimeError(
+            f"Could not load Molden wavefunction from '{molden_path}' for trust-sphere refinement."
+        )
     mol = res[0]
     atom_coords_bohr = np.asarray(mol.atom_coords(), dtype=np.float64)
     natm = len(atom_coords_bohr)
@@ -550,14 +557,16 @@ def _hybrid_trust_sphere_correction(
             continue
 
         # 1. Coarse grid contribution inside r < r_trust
-        d_vox = np.linalg.norm(centers_bohr - atom_coords_bohr[atom_idx].reshape(1, 1, 1, 3), axis=3)
+        d_vox = np.linalg.norm(
+            centers_bohr - atom_coords_bohr[atom_idx].reshape(1, 1, 1, 3), axis=3
+        )
         sphere_mask = d_vox < r_trust
         coarse_pop = float(np.sum(rho_grid[sphere_mask]) * dv_bohr3)
 
         # 2. Accurate spherical quadrature inside [0, r_trust]
         r_pts = r_trust * u_rad
         # Volume element r^2 dr dOmega
-        r_weights = (r_pts ** 2) * (r_trust * w_rad) * ang_w
+        r_weights = (r_pts**2) * (r_trust * w_rad) * ang_w
         pts = (
             atom_coords_bohr[atom_idx].reshape(1, 1, 3)
             + r_pts[:, None, None] * ang_dirs[None, :, :]
@@ -608,9 +617,12 @@ def partition_basins_yu_trinkle(
         ay = (sx_len * sz_len) / sy_len
         az = (sx_len * sy_len) / sz_len
         neighbors = [
-            (-1, 0, 0, ax), (1, 0, 0, ax),
-            (0, -1, 0, ay), (0, 1, 0, ay),
-            (0, 0, -1, az), (0, 0, 1, az),
+            (-1, 0, 0, ax),
+            (1, 0, 0, ax),
+            (0, -1, 0, ay),
+            (0, 1, 0, ay),
+            (0, 0, -1, az),
+            (0, 0, 1, az),
         ]
     else:
         sx_v = np.asarray(vol.step_x, dtype=np.float64)
@@ -726,7 +738,10 @@ def partition_basins_yu_trinkle(
             for j in range(i + 1, n_raw):
                 if remap[j] != j:
                     continue
-                if float(np.linalg.norm(attr_coords_arr[j] - attr_coords_arr[i])) <= merge_distance_ang:
+                if (
+                    float(np.linalg.norm(attr_coords_arr[j] - attr_coords_arr[i]))
+                    <= merge_distance_ang
+                ):
                     remap[j] = i
 
     # Compact surviving basin IDs 0..K-1
@@ -757,7 +772,9 @@ def partition_basins_yu_trinkle(
     vol_ang = np.zeros(k_basins, dtype=np.float64)
     vox_count = np.zeros(k_basins, dtype=np.int64)
     sec_pop = np.zeros(k_basins, dtype=np.float64) if integrand is not None else None
-    sec_flat = np.asarray(integrand.grid_data, dtype=np.float64).ravel() if integrand is not None else None
+    sec_flat = (
+        np.asarray(integrand.grid_data, dtype=np.float64).ravel() if integrand is not None else None
+    )
 
     # Interior voxels (exclude boundary voxels first, then add fractional weights)
     is_boundary = np.zeros(n_total, dtype=bool)
@@ -788,7 +805,11 @@ def partition_basins_yu_trinkle(
                 sec_pop[b_id] += wb * s_val
 
     # Build BasinInfo list and assign nearest atoms
-    atom_coords = np.asarray(vol.atom_coords, dtype=np.float64) if len(vol.atom_coords) > 0 else np.empty((0, 3))
+    atom_coords = (
+        np.asarray(vol.atom_coords, dtype=np.float64)
+        if len(vol.atom_coords) > 0
+        else np.empty((0, 3))
+    )
     symbols = list(vol.symbols or [])
 
     surviving_attractors = [attractors_flat[s_old] for s_old in surviving]
@@ -850,7 +871,11 @@ def partition_basins_yu_trinkle(
     vac_mask = basin_id_flat < 0
     vacuum_int = float(np.sum(rho_flat[vac_mask]) * dv_bohr3) if np.any(vac_mask) else 0.0
     total_int = float(sum(b.population for b in basins))
-    total_sec = float(sum(b.secondary_integral for b in basins if b.secondary_integral is not None)) if sec_pop is not None else None
+    total_sec = (
+        float(sum(b.secondary_integral for b in basins if b.secondary_integral is not None))
+        if sec_pop is not None
+        else None
+    )
 
     return BasinPartitionResult(
         basins=basins,
@@ -954,13 +979,19 @@ def integrate_molden_becke_quadrature(
         out = np.zeros(len(coords_bohr), dtype=np.float64)
         chunk = 8000
         for start in range(0, len(coords_bohr), chunk):
-            ao = mol.eval_gto("GTOval", coords_bohr[start:start + chunk])
+            ao = mol.eval_gto("GTOval", coords_bohr[start : start + chunk])
             for s_idx, sign in ((0, 1.0), (1, -1.0)):
-                occ_s = mo_occ[s_idx] if mo_occ is not None and mo_occ.ndim == 2 else np.zeros(mo_coeff.shape[2])
+                occ_s = (
+                    mo_occ[s_idx]
+                    if mo_occ is not None and mo_occ.ndim == 2
+                    else np.zeros(mo_coeff.shape[2])
+                )
                 mask = occ_s > 1e-8
                 if np.any(mask):
                     psi = ao @ mo_coeff[s_idx, :, mask].T
-                    out[start:start + chunk] += sign * np.sum((psi * psi) * occ_s[mask][None, :], axis=1)
+                    out[start : start + chunk] += sign * np.sum(
+                        (psi * psi) * occ_s[mask][None, :], axis=1
+                    )
         return out
 
     grids = dft.gen_grid.Grids(mol)
@@ -981,7 +1012,11 @@ def integrate_molden_becke_quadrature(
             rho_i = _eval_field(c_i)
             pop_i = float(np.sum(rho_i * w_i))
             sym = mol.atom_symbol(i)
-            z_i = int(mol.atom_charge(i)) if hasattr(mol, "atom_charge") else (_atomic_number_for_symbol(sym) or 0)
+            z_i = (
+                int(mol.atom_charge(i))
+                if hasattr(mol, "atom_charge")
+                else (_atomic_number_for_symbol(sym) or 0)
+            )
             atoms_out.append(
                 {
                     "atom_index": i,
@@ -1012,17 +1047,21 @@ def integrate_molden_becke_quadrature(
         chunk = 16000
         for start in range(0, len(coords_bohr), chunk):
             d2 = np.sum(
-                (coords_bohr[start:start + chunk, None, :] - atom_coords_bohr[None, :, :]) ** 2,
+                (coords_bohr[start : start + chunk, None, :] - atom_coords_bohr[None, :, :]) ** 2,
                 axis=2,
             )
-            nearest[start:start + chunk] = np.argmin(d2, axis=1)
+            nearest[start : start + chunk] = np.argmin(d2, axis=1)
 
         atoms_out = []
         for i in range(mol.natm):
             m = nearest == i
             pop_i = float(np.sum(rho[m] * weights[m]))
             sym = mol.atom_symbol(i)
-            z_i = int(mol.atom_charge(i)) if hasattr(mol, "atom_charge") else (_atomic_number_for_symbol(sym) or 0)
+            z_i = (
+                int(mol.atom_charge(i))
+                if hasattr(mol, "atom_charge")
+                else (_atomic_number_for_symbol(sym) or 0)
+            )
             atoms_out.append(
                 {
                     "atom_index": i,
@@ -1058,7 +1097,9 @@ def integrate_molden_becke_quadrature(
             "spin_density": spin_density,
         }
 
-    raise ValueError(f"Unknown partition_mode '{partition_mode}'. Expected 'becke', 'voronoi', or 'plane'.")
+    raise ValueError(
+        f"Unknown partition_mode '{partition_mode}'. Expected 'becke', 'voronoi', or 'plane'."
+    )
 
 
 # ---------------------------------------------------------------------------

@@ -39,7 +39,7 @@ def interpolate_mecp_seam(
     force_constant_2: float = 12.0,
 ) -> MECPInterpolationResult:
     """Interpolates geometries and two-state diabatic PES between State 1 and State 2.
-    
+
     Models harmonic relaxation along normalized interpolation coordinate λ in [0, 1]:
       E_1(λ) = E_1(0) + 0.5 * k_1 * λ²
       E_2(λ) = E_2(1) + 0.5 * k_2 * (1 - λ)²
@@ -103,8 +103,7 @@ def generate_orca_mecp_input(
 ) -> str:
     """Generates an ORCA input deck for finding the MECP between two spin states."""
     geom_str = "\n".join(
-        f"  {s:<2}  {c[0]:12.6f}  {c[1]:12.6f}  {c[2]:12.6f}"
-        for s, c in zip(symbols, coords)
+        f"  {s:<2}  {c[0]:12.6f}  {c[1]:12.6f}  {c[2]:12.6f}" for s, c in zip(symbols, coords)
     )
 
     # Syntax verified against ORCA 4.2.1: the keyword is "SurfCrossOpt" (not "SurfCross")

@@ -10,7 +10,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6 import QtWidgets  # noqa: E402
 
-EXAMPLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "examples", "h2o_orca.molden")
+EXAMPLE = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "examples", "h2o_orca.molden"
+)
 
 
 def _pump(app, seconds):
@@ -54,6 +56,7 @@ def test_molden_load_orbital_esp_and_isovalue(dialog):
 
 def test_orbital_grid_cache_returns_same_shape():
     from agymolden.volumetric import evaluate_molden_orbital_grid
+
     a = evaluate_molden_orbital_grid(EXAMPLE, orbital_index=0, nx=24, ny=24, nz=24)
     b = evaluate_molden_orbital_grid(EXAMPLE, orbital_index=3, nx=24, ny=24, nz=24)
     assert a is not None and b is not None
@@ -71,6 +74,7 @@ def test_grid_resolution_selector_and_orca_raman_uvvis(dialog, tmp_path):
 
     # 2. Verify ORCA Raman + UV-Vis fallback parser
     from agymolden.qm_log_parser import _parse_orca_logfile_fallback
+
     sample_orca = tmp_path / "water_raman_uv.out"
     sample_orca.write_text(
         """
@@ -147,6 +151,7 @@ State   Energy (cm-1)   Wavelength (nm)   fosc         T2
     import numpy as np
 
     from agymolden.brorsen_builder import BrorsenInputBuilderDialog
+
     b_dlg = BrorsenInputBuilderDialog(win, symbols=["O", "H", "H"], coords=np.zeros((3, 3)))
     assert b_dlg._validate_stages_preflight() == []
     b_dlg.generator.stages[0].charge = 0
@@ -165,7 +170,9 @@ def test_audit_regressions_frozen_undo_and_html_export(dialog, tmp_path, monkeyp
 
     _app, dlg = dialog
     win = dlg.parent()
-    win._commit_explicit_structure(["C"], np.array([[0.0, 0.0, 0.0]]), [], {}, relax_iters=10, add_h=True)
+    win._commit_explicit_structure(
+        ["C"], np.array([[0.0, 0.0, 0.0]]), [], {}, relax_iters=10, add_h=True
+    )
     assert len(win.zatoms) == 5
 
     # Freeze atom 0 and atom 4, then delete atom 1 and verify frozen atom 4 shifts to 3
@@ -194,7 +201,9 @@ def test_audit_regressions_frozen_undo_and_html_export(dialog, tmp_path, monkeyp
         lumo_ev=2.4,
     )
     out_html = tmp_path / "export_test.html"
-    monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName", lambda *a, **kw: (str(out_html), "HTML"))
+    monkeypatch.setattr(
+        QtWidgets.QFileDialog, "getSaveFileName", lambda *a, **kw: (str(out_html), "HTML")
+    )
     monkeypatch.setattr(QtWidgets.QMessageBox, "information", lambda *a, **kw: None)
     win._on_export_html()
     assert out_html.is_file()
@@ -230,7 +239,9 @@ def test_easy_wins_features(dialog):
     for act in win.findChildren(QtWidgets.QWidget.__bases__[0]):
         if hasattr(act, "shortcut") and not act.shortcut().isEmpty():
             sc = act.shortcut().toString()
-            assert sc not in shortcuts_map, f"Duplicate shortcut {sc}: {act.text()} vs {shortcuts_map[sc]}"
+            assert sc not in shortcuts_map, (
+                f"Duplicate shortcut {sc}: {act.text()} vs {shortcuts_map[sc]}"
+            )
             shortcuts_map[sc] = act.text()
 
     # 2. Easy Win 1: Publication Outlines toggle
@@ -241,7 +252,9 @@ def test_easy_wins_features(dialog):
     assert win.viewer.show_publication_outlines is False
 
     # 3. Easy Win 2: Copy Coordinates Block (No Header for ORCA/Gaussian)
-    blk = format_coords_block_string(["O", "H", "H"], np.array([[0.0, 0.0, 0.1], [0.0, 0.75, -0.4], [0.0, -0.75, -0.4]]))
+    blk = format_coords_block_string(
+        ["O", "H", "H"], np.array([[0.0, 0.0, 0.1], [0.0, 0.75, -0.4], [0.0, -0.75, -0.4]])
+    )
     lines = blk.strip().splitlines()
     assert len(lines) == 3
     assert lines[0].startswith("O ")
@@ -297,12 +310,20 @@ def test_phase3_improvements(dialog):
 
     # 1. Universal Pre-Flight Sanity Check in QuickOrcaDialog (clash & basis detection)
     from agymolden.zmatrix import ZAtom
+
     clashed_coords = np.array([[0.0, 0.0, 0.0], [0.25, 0.0, 0.0], [0.0, 0.96, 0.0]])
-    z_list = [ZAtom("O"), ZAtom("H", ref1=0, dist=0.25), ZAtom("H", ref1=0, dist=0.96, ref2=1, angle=104.5)]
+    z_list = [
+        ZAtom("O"),
+        ZAtom("H", ref1=0, dist=0.25),
+        ZAtom("H", ref1=0, dist=0.96, ref2=1, angle=104.5),
+    ]
     orca_dlg = QuickOrcaDialog(win, z_list, coords=clashed_coords)
     res = orca_dlg._run_preflight_sanity()
     assert any("clash" in e.lower() for e in res["errors"])
-    assert "clash" in orca_dlg.lbl_parity_warning.text().lower() or "pre-flight" in orca_dlg.lbl_parity_warning.text().lower()
+    assert (
+        "clash" in orca_dlg.lbl_parity_warning.text().lower()
+        or "pre-flight" in orca_dlg.lbl_parity_warning.text().lower()
+    )
 
     # 2. Chemcraft-style Show All Bond Lengths toggle
     assert hasattr(win, "chk_bond_lengths")
@@ -356,8 +377,13 @@ def test_phase4_easy_wins(dialog):
     symbols = ["O", "H", "H"]
     coords = np.array([[0.0, 0.0, 0.117], [0.0, 0.757, -0.469], [0.0, -0.757, -0.469]])
     si_acs = format_supporting_information_entry(
-        symbols, coords, title="Water", energy_ha=-76.4321,
-        n_imag=1, lowest_freq_cm1=-450.2, style="acs"
+        symbols,
+        coords,
+        title="Water",
+        energy_ha=-76.4321,
+        n_imag=1,
+        lowest_freq_cm1=-450.2,
+        style="acs",
     )
     assert "Water" in si_acs
     assert "-76.43210000 Eh" in si_acs
@@ -428,16 +454,18 @@ def test_phase5_frontier_features(dialog):
 
     # 1. Catalysis Steric Descriptors (%V_bur + 4 quadrants, Verloop Sterimol L/B1/B5, Tolman Cone Angle)
     symbols = ["Pd", "P", "C", "C", "C", "H", "H", "H"]
-    coords = np.array([
-        [0.0, 0.0, 0.0],
-        [0.0, 0.0, 2.28],
-        [1.45, 0.0, 2.95],
-        [-0.72, 1.25, 2.95],
-        [-0.72, -1.25, 2.95],
-        [1.50, 0.88, 3.60],
-        [-1.60, 1.30, 3.60],
-        [-1.60, -1.30, 3.60],
-    ])
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.0],
+            [0.0, 0.0, 2.28],
+            [1.45, 0.0, 2.95],
+            [-0.72, 1.25, 2.95],
+            [-0.72, -1.25, 2.95],
+            [1.50, 0.88, 3.60],
+            [-1.60, 1.30, 3.60],
+            [-1.60, -1.30, 3.60],
+        ]
+    )
     vbur = compute_buried_volume(symbols, coords, center_idx=0, sphere_radius=3.5)
     assert 5.0 < vbur["v_bur_pct"] < 85.0
     assert abs((vbur["v_bur_pct"] + vbur["v_free_pct"]) - 100.0) < 0.1
@@ -479,9 +507,7 @@ CHEMICAL SHIELDING SUMMARY (ppm)
 
     # 4. Publication Frontier Quartet (HOMO-1 to LUMO+1) in OrbitalSnapshotDialog
     if getattr(win, "_active_molden_data", None):
-        gal_dlg = OrbitalSnapshotDialog(
-            win, EXAMPLE, win._active_molden_data.orbitals, homo_idx=1
-        )
+        gal_dlg = OrbitalSnapshotDialog(win, EXAMPLE, win._active_molden_data.orbitals, homo_idx=1)
         assert hasattr(gal_dlg, "radio_frontier4")
         assert hasattr(gal_dlg, "btn_copy_sheet")
         gal_dlg.radio_frontier4.setChecked(True)
@@ -529,14 +555,18 @@ def test_phase6_high_impact_additions(dialog):
 
     # 2. Coordination Geometry Indices (tau_4 for Square Planar vs Tetrahedral)
     sq_syms = ["Pt", "Cl", "Cl", "Cl", "Cl"]
-    sq_coords = np.array([
-        [0.0, 0.0, 0.0],
-        [2.30, 0.0, 0.0],
-        [-2.30, 0.0, 0.0],
-        [0.0, 2.30, 0.0],
-        [0.0, -2.30, 0.0],
-    ])
-    g_sq = compute_coordination_geometry_indices(sq_syms, sq_coords, center_idx=0, neighbor_indices=[1, 2, 3, 4])
+    sq_coords = np.array(
+        [
+            [0.0, 0.0, 0.0],
+            [2.30, 0.0, 0.0],
+            [-2.30, 0.0, 0.0],
+            [0.0, 2.30, 0.0],
+            [0.0, -2.30, 0.0],
+        ]
+    )
+    g_sq = compute_coordination_geometry_indices(
+        sq_syms, sq_coords, center_idx=0, neighbor_indices=[1, 2, 3, 4]
+    )
     assert g_sq["coord_number"] == 4
     assert abs(g_sq["tau_4"] - 0.0) < 1e-2
 
@@ -593,19 +623,25 @@ def test_qm_usability_audit_improvements(dialog, tmp_path, monkeypatch):
 
     _app, dlg = dialog
     win = dlg.parent()
-    monkeypatch.setattr(QtWidgets.QMessageBox, "question", lambda *a, **kw: QtWidgets.QMessageBox.StandardButton.No)
+    monkeypatch.setattr(
+        QtWidgets.QMessageBox, "question", lambda *a, **kw: QtWidgets.QMessageBox.StandardButton.No
+    )
 
     syms = ["O", "H", "H"]
     coords = np.array([[0.0, 0.0, 0.117], [0.0, 0.757, -0.469], [0.0, -0.757, -0.469]])
 
     # 1. Input generators support Opt+Freq, TD-DFT (UV-Vis), and NMR (GIAO)
-    p_nmr = QMCalculationParameters(job_type="NMR Chemical Shifts (GIAO)", method="B3LYP", basis="def2-SVP")
+    p_nmr = QMCalculationParameters(
+        job_type="NMR Chemical Shifts (GIAO)", method="B3LYP", basis="def2-SVP"
+    )
     assert "nmr=giao" in GaussianGenerator().generate_input(syms, coords, p_nmr)
     assert "gfinput" in GaussianGenerator().generate_input(syms, coords, p_nmr)
     assert "NMR" in OrcaGenerator().generate_input(syms, coords, p_nmr)
     assert "from pyscf.prop import nmr" in PySCFGenerator().generate_input(syms, coords, p_nmr)
 
-    p_td = QMCalculationParameters(job_type="TD-DFT Excited States (UV-Vis)", method="B3LYP", basis="def2-SVP")
+    p_td = QMCalculationParameters(
+        job_type="TD-DFT Excited States (UV-Vis)", method="B3LYP", basis="def2-SVP"
+    )
     assert "td=(nstates=10)" in GaussianGenerator().generate_input(syms, coords, p_td)
     assert "%tddft" in OrcaGenerator().generate_input(syms, coords, p_td)
     assert "from pyscf import tdscf" in PySCFGenerator().generate_input(syms, coords, p_td)
@@ -690,27 +726,24 @@ END OF LOWDIN
     # 5. Replacing a terminal Cl atom by Phenyl (-C6H5) cleanly substitutes Cl -> C6H5
     # Start with methane (CH4), replace one H with Chlorine (-Cl) to get CH3Cl, then replace Cl with Phenyl (-C6H5) to get Toluene (C7H8, 15 atoms, 0 Cl)
     from agymolden.fragments import FRAGMENTS
-    win._commit_explicit_structure(["C"], np.array([[0.0, 0.0, 0.0]]), [], {}, relax_iters=10, add_h=True)
+
+    win._commit_explicit_structure(
+        ["C"], np.array([[0.0, 0.0, 0.0]]), [], {}, relax_iters=10, add_h=True
+    )
     assert len(win.zatoms) == 5
     h_idx = next(i for i, a in enumerate(win.zatoms) if a.symbol == "H")
-    win._attach_fragment_to_atom_or_orbit(h_idx, FRAGMENTS["Chlorine (-Cl)"], conn_idx=0, relax_iters=20)
+    win._attach_fragment_to_atom_or_orbit(
+        h_idx, FRAGMENTS["Chlorine (-Cl)"], conn_idx=0, relax_iters=20
+    )
     assert [a.symbol for a in win.zatoms].count("Cl") == 1
     assert len(win.zatoms) == 5
 
     cl_idx = next(i for i, a in enumerate(win.zatoms) if a.symbol == "Cl")
-    win._attach_fragment_to_atom_or_orbit(cl_idx, FRAGMENTS["Phenyl (-C6H5)"], conn_idx=0, relax_iters=20)
+    win._attach_fragment_to_atom_or_orbit(
+        cl_idx, FRAGMENTS["Phenyl (-C6H5)"], conn_idx=0, relax_iters=20
+    )
     syms_after = [a.symbol for a in win.zatoms]
     assert syms_after.count("Cl") == 0, f"Expected Cl to be replaced, got {syms_after}"
     assert syms_after.count("C") == 7
     assert syms_after.count("H") == 8
     assert len(win.zatoms) == 15
-
-
-
-
-
-
-
-
-
-

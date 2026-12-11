@@ -24,7 +24,9 @@ def _norm(i: int, j: int) -> Bond:
     return (i, j) if i < j else (j, i)
 
 
-def find_rings(n_atoms: int, bonds: Iterable[Bond], max_size: int = MAX_RING) -> List[Tuple[int, ...]]:
+def find_rings(
+    n_atoms: int, bonds: Iterable[Bond], max_size: int = MAX_RING
+) -> List[Tuple[int, ...]]:
     """Return unique simple cycles of length 3..max_size as ordered atom tuples."""
     adj: Dict[int, Set[int]] = {i: set() for i in range(n_atoms)}
     for u, v in bonds:
@@ -233,7 +235,9 @@ def compute_ring_homa_and_planarity(
         nbrs[v].add(u)
 
     all_rings = find_rings(n, norm_bonds, max_size=8)
-    arom_set = {frozenset(r) for r in find_aromatic_rings(symbols, coords_arr, norm_bonds, bond_orders)}
+    arom_set = {
+        frozenset(r) for r in find_aromatic_rings(symbols, coords_arr, norm_bonds, bond_orders)
+    }
 
     results: List[Dict[str, object]] = []
     for ring_idx, ring in enumerate(all_rings):
@@ -242,7 +246,7 @@ def compute_ring_homa_and_planarity(
         centered = pts - pts.mean(axis=0)
         _, _, vt = np.linalg.svd(centered, full_matrices=False)
         devs = np.abs(centered @ vt[-1])
-        rmsd_plane = float(np.sqrt(np.mean(devs ** 2)))
+        rmsd_plane = float(np.sqrt(np.mean(devs**2)))
         max_dev = float(np.max(devs))
 
         # Bond lengths around the cycle and HOMA sum
@@ -254,7 +258,9 @@ def compute_ring_homa_and_planarity(
             v = ring[(k + 1) % m]
             r_uv = float(np.linalg.norm(coords_arr[u] - coords_arr[v]))
             bond_lengths.append(r_uv)
-            pair = (symbols[u], symbols[v]) if symbols[u] <= symbols[v] else (symbols[v], symbols[u])
+            pair = (
+                (symbols[u], symbols[v]) if symbols[u] <= symbols[v] else (symbols[v], symbols[u])
+            )
             if pair in HOMA_PARAMETERS:
                 r_opt, alpha = HOMA_PARAMETERS[pair]
                 homa_terms.append(alpha * ((r_opt - r_uv) ** 2))
@@ -287,18 +293,20 @@ def compute_ring_homa_and_planarity(
             status = "Aliphatic / Non-Aromatic"
 
         ring_label = "-".join(f"{symbols[a]}{a + 1}" for a in ring)
-        results.append({
-            "ring_index": ring_idx + 1,
-            "atoms": ring,
-            "size": m,
-            "label": ring_label,
-            "homa": homa_val,
-            "mean_bond_ang": round(float(np.mean(bond_lengths)), 4),
-            "bond_diff_max_ang": round(float(max(bond_lengths) - min(bond_lengths)), 4),
-            "planarity_rmsd_ang": round(rmsd_plane, 4),
-            "max_oop_ang": round(max_dev, 4),
-            "pi_electrons": pi_sum if pi_ok else None,
-            "status": status,
-        })
+        results.append(
+            {
+                "ring_index": ring_idx + 1,
+                "atoms": ring,
+                "size": m,
+                "label": ring_label,
+                "homa": homa_val,
+                "mean_bond_ang": round(float(np.mean(bond_lengths)), 4),
+                "bond_diff_max_ang": round(float(max(bond_lengths) - min(bond_lengths)), 4),
+                "planarity_rmsd_ang": round(rmsd_plane, 4),
+                "max_oop_ang": round(max_dev, 4),
+                "pi_electrons": pi_sum if pi_ok else None,
+                "status": status,
+            }
+        )
 
     return results

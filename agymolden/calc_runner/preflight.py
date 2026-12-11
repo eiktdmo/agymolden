@@ -121,7 +121,7 @@ def validate_qm_calculation(
                         ValidationIssue(
                             severity="error",
                             title="Severe Nuclear Clash",
-                            message=f"Atoms {symbols[i]}{i+1} and {symbols[j]}{j+1} are only {dist:.3f} Å apart (< 0.45 Å).",
+                            message=f"Atoms {symbols[i]}{i + 1} and {symbols[j]}{j + 1} are only {dist:.3f} Å apart (< 0.45 Å).",
                             remedy="Adjust geometry or optimize with force field before launching QM calculation.",
                             field="geometry",
                         )
@@ -196,14 +196,23 @@ def validate_qm_calculation(
                 )
             )
 
-    n_alpha = (total_electrons + num_unpaired) // 2 if total_electrons > 0 and (total_electrons - num_unpaired) % 2 == 0 else 0
-    n_beta = (total_electrons - num_unpaired) // 2 if total_electrons > 0 and (total_electrons - num_unpaired) % 2 == 0 else 0
+    n_alpha = (
+        (total_electrons + num_unpaired) // 2
+        if total_electrons > 0 and (total_electrons - num_unpaired) % 2 == 0
+        else 0
+    )
+    n_beta = (
+        (total_electrons - num_unpaired) // 2
+        if total_electrons > 0 and (total_electrons - num_unpaired) % 2 == 0
+        else 0
+    )
 
     # 3. Hardware Resource Sanity Check (RAM, CPU Cores, Disk Space)
     total_ram_gb = None
     avail_ram_gb = None
     try:
         import psutil
+
         total_ram_gb = psutil.virtual_memory().total / (1024**3)
         avail_ram_gb = psutil.virtual_memory().available / (1024**3)
     except Exception:
@@ -316,7 +325,11 @@ def validate_qm_calculation(
 
         # Method & Dispersion compatibility
         m_up = params.method.upper().split()[0]
-        if m_up in ("HF", "MP2", "CCSD(T)", "CCSD") and params.dispersion and params.dispersion not in ("None", ""):
+        if (
+            m_up in ("HF", "MP2", "CCSD(T)", "CCSD")
+            and params.dispersion
+            and params.dispersion not in ("None", "")
+        ):
             issues.append(
                 ValidationIssue(
                     severity="info",
@@ -326,7 +339,11 @@ def validate_qm_calculation(
                     field="dispersion",
                 )
             )
-        elif m_up in ("M062X", "M06-2X", "M06HF", "M06L") and params.dispersion and "D3BJ" in params.dispersion.upper():
+        elif (
+            m_up in ("M062X", "M06-2X", "M06HF", "M06L")
+            and params.dispersion
+            and "D3BJ" in params.dispersion.upper()
+        ):
             issues.append(
                 ValidationIssue(
                     severity="info",

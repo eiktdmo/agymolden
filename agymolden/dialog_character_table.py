@@ -25,8 +25,8 @@ BASIS_FUNCTIONS: Dict[str, Dict[str, Tuple[str, str, bool, bool]]] = {
         "A": ("x, y, z; Rₓ, Rᵧ, R_z", "x², y², z², xy, xz, yz", True, True),
     },
     "Cs": {
-        "A'":  ("x, y; R_z", "x², y², z², xy", True, True),
-        'A"':  ("z; Rₓ, Rᵧ", "yz, xz", True, True),
+        "A'": ("x, y; R_z", "x², y², z², xy", True, True),
+        'A"': ("z; Rₓ, Rᵧ", "yz, xz", True, True),
     },
     "Ci": {
         "Ag": ("Rₓ, Rᵧ, R_z", "x², y², z², xy, xz, yz", False, True),
@@ -51,27 +51,27 @@ BASIS_FUNCTIONS: Dict[str, Dict[str, Tuple[str, str, bool, bool]]] = {
     "C3v": {
         "A1": ("z", "x²+y², z²", True, True),
         "A2": ("R_z", "—", False, False),
-        "E":  ("(x, y); (Rₓ, Rᵧ)", "(x²−y², xy), (xz, yz)", True, True),
+        "E": ("(x, y); (Rₓ, Rᵧ)", "(x²−y², xy), (xz, yz)", True, True),
     },
     "C4v": {
         "A1": ("z", "x²+y², z²", True, True),
         "A2": ("R_z", "—", False, False),
         "B1": ("—", "x²−y²", False, True),
         "B2": ("—", "xy", False, True),
-        "E":  ("(x, y); (Rₓ, Rᵧ)", "(xz, yz)", True, True),
+        "E": ("(x, y); (Rₓ, Rᵧ)", "(xz, yz)", True, True),
     },
     "D2": {
-        "A":  ("—", "x², y², z²", False, True),
+        "A": ("—", "x², y², z²", False, True),
         "B1": ("z; R_z", "xy", True, True),
         "B2": ("y; Rᵧ", "xz", True, True),
         "B3": ("x; Rₓ", "yz", True, True),
     },
     "D2h": {
-        "Ag":  ("—", "x², y², z²", False, True),
+        "Ag": ("—", "x², y², z²", False, True),
         "B1g": ("R_z", "xy", False, True),
         "B2g": ("Rᵧ", "xz", False, True),
         "B3g": ("Rₓ", "yz", False, True),
-        "Au":  ("—", "—", False, False),
+        "Au": ("—", "—", False, False),
         "B1u": ("z", "—", True, False),
         "B2u": ("y", "—", True, False),
         "B3u": ("x", "—", True, False),
@@ -81,35 +81,35 @@ BASIS_FUNCTIONS: Dict[str, Dict[str, Tuple[str, str, bool, bool]]] = {
         "A2": ("R_z", "—", False, False),
         "B1": ("—", "x²−y²", False, True),
         "B2": ("z", "xy", True, True),
-        "E":  ("(x, y); (Rₓ, Rᵧ)", "(xz, yz)", True, True),
+        "E": ("(x, y); (Rₓ, Rᵧ)", "(xz, yz)", True, True),
     },
     "D3h": {
         "A1'": ("—", "x²+y², z²", False, True),
         "A2'": ("R_z", "—", False, False),
-        "E'":  ("(x, y)", "(x²−y², xy)", True, True),
+        "E'": ("(x, y)", "(x²−y², xy)", True, True),
         'A1"': ("—", "—", False, False),
         'A2"': ("z", "—", True, False),
-        'E"':  ("(Rₓ, Rᵧ)", "(xz, yz)", False, True),
+        'E"': ("(Rₓ, Rᵧ)", "(xz, yz)", False, True),
     },
     "D3d": {
         "A1g": ("—", "x²+y², z²", False, True),
         "A2g": ("R_z", "—", False, False),
-        "Eg":  ("(Rₓ, Rᵧ)", "(x²−y², xy), (xz, yz)", False, True),
+        "Eg": ("(Rₓ, Rᵧ)", "(x²−y², xy), (xz, yz)", False, True),
         "A1u": ("—", "—", False, False),
         "A2u": ("z", "—", True, False),
-        "Eu":  ("(x, y)", "—", True, False),
+        "Eu": ("(x, y)", "—", True, False),
     },
     "D4h": {
         "A1g": ("—", "x²+y², z²", False, True),
         "A2g": ("R_z", "—", False, False),
         "B1g": ("—", "x²−y²", False, True),
         "B2g": ("—", "xy", False, True),
-        "Eg":  ("(Rₓ, Rᵧ)", "(xz, yz)", False, True),
+        "Eg": ("(Rₓ, Rᵧ)", "(xz, yz)", False, True),
         "A1u": ("—", "—", False, False),
         "A2u": ("z", "—", True, False),
         "B1u": ("—", "—", False, False),
         "B2u": ("—", "—", False, False),
-        "Eu":  ("(x, y)", "—", True, False),
+        "Eu": ("(x, y)", "—", True, False),
     },
     "D6h": {
         "A1g": ("—", "x²+y², z²", False, True),
@@ -128,19 +128,19 @@ BASIS_FUNCTIONS: Dict[str, Dict[str, Tuple[str, str, bool, bool]]] = {
     "Td": {
         "A1": ("—", "x²+y²+z²", False, True),
         "A2": ("—", "—", False, False),
-        "E":  ("—", "(2z²−x²−y², x²−y²)", False, True),
+        "E": ("—", "(2z²−x²−y², x²−y²)", False, True),
         "T1": ("(Rₓ, Rᵧ, R_z)", "—", False, False),
         "T2": ("(x, y, z)", "(xy, xz, yz)", True, True),
     },
     "Oh": {
         "A1g": ("—", "x²+y²+z²", False, True),
         "A2g": ("—", "—", False, False),
-        "Eg":  ("—", "(2z²−x²−y², x²−y²)", False, True),
+        "Eg": ("—", "(2z²−x²−y², x²−y²)", False, True),
         "T1g": ("(Rₓ, Rᵧ, R_z)", "—", False, False),
         "T2g": ("—", "(xy, xz, yz)", False, True),
         "A1u": ("—", "—", False, False),
         "A2u": ("—", "—", False, False),
-        "Eu":  ("—", "—", False, False),
+        "Eu": ("—", "—", False, False),
         "T1u": ("(x, y, z)", "—", True, False),
         "T2u": ("—", "—", False, False),
     },
@@ -150,20 +150,28 @@ BASIS_FUNCTIONS: Dict[str, Dict[str, Tuple[str, str, bool, bool]]] = {
 _EXTRA_TABLES: Dict[str, Dict] = {
     "D4h": {
         "classes": [
-            ("E", 1), ("2C4", 2), ("C2", 1), ("2C2'", 2), ("2C2''", 2),
-            ("i", 1), ("2S4", 2), ("sigma_h", 1), ("2sigma_v", 2), ("2sigma_d", 2),
+            ("E", 1),
+            ("2C4", 2),
+            ("C2", 1),
+            ("2C2'", 2),
+            ("2C2''", 2),
+            ("i", 1),
+            ("2S4", 2),
+            ("sigma_h", 1),
+            ("2sigma_v", 2),
+            ("2sigma_d", 2),
         ],
         "irreps": {
-            "A1g": [1,  1,  1,  1,  1,  1,  1,  1,  1,  1],
-            "A2g": [1,  1,  1, -1, -1,  1,  1,  1, -1, -1],
-            "B1g": [1, -1,  1,  1, -1,  1, -1,  1,  1, -1],
-            "B2g": [1, -1,  1, -1,  1,  1, -1,  1, -1,  1],
-            "Eg":  [2,  0, -2,  0,  0,  2,  0, -2,  0,  0],
-            "A1u": [1,  1,  1,  1,  1, -1, -1, -1, -1, -1],
-            "A2u": [1,  1,  1, -1, -1, -1, -1, -1,  1,  1],
-            "B1u": [1, -1,  1,  1, -1, -1,  1, -1, -1,  1],
-            "B2u": [1, -1,  1, -1,  1, -1,  1, -1,  1, -1],
-            "Eu":  [2,  0, -2,  0,  0, -2,  0,  2,  0,  0],
+            "A1g": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+            "A2g": [1, 1, 1, -1, -1, 1, 1, 1, -1, -1],
+            "B1g": [1, -1, 1, 1, -1, 1, -1, 1, 1, -1],
+            "B2g": [1, -1, 1, -1, 1, 1, -1, 1, -1, 1],
+            "Eg": [2, 0, -2, 0, 0, 2, 0, -2, 0, 0],
+            "A1u": [1, 1, 1, 1, 1, -1, -1, -1, -1, -1],
+            "A2u": [1, 1, 1, -1, -1, -1, -1, -1, 1, 1],
+            "B1u": [1, -1, 1, 1, -1, -1, 1, -1, -1, 1],
+            "B2u": [1, -1, 1, -1, 1, -1, 1, -1, 1, -1],
+            "Eu": [2, 0, -2, 0, 0, -2, 0, 2, 0, 0],
         },
     },
 }
@@ -232,7 +240,9 @@ class CharacterTableDialog(QtWidgets.QDialog):
         self.btn_pin_top = QtWidgets.QPushButton("📌 On Top")
         self.btn_pin_top.setCheckable(True)
         self.btn_pin_top.setChecked(True)
-        self.btn_pin_top.setToolTip("Keep Character Table floating on top of Output Viewer and other panes")
+        self.btn_pin_top.setToolTip(
+            "Keep Character Table floating on top of Output Viewer and other panes"
+        )
         self.btn_pin_top.toggled.connect(self._on_toggle_pin_top)
         top_row.addWidget(self.btn_pin_top)
 

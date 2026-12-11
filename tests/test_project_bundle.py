@@ -21,11 +21,13 @@ def test_project_bundle_save_and_load(tmp_path):
         ZAtom(symbol="C", ref1=0, dist=1.40, ref2=None, angle=0.0, ref3=None, dihedral=0.0),
         ZAtom(symbol="C", ref1=1, dist=1.40, ref2=0, angle=120.0, ref3=None, dihedral=0.0),
     ]
-    coords = np.array([
-        [0.0, 0.0, 0.0],
-        [1.40, 0.0, 0.0],
-        [2.10, 1.212, 0.0],
-    ])
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.0],
+            [1.40, 0.0, 0.0],
+            [2.10, 1.212, 0.0],
+        ]
+    )
     variables = {"r_cc": 1.40}
     cross_bonds = [(0, 2)]
     calc_history = [

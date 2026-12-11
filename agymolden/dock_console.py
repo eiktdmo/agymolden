@@ -41,9 +41,11 @@ class AgyScriptingAPI:
             return
         arr = np.asarray(new_coords, dtype=np.float64)
         if len(arr) != len(self.symbols):
-            raise ValueError(f"Coordinate count {len(arr)} does not match atom count {len(self.symbols)}")
+            raise ValueError(
+                f"Coordinate count {len(arr)} does not match atom count {len(self.symbols)}"
+            )
         if hasattr(self._mw, "_push_undo_state"):
-            self._mw._push_undo_state() # type: ignore
+            self._mw._push_undo_state()  # type: ignore
         setattr(self._mw, "coords", arr)
         if hasattr(self._mw, "viewer") and getattr(self._mw, "viewer", None):
             self._mw.viewer.update_coords(arr)
@@ -72,23 +74,17 @@ class AgyScriptingAPI:
         rad = np.radians(angle_degrees)
         ax = axis.lower()
         if ax == "x":
-            R = np.array([
-                [1.0, 0.0, 0.0],
-                [0.0, np.cos(rad), -np.sin(rad)],
-                [0.0, np.sin(rad), np.cos(rad)]
-            ])
+            R = np.array(
+                [[1.0, 0.0, 0.0], [0.0, np.cos(rad), -np.sin(rad)], [0.0, np.sin(rad), np.cos(rad)]]
+            )
         elif ax == "y":
-            R = np.array([
-                [np.cos(rad), 0.0, np.sin(rad)],
-                [0.0, 1.0, 0.0],
-                [-np.sin(rad), 0.0, np.cos(rad)]
-            ])
-        else: # z
-            R = np.array([
-                [np.cos(rad), -np.sin(rad), 0.0],
-                [np.sin(rad), np.cos(rad), 0.0],
-                [0.0, 0.0, 1.0]
-            ])
+            R = np.array(
+                [[np.cos(rad), 0.0, np.sin(rad)], [0.0, 1.0, 0.0], [-np.sin(rad), 0.0, np.cos(rad)]]
+            )
+        else:  # z
+            R = np.array(
+                [[np.cos(rad), -np.sin(rad), 0.0], [np.sin(rad), np.cos(rad), 0.0], [0.0, 0.0, 1.0]]
+            )
         centroid = np.mean(c, axis=0)
         c_centered = c - centroid
         c_rot = np.dot(c_centered, R.T) + centroid
@@ -103,6 +99,7 @@ class AgyScriptingAPI:
     def event_bus(self):
         """Access the application-wide event bus singleton."""
         from .events import get_event_bus
+
         return get_event_bus()
 
     def __repr__(self) -> str:
@@ -113,7 +110,11 @@ class AgyScriptingAPI:
 class PythonConsoleWidget(QtWidgets.QWidget):
     """Interactive Python REPL console with command history and rich syntax styling."""
 
-    def __init__(self, parent: Optional[QtWidgets.QWidget] = None, main_window: Optional[QtWidgets.QMainWindow] = None):
+    def __init__(
+        self,
+        parent: Optional[QtWidgets.QWidget] = None,
+        main_window: Optional[QtWidgets.QMainWindow] = None,
+    ):
         super().__init__(parent)
         self.mw = main_window
         self.history: List[str] = []
@@ -150,7 +151,9 @@ class PythonConsoleWidget(QtWidgets.QWidget):
 
         self.txt_input = QtWidgets.QLineEdit()
         self.txt_input.setFont(QtGui.QFont("Monospace", 9))
-        self.txt_input.setPlaceholderText("Enter Python command (e.g. agy.rotate(45, 'z'), agy.center(), print(agy.coords))...")
+        self.txt_input.setPlaceholderText(
+            "Enter Python command (e.g. agy.rotate(45, 'z'), agy.center(), print(agy.coords))..."
+        )
         self.txt_input.setStyleSheet(
             "QLineEdit { background-color: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 4px; padding: 3px 6px; }"
         )
@@ -159,7 +162,9 @@ class PythonConsoleWidget(QtWidgets.QWidget):
         in_layout.addWidget(self.txt_input, stretch=1)
 
         btn_run = QtWidgets.QPushButton("Run")
-        btn_run.setStyleSheet("background-color: #0284c7; color: white; font-weight: bold; padding: 3px 10px;")
+        btn_run.setStyleSheet(
+            "background-color: #0284c7; color: white; font-weight: bold; padding: 3px 10px;"
+        )
         btn_run.clicked.connect(self._on_execute)
         in_layout.addWidget(btn_run)
 
@@ -216,7 +221,9 @@ class PythonConsoleWidget(QtWidgets.QWidget):
         self.history_idx = len(self.history)
         self.txt_input.clear()
 
-        self._append_html(f"<span style='color: #38bdf8;'><b>&gt;&gt;&gt;</b></span> <span style='color: #f1f5f9;'>{html.escape(cmd)}</span>")
+        self._append_html(
+            f"<span style='color: #38bdf8;'><b>&gt;&gt;&gt;</b></span> <span style='color: #f1f5f9;'>{html.escape(cmd)}</span>"
+        )
 
         # Try evaluating as an expression first, then fall back to exec
         try:
@@ -224,7 +231,9 @@ class PythonConsoleWidget(QtWidgets.QWidget):
                 code = compile(cmd, "<console>", "eval")
                 res = eval(code, self.namespace)
                 if res is not None:
-                    self._append_html(f"<span style='color: #34d399;'>{html.escape(repr(res))}</span>")
+                    self._append_html(
+                        f"<span style='color: #34d399;'>{html.escape(repr(res))}</span>"
+                    )
             except SyntaxError:
                 # Execute statement
                 exec(cmd, self.namespace)

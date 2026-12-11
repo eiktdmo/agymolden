@@ -14,11 +14,13 @@ from agymolden.reproducibility import create_reproducibility_bundle, generate_si
 
 def test_create_reproducibility_bundle(tmp_path):
     symbols = ["O", "H", "H"]
-    coords = np.array([
-        [0.0, 0.0, 0.1173],
-        [0.0, 0.7572, -0.4692],
-        [0.0, -0.7572, -0.4692],
-    ])
+    coords = np.array(
+        [
+            [0.0, 0.0, 0.1173],
+            [0.0, 0.7572, -0.4692],
+            [0.0, -0.7572, -0.4692],
+        ]
+    )
 
     log_res = QMLogParseResult(
         program_name="ORCA 5.0.4",

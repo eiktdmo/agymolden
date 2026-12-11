@@ -13,18 +13,21 @@ def _synchronous_jobs(monkeypatch):
     Tests of the real threading use the ``threaded_jobs`` fixture instead.
     """
     from agymolden import workers
+
     monkeypatch.setattr(workers, "SYNCHRONOUS", True)
 
 
 @pytest.fixture
 def threaded_jobs(monkeypatch):
     from agymolden import workers
+
     monkeypatch.setattr(workers, "SYNCHRONOUS", False)
 
 
 @pytest.fixture(scope="session")
 def qapp():
     from PyQt6 import QtWidgets
+
     app = QtWidgets.QApplication.instance()
     if app is None:
         app = QtWidgets.QApplication([])

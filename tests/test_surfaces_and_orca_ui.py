@@ -108,10 +108,14 @@ def test_quick_orca_dialog_options_and_esp(main_win):
     assert "%plots" in deck
 
     # Verify changing functional & basis
-    idx_wb = [i for i in range(dlg.combo_method.count()) if "wB97X-D3" in dlg.combo_method.itemText(i)][0]
+    idx_wb = [
+        i for i in range(dlg.combo_method.count()) if "wB97X-D3" in dlg.combo_method.itemText(i)
+    ][0]
     dlg.combo_method.setCurrentIndex(idx_wb)
 
-    idx_tz = [i for i in range(dlg.combo_basis.count()) if "def2-TZVP" in dlg.combo_basis.itemText(i)][0]
+    idx_tz = [
+        i for i in range(dlg.combo_basis.count()) if "def2-TZVP" in dlg.combo_basis.itemText(i)
+    ][0]
     dlg.combo_basis.setCurrentIndex(idx_tz)
 
     # Verify solvation
@@ -131,7 +135,9 @@ def test_quick_orca_dialog_options_and_esp(main_win):
     assert dlg.txt_deck_preview.toPlainText() == deck2
 
     # Verify composite method handling
-    idx_r2 = [i for i in range(dlg.combo_method.count()) if "r2SCAN-3c" in dlg.combo_method.itemText(i)][0]
+    idx_r2 = [
+        i for i in range(dlg.combo_method.count()) if "r2SCAN-3c" in dlg.combo_method.itemText(i)
+    ][0]
     dlg.combo_method.setCurrentIndex(idx_r2)
     assert not dlg.combo_basis.isEnabled()
     assert not dlg.lbl_compat_info.isHidden()
@@ -150,7 +156,14 @@ def test_atom_ao_cavity_occlusion(main_win):
 
     _app, win = main_win
     coords = np.array(
-        [[0.0, 0.0, 0.0], [1.4, 0.0, 0.0], [-1.4, 0.0, 0.0], [0.0, 1.4, 0.0], [0.0, -1.4, 0.0], [8.0, 0.0, 0.0]],
+        [
+            [0.0, 0.0, 0.0],
+            [1.4, 0.0, 0.0],
+            [-1.4, 0.0, 0.0],
+            [0.0, 1.4, 0.0],
+            [0.0, -1.4, 0.0],
+            [8.0, 0.0, 0.0],
+        ],
         dtype=np.float64,
     )
     radii = np.full(6, 0.45, dtype=np.float32)
@@ -169,7 +182,11 @@ def test_multi_mol_tabs_welcome_banner_and_zmat_xyz_preserved(main_win):
     assert win.mol_tab_bar.count() == 1
 
     # Load water in Tab 1 -> welcome banner hides
-    h2o = [ZAtom("O"), ZAtom("H", ref1=0, dist=0.96), ZAtom("H", ref1=0, dist=0.96, ref2=1, angle=104.5)]
+    h2o = [
+        ZAtom("O"),
+        ZAtom("H", ref1=0, dist=0.96),
+        ZAtom("H", ref1=0, dist=0.96, ref2=1, angle=104.5),
+    ]
     win.set_molecule_from_zatoms(h2o)
     app.processEvents()
     assert win.welcome_banner.isHidden()
@@ -220,7 +237,9 @@ def test_2d_sketcher_active_tool_readable_and_other_element(main_win):
     vp_width = pane.side_scroll.viewport().width()
     for w in pane.side_container.findChildren((QtWidgets.QPushButton, QtWidgets.QLabel)):
         if w.isVisible():
-            assert w.sizeHint().width() <= vp_width, f"Widget clipped: {w.text()!r} ({w.sizeHint().width()} > {vp_width})"
+            assert w.sizeHint().width() <= vp_width, (
+                f"Widget clipped: {w.text()!r} ({w.sizeHint().width()} > {vp_width})"
+            )
 
     canvas_left = pane.canvas.mapTo(pane, QtCore.QPoint(0, 0)).x()
     assert pane.side_scroll.geometry().right() < canvas_left
@@ -348,7 +367,9 @@ def test_2d_sketcher_ring_welder_bond_and_spiro(main_win):
     cx_m = sum(a.x for a in canvas.atoms) / len(canvas.atoms)
     cy_m = sum(a.y for a in canvas.atoms) / len(canvas.atoms)
     nx, ny = -dy / seg_len, dx / seg_len
-    if (mid.x() + nx * 10 - cx_m) ** 2 + (mid.y() + ny * 10 - cy_m) ** 2 < (mid.x() - nx * 10 - cx_m) ** 2 + (mid.y() - ny * 10 - cy_m) ** 2:
+    if (mid.x() + nx * 10 - cx_m) ** 2 + (mid.y() + ny * 10 - cy_m) ** 2 < (
+        mid.x() - nx * 10 - cx_m
+    ) ** 2 + (mid.y() - ny * 10 - cy_m) ** 2:
         nx, ny = -nx, -ny
     approach_pt = QtCore.QPointF(mid.x() + nx * 45.0, mid.y() + ny * 45.0)
     hit_bond, hit_atom = canvas._pick_weld_target(approach_pt)
@@ -358,6 +379,7 @@ def test_2d_sketcher_ring_welder_bond_and_spiro(main_win):
 
     # 3. Arm welder, verify paintEvent fuse indicator renders cleanly on standalone canvas, then click -> naphthalene + auto-exit
     from agymolden.dialog_2d_sketcher import Sketcher2DPane
+
     preview_pane = Sketcher2DPane(embedded=True)
     preview_pane.canvas.add_fragment_ring(6, aromatic=True)
     preview_pane.canvas.current_tool = "weld_ring"
@@ -371,9 +393,13 @@ def test_2d_sketcher_ring_welder_bond_and_spiro(main_win):
     pane._ring_weld_buttons[0].click()
     assert canvas.current_tool == "weld_ring"
     from PyQt6 import QtGui
+
     ev = QtGui.QMouseEvent(
-        QtCore.QEvent.Type.MouseButtonPress, mid, mid,
-        QtCore.Qt.MouseButton.LeftButton, QtCore.Qt.MouseButton.LeftButton,
+        QtCore.QEvent.Type.MouseButtonPress,
+        mid,
+        mid,
+        QtCore.Qt.MouseButton.LeftButton,
+        QtCore.Qt.MouseButton.LeftButton,
         QtCore.Qt.KeyboardModifier.NoModifier,
     )
     canvas.mousePressEvent(ev)
@@ -461,7 +487,9 @@ def test_orca_and_qm_dialogs_readable_at_all_sizes(main_win):
     for theme in ("white", "dark"):
         win.set_color_theme(theme)
         dlg_orca = QuickOrcaDialog(win, zatoms=[])
-        dlg_qm = QMCalculationDialog(win, zatoms=[], symbols=["O", "H", "H"], coords=np.zeros((3, 3)))
+        dlg_qm = QMCalculationDialog(
+            win, zatoms=[], symbols=["O", "H", "H"], coords=np.zeros((3, 3))
+        )
         assert dlg_orca.minimumSizeHint().height() <= 600
         assert dlg_orca.minimumSizeHint().width() <= 680
         assert dlg_qm.minimumSizeHint().height() <= 600
@@ -471,7 +499,14 @@ def test_orca_and_qm_dialogs_readable_at_all_sizes(main_win):
                 dlg.resize(w, h)
                 dlg.show()
                 app.processEvents()
-                for cb in dlg.findChildren((QtWidgets.QComboBox, QtWidgets.QSpinBox, QtWidgets.QDoubleSpinBox, QtWidgets.QLineEdit)):
+                for cb in dlg.findChildren(
+                    (
+                        QtWidgets.QComboBox,
+                        QtWidgets.QSpinBox,
+                        QtWidgets.QDoubleSpinBox,
+                        QtWidgets.QLineEdit,
+                    )
+                ):
                     if cb.isHidden() or cb.objectName() == "qt_spinbox_lineedit":
                         continue
                     fh = cb.fontMetrics().height()
@@ -506,7 +541,7 @@ def test_volumetric_density_colormap_ui(main_win):
         voxels_x=12,
         voxels_y=12,
         voxels_z=12,
-        grid_data=np.exp(-(X ** 2 + Y ** 2 + Z ** 2)),
+        grid_data=np.exp(-(X**2 + Y**2 + Z**2)),
         is_orbital=False,
     )
     emitted = []
@@ -540,7 +575,9 @@ def test_agemacs_toolbar_and_dialog_buttons(main_win, monkeypatch):
     from agymolden.dialog_quick_orca import QuickOrcaDialog
 
     sent = []
-    monkeypatch.setattr(comp, "send_to_agemacs", lambda files, parent=None: (sent.extend(files), True)[1])
+    monkeypatch.setattr(
+        comp, "send_to_agemacs", lambda files, parent=None: (sent.extend(files), True)[1]
+    )
 
     app, win = main_win
     assert hasattr(win, "btn_agemacs_menu")
@@ -601,9 +638,7 @@ def test_output_viewer_teaching_sections_and_posthf(main_win, tmp_path):
     # Pure HF log without post-HF correlation -> E-Corr button disabled, others enabled
     hf_log = tmp_path / "water_hf.out"
     hf_log.write_text(
-        "TOTAL SCF ENERGY\n"
-        "ORBITAL ENERGIES\n"
-        "FINAL SINGLE POINT ENERGY     -76.021100\n",
+        "TOTAL SCF ENERGY\nORBITAL ENERGIES\nFINAL SINGLE POINT ENERGY     -76.021100\n",
         encoding="utf-8",
     )
     viewer_hf = QMOutputViewerDialog(win, file_path=str(hf_log))
@@ -624,10 +659,22 @@ def test_quick_orca_save_input_only_without_running(main_win, tmp_path, monkeypa
 
     app, win = main_win
     out_inp = tmp_path / "external_job.inp"
-    monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName", staticmethod(lambda *a, **k: (str(out_inp), "ORCA Input (*.inp)")))
-    monkeypatch.setattr(QtWidgets.QMessageBox, "information", staticmethod(lambda *a, **k: QtWidgets.QMessageBox.StandardButton.Ok))
+    monkeypatch.setattr(
+        QtWidgets.QFileDialog,
+        "getSaveFileName",
+        staticmethod(lambda *a, **k: (str(out_inp), "ORCA Input (*.inp)")),
+    )
+    monkeypatch.setattr(
+        QtWidgets.QMessageBox,
+        "information",
+        staticmethod(lambda *a, **k: QtWidgets.QMessageBox.StandardButton.Ok),
+    )
 
-    zatoms = [ZAtom("O"), ZAtom("H", ref1=0, dist=0.96), ZAtom("H", ref1=0, dist=0.96, ref2=1, angle=104.5)]
+    zatoms = [
+        ZAtom("O"),
+        ZAtom("H", ref1=0, dist=0.96),
+        ZAtom("H", ref1=0, dist=0.96, ref2=1, angle=104.5),
+    ]
     dlg = QuickOrcaDialog(win, zatoms=zatoms)
     assert dlg.chk_print_mos.isChecked()
     dlg.btn_save_only.click()
@@ -660,12 +707,26 @@ def test_basis_set_upgrade_orca_and_all_codes(main_win, monkeypatch):
     from agymolden.zmatrix import ZAtom
 
     app, win = main_win
-    zatoms = [ZAtom("O"), ZAtom("H", ref1=0, dist=0.96), ZAtom("H", ref1=0, dist=0.96, ref2=1, angle=104.5)]
+    zatoms = [
+        ZAtom("O"),
+        ZAtom("H", ref1=0, dist=0.96),
+        ZAtom("H", ref1=0, dist=0.96, ref2=1, angle=104.5),
+    ]
 
     # 1. ORCA Studio: STO-3G, STO-6G, aug-cc-pVTZ, custom basis, and Browse BSE button
     orca_dlg = QuickOrcaDialog(win, zatoms=zatoms)
-    basis_vals = [str(orca_dlg.combo_basis.itemData(i) or "") for i in range(orca_dlg.combo_basis.count())]
-    for req in ("def2-SVP", "STO-3G", "STO-6G", "6-31+G(d,p)", "aug-cc-pVTZ", "pc-1", "ZORA-def2-TZVP"):
+    basis_vals = [
+        str(orca_dlg.combo_basis.itemData(i) or "") for i in range(orca_dlg.combo_basis.count())
+    ]
+    for req in (
+        "def2-SVP",
+        "STO-3G",
+        "STO-6G",
+        "6-31+G(d,p)",
+        "aug-cc-pVTZ",
+        "pc-1",
+        "ZORA-def2-TZVP",
+    ):
         assert req in basis_vals, f"Missing {req} in ORCA_BASIS_SETS"
     assert hasattr(orca_dlg, "btn_browse_basis")
     orca_dlg._set_basis_value("STO-3G")
@@ -697,11 +758,20 @@ def test_basis_set_upgrade_orca_and_all_codes(main_win, monkeypatch):
     monkeypatch.setattr(db_mod, "_HAS_BSE", False)
     sbd = db_mod.SmartBasisDialog(win, elements=["C", "H", "O"], current_basis="STO-3G")
     top_titles = [sbd.tree.topLevelItem(i).text(0) for i in range(sbd.tree.topLevelItemCount())]
-    assert any("Slater-Type Minimal" in t for t in top_titles), f"Missing STO family in {top_titles}"
+    assert any("Slater-Type Minimal" in t for t in top_titles), (
+        f"Missing STO family in {top_titles}"
+    )
     sbd.txt_search.setText("STO-6G")
     app.processEvents()
-    sto_group = [sbd.tree.topLevelItem(i) for i in range(sbd.tree.topLevelItemCount()) if "Slater-Type" in sbd.tree.topLevelItem(i).text(0)][0]
-    assert any(not sto_group.child(j).isHidden() and "STO-6G" in sto_group.child(j).text(0) for j in range(sto_group.childCount()))
+    sto_group = [
+        sbd.tree.topLevelItem(i)
+        for i in range(sbd.tree.topLevelItemCount())
+        if "Slater-Type" in sbd.tree.topLevelItem(i).text(0)
+    ][0]
+    assert any(
+        not sto_group.child(j).isHidden() and "STO-6G" in sto_group.child(j).text(0)
+        for j in range(sto_group.childCount())
+    )
     sbd.close()
 
 
@@ -714,10 +784,26 @@ def test_lower_right_pane_and_spinbox_qss_readability(main_win):
         assert "min-height: 0px;" in qss
 
     app, win = main_win
-    for attr in ("combo_opt_method", "combo_smart_mode", "spin_bond", "spin_angle", "spin_dihedral", "txt_zmat_filter", "combo_mo_file_source"):
+    for attr in (
+        "combo_opt_method",
+        "combo_smart_mode",
+        "spin_bond",
+        "spin_angle",
+        "spin_dihedral",
+        "txt_zmat_filter",
+        "combo_mo_file_source",
+    ):
         w = getattr(win, attr)
-        assert w.styleSheet().strip() == "", f"{attr} should not have inline styleSheet override: {w.styleSheet()!r}"
-    for spin_attr in ("spin_bond", "spin_angle", "spin_dihedral", "spin_quick_iso", "spin_quick_margin"):
+        assert w.styleSheet().strip() == "", (
+            f"{attr} should not have inline styleSheet override: {w.styleSheet()!r}"
+        )
+    for spin_attr in (
+        "spin_bond",
+        "spin_angle",
+        "spin_dihedral",
+        "spin_quick_iso",
+        "spin_quick_margin",
+    ):
         assert getattr(win, spin_attr).minimumWidth() >= 84
 
 
@@ -824,7 +910,11 @@ def test_output_viewer_load_in_3d_and_auto_load(main_win, tmp_path, monkeypatch)
     assert loaded_paths[-1] == str(xyz_path)
     assert len(win.zatoms) == 3
 
-    monkeypatch.setattr(QtWidgets.QFileDialog, "getOpenFileName", staticmethod(lambda *a, **k: (str(xyz_path), "All Files (*)")))
+    monkeypatch.setattr(
+        QtWidgets.QFileDialog,
+        "getOpenFileName",
+        staticmethod(lambda *a, **k: (str(xyz_path), "All Files (*)")),
+    )
     dlg._on_open_file_clicked()
     assert len(loaded_paths) == 2
 
@@ -871,7 +961,11 @@ def test_organized_menus_and_full_height_qm_dialogs(main_win):
     tools_texts = [a.text() for a in menus["Tools"].actions() if not a.isSeparator()]
     assert any("Unit Converter" in t for t in tools_texts)
 
-    zatoms = [ZAtom("O"), ZAtom("H", ref1=0, dist=0.96), ZAtom("H", ref1=0, dist=0.96, ref2=1, angle=104.5)]
+    zatoms = [
+        ZAtom("O"),
+        ZAtom("H", ref1=0, dist=0.96),
+        ZAtom("H", ref1=0, dist=0.96, ref2=1, angle=104.5),
+    ]
     coords = np.array([[0.0, 0.0, 0.11], [0.0, 0.76, -0.47], [0.0, -0.76, -0.47]])
     orca_dlg = QuickOrcaDialog(win, zatoms=zatoms)
     qm_dlg = QMCalculationDialog(win, symbols=["O", "H", "H"], coords=coords, zatoms=zatoms)
@@ -951,23 +1045,3 @@ def test_companion_finds_agemacs_appimage(tmp_path, monkeypatch):
         "QT_AUTO_SCREEN_SCALE_FACTOR",
     ):
         assert inherited not in clean_env
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

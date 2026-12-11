@@ -118,11 +118,11 @@ def export_molecule_svg(
 
     svg_lines = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
-        '  <defs>',
+        "  <defs>",
         '    <filter id="atom-shadow" x="-20%" y="-20%" width="140%" height="140%">',
         '      <feDropShadow dx="1" dy="2" stdDeviation="2" flood-opacity="0.25"/>',
-        '    </filter>',
-        '  </defs>',
+        "    </filter>",
+        "  </defs>",
     ]
 
     if bg_fill.lower() != "transparent":
@@ -138,10 +138,12 @@ def export_molecule_svg(
             f'    <line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" '
             f'stroke="{stroke_bond}" stroke-width="{b_width:.1f}" opacity="0.85"/>'
         )
-    svg_lines.append('  </g>')
+    svg_lines.append("  </g>")
 
     # Draw atoms in depth order
-    svg_lines.append('  <g id="atoms" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif">')
+    svg_lines.append(
+        '  <g id="atoms" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif">'
+    )
     for idx in depth_order:
         sym = sub_symbols[idx]
         x = screen_x[idx]
@@ -159,12 +161,16 @@ def export_molecule_svg(
 
         if show_labels:
             font_size = max(9, int(r_circle * 0.95))
-            txt_fill = "#111827" if (color.upper() in ("#FFFFFF", "#EAB308", "#F59E0B", "#10B981")) else "#FFFFFF"
+            txt_fill = (
+                "#111827"
+                if (color.upper() in ("#FFFFFF", "#EAB308", "#F59E0B", "#10B981"))
+                else "#FFFFFF"
+            )
             svg_lines.append(
                 f'    <text x="{x:.1f}" y="{y + font_size * 0.35:.1f}" font-size="{font_size}" '
                 f'font-weight="bold" text-anchor="middle" fill="{txt_fill}">{sym}</text>'
             )
 
-    svg_lines.append('  </g>')
-    svg_lines.append('</svg>')
+    svg_lines.append("  </g>")
+    svg_lines.append("</svg>")
     return "\n".join(svg_lines)

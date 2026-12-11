@@ -56,6 +56,7 @@ def qapp():
 # Phase 3: SmartSlides & Local Stereocenter Inversion Tests
 # ==============================================================================
 
+
 def test_smartslides_modify_distance_modes():
     """Verify arbitrary 2-atom distance modification in group, symmetric, and atom modes."""
     zatoms, _ = parse_zmatrix_text(SAMPLE_MOLECULES["Ethane (C2H6)"])
@@ -65,10 +66,7 @@ def test_smartslides_modify_distance_modes():
 
     # C1 is index 0, C2 is index 1
     orig_c1 = coords[0].copy()
-    orig_c2_h_dists = [
-        calculate_bond_distance(coords[1], coords[h])
-        for h in (5, 6, 7)
-    ]
+    orig_c2_h_dists = [calculate_bond_distance(coords[1], coords[h]) for h in (5, 6, 7)]
 
     # Mode 1: "group" -> C1 stays fixed, C2 and its attached H's (5, 6, 7) translate together
     new_c_grp = modify_distance(symbols, coords, bonds, 0, 1, 2.10, mode="group")
@@ -107,10 +105,14 @@ def test_smartslides_modify_angle_and_dihedral():
 
     # Dihedral C1(0) - C2(1) - O3(2) - H4(3): set to +45.0 deg and -90.0 deg
     c_dih1 = modify_dihedral(symbols, c_ang, bonds, 0, 1, 2, 3, 45.0, mode="group")
-    assert np.isclose(calculate_dihedral(c_dih1[0], c_dih1[1], c_dih1[2], c_dih1[3]), 45.0, atol=1e-4)
+    assert np.isclose(
+        calculate_dihedral(c_dih1[0], c_dih1[1], c_dih1[2], c_dih1[3]), 45.0, atol=1e-4
+    )
 
     c_dih2 = modify_dihedral(symbols, c_dih1, bonds, 0, 1, 2, 3, -90.0, mode="group")
-    assert np.isclose(calculate_dihedral(c_dih2[0], c_dih2[1], c_dih2[2], c_dih2[3]), -90.0, atol=1e-4)
+    assert np.isclose(
+        calculate_dihedral(c_dih2[0], c_dih2[1], c_dih2[2], c_dih2[3]), -90.0, atol=1e-4
+    )
 
 
 def test_invert_chiral_center_reverses_signed_tetrahedral_volume():
@@ -121,16 +123,19 @@ def test_invert_chiral_center_reverses_signed_tetrahedral_volume():
     """
     symbols = ["C", "C", "H", "F", "Cl", "H", "H", "H"]
     # Central chiral carbon at index 0, bonded to C1(1), H(2), F(3), Cl(4)
-    coords = np.array([
-        [0.000,  0.000,  0.000],  # 0: C* (chiral center)
-        [0.000,  0.000,  1.540],  # 1: C (methyl)
-        [1.028,  0.000, -0.363],  # 2: H
-        [-0.640, 1.108, -0.450],  # 3: F
-        [-0.830, -1.438, -0.590], # 4: Cl
-        [0.000,  1.028,  1.900],  # 5: H on methyl
-        [-0.890, -0.514, 1.900],  # 6: H on methyl
-        [0.890, -0.514,  1.900],  # 7: H on methyl
-    ], dtype=np.float64)
+    coords = np.array(
+        [
+            [0.000, 0.000, 0.000],  # 0: C* (chiral center)
+            [0.000, 0.000, 1.540],  # 1: C (methyl)
+            [1.028, 0.000, -0.363],  # 2: H
+            [-0.640, 1.108, -0.450],  # 3: F
+            [-0.830, -1.438, -0.590],  # 4: Cl
+            [0.000, 1.028, 1.900],  # 5: H on methyl
+            [-0.890, -0.514, 1.900],  # 6: H on methyl
+            [0.890, -0.514, 1.900],  # 7: H on methyl
+        ],
+        dtype=np.float64,
+    )
     bonds = [(0, 1), (0, 2), (0, 3), (0, 4), (1, 5), (1, 6), (1, 7)]
 
     def signed_volume(pts):
@@ -156,6 +161,7 @@ def test_invert_chiral_center_reverses_signed_tetrahedral_volume():
 # ==============================================================================
 # Phase 4: Element Coordination & Hybridization Templates Tests
 # ==============================================================================
+
 
 def test_coordination_templates_angles_and_counts():
     """Verify VSEPR / coordination templates (linear, trigonal planar, tetrahedral, square planar, octahedral)."""
@@ -188,13 +194,16 @@ def test_coordination_templates_angles_and_counts():
     v_oct = get_coordination_vectors("Fe", "octahedral")
     assert len(v_oct) == 6
     # If 1 existing bond vector is supplied, 5 remaining open sites are returned
-    v_rem = get_coordination_vectors("Fe", "octahedral", existing_bond_vectors=[np.array([1.0, 0.0, 0.0])])
+    v_rem = get_coordination_vectors(
+        "Fe", "octahedral", existing_bond_vectors=[np.array([1.0, 0.0, 0.0])]
+    )
     assert len(v_rem) == 5
 
 
 # ==============================================================================
 # Phase 5: Categorized Fragment Library & Custom User Library Tests
 # ==============================================================================
+
 
 def test_categorized_fragment_library_and_custom_json_persistence(tmp_path):
     """Verify fragment categories and saving/reloading custom user fragments."""
@@ -205,10 +214,12 @@ def test_categorized_fragment_library_and_custom_json_persistence(tmp_path):
     assert "Naphthyl (-C10H7)" in rings
 
     custom_json = str(tmp_path / "custom_fragments.json")
-    custom_coords = np.array([
-        [1.0, 2.0, 3.0],
-        [1.0, 2.0, 4.2],
-    ])
+    custom_coords = np.array(
+        [
+            [1.0, 2.0, 3.0],
+            [1.0, 2.0, 4.2],
+        ]
+    )
     save_custom_fragment(
         "My Test Carbonyl",
         ["C", "O"],
@@ -229,6 +240,7 @@ def test_categorized_fragment_library_and_custom_json_persistence(tmp_path):
 # ==============================================================================
 # Phase 6: Frozen-Atom Constraints & 1D Dihedral Conformer Scan Tests
 # ==============================================================================
+
 
 def test_frozen_atoms_remain_stationary_during_optimization():
     """Verify that freezing a subset of atoms locks their exact 3D coordinates during optimization."""
@@ -320,6 +332,7 @@ def test_bp_zmat_inter_ring_dihedral_rotation_without_ring_distortion(qapp):
     viewport selection and via Z-Matrix row/cell editing.
     """
     from PyQt6 import QtCore
+
     bp_path = _find_sample("bp.zmat")
     win = MainWindow()
     win.open_path(bp_path)
@@ -330,12 +343,20 @@ def test_bp_zmat_inter_ring_dihedral_rotation_without_ring_distortion(qapp):
 
     def assert_rings_rigid(coords_after):
         r1_err = max(
-            abs(np.linalg.norm(c_init[i] - c_init[j]) - np.linalg.norm(coords_after[i] - coords_after[j]))
-            for i in ring1 for j in ring1
+            abs(
+                np.linalg.norm(c_init[i] - c_init[j])
+                - np.linalg.norm(coords_after[i] - coords_after[j])
+            )
+            for i in ring1
+            for j in ring1
         )
         r2_err = max(
-            abs(np.linalg.norm(c_init[i] - c_init[j]) - np.linalg.norm(coords_after[i] - coords_after[j]))
-            for i in ring2 for j in ring2
+            abs(
+                np.linalg.norm(c_init[i] - c_init[j])
+                - np.linalg.norm(coords_after[i] - coords_after[j])
+            )
+            for i in ring2
+            for j in ring2
         )
         assert r1_err < 1e-6, f"Ring 1 distorted by {r1_err:.2e} Å"
         assert r2_err < 1e-6, f"Ring 2 distorted by {r2_err:.2e} Å"
@@ -351,7 +372,11 @@ def test_bp_zmat_inter_ring_dihedral_rotation_without_ring_distortion(qapp):
     assert np.isclose(win.spin_dihedral.value(), 16.200, atol=1e-2)
 
     win.spin_dihedral.setValue(90.0)
-    assert np.isclose(calculate_dihedral(win.coords[0], win.coords[2], win.coords[6], win.coords[11]), 90.0, atol=1e-3)
+    assert np.isclose(
+        calculate_dihedral(win.coords[0], win.coords[2], win.coords[6], win.coords[11]),
+        90.0,
+        atol=1e-3,
+    )
     assert_rings_rigid(win.coords)
 
     # 2. Reverse selection order (12, 7, 3, 1) -> rotates Ring 1 without distorting either ring
@@ -363,7 +388,11 @@ def test_bp_zmat_inter_ring_dihedral_rotation_without_ring_distortion(qapp):
     win._on_viewport_atom_clicked(0, QtCore.Qt.MouseButton.LeftButton)
 
     win.spin_dihedral.setValue(-60.0)
-    assert np.isclose(calculate_dihedral(win.coords[11], win.coords[6], win.coords[2], win.coords[0]), -60.0, atol=1e-3)
+    assert np.isclose(
+        calculate_dihedral(win.coords[11], win.coords[6], win.coords[2], win.coords[0]),
+        -60.0,
+        atol=1e-3,
+    )
     assert_rings_rigid(win.coords)
 
     # 3. Symmetric mode (50/50 counter-rotation of both rings)
@@ -375,7 +404,11 @@ def test_bp_zmat_inter_ring_dihedral_rotation_without_ring_distortion(qapp):
     win.viewer.highlighted_feature_atoms = {}
     win._update_adjust_panel()
     win.spin_dihedral.setValue(45.0)
-    assert np.isclose(calculate_dihedral(win.coords[0], win.coords[2], win.coords[6], win.coords[11]), 45.0, atol=1e-3)
+    assert np.isclose(
+        calculate_dihedral(win.coords[0], win.coords[2], win.coords[6], win.coords[11]),
+        45.0,
+        atol=1e-3,
+    )
     assert_rings_rigid(win.coords)
 
     # 4. Selecting Row 12 (atom 12) in the Z-Matrix table and editing its dihedral via slider or table cell
@@ -384,11 +417,19 @@ def test_bp_zmat_inter_ring_dihedral_rotation_without_ring_distortion(qapp):
     win._on_table_atom_selected(11)
     win._on_table_cell_selected(11, win.table_widget.COL_DIH)
     win.spin_dihedral.setValue(120.0)
-    assert np.isclose(calculate_dihedral(win.coords[0], win.coords[2], win.coords[6], win.coords[11]), 120.0, atol=1e-3)
+    assert np.isclose(
+        calculate_dihedral(win.coords[0], win.coords[2], win.coords[6], win.coords[11]),
+        120.0,
+        atol=1e-3,
+    )
     assert_rings_rigid(win.coords)
 
     win.table_widget.item(11, win.table_widget.COL_DIH).setText("-30.0")
-    assert np.isclose(calculate_dihedral(win.coords[0], win.coords[2], win.coords[6], win.coords[11]), -30.0, atol=1e-3)
+    assert np.isclose(
+        calculate_dihedral(win.coords[0], win.coords[2], win.coords[6], win.coords[11]),
+        -30.0,
+        atol=1e-3,
+    )
     assert_rings_rigid(win.coords)
 
 
@@ -512,7 +553,9 @@ def test_choose_lower_and_higher_symmetry_subgroups_and_supergroups(qapp):
     win = MainWindow()
     win.open_path(oh_path)
 
-    avail = find_available_symmetries([a.symbol for a in win.zatoms], win.coords, base_tolerance=0.15)
+    avail = find_available_symmetries(
+        [a.symbol for a in win.zatoms], win.coords, base_tolerance=0.15
+    )
     avail_dict = {sym: (res, tag) for sym, res, tag in avail}
 
     assert avail_dict["Oh"][1] == "detected"
@@ -547,7 +590,9 @@ def test_choose_lower_and_higher_symmetry_subgroups_and_supergroups(qapp):
     assert win._current_sym_res.order == 16
     assert win.imposed_sym_res.symbol == "D4h"
 
-    orbits_d4h = get_symmetry_orbits([a.symbol for a in win.zatoms], win.coords, win.imposed_sym_res)
+    orbits_d4h = get_symmetry_orbits(
+        [a.symbol for a in win.zatoms], win.coords, win.imposed_sym_res
+    )
     assert [0] in orbits_d4h
     assert [3, 4] in orbits_d4h
     assert [1, 2, 5, 6] in orbits_d4h
@@ -605,14 +650,13 @@ def test_choose_lower_and_higher_symmetry_subgroups_and_supergroups(qapp):
     assert win._current_sym_res.symbol == "Oh"
     win._on_enforce_symmetry()
 
-    res_snapped = find_symmetry_operations([a.symbol for a in win.zatoms], win.coords, tolerance=0.05)
+    res_snapped = find_symmetry_operations(
+        [a.symbol for a in win.zatoms], win.coords, tolerance=0.05
+    )
     assert res_snapped.symbol == "Oh"
     assert res_snapped.order == 48
     cr_h_dists = [np.linalg.norm(win.coords[i] - win.coords[0]) for i in range(1, 7)]
     assert np.max(cr_h_dists) - np.min(cr_h_dists) < 1e-6
-
-
-
 
 
 def test_optimize_geometry_keeps_imposed_symmetry(qapp):
@@ -641,14 +685,18 @@ def test_optimize_geometry_keeps_imposed_symmetry(qapp):
 
     bonds = detect_connectivity(s_benzene, c_benzene)
     opt_fn = lambda c: optimize_geometry_force_field(s_benzene, c, user_bonds=bonds, max_iter=60)
-    c_opt, extra, msg = optimize_with_imposed_symmetry(opt_fn, s_benzene, c_noisy, sym_d6h, cycles=5)
+    c_opt, extra, msg = optimize_with_imposed_symmetry(
+        opt_fn, s_benzene, c_noisy, sym_d6h, cycles=5
+    )
     assert c_opt is not None
     assert msg.startswith("Optimized with D6h symmetry imposed")
     assert find_symmetry_operations(s_benzene, c_opt, tolerance=0.01).symbol == "D6h"
 
     # Perturb coordinates beyond tolerance (> 0.5 A) -> should cleanly reject and report reason
     c_excessive = c_benzene + rng.normal(0.0, 0.60, c_benzene.shape)
-    c_opt_bad, _, msg_bad = optimize_with_imposed_symmetry(opt_fn, s_benzene, c_excessive, sym_d6h, cycles=5)
+    c_opt_bad, _, msg_bad = optimize_with_imposed_symmetry(
+        opt_fn, s_benzene, c_excessive, sym_d6h, cycles=5
+    )
     assert c_opt_bad is None
     assert "too far from D6h symmetry" in msg_bad
 
@@ -663,7 +711,9 @@ def test_optimize_geometry_keeps_imposed_symmetry(qapp):
     for _ in range(300):
         QtWidgets_app = __import__("PyQt6.QtWidgets", fromlist=["QApplication"]).QApplication
         QtWidgets_app.processEvents()
-        import time; time.sleep(0.05)
+        import time
+
+        time.sleep(0.05)
         if "converged" in win.statusBar().currentMessage():
             break
     syms = [a.symbol for a in win.zatoms]

@@ -90,5 +90,6 @@ def test_headless_image_export_resolutions_and_dpi(tmp_path, win):
 def test_instanced_bond_shader_branching():
     """Verify that the fragment shader branches properly for instanced bonds (u_use_instancing >= 1)."""
     from agymolden.viewer_meshes import FRAGMENT_SHADER_SRC
+
     assert "u_use_instancing >= 1" in FRAGMENT_SHADER_SRC
     assert "u_use_instancing == 1" not in FRAGMENT_SHADER_SRC

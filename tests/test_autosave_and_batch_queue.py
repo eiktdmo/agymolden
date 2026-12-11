@@ -22,12 +22,15 @@ def test_autosave_recovery_project_format(tmp_path):
     ]
     coords = [[0.0, 0.0, 0.0], [0.0, 0.75, 0.58], [0.0, -0.75, 0.58]]
 
-    assert save_project_bundle(
-        recovery_file,
-        zatoms=zatoms,
-        coords=coords,
-        metadata={"title": "Autosave Recovery Test"},
-    ) is True
+    assert (
+        save_project_bundle(
+            recovery_file,
+            zatoms=zatoms,
+            coords=coords,
+            metadata={"title": "Autosave Recovery Test"},
+        )
+        is True
+    )
     assert os.path.isfile(recovery_file)
 
     loaded = load_project_bundle(recovery_file)

@@ -22,8 +22,12 @@ from agymolden.thermochemistry import (
 def test_reaction_thermochemistry_basic():
     """Verify Gibbs free energy change and equilibrium constant calculation."""
     # A -> B: G(A) = -100.0 Ha, G(B) = -100.010 Ha (exergonic by -6.275 kcal/mol)
-    r = SpeciesThermo(name="A", role="reactant", coefficient=1.0, gibbs_ha=-100.0, enthalpy_ha=-100.0)
-    p = SpeciesThermo(name="B", role="product", coefficient=1.0, gibbs_ha=-100.010, enthalpy_ha=-100.010)
+    r = SpeciesThermo(
+        name="A", role="reactant", coefficient=1.0, gibbs_ha=-100.0, enthalpy_ha=-100.0
+    )
+    p = SpeciesThermo(
+        name="B", role="product", coefficient=1.0, gibbs_ha=-100.010, enthalpy_ha=-100.010
+    )
 
     res = calculate_reaction_thermochemistry([r, p], temperature_k=298.15)
     assert pytest.approx(res.delta_g_rxn_kcal, rel=1e-3) == -6.27509
@@ -61,8 +65,10 @@ def test_thermochemistry_safeguards():
 def test_2d_sketcher_ring_generation():
     """Verify 2D sketcher ring templates generate correct atom and bond topology."""
     import os
+
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
     from PyQt6 import QtWidgets
+
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 
     canvas = SketchCanvas2D()
@@ -79,8 +85,10 @@ def test_2d_sketcher_ring_generation():
 def test_2d_sketcher_undo_redo():
     """Verify Ctrl+Z undo and redo functionality in 2D sketch canvas."""
     import os
+
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
     from PyQt6 import QtWidgets
+
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 
     canvas = SketchCanvas2D()
@@ -102,8 +110,10 @@ def test_2d_sketcher_undo_redo():
 def test_2d_sketcher_dialog_convert_to_3d():
     """Verify 2D sketch to 3D Cartesian generation with hydrogen saturation."""
     import os
+
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
     from PyQt6 import QtWidgets
+
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 
     from agymolden.dialog_2d_sketcher import MoleculeSketcher2DDialog
@@ -131,8 +141,10 @@ def test_2d_sketcher_dialog_convert_to_3d():
 def test_2d_sketcher_functional_group_and_live_smiles():
     """Verify stamping predefined functional groups and live canonical SMILES preview."""
     import os
+
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
     from PyQt6 import QtWidgets
+
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 
     canvas = SketchCanvas2D()
@@ -150,6 +162,7 @@ def test_2d_sketcher_functional_group_and_live_smiles():
 def test_interactive_tweezers_toggle_and_drag():
     """Verify molecular tweezers flag and coordinate relaxation handling."""
     import os
+
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
     from PyQt6 import QtWidgets
 
@@ -176,6 +189,7 @@ def test_interactive_tweezers_toggle_and_drag():
 def test_lighting_studio_dialog():
     """Verify 3D lighting & publication figure studio dialog initialization."""
     import os
+
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
     from PyQt6 import QtWidgets
 
@@ -188,5 +202,3 @@ def test_lighting_studio_dialog():
     dlg._apply_preset("jacs")
     assert win.viewer.use_modern_shaders is True
     assert win.viewer.show_publication_outlines is True
-
-

@@ -32,7 +32,9 @@ class BrorsenStage:
         self.memory: int = 4000
 
         # General options
-        self.verbose: int = 4  # Default to verbose=4 for rich detailed SCF/CC convergence and output info
+        self.verbose: int = (
+            4  # Default to verbose=4 for rich detailed SCF/CC convergence and output info
+        )
 
         # Electronic options
         self.basis: str = "cc-pvdz"
@@ -101,16 +103,21 @@ class BrorsenStage:
 
         # Constraints, Pinnings & Equivalences
         self.pinnings: List[int] = []  # 1-based atom indices to freeze, e.g. [1, 2] -> %pin 1,2
-        self.constraints: List[str] = []  # e.g. ["bond 1 2 1.40", "angle 1 2 3", "dihedral 1 2 3 4 180.0"]
-        self.equivalences: List[str] = []  # e.g. ["1,2,3,4"] -> %equivalence 1,2,3,4 (bond 1-2 == bond 3-4)
+        self.constraints: List[
+            str
+        ] = []  # e.g. ["bond 1 2 1.40", "angle 1 2 3", "dihedral 1 2 3 4 180.0"]
+        self.equivalences: List[
+            str
+        ] = []  # e.g. ["1,2,3,4"] -> %equivalence 1,2,3,4 (bond 1-2 == bond 3-4)
 
         # Geometry override: if None, inherits from previous stage or parent molecule
         self.has_own_geometry: bool = True
         self.geometry_format: str = "xyz"  # "xyz" or "zmat"
 
-    def copy(self, new_number: int) -> 'BrorsenStage':
+    def copy(self, new_number: int) -> "BrorsenStage":
         """Clone this stage with a new stage number."""
         import copy
+
         new_st = copy.deepcopy(self)
         new_st.number = new_number
         new_st.jobname = f"Stage_{new_number}"
@@ -211,7 +218,9 @@ class BrorsenStage:
                     lines.append("%neb_optimize_ends true")
         elif self.run_type == "SCAN" or self.scan_enabled:
             if self.scan_target:
-                lines.append(f"%scan {self.scan_type} {self.scan_target} {self.scan_start} {self.scan_end} {self.scan_steps}")
+                lines.append(
+                    f"%scan {self.scan_type} {self.scan_target} {self.scan_start} {self.scan_end} {self.scan_steps}"
+                )
 
         # Properties
         if self.molden:
@@ -294,6 +303,7 @@ class BrorsenInputGenerator:
                 lines.append("")
                 if st.geometry_format == "zmat" and zatoms:
                     from agymolden.zmatrix import format_zmatrix_text
+
                     lines.append(f"* zmat {st.charge} {st.mult}")
                     zmat_body = format_zmatrix_text(zatoms, variables).strip()
                     if zmat_body:
@@ -316,7 +326,7 @@ class BrorsenInputGenerator:
         """
         # Split on %next, %newjob, or tolerant Latin keyboard Shift+5 mistype '5next' / '5newjob'
         raw_blocks = re.split(
-            r'^\s*(?:%(?:next|newjob)\b|5(?:next|newjob)\b|#\s*Stage\s+\d+\s*:[^\n]*)',
+            r"^\s*(?:%(?:next|newjob)\b|5(?:next|newjob)\b|#\s*Stage\s+\d+\s*:[^\n]*)",
             text,
             flags=re.MULTILINE | re.IGNORECASE,
         )

@@ -54,7 +54,9 @@ class FMOAlignmentDialog(QtWidgets.QDialog):
 
         # Header Info Banner
         header = QtWidgets.QFrame()
-        header.setStyleSheet("background-color: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px;")
+        header.setStyleSheet(
+            "background-color: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px;"
+        )
         h_lay = QtWidgets.QVBoxLayout(header)
         h_title = QtWidgets.QLabel("<b>Frontier Molecular Orbital (FMO) Energy Alignment</b>")
         h_title.setStyleSheet("font-size: 14px; color: #38bdf8;")
@@ -156,12 +158,12 @@ class FMOAlignmentDialog(QtWidgets.QDialog):
         gap1 = max(0.001, s1_l - s1_h)
         eta1 = gap1 / 2.0
         mu1 = (s1_h + s1_l) / 2.0
-        omega1 = (mu1 ** 2) / (2.0 * eta1)
+        omega1 = (mu1**2) / (2.0 * eta1)
 
         gap2 = max(0.001, s2_l - s2_h)
         eta2 = gap2 / 2.0
         mu2 = (s2_h + s2_l) / 2.0
-        omega2 = (mu2 ** 2) / (2.0 * eta2)
+        omega2 = (mu2**2) / (2.0 * eta2)
 
         # Charge transfer gap: HOMO(A) -> LUMO(B)
         gap_ab = abs(s2_l - s1_h)
@@ -180,31 +182,105 @@ class FMOAlignmentDialog(QtWidgets.QDialog):
         # System A Levels
         ax.hlines(s1_h, x1 - w, x1 + w, colors="#38bdf8", linewidth=3.5, label=f"{s1_name} HOMO")
         ax.hlines(s1_l, x1 - w, x1 + w, colors="#f43f5e", linewidth=3.5, label=f"{s1_name} LUMO")
-        ax.text(x1, s1_h - 0.4, f"HOMO\n{s1_h:+.2f} eV", ha="center", va="top", color="#38bdf8", fontweight="bold", fontsize=10)
-        ax.text(x1, s1_l + 0.4, f"LUMO\n{s1_l:+.2f} eV", ha="center", va="bottom", color="#f43f5e", fontweight="bold", fontsize=10)
+        ax.text(
+            x1,
+            s1_h - 0.4,
+            f"HOMO\n{s1_h:+.2f} eV",
+            ha="center",
+            va="top",
+            color="#38bdf8",
+            fontweight="bold",
+            fontsize=10,
+        )
+        ax.text(
+            x1,
+            s1_l + 0.4,
+            f"LUMO\n{s1_l:+.2f} eV",
+            ha="center",
+            va="bottom",
+            color="#f43f5e",
+            fontweight="bold",
+            fontsize=10,
+        )
 
         # System B Levels
         ax.hlines(s2_h, x2 - w, x2 + w, colors="#38bdf8", linewidth=3.5, label=f"{s2_name} HOMO")
         ax.hlines(s2_l, x2 - w, x2 + w, colors="#f43f5e", linewidth=3.5, label=f"{s2_name} LUMO")
-        ax.text(x2, s2_h - 0.4, f"HOMO\n{s2_h:+.2f} eV", ha="center", va="top", color="#38bdf8", fontweight="bold", fontsize=10)
-        ax.text(x2, s2_l + 0.4, f"LUMO\n{s2_l:+.2f} eV", ha="center", va="bottom", color="#f43f5e", fontweight="bold", fontsize=10)
+        ax.text(
+            x2,
+            s2_h - 0.4,
+            f"HOMO\n{s2_h:+.2f} eV",
+            ha="center",
+            va="top",
+            color="#38bdf8",
+            fontweight="bold",
+            fontsize=10,
+        )
+        ax.text(
+            x2,
+            s2_l + 0.4,
+            f"LUMO\n{s2_l:+.2f} eV",
+            ha="center",
+            va="bottom",
+            color="#f43f5e",
+            fontweight="bold",
+            fontsize=10,
+        )
 
         # Gap indicator arrows
-        ax.annotate("", xy=(x1, s1_l), xytext=(x1, s1_h), arrowprops=dict(arrowstyle="<->", color="#94a3b8", lw=1.5))
-        ax.text(x1 + 0.05, (s1_h + s1_l) / 2.0, f"ΔE = {gap1:.2f} eV", color="#e2e8f0", fontsize=9, va="center")
+        ax.annotate(
+            "",
+            xy=(x1, s1_l),
+            xytext=(x1, s1_h),
+            arrowprops=dict(arrowstyle="<->", color="#94a3b8", lw=1.5),
+        )
+        ax.text(
+            x1 + 0.05,
+            (s1_h + s1_l) / 2.0,
+            f"ΔE = {gap1:.2f} eV",
+            color="#e2e8f0",
+            fontsize=9,
+            va="center",
+        )
 
-        ax.annotate("", xy=(x2, s2_l), xytext=(x2, s2_h), arrowprops=dict(arrowstyle="<->", color="#94a3b8", lw=1.5))
-        ax.text(x2 + 0.05, (s2_h + s2_l) / 2.0, f"ΔE = {gap2:.2f} eV", color="#e2e8f0", fontsize=9, va="center")
+        ax.annotate(
+            "",
+            xy=(x2, s2_l),
+            xytext=(x2, s2_h),
+            arrowprops=dict(arrowstyle="<->", color="#94a3b8", lw=1.5),
+        )
+        ax.text(
+            x2 + 0.05,
+            (s2_h + s2_l) / 2.0,
+            f"ΔE = {gap2:.2f} eV",
+            color="#e2e8f0",
+            fontsize=9,
+            va="center",
+        )
 
         # Cross charge-transfer dashed alignment line
         ax.plot([x1 + w, x2 - w], [s1_h, s2_l], ":", color="#22c55e", linewidth=2.0)
-        ax.text((x1 + x2) / 2.0, (s1_h + s2_l) / 2.0 + 0.3, f"CT ΔE = {gap_ab:.2f} eV", color="#4ade80", fontweight="bold", fontsize=9, ha="center")
+        ax.text(
+            (x1 + x2) / 2.0,
+            (s1_h + s2_l) / 2.0 + 0.3,
+            f"CT ΔE = {gap_ab:.2f} eV",
+            color="#4ade80",
+            fontweight="bold",
+            fontsize=9,
+            ha="center",
+        )
 
         # Styling
         ax.set_xticks([x1, x2])
         ax.set_xticklabels([s1_name, s2_name], color="#f8fafc", fontsize=11, fontweight="bold")
         ax.set_ylabel("Orbital Energy (eV)", color="#e2e8f0", fontsize=11, fontweight="bold")
-        ax.set_title("Frontier Molecular Orbital Alignment & Reactivity Match", color="#f8fafc", fontsize=12, fontweight="bold", pad=12)
+        ax.set_title(
+            "Frontier Molecular Orbital Alignment & Reactivity Match",
+            color="#f8fafc",
+            fontsize=12,
+            fontweight="bold",
+            pad=12,
+        )
         ax.tick_params(colors="#94a3b8", which="both")
         ax.grid(axis="y", color="#334155", linestyle="--", alpha=0.5)
 
@@ -218,9 +294,13 @@ class FMOAlignmentDialog(QtWidgets.QDialog):
 
     def _on_save_diagram(self):
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Save FMO Alignment Diagram", "fmo_alignment.svg",
-            "Scalable Vector Graphics (*.svg);;Portable Network Graphics (*.png);;PDF (*.pdf)"
+            self,
+            "Save FMO Alignment Diagram",
+            "fmo_alignment.svg",
+            "Scalable Vector Graphics (*.svg);;Portable Network Graphics (*.png);;PDF (*.pdf)",
         )
         if path:
             self.fig.savefig(path, dpi=300, bbox_inches="tight")
-            QtWidgets.QMessageBox.information(self, "Diagram Saved", f"Diagram successfully exported to:\n{path}")
+            QtWidgets.QMessageBox.information(
+                self, "Diagram Saved", f"Diagram successfully exported to:\n{path}"
+            )

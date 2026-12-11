@@ -23,11 +23,13 @@ class DummyWindow:
             ZAtom(symbol="H", dist=0.96, angle=0.0, dihedral=0.0, ref1=0),
             ZAtom(symbol="H", dist=0.96, angle=104.5, dihedral=0.0, ref1=0, ref2=1),
         ]
-        self.coords = np.array([
-            [0.0, 0.0, 0.0],
-            [0.0, 0.0, 0.96],
-            [0.93, 0.0, -0.24],
-        ])
+        self.coords = np.array(
+            [
+                [0.0, 0.0, 0.0],
+                [0.0, 0.0, 0.96],
+                [0.93, 0.0, -0.24],
+            ]
+        )
         self.undo_called = False
         self.status_log = []
 
@@ -38,8 +40,10 @@ class DummyWindow:
         class DummyStatusBar:
             def __init__(self, parent):
                 self.parent = parent
+
             def showMessage(self, msg, timeout=0):
                 self.parent.status_log.append(msg)
+
         return DummyStatusBar(self)
 
 
@@ -114,6 +118,7 @@ def test_plugin_align_principal_axes():
 def test_plugin_lifecycle_hooks():
     class TestHookPlugin(PluginBase):
         metadata = PluginMetadata(name="Test Hook Plugin")
+
         def __init__(self):
             super().__init__()
             self.loaded = False

@@ -14,7 +14,12 @@ from .vibrations import (
 class IsotopologueDialog(QtWidgets.QDialog):
     """Calculate vibrational frequencies and shifts upon isotopic substitution (H -> D, 12C -> 13C, etc.)."""
 
-    def __init__(self, parent=None, vibrational_analysis: Optional[VibrationalAnalysis] = None, on_apply_shifts: Optional[Callable] = None):
+    def __init__(
+        self,
+        parent=None,
+        vibrational_analysis: Optional[VibrationalAnalysis] = None,
+        on_apply_shifts: Optional[Callable] = None,
+    ):
         super().__init__(parent)
         self.setWindowTitle("⚖️ Isotopologue Vibrational Shifts & KIE (Telloni–Redlich)")
         self.resize(760, 520)
@@ -44,17 +49,23 @@ class IsotopologueDialog(QtWidgets.QDialog):
         quick_layout = QtWidgets.QHBoxLayout(quick_box)
 
         btn_d = QtWidgets.QPushButton("Perdeuterate (All H ➔ ²D)")
-        btn_d.setStyleSheet("background-color: #0284c7; color: white; font-weight: bold; padding: 4px 8px;")
+        btn_d.setStyleSheet(
+            "background-color: #0284c7; color: white; font-weight: bold; padding: 4px 8px;"
+        )
         btn_d.clicked.connect(lambda: self._set_element_mass("H", 2.0141017781))
         quick_layout.addWidget(btn_d)
 
         btn_13c = QtWidgets.QPushButton("¹³C Labeling (All C ➔ ¹³C)")
-        btn_13c.setStyleSheet("background-color: #0d9488; color: white; font-weight: bold; padding: 4px 8px;")
+        btn_13c.setStyleSheet(
+            "background-color: #0d9488; color: white; font-weight: bold; padding: 4px 8px;"
+        )
         btn_13c.clicked.connect(lambda: self._set_element_mass("C", 13.0033548352))
         quick_layout.addWidget(btn_13c)
 
         btn_18o = QtWidgets.QPushButton("¹⁸O Labeling (All O ➔ ¹⁸O)")
-        btn_18o.setStyleSheet("background-color: #7c3aed; color: white; font-weight: bold; padding: 4px 8px;")
+        btn_18o.setStyleSheet(
+            "background-color: #7c3aed; color: white; font-weight: bold; padding: 4px 8px;"
+        )
         btn_18o.clicked.connect(lambda: self._set_element_mass("O", 17.9991604))
         quick_layout.addWidget(btn_18o)
 
@@ -69,19 +80,25 @@ class IsotopologueDialog(QtWidgets.QDialog):
         n_atoms = len(self.analysis.symbols) if self.analysis else 0
         tbl_atoms = QtWidgets.QTableWidget(n_atoms, 3)
         tbl_atoms.setHorizontalHeaderLabels(["Atom #", "Element", "Isotopic Mass (amu)"])
-        tbl_atoms.horizontalHeader().setSectionResizeMode(2, QtWidgets.QHeaderView.ResizeMode.Stretch)
+        tbl_atoms.horizontalHeader().setSectionResizeMode(
+            2, QtWidgets.QHeaderView.ResizeMode.Stretch
+        )
         tbl_atoms.verticalHeader().setVisible(False)
         tbl_atoms.setMaximumHeight(160)
 
         for i, sym in enumerate(self.analysis.symbols if self.analysis else []):
-            tbl_atoms.setItem(i, 0, QtWidgets.QTableWidgetItem(f"#{i+1}"))
+            tbl_atoms.setItem(i, 0, QtWidgets.QTableWidgetItem(f"#{i + 1}"))
             tbl_atoms.setItem(i, 1, QtWidgets.QTableWidgetItem(sym))
 
             spin = QtWidgets.QDoubleSpinBox()
             spin.setRange(1.0, 300.0)
             spin.setDecimals(5)
             spin.setSingleStep(1.0)
-            def_m = self.analysis.masses[i] if self.analysis and self.analysis.masses is not None else 1.0
+            def_m = (
+                self.analysis.masses[i]
+                if self.analysis and self.analysis.masses is not None
+                else 1.0
+            )
             spin.setValue(float(def_m))
             spin.valueChanged.connect(self._recalc)
             self._spin_boxes[i] = spin
@@ -137,9 +154,9 @@ class IsotopologueDialog(QtWidgets.QDialog):
             "=" * 76,
             "ISOTOPOLOGUE VIBRATIONAL ANALYSIS & KINETIC ISOTOPE EFFECTS (T = 298.15 K)",
             "=" * 76,
-            f"Original ZPE (zero-point energy)      : {res.zpe_original_kcal:.3f} kcal/mol  ({res.zpe_original_kcal/627.509:.6f} Ha)",
-            f"Isotopologue ZPE                       : {res.zpe_isotope_kcal:.3f} kcal/mol  ({res.zpe_isotope_kcal/627.509:.6f} Ha)",
-            f"Delta ZPE (Isotope - Original)         : {res.delta_zpe_kcal:.3f} kcal/mol  ({res.delta_zpe_kcal*4.184:.3f} kJ/mol)",
+            f"Original ZPE (zero-point energy)      : {res.zpe_original_kcal:.3f} kcal/mol  ({res.zpe_original_kcal / 627.509:.6f} Ha)",
+            f"Isotopologue ZPE                       : {res.zpe_isotope_kcal:.3f} kcal/mol  ({res.zpe_isotope_kcal / 627.509:.6f} Ha)",
+            f"Delta ZPE (Isotope - Original)         : {res.delta_zpe_kcal:.3f} kcal/mol  ({res.delta_zpe_kcal * 4.184:.3f} kJ/mol)",
             f"Zero-Point KIE Factor exp(-dZPE/RT)   : {res.kie_factor:.4f}",
             "-" * 76,
             f"{'Mode':<6} {'Orig Freq (cm^-1)':<20} {'Shifted Freq (cm^-1)':<22} {'Shift Delta_nu':<16} {'% Shift':<10}",
@@ -151,7 +168,9 @@ class IsotopologueDialog(QtWidgets.QDialog):
             res.shifts_cm,
             res.percent_shifts,
         ):
-            lines.append(f"{f_orig:12.2f}        {f_iso:12.2f}            {d_nu:+8.2f}         {pct:6.2f} %")
+            lines.append(
+                f"{f_orig:12.2f}        {f_iso:12.2f}            {d_nu:+8.2f}         {pct:6.2f} %"
+            )
         lines.append("=" * 76)
 
         self.txt_out.setPlainText("\n".join(lines))

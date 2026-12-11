@@ -43,7 +43,9 @@ def _make_gaussian_volumetric(
         r2 = (X - cx) ** 2 + (Y - cy) ** 2 + (Z - cz) ** 2
         rho += w * norm * np.exp(-2.0 * alpha * r2)
 
-    origin_ang = np.array([-half_extent_bohr, -half_extent_bohr, -half_extent_bohr]) * BOHR_TO_ANGSTROM
+    origin_ang = (
+        np.array([-half_extent_bohr, -half_extent_bohr, -half_extent_bohr]) * BOHR_TO_ANGSTROM
+    )
     step_ang = dx_bohr * BOHR_TO_ANGSTROM
     atom_coords_ang = np.asarray(centers_bohr, dtype=np.float64) * BOHR_TO_ANGSTROM
     if symbols is None:
@@ -77,7 +79,9 @@ def test_plane_integration_analytical_gaussian():
     assert res_sym.total_integral == pytest.approx(1.0, abs=1e-3)
     assert res_sym.positive_integral == pytest.approx(0.5, abs=1e-4)
     assert res_sym.negative_integral == pytest.approx(0.5, abs=1e-4)
-    assert res_sym.positive_integral + res_sym.negative_integral == pytest.approx(res_sym.total_integral, abs=1e-12)
+    assert res_sym.positive_integral + res_sym.negative_integral == pytest.approx(
+        res_sym.total_integral, abs=1e-12
+    )
 
     # 2. Shifted plane at x = d_bohr -> analytical 0.5 * erfc(sqrt(2*alpha) * d_bohr)
     d_bohr = 0.75
@@ -86,7 +90,9 @@ def test_plane_integration_analytical_gaussian():
     res_shift = integrate_plane(vol, pl_shift, subvoxel=True)
     expected_pos = 0.5 * math.erfc(math.sqrt(2.0 * alpha) * d_bohr)
     assert res_shift.positive_integral == pytest.approx(expected_pos, abs=5e-3)
-    assert res_shift.positive_integral + res_shift.negative_integral == pytest.approx(res_shift.total_integral, abs=1e-12)
+    assert res_shift.positive_integral + res_shift.negative_integral == pytest.approx(
+        res_shift.total_integral, abs=1e-12
+    )
 
     # 3. Oblique 45-degree plane: sub-voxel clipping beats binary masking
     pl_oblique = CuttingPlane.from_point_and_normal([0.0, 0.0, 0.0], [1.0, 1.0, 1.0], "Oblique")
@@ -105,11 +111,15 @@ def test_slab_and_charge_displacement_curve():
     pl_z = CuttingPlane.from_point_and_normal([0.0, 0.0, 0.0], [0.0, 0.0, 1.0], "XY")
     half_bohr = 1.0
     half_ang = half_bohr * BOHR_TO_ANGSTROM
-    w_slab = combine_region_weights([pl_z], vol, mode="slab", slab_bounds=(-half_ang, half_ang), subvoxel=True)
+    w_slab = combine_region_weights(
+        [pl_z], vol, mode="slab", slab_bounds=(-half_ang, half_ang), subvoxel=True
+    )
     reg = integrate_region(vol, w_slab)
     expected_slab = math.erf(math.sqrt(2.0 * alpha) * half_bohr)
     assert reg["integral"] == pytest.approx(expected_slab, abs=8e-3)
-    assert reg["integral"] + reg["complement_integral"] == pytest.approx(reg["total_integral"], abs=1e-12)
+    assert reg["integral"] + reg["complement_integral"] == pytest.approx(
+        reg["total_integral"], abs=1e-12
+    )
 
     # Dipole difference density: +1 e at z=-1.5 Bohr, -1 e at z=+1.5 Bohr
     diff_vol = _make_gaussian_volumetric(
@@ -191,25 +201,37 @@ def test_real_molden_hybrid_qtaim_and_becke_quadrature(tmp_path):
     pyscf_molden.from_scf(mf, str(molden_path))
 
     # 1. Analytical Becke & Voronoi quadrature
-    res_becke = integrate_molden_becke_quadrature(str(molden_path), partition_mode="becke", grid_level=2)
+    res_becke = integrate_molden_becke_quadrature(
+        str(molden_path), partition_mode="becke", grid_level=2
+    )
     assert res_becke["total_integral"] == pytest.approx(10.0, abs=0.01)
     assert res_becke["atoms"][0]["charge"] < 0.0  # Oxygen is negative
     assert res_becke["atoms"][1]["charge"] > 0.0  # Hydrogens are positive
-    assert res_becke["atoms"][1]["population"] == pytest.approx(res_becke["atoms"][2]["population"], abs=1e-4)
+    assert res_becke["atoms"][1]["population"] == pytest.approx(
+        res_becke["atoms"][2]["population"], abs=1e-4
+    )
 
-    res_vor = integrate_molden_becke_quadrature(str(molden_path), partition_mode="voronoi", grid_level=2)
+    res_vor = integrate_molden_becke_quadrature(
+        str(molden_path), partition_mode="voronoi", grid_level=2
+    )
     assert res_vor["total_integral"] == pytest.approx(10.0, abs=0.01)
 
     # Symmetry plane x=0 splits H2O into 5.0 / 5.0 electrons
-    sym_plane = CuttingPlane.from_point_and_normal([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], "Symmetry Plane")
-    res_plane = integrate_molden_becke_quadrature(str(molden_path), partition_mode="plane", plane=sym_plane, grid_level=2)
+    sym_plane = CuttingPlane.from_point_and_normal(
+        [0.0, 0.0, 0.0], [1.0, 0.0, 0.0], "Symmetry Plane"
+    )
+    res_plane = integrate_molden_becke_quadrature(
+        str(molden_path), partition_mode="plane", plane=sym_plane, grid_level=2
+    )
     assert res_plane["positive_integral"] == pytest.approx(5.0, abs=0.05)
     assert res_plane["negative_integral"] == pytest.approx(5.0, abs=0.05)
 
     # 2. Hybrid Yu-Trinkle + Nuclear Trust-Sphere on 3D grid (medium grid ~0.12 Bohr spacing)
     from agymolden.volumetric import compute_molden_electron_density_grid
 
-    vol = compute_molden_electron_density_grid(str(molden_path), nx=64, ny=64, nz=64, margin_bohr=3.5)
+    vol = compute_molden_electron_density_grid(
+        str(molden_path), nx=64, ny=64, nz=64, margin_bohr=3.5
+    )
     assert vol is not None
     part = partition_basins_yu_trinkle(
         vol,

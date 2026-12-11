@@ -22,12 +22,12 @@ from typing import Dict, List, NamedTuple, Optional, Tuple
 import numpy as np
 
 # Physical constants (CODATA 2018)
-H_PLANCK = 6.62607015e-34       # J s
-K_BOLTZMANN = 1.380649e-23      # J / K
-C_LIGHT = 2.99792458e10         # cm / s
-R_GAS = 8.314462618             # J / (mol K)
-R_GAS_KCAL = 1.98720425864e-3   # kcal / (mol K)
-AVOGADRO = 6.02214076e23        # mol^-1
+H_PLANCK = 6.62607015e-34  # J s
+K_BOLTZMANN = 1.380649e-23  # J / K
+C_LIGHT = 2.99792458e10  # cm / s
+R_GAS = 8.314462618  # J / (mol K)
+R_GAS_KCAL = 1.98720425864e-3  # kcal / (mol K)
+AVOGADRO = 6.02214076e23  # mol^-1
 HARTREE_TO_KCAL = 627.5094740631
 
 # Standard database of vibrational frequency scaling factors (Truhlar group / CCCBDB)
@@ -86,10 +86,10 @@ def vibrational_entropy_free_rotor(freq_cm1: float, temp_k: float, b_av: float =
         return 0.0
     nu = freq_cm1 * C_LIGHT
     # Effective moment of inertia mu = h / (8 * pi^2 * nu)
-    mu = H_PLANCK / (8.0 * (math.pi ** 2) * nu)
+    mu = H_PLANCK / (8.0 * (math.pi**2) * nu)
     # Combined effective moment of inertia: mu' = (mu * B_av) / (mu + B_av)
     mu_prime = (mu * b_av) / (mu + b_av)
-    val = (8.0 * (math.pi ** 3) * mu_prime * K_BOLTZMANN * temp_k) / (H_PLANCK ** 2)
+    val = (8.0 * (math.pi**3) * mu_prime * K_BOLTZMANN * temp_k) / (H_PLANCK**2)
     if val <= 0:
         return 0.0
     return float(R_GAS * (0.5 + 0.5 * math.log(val)))
@@ -137,13 +137,13 @@ def calculate_quasiharmonic_thermo(
 
     # Zero-Point Energy: ZPE = 0.5 * sum(h * nu)
     zpe_j = sum(0.5 * H_PLANCK * (f * C_LIGHT) * AVOGADRO for f in scaled_freqs)
-    zpe_kcal = (zpe_j / 4184.0)
+    zpe_kcal = zpe_j / 4184.0
 
     s_std_j = 0.0
     s_grimme_j = 0.0
     s_truhlar_j = 0.0
 
-    cutoff_4 = cutoff_cm1 ** 4
+    cutoff_4 = cutoff_cm1**4
 
     for f in scaled_freqs:
         # Standard harmonic entropy
@@ -151,9 +151,9 @@ def calculate_quasiharmonic_thermo(
         s_std_j += s_h
 
         # Grimme mRRHO: damping function w(omega) = 1 / (1 + (omega_0 / omega)^4)
-        w = 1.0 / (1.0 + (cutoff_4 / (f ** 4))) if f > 0 else 0.0
+        w = 1.0 / (1.0 + (cutoff_4 / (f**4))) if f > 0 else 0.0
         s_rot = vibrational_entropy_free_rotor(f, temperature_k, b_av)
-        s_grimme_j += (w * s_h + (1.0 - w) * s_rot)
+        s_grimme_j += w * s_h + (1.0 - w) * s_rot
 
         # Truhlar model: frequencies below cutoff are raised to cutoff
         f_truhlar = max(f, cutoff_cm1)

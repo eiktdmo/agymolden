@@ -15,6 +15,7 @@ log = logging.getLogger(__name__)
 
 try:
     from skimage.measure import marching_cubes
+
     _HAS_MARCHING_CUBES = True
 except ImportError:
     marching_cubes = None
@@ -35,10 +36,10 @@ def _pure_numpy_marching_tetrahedra(
 
     # 8 cube corner offsets: (dx, dy, dz)
     # 0:(0,0,0), 1:(1,0,0), 2:(1,1,0), 3:(0,1,0), 4:(0,0,1), 5:(1,0,1), 6:(1,1,1), 7:(0,1,1)
-    c_offsets = np.array([
-        [0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0],
-        [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]
-    ], dtype=np.float32)
+    c_offsets = np.array(
+        [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]],
+        dtype=np.float32,
+    )
 
     # 6 tetrahedra sharing the main diagonal (0 -> 6)
     tets = [
@@ -68,10 +69,18 @@ def _pure_numpy_marching_tetrahedra(
         return np.empty((0, 3)), np.empty((0, 3), dtype=np.uint32), np.empty((0, 3))
 
     base_coords = np.column_stack([ix, iy, iz]).astype(np.float32)
-    c_vals = np.column_stack([
-        v0[ix, iy, iz], v1[ix, iy, iz], v2[ix, iy, iz], v3[ix, iy, iz],
-        v4[ix, iy, iz], v5[ix, iy, iz], v6[ix, iy, iz], v7[ix, iy, iz],
-    ]).astype(np.float32) - float(level)
+    c_vals = np.column_stack(
+        [
+            v0[ix, iy, iz],
+            v1[ix, iy, iz],
+            v2[ix, iy, iz],
+            v3[ix, iy, iz],
+            v4[ix, iy, iz],
+            v5[ix, iy, iz],
+            v6[ix, iy, iz],
+            v7[ix, iy, iz],
+        ]
+    ).astype(np.float32) - float(level)
 
     all_tris = []
 
@@ -89,7 +98,12 @@ def _pure_numpy_marching_tetrahedra(
         b1 = val[1] > 0.0
         b2 = val[2] > 0.0
         b3 = val[3] > 0.0
-        code = (b0.astype(np.int32) << 3) | (b1.astype(np.int32) << 2) | (b2.astype(np.int32) << 1) | b3.astype(np.int32)
+        code = (
+            (b0.astype(np.int32) << 3)
+            | (b1.astype(np.int32) << 2)
+            | (b2.astype(np.int32) << 1)
+            | b3.astype(np.int32)
+        )
 
         for case_id in range(1, 15):
             sel = np.nonzero(code == case_id)[0]
@@ -166,7 +180,11 @@ def extract_isosurface(
             # marching_cubes returns vertices in fractional voxel coordinates (0 to nx-1, etc.)
             # Suppress NumPy 2.5+ in-place shape mutation warnings originating inside skimage Lewiner implementation
             with warnings.catch_warnings():
-                warnings.filterwarnings("ignore", category=DeprecationWarning, message=".*Setting the shape on a NumPy array.*")
+                warnings.filterwarnings(
+                    "ignore",
+                    category=DeprecationWarning,
+                    message=".*Setting the shape on a NumPy array.*",
+                )
                 verts_vox, faces, normals, _ = marching_cubes(grid, level=isovalue)
         else:
             verts_vox, faces, normals = _pure_numpy_marching_tetrahedra(grid, level=isovalue)
@@ -183,10 +201,7 @@ def extract_isosurface(
     v_k = verts_vox[:, 2:3]
 
     world_verts = (
-        vol_data.origin
-        + v_i * vol_data.step_x
-        + v_j * vol_data.step_y
-        + v_k * vol_data.step_z
+        vol_data.origin + v_i * vol_data.step_x + v_j * vol_data.step_y + v_k * vol_data.step_z
     ).astype(np.float32)
 
     # Normals transformation: inverse transpose of affine matrix
@@ -208,8 +223,8 @@ def extract_isosurface(
 def generate_orbital_surfaces(
     vol_data: VolumetricData,
     isovalue: float = 0.03,
-    pos_color: Tuple[float, float, float] = (0.22, 0.58, 0.94), # Vibrant Cyan-Blue (+)
-    neg_color: Tuple[float, float, float] = (0.95, 0.30, 0.25), # Vibrant Coral-Red (-)
+    pos_color: Tuple[float, float, float] = (0.22, 0.58, 0.94),  # Vibrant Cyan-Blue (+)
+    neg_color: Tuple[float, float, float] = (0.95, 0.30, 0.25),  # Vibrant Coral-Red (-)
 ) -> List[IsosurfaceMesh]:
     """Generate both positive and negative lobe isosurfaces for molecular orbitals."""
     meshes = []
@@ -241,11 +256,13 @@ def build_density_colormap_slice_mesh(
 
     res = max(16, int(resolution))
     origin = np.asarray(vol_data.origin, dtype=np.float64)
-    step_mat = np.column_stack([
-        np.asarray(vol_data.step_x, dtype=np.float64),
-        np.asarray(vol_data.step_y, dtype=np.float64),
-        np.asarray(vol_data.step_z, dtype=np.float64),
-    ])
+    step_mat = np.column_stack(
+        [
+            np.asarray(vol_data.step_x, dtype=np.float64),
+            np.asarray(vol_data.step_y, dtype=np.float64),
+            np.asarray(vol_data.step_z, dtype=np.float64),
+        ]
+    )
     inv_step_mat = np.linalg.inv(step_mat)
     box_diag = (
         (vol_data.voxels_x - 1) * step_mat[:, 0]
@@ -258,7 +275,11 @@ def build_density_colormap_slice_mesh(
 
     plane_key = (plane or "AUTO").upper()
     if plane_key == "AUTO":
-        coords = np.asarray(vol_data.atom_coords, dtype=np.float64) if len(vol_data.atom_coords) > 0 else np.empty((0, 3))
+        coords = (
+            np.asarray(vol_data.atom_coords, dtype=np.float64)
+            if len(vol_data.atom_coords) > 0
+            else np.empty((0, 3))
+        )
         if len(coords) >= 2:
             stds = np.std(coords, axis=0)
             min_ax = int(np.argmin(stds))
@@ -309,20 +330,25 @@ def build_density_colormap_slice_mesh(
     norm_val = np.clip((vals - vmin) / max(1e-9, vmax - vmin), 0.0, 1.0)
     try:
         import matplotlib as mpl
+
         cmap = mpl.colormaps.get(colormap_name, mpl.colormaps["viridis"])
         rgb = cmap(norm_val)[:, :3].astype(np.float32)
     except Exception:
-        rgb = np.column_stack([norm_val, 0.5 * (1.0 - np.abs(2.0 * norm_val - 1.0)), 1.0 - norm_val]).astype(np.float32)
+        rgb = np.column_stack(
+            [norm_val, 0.5 * (1.0 - np.abs(2.0 * norm_val - 1.0)), 1.0 - norm_val]
+        ).astype(np.float32)
 
     idx_grid = np.arange(res * res, dtype=np.uint32).reshape(res, res)
     i00 = idx_grid[:-1, :-1].ravel()
     i10 = idx_grid[1:, :-1].ravel()
     i01 = idx_grid[:-1, 1:].ravel()
     i11 = idx_grid[1:, 1:].ravel()
-    faces = np.vstack([
-        np.column_stack([i00, i10, i11]),
-        np.column_stack([i00, i11, i01]),
-    ]).astype(np.uint32)
+    faces = np.vstack(
+        [
+            np.column_stack([i00, i10, i11]),
+            np.column_stack([i00, i11, i01]),
+        ]
+    ).astype(np.uint32)
 
     normals = np.tile(n_vec, (res * res, 1))
     return IsosurfaceMesh(
@@ -351,11 +377,16 @@ def build_density_mapped_vdw_mesh(
 
     coords = np.asarray(vol_data.atom_coords, dtype=np.float64)
     if len(coords) == 0:
-        return build_density_colormap_slice_mesh(vol_data, colormap_name=colormap_name, log_scale=log_scale)
+        return build_density_colormap_slice_mesh(
+            vol_data, colormap_name=colormap_name, log_scale=log_scale
+        )
 
     try:
         from .elements import get_vdw_radius
-        radii = np.array([max(0.8, float(get_vdw_radius(s))) for s in vol_data.symbols], dtype=np.float64)
+
+        radii = np.array(
+            [max(0.8, float(get_vdw_radius(s))) for s in vol_data.symbols], dtype=np.float64
+        )
     except Exception:
         radii = np.full(len(coords), 1.7, dtype=np.float64)
 
@@ -367,7 +398,11 @@ def build_density_mapped_vdw_mesh(
     xs = np.linspace(p_min[0], p_max[0], n, dtype=np.float64)
     ys = np.linspace(p_min[1], p_max[1], n, dtype=np.float64)
     zs = np.linspace(p_min[2], p_max[2], n, dtype=np.float64)
-    dx, dy, dz = (p_max[0] - p_min[0]) / (n - 1), (p_max[1] - p_min[1]) / (n - 1), (p_max[2] - p_min[2]) / (n - 1)
+    dx, dy, dz = (
+        (p_max[0] - p_min[0]) / (n - 1),
+        (p_max[1] - p_min[1]) / (n - 1),
+        (p_max[2] - p_min[2]) / (n - 1),
+    )
     X, Y, Z = np.meshgrid(xs, ys, zs, indexing="ij")
 
     field = np.zeros((n, n, n), dtype=np.float64)
@@ -392,16 +427,22 @@ def build_density_mapped_vdw_mesh(
     )
     mesh = extract_isosurface(env_vol, isovalue=math.exp(-1.0), color=(0.2, 0.7, 0.6))
     if mesh is None or len(mesh.vertices) == 0:
-        return build_density_colormap_slice_mesh(vol_data, colormap_name=colormap_name, log_scale=log_scale)
+        return build_density_colormap_slice_mesh(
+            vol_data, colormap_name=colormap_name, log_scale=log_scale
+        )
 
     origin = np.asarray(vol_data.origin, dtype=np.float64)
-    step_mat = np.column_stack([
-        np.asarray(vol_data.step_x, dtype=np.float64),
-        np.asarray(vol_data.step_y, dtype=np.float64),
-        np.asarray(vol_data.step_z, dtype=np.float64),
-    ])
+    step_mat = np.column_stack(
+        [
+            np.asarray(vol_data.step_x, dtype=np.float64),
+            np.asarray(vol_data.step_y, dtype=np.float64),
+            np.asarray(vol_data.step_z, dtype=np.float64),
+        ]
+    )
     inv_step_mat = np.linalg.inv(step_mat)
-    vox_coords = ((np.asarray(mesh.vertices, dtype=np.float64) - origin[None, :]) @ inv_step_mat.T).T
+    vox_coords = (
+        (np.asarray(mesh.vertices, dtype=np.float64) - origin[None, :]) @ inv_step_mat.T
+    ).T
     rho_verts = map_coordinates(
         np.asarray(vol_data.grid_data, dtype=np.float64),
         vox_coords,
@@ -422,10 +463,13 @@ def build_density_mapped_vdw_mesh(
     norm_val = np.clip((vals - vmin) / (vmax - vmin), 0.0, 1.0)
     try:
         import matplotlib as mpl
+
         cmap = mpl.colormaps.get(colormap_name, mpl.colormaps["viridis"])
         rgb = cmap(norm_val)[:, :3].astype(np.float32)
     except Exception:
-        rgb = np.column_stack([norm_val, 0.5 * (1.0 - np.abs(2.0 * norm_val - 1.0)), 1.0 - norm_val]).astype(np.float32)
+        rgb = np.column_stack(
+            [norm_val, 0.5 * (1.0 - np.abs(2.0 * norm_val - 1.0)), 1.0 - norm_val]
+        ).astype(np.float32)
 
     mesh.vertex_colors = rgb
     mesh.surface_values = vals.astype(np.float32)

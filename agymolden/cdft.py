@@ -37,9 +37,9 @@ class GlobalCDFTDescriptors(NamedTuple):
 
 class LocalCDFTDescriptors(NamedTuple):
     symbols: List[str]
-    f_plus: np.ndarray      # Nucleophilic attack susceptibility (LUMO density / q(N+1) - q(N))
-    f_minus: np.ndarray     # Electrophilic attack susceptibility (HOMO density / q(N) - q(N-1))
-    f_zero: np.ndarray      # Radical attack susceptibility ((f+ + f-) / 2)
+    f_plus: np.ndarray  # Nucleophilic attack susceptibility (LUMO density / q(N+1) - q(N))
+    f_minus: np.ndarray  # Electrophilic attack susceptibility (HOMO density / q(N) - q(N-1))
+    f_zero: np.ndarray  # Radical attack susceptibility ((f+ + f-) / 2)
     dual_descriptor: np.ndarray  # Δf = f+ - f- (>0 electrophilic site, <0 nucleophilic site)
 
 
@@ -68,7 +68,7 @@ def compute_global_cdft(homo_ev: float, lumo_ev: float) -> GlobalCDFTDescriptors
     chi = -mu
 
     # Electrophilicity index ω = μ² / (2η) (Parr 1999)
-    omega = (mu ** 2) / (2.0 * hardness)
+    omega = (mu**2) / (2.0 * hardness)
 
     # Nucleophilicity index N_Nu = HOMO(Nu) - HOMO(TCE) (Domingo 2008)
     nuc_index = homo_ev - TCE_HOMO_EV
@@ -76,8 +76,8 @@ def compute_global_cdft(homo_ev: float, lumo_ev: float) -> GlobalCDFTDescriptors
     # Net electrophilicity indices ω+ and ω- (Pérez 2009)
     # ω+ = A² / (2(I - A))
     # ω- = I² / (2(I - A))
-    omega_plus = (ea ** 2) / (2.0 * hardness) if ea > 0 else 0.0
-    omega_minus = (ip ** 2) / (2.0 * hardness)
+    omega_plus = (ea**2) / (2.0 * hardness) if ea > 0 else 0.0
+    omega_minus = (ip**2) / (2.0 * hardness)
 
     return GlobalCDFTDescriptors(
         homo_ev=homo_ev,
@@ -107,15 +107,15 @@ def compute_condensed_fukui(
 ) -> LocalCDFTDescriptors:
     """
     Compute condensed Fukui functions (f+, f-, f0) and the Dual Descriptor (Δf) per atom.
-    
+
     If finite-difference charges for N-1 and N+1 states are available:
       f_k^- = q_k(N) - q_k(N-1)
       f_k^+ = q_k(N+1) - q_k(N)
-    
+
     Otherwise, uses the frontier orbital perturbative approximation:
       f_k^- ≈ |c_{k, HOMO}|² (normalized)
       f_k^+ ≈ |c_{k, LUMO}|² (normalized)
-    
+
     If no explicit MO coefficients are provided, uses distance-weighted polarizabilities
     and frontier localization based on atomic electronegativity and coordinates.
     """
@@ -155,9 +155,23 @@ def compute_condensed_fukui(
 
     # 3. Frontier localization heuristic from Pauling electronegativity & spatial coordinates
     pauling_en = {
-        "H": 2.20, "C": 2.55, "N": 3.04, "O": 3.44, "F": 3.98,
-        "P": 2.19, "S": 2.58, "CL": 3.16, "Cl": 3.16, "BR": 2.96, "Br": 2.96, "I": 2.66,
-        "SI": 1.90, "Si": 1.90, "B": 2.04, "FE": 1.83, "Fe": 1.83,
+        "H": 2.20,
+        "C": 2.55,
+        "N": 3.04,
+        "O": 3.44,
+        "F": 3.98,
+        "P": 2.19,
+        "S": 2.58,
+        "CL": 3.16,
+        "Cl": 3.16,
+        "BR": 2.96,
+        "Br": 2.96,
+        "I": 2.66,
+        "SI": 1.90,
+        "Si": 1.90,
+        "B": 2.04,
+        "FE": 1.83,
+        "Fe": 1.83,
     }
     en_vals = np.array([pauling_en.get(s.upper(), 2.50) for s in symbols], dtype=np.float64)
 

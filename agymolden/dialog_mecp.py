@@ -32,7 +32,9 @@ class MECPExplorerDialog(QtWidgets.QDialog):
         self.setMinimumSize(750, 520)
 
         self.symbols = list(symbols) if symbols else ["Fe", "O", "C", "H", "H", "H"]
-        self.coords = np.array(coords, copy=True) if coords is not None else np.zeros((len(self.symbols), 3))
+        self.coords = (
+            np.array(coords, copy=True) if coords is not None else np.zeros((len(self.symbols), 3))
+        )
 
         self._build_ui()
         self._recompute_seam()
@@ -43,9 +45,13 @@ class MECPExplorerDialog(QtWidgets.QDialog):
         layout.setSpacing(10)
 
         header = QtWidgets.QFrame()
-        header.setStyleSheet("background-color: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px;")
+        header.setStyleSheet(
+            "background-color: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px;"
+        )
         h_lay = QtWidgets.QVBoxLayout(header)
-        h_title = QtWidgets.QLabel("<b>Two-State Reactivity (TSR) & Minimum Energy Crossing Point (MECP) Explorer</b>")
+        h_title = QtWidgets.QLabel(
+            "<b>Two-State Reactivity (TSR) & Minimum Energy Crossing Point (MECP) Explorer</b>"
+        )
         h_title.setStyleSheet("font-size: 14px; color: #38bdf8;")
         h_desc = QtWidgets.QLabel(
             "Analyzes spin-forbidden reaction pathways that cross between two spin states (e.g., Singlet ⇄ Triplet, Low-Spin ⇄ High-Spin). "
@@ -96,7 +102,9 @@ class MECPExplorerDialog(QtWidgets.QDialog):
         # Plot Canvas
         self.fig = Figure(facecolor="#0f172a")
         self.canvas = FigureCanvas(self.fig)
-        self.canvas.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Expanding)
+        self.canvas.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Expanding
+        )
         layout.addWidget(self.canvas)
 
         self.lbl_crossing = QtWidgets.QLabel()
@@ -135,8 +143,20 @@ class MECPExplorerDialog(QtWidgets.QDialog):
         ax.set_facecolor("#1e293b")
 
         x = self.res.coordinates
-        ax.plot(x, self.res.energies_state1_ev, color="#38bdf8", linewidth=2.5, label=f"State 1 (Mult={self.spin_mult1.value()})")
-        ax.plot(x, self.res.energies_state2_ev, color="#f43f5e", linewidth=2.5, label=f"State 2 (Mult={self.spin_mult2.value()})")
+        ax.plot(
+            x,
+            self.res.energies_state1_ev,
+            color="#38bdf8",
+            linewidth=2.5,
+            label=f"State 1 (Mult={self.spin_mult1.value()})",
+        )
+        ax.plot(
+            x,
+            self.res.energies_state2_ev,
+            color="#f43f5e",
+            linewidth=2.5,
+            label=f"State 2 (Mult={self.spin_mult2.value()})",
+        )
 
         # Crossing Point marker
         cx = self.res.crossing_lambda
@@ -144,13 +164,17 @@ class MECPExplorerDialog(QtWidgets.QDialog):
         ax.plot(cx, cy, "o", color="#facc15", markersize=9, label="MECP Crossing Seam")
         ax.axvline(cx, color="#facc15", linestyle="--", alpha=0.6)
 
-        ax.set_xlabel("Normalized Intersystem Reaction Coordinate (λ)", color="#cbd5e1", fontsize=10)
+        ax.set_xlabel(
+            "Normalized Intersystem Reaction Coordinate (λ)", color="#cbd5e1", fontsize=10
+        )
         ax.set_ylabel("Relative Energy (eV)", color="#cbd5e1", fontsize=10)
         ax.tick_params(colors="#94a3b8")
         for spine in ax.spines.values():
             spine.set_color("#475569")
         ax.grid(True, linestyle=":", alpha=0.3, color="#64748b")
-        ax.legend(facecolor="#0f172a", edgecolor="#334155", labelcolor="#f8fafc", loc="upper center")
+        ax.legend(
+            facecolor="#0f172a", edgecolor="#334155", labelcolor="#f8fafc", loc="upper center"
+        )
 
         self.fig.tight_layout()
         self.canvas.draw()
@@ -176,7 +200,9 @@ class MECPExplorerDialog(QtWidgets.QDialog):
         lay.addWidget(txt)
         b_box = QtWidgets.QHBoxLayout()
         btn_c = QtWidgets.QPushButton("Copy to Clipboard")
-        btn_c.clicked.connect(lambda: (QtWidgets.QApplication.clipboard().setText(deck), dlg.accept()))
+        btn_c.clicked.connect(
+            lambda: (QtWidgets.QApplication.clipboard().setText(deck), dlg.accept())
+        )
         b_box.addWidget(btn_c)
         b_box.addStretch()
         lay.addLayout(b_box)

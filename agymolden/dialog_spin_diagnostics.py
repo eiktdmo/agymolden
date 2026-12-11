@@ -36,7 +36,9 @@ class SpinContaminationDialog(QtWidgets.QDialog):
         layout.setSpacing(10)
 
         header = QtWidgets.QFrame()
-        header.setStyleSheet("background-color: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px;")
+        header.setStyleSheet(
+            "background-color: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px;"
+        )
         h_lay = QtWidgets.QVBoxLayout(header)
         h_title = QtWidgets.QLabel("<b>Open-Shell Spin Diagnostics & Yamaguchi AP Projection</b>")
         h_title.setStyleSheet("font-size: 14px; color: #38bdf8;")
@@ -77,7 +79,9 @@ class SpinContaminationDialog(QtWidgets.QDialog):
         t1_lay.addWidget(f_box)
 
         self.txt_diag_result = QtWidgets.QTextBrowser()
-        self.txt_diag_result.setStyleSheet("background-color: #090d16; color: #e2e8f0; font-family: monospace; font-size: 12px;")
+        self.txt_diag_result.setStyleSheet(
+            "background-color: #090d16; color: #e2e8f0; font-family: monospace; font-size: 12px;"
+        )
         t1_lay.addWidget(self.txt_diag_result)
         tabs.addTab(tab1, "🛡️ <S²> Contamination Diagnostic")
 
@@ -123,7 +127,9 @@ class SpinContaminationDialog(QtWidgets.QDialog):
         t2_lay.addWidget(g_box)
 
         self.txt_yamaguchi_result = QtWidgets.QTextBrowser()
-        self.txt_yamaguchi_result.setStyleSheet("background-color: #090d16; color: #e2e8f0; font-family: monospace; font-size: 12px;")
+        self.txt_yamaguchi_result.setStyleSheet(
+            "background-color: #090d16; color: #e2e8f0; font-family: monospace; font-size: 12px;"
+        )
         t2_lay.addWidget(self.txt_yamaguchi_result)
         tabs.addTab(tab2, "⚛️ Yamaguchi Projection & J Coupling")
 
@@ -194,4 +200,6 @@ class SpinContaminationDialog(QtWidgets.QDialog):
         clip = QtWidgets.QApplication.clipboard()
         txt = self.txt_diag_result.toPlainText() + "\n\n" + self.txt_yamaguchi_result.toPlainText()
         clip.setText(txt)
-        QtWidgets.QMessageBox.information(self, "Copied", "Spin diagnostics summary copied to clipboard.")
+        QtWidgets.QMessageBox.information(
+            self, "Copied", "Spin diagnostics summary copied to clipboard."
+        )

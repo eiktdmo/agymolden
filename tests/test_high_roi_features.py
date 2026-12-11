@@ -22,9 +22,7 @@ class TestHighROIFeatures(unittest.TestCase):
         bad_shape = np.array([[0.0, 0.0, 0.0]])
         nan_frame = np.array([[0.0, 0.0, 0.0], [np.nan, 0.0, 0.74]])
 
-        res = batch_energies_and_forces_mlip(
-            symbols, [valid_frame, bad_shape, nan_frame]
-        )
+        res = batch_energies_and_forces_mlip(symbols, [valid_frame, bad_shape, nan_frame])
         self.assertEqual(len(res), 3)
         self.assertIsNone(res[0]["error"])
         self.assertIsInstance(res[0]["energy"], float)

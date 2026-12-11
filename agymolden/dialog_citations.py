@@ -21,7 +21,7 @@ CITATIONS_DB = {
   url = {https://github.com/agymolden/agymolden},
   version = {1.2.0}
 }""",
-        "methods": "Molecular visualization, interactive 3D Z-matrix editing, and computational workflow orchestration were performed using AgyMol v1.2."
+        "methods": "Molecular visualization, interactive 3D Z-matrix editing, and computational workflow orchestration were performed using AgyMol v1.2.",
     },
     "pyscf": {
         "title": "PySCF: Python-based Simulations of Chemistry Framework",
@@ -34,7 +34,7 @@ CITATIONS_DB = {
   year = {2020},
   doi = {10.1063/5.0006074}
 }""",
-        "methods": "Ab initio Hartree-Fock and Density Functional Theory (DFT) calculations in RAM were carried out using PySCF."
+        "methods": "Ab initio Hartree-Fock and Density Functional Theory (DFT) calculations in RAM were carried out using PySCF.",
     },
     "uff": {
         "title": "Universal Force Field (UFF)",
@@ -47,7 +47,7 @@ CITATIONS_DB = {
   year = {1992},
   doi = {10.1021/ja00051a040}
 }""",
-        "methods": "Real-time interactive molecular geometry relaxation during tweezers manipulation was performed using the Universal Force Field (UFF) with analytical gradients."
+        "methods": "Real-time interactive molecular geometry relaxation during tweezers manipulation was performed using the Universal Force Field (UFF) with analytical gradients.",
     },
     "idpp": {
         "title": "Image-Dependent Pair Potential (IDPP) for Reaction Paths",
@@ -60,7 +60,7 @@ CITATIONS_DB = {
   year = {2014},
   doi = {10.1063/1.4878664}
 }""",
-        "methods": "Initial transition state guesses and reaction coordinates were generated using the Image-Dependent Pair Potential (IDPP) algorithm."
+        "methods": "Initial transition state guesses and reaction coordinates were generated using the Image-Dependent Pair Potential (IDPP) algorithm.",
     },
     "spglib": {
         "title": "Spglib: A Library for Finding and Handling Crystal Symmetries",
@@ -70,7 +70,7 @@ CITATIONS_DB = {
   journal = {arXiv preprint arXiv:1808.01590},
   year = {2018}
 }""",
-        "methods": "Crystallographic space groups, Wyckoff positions, and unit cell symmetry expansion were determined using Spglib."
+        "methods": "Crystallographic space groups, Wyckoff positions, and unit cell symmetry expansion were determined using Spglib.",
     },
 }
 
@@ -91,7 +91,9 @@ class CitationDialog(QtWidgets.QDialog):
 
         # Header Frame
         header = QtWidgets.QFrame()
-        header.setStyleSheet("background-color: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px;")
+        header.setStyleSheet(
+            "background-color: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px;"
+        )
         h_lay = QtWidgets.QVBoxLayout(header)
         h_title = QtWidgets.QLabel("<b>Publication Citations & Methods Section Acknowledgement</b>")
         h_title.setStyleSheet("font-size: 14px; color: #38bdf8;")
@@ -111,13 +113,17 @@ class CitationDialog(QtWidgets.QDialog):
         m_lay = QtWidgets.QVBoxLayout(tab_methods)
         self.txt_methods = QtWidgets.QPlainTextEdit()
         self.txt_methods.setReadOnly(True)
-        self.txt_methods.setStyleSheet("background-color: #020617; color: #f8fafc; font-size: 12px; font-family: sans-serif;")
+        self.txt_methods.setStyleSheet(
+            "background-color: #020617; color: #f8fafc; font-size: 12px; font-family: sans-serif;"
+        )
 
         # Assemble methods text
         methods_body = []
         for key, item in CITATIONS_DB.items():
             methods_body.append(f"• {item['methods']}")
-        self.txt_methods.setPlainText("Computational Methods Section:\n\n" + "\n\n".join(methods_body))
+        self.txt_methods.setPlainText(
+            "Computational Methods Section:\n\n" + "\n\n".join(methods_body)
+        )
         m_lay.addWidget(self.txt_methods)
         tabs.addTab(tab_methods, "📝 Methods Paragraph")
 
@@ -126,7 +132,9 @@ class CitationDialog(QtWidgets.QDialog):
         b_lay = QtWidgets.QVBoxLayout(tab_bib)
         self.txt_bibtex = QtWidgets.QPlainTextEdit()
         self.txt_bibtex.setReadOnly(True)
-        self.txt_bibtex.setStyleSheet("background-color: #020617; color: #38bdf8; font-size: 11px; font-family: monospace;")
+        self.txt_bibtex.setStyleSheet(
+            "background-color: #020617; color: #38bdf8; font-size: 11px; font-family: monospace;"
+        )
 
         bib_body = [item["bibtex"] for item in CITATIONS_DB.values()]
         self.txt_bibtex.setPlainText("\n\n".join(bib_body))
@@ -138,11 +146,15 @@ class CitationDialog(QtWidgets.QDialog):
         # Bottom Bar
         b_bar = QtWidgets.QHBoxLayout()
         btn_copy_methods = QtWidgets.QPushButton("📋 Copy Methods Paragraph")
-        btn_copy_methods.clicked.connect(lambda: QtWidgets.QApplication.clipboard().setText(self.txt_methods.toPlainText()))
+        btn_copy_methods.clicked.connect(
+            lambda: QtWidgets.QApplication.clipboard().setText(self.txt_methods.toPlainText())
+        )
         b_bar.addWidget(btn_copy_methods)
 
         btn_copy_bib = QtWidgets.QPushButton("📋 Copy All BibTeX")
-        btn_copy_bib.clicked.connect(lambda: QtWidgets.QApplication.clipboard().setText(self.txt_bibtex.toPlainText()))
+        btn_copy_bib.clicked.connect(
+            lambda: QtWidgets.QApplication.clipboard().setText(self.txt_bibtex.toPlainText())
+        )
         b_bar.addWidget(btn_copy_bib)
 
         b_bar.addStretch()

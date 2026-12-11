@@ -40,6 +40,7 @@ class JobController:
     def quick_run_orca(self) -> None:
         """1-Click quick ORCA calculation modal for students and lab exercises."""
         from ..dialog_quick_orca import QuickOrcaDialog
+
         dlg = QuickOrcaDialog(self.mw, self.mw.zatoms, self.mw.coords)
         dlg.setModal(False)
         dlg.setAttribute(QtCore.Qt.WidgetAttribute.WA_DeleteOnClose, True)
@@ -59,7 +60,9 @@ class JobController:
         """Perform comprehensive pre-flight verification and display detailed inspection dialog."""
         if len(self.mw.zatoms) == 0:
             QtWidgets.QMessageBox.information(
-                self.mw, "Pre-Flight Status", "Molecule is empty. Add or open atoms to validate calculation readiness."
+                self.mw,
+                "Pre-Flight Status",
+                "Molecule is empty. Add or open atoms to validate calculation readiness.",
             )
             return
 
@@ -119,16 +122,24 @@ class JobController:
             self.mw._push_undo_state()
             detected_bonds = detect_connectivity(new_symbols, new_coords, strict=False)
             detected_bo = detect_bond_orders(new_symbols, new_coords, detected_bonds)
-            zatoms = cartesian_to_zmatrix(new_symbols, new_coords, user_bonds=detected_bonds, strict_bonds=True)
+            zatoms = cartesian_to_zmatrix(
+                new_symbols, new_coords, user_bonds=detected_bonds, strict_bonds=True
+            )
             tree = {norm_bond(a.ref1, i) for i, a in enumerate(zatoms) if a.ref1 is not None}
-            self.mw.cross_bonds = {norm_bond(u, v) for u, v in detected_bonds if norm_bond(u, v) not in tree}
+            self.mw.cross_bonds = {
+                norm_bond(u, v) for u, v in detected_bonds if norm_bond(u, v) not in tree
+            }
             self.mw.strict_topology = True
             self.mw.set_molecule_from_zatoms(zatoms, exact_coords=new_coords)
             if self.mw.viewer:
-                self.mw.viewer.bond_orders = {norm_bond(u, v): o for (u, v), o in detected_bo.items() if o != 1}
+                self.mw.viewer.bond_orders = {
+                    norm_bond(u, v): o for (u, v), o in detected_bo.items() if o != 1
+                }
                 self.mw.viewer.auto_center()
                 self.mw.viewer.update()
-            self.mw.statusBar().showMessage(f"Adopted geometry from {label} ({len(new_symbols)} atoms).", 5000)
+            self.mw.statusBar().showMessage(
+                f"Adopted geometry from {label} ({len(new_symbols)} atoms).", 5000
+            )
 
         dlg.pipelineAdoptRequested.connect(_on_adopt_geom)
         dlg.exec()
@@ -136,6 +147,7 @@ class JobController:
     def configure_qm_engines(self) -> None:
         """Open the QM Engines Detection & Route Configuration Dialog."""
         from ..qm_detect import QMEnginesStatusDialog
+
         QMEnginesStatusDialog.show_dialog(self.mw)
 
     def open_remote_file_manager(self) -> None:
@@ -145,6 +157,7 @@ class JobController:
 
         hosts = get_all_remote_hosts()
         from ..session_state import get_settings
+
         settings = get_settings("RemoteProfiles")
         last_prof = settings.value("last_verified_profile", "")
         host_cfg = None
@@ -156,15 +169,18 @@ class JobController:
                 identity_file=settings.value(f"{last_prof}/identity_file", ""),
                 remote_workdir=settings.value(f"{last_prof}/remote_workdir", "~/agymolden_scratch"),
                 remote_python=settings.value(f"{last_prof}/remote_python", "python3"),
-                remote_wrapper=settings.value(f"{last_prof}/remote_wrapper", "newBRORSEN.v04.10.py"),
+                remote_wrapper=settings.value(
+                    f"{last_prof}/remote_wrapper", "newBRORSEN.v04.10.py"
+                ),
             )
         elif hosts:
             host_cfg = hosts[0]
 
         if not host_cfg or not host_cfg.hostname:
             QtWidgets.QMessageBox.information(
-                self.mw, "Remote File Transfer",
-                "Please configure and test your remote host under the 'Remote Server (SSH / VPN)' tab first."
+                self.mw,
+                "Remote File Transfer",
+                "Please configure and test your remote host under the 'Remote Server (SSH / VPN)' tab first.",
             )
             dlg_launch = BrorsenLaunchDialog(self.mw, input_file="")
             dlg_launch.tab_targets.setCurrentIndex(1)
@@ -186,7 +202,9 @@ class JobController:
             launch_dlg = BrorsenLaunchDialog(self.mw, input_file)
             if launch_dlg.exec() != QtWidgets.QDialog.DialogCode.Accepted:
                 return
-            py_bin, wrapper_path, extra_flags, live_3d, remote_host = launch_dlg.get_launch_configuration()
+            py_bin, wrapper_path, extra_flags, live_3d, remote_host = (
+                launch_dlg.get_launch_configuration()
+            )
 
         def _make_runner(parent_obj):
             if runner_type == "orca":
@@ -195,8 +213,11 @@ class JobController:
                 return GenericQMRunner(code_key=runner_type, parent=parent_obj)
             elif remote_host is not None:
                 from ..calc_runner.remote_ssh import RemoteSshRunner
+
                 r = RemoteSshRunner(parent_obj)
-                r.configure_remote(host_cfg=remote_host, remote_script=wrapper_path or "", extra_flags=extra_flags)
+                r.configure_remote(
+                    host_cfg=remote_host, remote_script=wrapper_path or "", extra_flags=extra_flags
+                )
                 return r
             else:
                 return BrorsenRunner(parent_obj)
@@ -218,7 +239,9 @@ class JobController:
 
         if runner_type == "brorsen" and isinstance(monitor.runner, BrorsenRunner):
             if py_bin and wrapper_path:
-                monitor.runner.configure(python_bin=py_bin, wrapper_path=wrapper_path, extra_flags=extra_flags)
+                monitor.runner.configure(
+                    python_bin=py_bin, wrapper_path=wrapper_path, extra_flags=extra_flags
+                )
                 # Mirror the launch dialog's choice in the monitor (adding browsed paths), so the
                 # monitor's own _save_settings() in run_calculation() keeps it instead of a default.
                 monitor.select_or_add(monitor.combo_conda, py_bin)
@@ -236,6 +259,7 @@ class JobController:
         """
         try:
             from ..calc_runner.remote_ssh import RemoteSshRunner
+
             if isinstance(runner, RemoteSshRunner):
                 return
         except Exception:

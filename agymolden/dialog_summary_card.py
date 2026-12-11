@@ -50,7 +50,13 @@ class QMSummaryCardDialog(QtWidgets.QDialog):
         atom_counts: Dict[str, int] = {}
         for s in self.parse_result.symbols:
             atom_counts[s] = atom_counts.get(s, 0) + 1
-        formula = "".join(f"{s}{atom_counts[s] if atom_counts[s] > 1 else ''}" for s in sorted(atom_counts.keys())) or "—"
+        formula = (
+            "".join(
+                f"{s}{atom_counts[s] if atom_counts[s] > 1 else ''}"
+                for s in sorted(atom_counts.keys())
+            )
+            or "—"
+        )
 
         # 1. Header Banner
         header = QtWidgets.QFrame()
@@ -63,7 +69,9 @@ class QMSummaryCardDialog(QtWidgets.QDialog):
         h_layout.addWidget(icon_lbl)
 
         title_col = QtWidgets.QVBoxLayout()
-        title_lbl = QtWidgets.QLabel(f"<span style='font-size: 16px; font-weight: bold; color: #f8fafc;'>{html.escape(filename)}</span>")
+        title_lbl = QtWidgets.QLabel(
+            f"<span style='font-size: 16px; font-weight: bold; color: #f8fafc;'>{html.escape(filename)}</span>"
+        )
         conv_html = (
             "<b style='color: #10b981;'>✔ Converged</b>"
             if self.parse_result.converged
@@ -79,9 +87,13 @@ class QMSummaryCardDialog(QtWidgets.QDialog):
         h_layout.addLayout(title_col, stretch=1)
 
         # Symmetry badge
-        sym_box = QtWidgets.QLabel(f"Point Group<br><b style='font-size: 14px;'>{html.escape(self.point_group)}</b>")
+        sym_box = QtWidgets.QLabel(
+            f"Point Group<br><b style='font-size: 14px;'>{html.escape(self.point_group)}</b>"
+        )
         sym_box.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
-        sym_box.setStyleSheet("background-color: #334155; color: #38bdf8; border-radius: 4px; padding: 4px 10px;")
+        sym_box.setStyleSheet(
+            "background-color: #334155; color: #38bdf8; border-radius: 4px; padding: 4px 10px;"
+        )
         h_layout.addWidget(sym_box)
 
         layout.addWidget(header)
@@ -98,7 +110,11 @@ class QMSummaryCardDialog(QtWidgets.QDialog):
         form_e = QtWidgets.QFormLayout(grp_energy)
         form_e.setSpacing(6)
 
-        final_e_ev = self.parse_result.trajectory_energies[-1] if self.parse_result.trajectory_energies else None
+        final_e_ev = (
+            self.parse_result.trajectory_energies[-1]
+            if self.parse_result.trajectory_energies
+            else None
+        )
         if final_e_ev is not None:
             final_e_ha = final_e_ev / 27.211386245988
             e_kcal = final_e_ha * 627.509474
@@ -112,10 +128,15 @@ class QMSummaryCardDialog(QtWidgets.QDialog):
         if n_steps > 1:
             delta_txt = ""
             if len(self.parse_result.trajectory_energies) >= 2:
-                de_ha = (self.parse_result.trajectory_energies[-1] - self.parse_result.trajectory_energies[0]) / 27.211386245988
+                de_ha = (
+                    self.parse_result.trajectory_energies[-1]
+                    - self.parse_result.trajectory_energies[0]
+                ) / 27.211386245988
                 de_kcal = de_ha * 627.509474
                 delta_txt = f" &nbsp;|&nbsp; ΔE = {de_kcal:+.2f} kcal/mol"
-            lbl_steps = QtWidgets.QLabel(f"<b>{n_steps} geometry cycles</b> (Converged: {self.parse_result.converged}){delta_txt}")
+            lbl_steps = QtWidgets.QLabel(
+                f"<b>{n_steps} geometry cycles</b> (Converged: {self.parse_result.converged}){delta_txt}"
+            )
             form_e.addRow("Optimization Trajectory:", lbl_steps)
 
         max_f = getattr(self.parse_result, "trajectory_max_forces", None)
@@ -130,11 +151,19 @@ class QMSummaryCardDialog(QtWidgets.QDialog):
 
         if self.parse_result.zpe_ha is not None:
             zpe_kcal = self.parse_result.zpe_ha * 627.509474
-            form_e.addRow("Zero-Point Energy (ZPE):", QtWidgets.QLabel(f"{self.parse_result.zpe_ha:.6f} Ha ({zpe_kcal:.2f} kcal/mol)"))
+            form_e.addRow(
+                "Zero-Point Energy (ZPE):",
+                QtWidgets.QLabel(f"{self.parse_result.zpe_ha:.6f} Ha ({zpe_kcal:.2f} kcal/mol)"),
+            )
         if self.parse_result.enthalpy_ha is not None:
-            form_e.addRow("Total Enthalpy (H):", QtWidgets.QLabel(f"{self.parse_result.enthalpy_ha:.8f} Ha"))
+            form_e.addRow(
+                "Total Enthalpy (H):", QtWidgets.QLabel(f"{self.parse_result.enthalpy_ha:.8f} Ha")
+            )
         if self.parse_result.gibbs_ha is not None:
-            form_e.addRow("Gibbs Free Energy (G):", QtWidgets.QLabel(f"<b>{self.parse_result.gibbs_ha:.8f} Ha</b>"))
+            form_e.addRow(
+                "Gibbs Free Energy (G):",
+                QtWidgets.QLabel(f"<b>{self.parse_result.gibbs_ha:.8f} Ha</b>"),
+            )
 
         c_layout.addWidget(grp_energy)
 
@@ -160,17 +189,25 @@ class QMSummaryCardDialog(QtWidgets.QDialog):
             if pos_freqs:
                 form_v.addRow(
                     "Normal Modes:",
-                    QtWidgets.QLabel(f"<b>{len(freqs)} modes</b> (lowest positive: {min(pos_freqs):.1f} cm⁻¹, highest: {max(pos_freqs):.1f} cm⁻¹)"),
+                    QtWidgets.QLabel(
+                        f"<b>{len(freqs)} modes</b> (lowest positive: {min(pos_freqs):.1f} cm⁻¹, highest: {max(pos_freqs):.1f} cm⁻¹)"
+                    ),
                 )
 
             intens = getattr(vib, "intensities", None)
             if intens is not None and len(intens) == len(freqs):
                 top_peaks = sorted(
-                    [(float(intens[i]), float(freqs[i])) for i in range(len(freqs)) if freqs[i] > 0],
+                    [
+                        (float(intens[i]), float(freqs[i]))
+                        for i in range(len(freqs))
+                        if freqs[i] > 0
+                    ],
                     reverse=True,
                 )[:3]
                 if top_peaks and top_peaks[0][0] > 0:
-                    peaks_str = " &nbsp;|&nbsp; ".join(f"<b>{fr:.1f} cm⁻¹</b> ({inten:.1f} km/mol)" for inten, fr in top_peaks)
+                    peaks_str = " &nbsp;|&nbsp; ".join(
+                        f"<b>{fr:.1f} cm⁻¹</b> ({inten:.1f} km/mol)" for inten, fr in top_peaks
+                    )
                     form_v.addRow("Strongest IR Peaks:", QtWidgets.QLabel(peaks_str))
 
             c_layout.addWidget(grp_vib)
@@ -181,7 +218,10 @@ class QMSummaryCardDialog(QtWidgets.QDialog):
         form_f.setSpacing(6)
 
         if self.parse_result.dipole_debye is not None:
-            form_f.addRow("Dipole Moment (μ):", QtWidgets.QLabel(f"<b>{self.parse_result.dipole_debye:.4f} Debye</b>"))
+            form_f.addRow(
+                "Dipole Moment (μ):",
+                QtWidgets.QLabel(f"<b>{self.parse_result.dipole_debye:.4f} Debye</b>"),
+            )
 
         h_ev = self.parse_result.homo_ev
         l_ev = self.parse_result.lumo_ev
@@ -228,7 +268,9 @@ class QMSummaryCardDialog(QtWidgets.QDialog):
                     continue
                 uv_parts.append(f"S{idx_et + 1}: <b>{ev:.2f} eV</b> ({nm:.1f} nm, f={f_val:.3f})")
             if uv_parts:
-                form_f.addRow("Excited States (UV-Vis):", QtWidgets.QLabel(" &nbsp;|&nbsp; ".join(uv_parts)))
+                form_f.addRow(
+                    "Excited States (UV-Vis):", QtWidgets.QLabel(" &nbsp;|&nbsp; ".join(uv_parts))
+                )
 
         nmr = getattr(self.parse_result, "nmr_shieldings", None)
         if nmr:
@@ -255,12 +297,16 @@ class QMSummaryCardDialog(QtWidgets.QDialog):
 
         if vib and getattr(vib, "frequencies", None):
             btn_view_vib = QtWidgets.QPushButton("🎵 Vibrations")
-            btn_view_vib.setStyleSheet("background-color: #0284c7; color: white; font-weight: bold; padding: 6px 10px;")
+            btn_view_vib.setStyleSheet(
+                "background-color: #0284c7; color: white; font-weight: bold; padding: 6px 10px;"
+            )
             btn_view_vib.clicked.connect(self._on_view_vibrations)
             act_row.addWidget(btn_view_vib)
 
         btn_view_mo = QtWidgets.QPushButton("🌐 3D Orbitals")
-        btn_view_mo.setStyleSheet("background-color: #2563eb; color: white; font-weight: bold; padding: 6px 10px;")
+        btn_view_mo.setStyleSheet(
+            "background-color: #2563eb; color: white; font-weight: bold; padding: 6px 10px;"
+        )
         btn_view_mo.clicked.connect(self._on_view_orbitals)
         act_row.addWidget(btn_view_mo)
 
@@ -308,7 +354,12 @@ class QMSummaryCardDialog(QtWidgets.QDialog):
             active_m = getattr(p, "_active_molden_path", None)
             if hasattr(p, "_on_open_volumetric_dialog"):
                 p._on_open_volumetric_dialog()
-                if active_m and os.path.isfile(active_m) and hasattr(p, "_volumetric_dlg") and p._volumetric_dlg:
+                if (
+                    active_m
+                    and os.path.isfile(active_m)
+                    and hasattr(p, "_volumetric_dlg")
+                    and p._volumetric_dlg
+                ):
                     p._volumetric_dlg.load_molden_path(active_m)
 
     def build_summary_text(self) -> str:
@@ -318,7 +369,13 @@ class QMSummaryCardDialog(QtWidgets.QDialog):
         atom_counts: Dict[str, int] = {}
         for s in self.parse_result.symbols:
             atom_counts[s] = atom_counts.get(s, 0) + 1
-        formula = "".join(f"{s}{atom_counts[s] if atom_counts[s] > 1 else ''}" for s in sorted(atom_counts.keys())) or "N/A"
+        formula = (
+            "".join(
+                f"{s}{atom_counts[s] if atom_counts[s] > 1 else ''}"
+                for s in sorted(atom_counts.keys())
+            )
+            or "N/A"
+        )
 
         lines = [
             f"Calculation Summary: {filename}",
@@ -328,13 +385,22 @@ class QMSummaryCardDialog(QtWidgets.QDialog):
         if self.parse_result.trajectory_energies:
             e_ev = self.parse_result.trajectory_energies[-1]
             e_ha = e_ev / 27.211386245988
-            lines.append(f"Final Energy: {e_ha:.8f} Ha ({e_ev:.3f} eV | {e_ha * 627.509474:.2f} kcal/mol)")
+            lines.append(
+                f"Final Energy: {e_ha:.8f} Ha ({e_ev:.3f} eV | {e_ha * 627.509474:.2f} kcal/mol)"
+            )
             if len(self.parse_result.trajectory_energies) >= 2:
-                de_ha = (self.parse_result.trajectory_energies[-1] - self.parse_result.trajectory_energies[0]) / 27.211386245988
+                de_ha = (
+                    self.parse_result.trajectory_energies[-1]
+                    - self.parse_result.trajectory_energies[0]
+                ) / 27.211386245988
                 de_kcal = de_ha * 627.509474
-                lines.append(f"Optimization: {len(self.parse_result.trajectory_coords)} steps | ΔE = {de_kcal:+.2f} kcal/mol")
+                lines.append(
+                    f"Optimization: {len(self.parse_result.trajectory_coords)} steps | ΔE = {de_kcal:+.2f} kcal/mol"
+                )
         if self.parse_result.zpe_ha is not None:
-            lines.append(f"ZPE: {self.parse_result.zpe_ha:.6f} Ha ({self.parse_result.zpe_ha * 627.509474:.2f} kcal/mol)")
+            lines.append(
+                f"ZPE: {self.parse_result.zpe_ha:.6f} Ha ({self.parse_result.zpe_ha * 627.509474:.2f} kcal/mol)"
+            )
         if self.parse_result.enthalpy_ha is not None:
             lines.append(f"Enthalpy (H): {self.parse_result.enthalpy_ha:.8f} Ha")
         if self.parse_result.gibbs_ha is not None:
@@ -343,12 +409,16 @@ class QMSummaryCardDialog(QtWidgets.QDialog):
         if vib and getattr(vib, "frequencies", None):
             freqs = list(vib.frequencies)
             imag = [f for f in freqs if f < -1.0]
-            lines.append(f"Vibrations: {len(freqs)} modes | Imaginary: {len(imag)} | Range: {min(freqs):.1f} to {max(freqs):.1f} cm^-1")
+            lines.append(
+                f"Vibrations: {len(freqs)} modes | Imaginary: {len(imag)} | Range: {min(freqs):.1f} to {max(freqs):.1f} cm^-1"
+            )
         if self.parse_result.dipole_debye is not None:
             lines.append(f"Dipole Moment: {self.parse_result.dipole_debye:.4f} Debye")
         if self.parse_result.homo_ev is not None and self.parse_result.lumo_ev is not None:
             gap = abs(self.parse_result.lumo_ev - self.parse_result.homo_ev)
-            lines.append(f"HOMO: {self.parse_result.homo_ev:.3f} eV | LUMO: {self.parse_result.lumo_ev:.3f} eV | Gap: {gap:.3f} eV")
+            lines.append(
+                f"HOMO: {self.parse_result.homo_ev:.3f} eV | LUMO: {self.parse_result.lumo_ev:.3f} eV | Gap: {gap:.3f} eV"
+            )
         charges = getattr(self.parse_result, "charges", None)
         if charges is not None and len(charges) == n_atoms and n_atoms > 0:
             q_arr = np.asarray(charges, dtype=float)

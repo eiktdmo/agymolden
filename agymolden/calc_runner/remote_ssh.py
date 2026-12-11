@@ -130,13 +130,15 @@ def parse_history_remote_connections() -> List[RemoteHostConfig]:
             m_key = re.search(r"-i\s+([^\s]+)", line)
             ident = os.path.expanduser(m_key.group(1)) if m_key else ""
 
-            learned.append(RemoteHostConfig(
-                alias=f"{u}@{h} (Discovered from command history)",
-                hostname=h,
-                user=u,
-                identity_file=ident,
-                remote_workdir="~/calc_scratch",
-            ))
+            learned.append(
+                RemoteHostConfig(
+                    alias=f"{u}@{h} (Discovered from command history)",
+                    hostname=h,
+                    user=u,
+                    identity_file=ident,
+                    remote_workdir="~/calc_scratch",
+                )
+            )
     except Exception as e:
         log.warning(f"Error reading bash history: {e}")
 
@@ -151,6 +153,7 @@ def get_all_remote_hosts() -> List[RemoteHostConfig]:
     # 1. Load saved user profiles from QSettings FIRST
     try:
         from agymolden.session_state import get_settings
+
         settings = get_settings("RemoteProfiles")
         for group in settings.childGroups():
             if not group.startswith("profile_"):
@@ -204,6 +207,7 @@ def get_all_remote_hosts() -> List[RemoteHostConfig]:
 def _wrap_ssh_command(base_cmd: List[str], password: str = "") -> Tuple[List[str], Dict[str, str]]:
     """Wrap command with sshpass when password authentication is used."""
     import shutil
+
     env = dict(os.environ)
     if not password:
         return base_cmd, env
@@ -223,11 +227,15 @@ def test_ssh_connectivity(host_cfg: RemoteHostConfig, timeout_sec: int = 4) -> T
         return False, "Host / IP is empty. Please enter a remote hostname."
 
     import shutil
+
     cmd = [
         "ssh",
-        "-o", f"ConnectTimeout={timeout_sec}",
-        "-o", "ServerAliveInterval=5",
-        "-o", "ServerAliveCountMax=2",
+        "-o",
+        f"ConnectTimeout={timeout_sec}",
+        "-o",
+        "ServerAliveInterval=5",
+        "-o",
+        "ServerAliveCountMax=2",
     ]
     if not host_cfg.password:
         cmd.extend(["-o", "BatchMode=yes"])
@@ -245,17 +253,25 @@ def test_ssh_connectivity(host_cfg: RemoteHostConfig, timeout_sec: int = 4) -> T
 
     full_cmd, env = _wrap_ssh_command(cmd, host_cfg.password)
     if host_cfg.password and not shutil.which("sshpass"):
-        return False, "Password entered, but 'sshpass' utility is not installed. Install it with: sudo apt install sshpass, or configure SSH key authentication."
+        return (
+            False,
+            "Password entered, but 'sshpass' utility is not installed. Install it with: sudo apt install sshpass, or configure SSH key authentication.",
+        )
 
     try:
-        r = subprocess.run(full_cmd, capture_output=True, text=True, timeout=timeout_sec + 3, env=env)
+        r = subprocess.run(
+            full_cmd, capture_output=True, text=True, timeout=timeout_sec + 3, env=env
+        )
         if r.returncode == 0 and "READY" in r.stdout:
             return True, f"Connected to {target} successfully."
         else:
             err = r.stderr.strip() or r.stdout.strip() or f"Exited with code {r.returncode}"
             return False, f"Could not reach {target}: {err}"
     except subprocess.TimeoutExpired:
-        return False, f"Connection timed out (Host {host_cfg.hostname} unreachable. Check VPN status)."
+        return (
+            False,
+            f"Connection timed out (Host {host_cfg.hostname} unreachable. Check VPN status).",
+        )
     except Exception as e:
         return False, str(e)
 
@@ -289,7 +305,9 @@ def generate_slurm_script(
     nice_prefix: str = "",
 ) -> str:
     """Generate a standard SLURM batch job submission script (.slurm)."""
-    clean_dir = remote_workdir.replace("~/", "") if remote_workdir.startswith("~/") else remote_workdir
+    clean_dir = (
+        remote_workdir.replace("~/", "") if remote_workdir.startswith("~/") else remote_workdir
+    )
     stem = os.path.splitext(os.path.basename(input_file))[0]
     safe_job_name = re.sub(r"[\r\n]+", "_", (job_name or stem)).strip()
     safe_part = re.sub(r"[\r\n]+", "", partition).strip()
@@ -334,7 +352,12 @@ class RemoteSshRunner(BaseCalcRunner):
         self._geom_buffer: List[Tuple[str, float, float, float]] = []
         self._parsing_geom: bool = False
 
-    def configure_remote(self, host_cfg: RemoteHostConfig, remote_script: str = "newBRORSEN.v04.10.py", extra_flags: Optional[List[str]] = None):
+    def configure_remote(
+        self,
+        host_cfg: RemoteHostConfig,
+        remote_script: str = "newBRORSEN.v04.10.py",
+        extra_flags: Optional[List[str]] = None,
+    ):
         self.host_cfg = host_cfg
         self.remote_script = remote_script
         self.extra_flags = extra_flags or []
@@ -358,22 +381,44 @@ class RemoteSshRunner(BaseCalcRunner):
 
         base_in = os.path.basename(self.input_file)
         rem_dir = self.host_cfg.remote_workdir
-        target = f"{self.host_cfg.user}@{self.host_cfg.hostname}" if self.host_cfg.user else self.host_cfg.hostname
+        target = (
+            f"{self.host_cfg.user}@{self.host_cfg.hostname}"
+            if self.host_cfg.user
+            else self.host_cfg.hostname
+        )
 
-        self._set_status(JobStatus.STARTING, f"Connecting to {self.host_cfg.hostname} & transferring files...")
+        self._set_status(
+            JobStatus.STARTING, f"Connecting to {self.host_cfg.hostname} & transferring files..."
+        )
 
         import threading
 
         def _remote_prep_worker():
             clean_rem_dir = rem_dir.replace("~/", "") if rem_dir.startswith("~/") else rem_dir
-            scp_cmd = ["scp", "-o", "ConnectTimeout=8", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=2"]
+            scp_cmd = [
+                "scp",
+                "-o",
+                "ConnectTimeout=8",
+                "-o",
+                "ServerAliveInterval=5",
+                "-o",
+                "ServerAliveCountMax=2",
+            ]
             if self.host_cfg.identity_file and os.path.isfile(self.host_cfg.identity_file):
                 scp_cmd.extend(["-i", self.host_cfg.identity_file, "-o", "IdentitiesOnly=yes"])
             if self.host_cfg.port != 22:
                 scp_cmd.extend(["-P", str(self.host_cfg.port)])
 
             # Ensure remote workdir exists first (with fast 8s timeout)
-            mkdir_cmd = ["ssh", "-o", "ConnectTimeout=5", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=2"]
+            mkdir_cmd = [
+                "ssh",
+                "-o",
+                "ConnectTimeout=5",
+                "-o",
+                "ServerAliveInterval=5",
+                "-o",
+                "ServerAliveCountMax=2",
+            ]
             if not self.host_cfg.password:
                 mkdir_cmd.extend(["-o", "BatchMode=yes"])
             else:
@@ -395,10 +440,14 @@ class RemoteSshRunner(BaseCalcRunner):
                 scp_cmd.extend(["-o", "StrictHostKeyChecking=accept-new"])
             else:
                 scp_cmd.extend(["-o", "BatchMode=yes"])
-            scp_cmd.extend([self.input_file, f"{target}:{shlex.quote(f'{clean_rem_dir}/{base_in}')}"])
+            scp_cmd.extend(
+                [self.input_file, f"{target}:{shlex.quote(f'{clean_rem_dir}/{base_in}')}"]
+            )
             full_scp, scp_env = _wrap_ssh_command(scp_cmd, self.host_cfg.password)
             try:
-                r_scp = subprocess.run(full_scp, capture_output=True, text=True, timeout=15, env=scp_env)
+                r_scp = subprocess.run(
+                    full_scp, capture_output=True, text=True, timeout=15, env=scp_env
+                )
                 if r_scp.returncode != 0:
                     return False, f"SCP upload failed: {r_scp.stderr}"
             except Exception as e:
@@ -407,9 +456,12 @@ class RemoteSshRunner(BaseCalcRunner):
             # 2. Build execution command
             ssh_bin = "ssh"
             ssh_args = [
-                "-o", "ConnectTimeout=8",
-                "-o", "ServerAliveInterval=10",
-                "-o", "ServerAliveCountMax=3",
+                "-o",
+                "ConnectTimeout=8",
+                "-o",
+                "ServerAliveInterval=10",
+                "-o",
+                "ServerAliveCountMax=3",
             ]
             if not self.host_cfg.password:
                 ssh_args.extend(["-o", "BatchMode=yes"])
@@ -420,7 +472,9 @@ class RemoteSshRunner(BaseCalcRunner):
             if self.host_cfg.port != 22:
                 ssh_args.extend(["-p", str(self.host_cfg.port)])
 
-            nice_prefix = f"nice -n {int(self.host_cfg.nice_value)} " if self.host_cfg.use_nice else ""
+            nice_prefix = (
+                f"nice -n {int(self.host_cfg.nice_value)} " if self.host_cfg.use_nice else ""
+            )
             stem = os.path.splitext(base_in)[0]
             remote_log = f"{stem}.out"
             q_remote_log = shlex.quote(remote_log)
@@ -449,39 +503,74 @@ class RemoteSshRunner(BaseCalcRunner):
                 except Exception as e:
                     return False, f"Failed to create local SLURM script: {e}"
 
-                scp_slurm_cmd = ["scp", "-o", "ConnectTimeout=8", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=2"]
+                scp_slurm_cmd = [
+                    "scp",
+                    "-o",
+                    "ConnectTimeout=8",
+                    "-o",
+                    "ServerAliveInterval=5",
+                    "-o",
+                    "ServerAliveCountMax=2",
+                ]
                 if self.host_cfg.identity_file and os.path.isfile(self.host_cfg.identity_file):
-                    scp_slurm_cmd.extend(["-i", self.host_cfg.identity_file, "-o", "IdentitiesOnly=yes"])
+                    scp_slurm_cmd.extend(
+                        ["-i", self.host_cfg.identity_file, "-o", "IdentitiesOnly=yes"]
+                    )
                 if self.host_cfg.port != 22:
                     scp_slurm_cmd.extend(["-P", str(self.host_cfg.port)])
                 if self.host_cfg.password:
                     scp_slurm_cmd.extend(["-o", "StrictHostKeyChecking=accept-new"])
                 else:
                     scp_slurm_cmd.extend(["-o", "BatchMode=yes"])
-                scp_slurm_cmd.extend([local_slurm_path, f"{target}:{shlex.quote(f'{clean_rem_dir}/{slurm_file}')}"])
-                full_scp_slurm, scp_slurm_env = _wrap_ssh_command(scp_slurm_cmd, self.host_cfg.password)
+                scp_slurm_cmd.extend(
+                    [local_slurm_path, f"{target}:{shlex.quote(f'{clean_rem_dir}/{slurm_file}')}"]
+                )
+                full_scp_slurm, scp_slurm_env = _wrap_ssh_command(
+                    scp_slurm_cmd, self.host_cfg.password
+                )
                 try:
-                    r_slurm_scp = subprocess.run(full_scp_slurm, capture_output=True, text=True, timeout=15, env=scp_slurm_env)
+                    r_slurm_scp = subprocess.run(
+                        full_scp_slurm,
+                        capture_output=True,
+                        text=True,
+                        timeout=15,
+                        env=scp_slurm_env,
+                    )
                     if r_slurm_scp.returncode != 0:
                         return False, f"SLURM script SCP upload failed: {r_slurm_scp.stderr}"
                 except Exception as e:
                     return False, f"SLURM script upload error: {e}"
 
-                sbatch_cmd = ["ssh", "-o", "ConnectTimeout=8", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=2"]
+                sbatch_cmd = [
+                    "ssh",
+                    "-o",
+                    "ConnectTimeout=8",
+                    "-o",
+                    "ServerAliveInterval=5",
+                    "-o",
+                    "ServerAliveCountMax=2",
+                ]
                 if not self.host_cfg.password:
                     sbatch_cmd.extend(["-o", "BatchMode=yes"])
                 else:
                     sbatch_cmd.extend(["-o", "StrictHostKeyChecking=accept-new"])
                 if self.host_cfg.identity_file and os.path.isfile(self.host_cfg.identity_file):
-                    sbatch_cmd.extend(["-i", self.host_cfg.identity_file, "-o", "IdentitiesOnly=yes"])
+                    sbatch_cmd.extend(
+                        ["-i", self.host_cfg.identity_file, "-o", "IdentitiesOnly=yes"]
+                    )
                 if self.host_cfg.port != 22:
                     sbatch_cmd.extend(["-p", str(self.host_cfg.port)])
                 sbatch_cmd.extend([target, f"cd {q_rem_dir} && sbatch {q_slurm_file}"])
                 full_sbatch, sbatch_env = _wrap_ssh_command(sbatch_cmd, self.host_cfg.password)
                 try:
-                    r_sub = subprocess.run(full_sbatch, capture_output=True, text=True, timeout=20, env=sbatch_env)
+                    r_sub = subprocess.run(
+                        full_sbatch, capture_output=True, text=True, timeout=20, env=sbatch_env
+                    )
                     if r_sub.returncode != 0:
-                        return False, f"SLURM sbatch submission failed: {r_sub.stderr.strip() or r_sub.stdout.strip()}"
+                        return (
+                            False,
+                            f"SLURM sbatch submission failed: {r_sub.stderr.strip() or r_sub.stdout.strip()}",
+                        )
                     sub_out = r_sub.stdout.strip()
                     m_jid = re.search(r"Submitted\s+batch\s+job\s+(\d+)", sub_out, re.IGNORECASE)
                     slurm_job_id = m_jid.group(1) if m_jid else ""
@@ -499,7 +588,9 @@ class RemoteSshRunner(BaseCalcRunner):
                         f"exit ${{RC:-0}})"
                     )
                 else:
-                    remote_cmd = f"cd {q_rem_dir} && touch {q_remote_log} && tail -n +1 -f {q_remote_log}"
+                    remote_cmd = (
+                        f"cd {q_rem_dir} && touch {q_remote_log} && tail -n +1 -f {q_remote_log}"
+                    )
             else:
                 flags_str = " ".join(shlex.quote(f) for f in self.extra_flags)
                 q_py = quote_command(self.host_cfg.remote_python)
@@ -507,11 +598,15 @@ class RemoteSshRunner(BaseCalcRunner):
                 if self.host_cfg.use_nohup:
                     exec_body = f"nohup {nice_prefix}{q_py} -u -W ignore {q_script} {flags_str} {q_base_in} 2>&1 | tee {shlex.quote(stem + '.stdout.log')}"
                 else:
-                    exec_body = f"{nice_prefix}{q_py} -u -W ignore {q_script} {flags_str} {q_base_in}"
+                    exec_body = (
+                        f"{nice_prefix}{q_py} -u -W ignore {q_script} {flags_str} {q_base_in}"
+                    )
                 remote_cmd = f"cd {q_rem_dir} && {exec_body}"
 
             ssh_args.extend([target, remote_cmd])
-            full_exec_cmd, exec_env = _wrap_ssh_command([ssh_bin] + ssh_args, self.host_cfg.password)
+            full_exec_cmd, exec_env = _wrap_ssh_command(
+                [ssh_bin] + ssh_args, self.host_cfg.password
+            )
             return True, (full_exec_cmd, exec_env)
 
         def _on_prep_finished(res):
@@ -527,17 +622,23 @@ class RemoteSshRunner(BaseCalcRunner):
             extra_env = {"SSHPASS": self.host_cfg.password} if self.host_cfg.password else None
 
             self._setup_process(final_bin, final_args, self.work_dir, extra_env=extra_env)
-            self._set_status(JobStatus.RUNNING, f"Running remotely on {self.host_cfg.hostname} ({base_in})...")
+            self._set_status(
+                JobStatus.RUNNING, f"Running remotely on {self.host_cfg.hostname} ({base_in})..."
+            )
 
         # Execute prep asynchronously on a worker thread so the GUI event loop never blocks
         from ..workers import run_in_background
+
         run_in_background(
             getattr(self, "parent", lambda: None)() or None,
             "Remote SSH Prep",
             f"Transferring files to {self.host_cfg.hostname}...",
             _remote_prep_worker,
             _on_prep_finished,
-            lambda exc: (self._set_status(JobStatus.FAILED, str(exc)), self.finished.emit(False, str(exc))),
+            lambda exc: (
+                self._set_status(JobStatus.FAILED, str(exc)),
+                self.finished.emit(False, str(exc)),
+            ),
         )
         return True
 
@@ -548,11 +649,19 @@ class RemoteSshRunner(BaseCalcRunner):
         else:
             super()._on_process_finished(exit_code, exit_status)
 
-    def _pull_remote_artifacts(self, exit_code: int = 0, exit_status: QtCore.QProcess.ExitStatus = QtCore.QProcess.ExitStatus.NormalExit):
+    def _pull_remote_artifacts(
+        self,
+        exit_code: int = 0,
+        exit_status: QtCore.QProcess.ExitStatus = QtCore.QProcess.ExitStatus.NormalExit,
+    ):
         """Sync remote calculation outputs back to local working directory asynchronously."""
         if not self.host_cfg or not self.input_file:
             return
-        target = f"{self.host_cfg.user}@{self.host_cfg.hostname}" if self.host_cfg.user else self.host_cfg.hostname
+        target = (
+            f"{self.host_cfg.user}@{self.host_cfg.hostname}"
+            if self.host_cfg.user
+            else self.host_cfg.hostname
+        )
         base_no_ext = os.path.splitext(os.path.basename(self.input_file))[0]
         rem_dir = self.host_cfg.remote_workdir or "~/agymolden_scratch"
         clean_rem_dir = rem_dir.replace("~/", "") if rem_dir.startswith("~/") else rem_dir
@@ -563,12 +672,21 @@ class RemoteSshRunner(BaseCalcRunner):
             try:
                 with open(self.input_file, "r", encoding="utf-8", errors="ignore") as f_inp:
                     inp_txt = f_inp.read()
-                for m_jn in re.finditer(r"^\s*%jobname\s+([^\s]+)", inp_txt, re.MULTILINE | re.IGNORECASE):
+                for m_jn in re.finditer(
+                    r"^\s*%jobname\s+([^\s]+)", inp_txt, re.MULTILINE | re.IGNORECASE
+                ):
                     stem_prefixes.add(m_jn.group(1).strip())
             except Exception as e:
                 log.debug("Failed parsing %%jobname stems from %s: %s", self.input_file, e)
 
-        base_ssh_opts = ["-o", "ConnectTimeout=8", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=2"]
+        base_ssh_opts = [
+            "-o",
+            "ConnectTimeout=8",
+            "-o",
+            "ServerAliveInterval=5",
+            "-o",
+            "ServerAliveCountMax=2",
+        ]
         if self.host_cfg.password:
             base_ssh_opts.extend(["-o", "StrictHostKeyChecking=accept-new"])
         else:
@@ -587,26 +705,44 @@ class RemoteSshRunner(BaseCalcRunner):
                 # 1. Query remote directory via SSH for each stem prefix
                 ls_patterns = " ".join([f"{shlex.quote(st)}*" for st in stem_prefixes])
                 q_rem_dir = shlex.quote(clean_rem_dir)
-                list_cmd = ["ssh"] + base_ssh_opts + [target, f"cd {q_rem_dir} && ls -1 {ls_patterns}"]
+                list_cmd = (
+                    ["ssh"] + base_ssh_opts + [target, f"cd {q_rem_dir} && ls -1 {ls_patterns}"]
+                )
                 full_list_cmd, list_env = _wrap_ssh_command(list_cmd, self.host_cfg.password)
-                r_ls = subprocess.run(full_list_cmd, capture_output=True, text=True, timeout=20, env=list_env)
+                r_ls = subprocess.run(
+                    full_list_cmd, capture_output=True, text=True, timeout=20, env=list_env
+                )
 
                 if r_ls.returncode == 0:
                     for line in r_ls.stdout.splitlines():
                         fname = line.strip()
-                        if fname and not fname.startswith("ls:") and "cannot access" not in fname and fname not in files_to_pull:
+                        if (
+                            fname
+                            and not fname.startswith("ls:")
+                            and "cannot access" not in fname
+                            and fname not in files_to_pull
+                        ):
                             files_to_pull.append(fname)
 
                 # Fallback list of expected artifact extensions if remote ls didn't find anything
                 if not files_to_pull:
                     for st in stem_prefixes:
                         for ext in (
-                            ".out", ".log", ".molden", ".molden.input",
-                            "_electrons.molden", "_hf_electrons.molden",
-                            "_positrons.molden", "_hf_positrons.molden",
-                            "_positron.molden", "_hf_positron.molden",
-                            "_final.xyz", "_opt.xyz", ".xyz",
-                            "_freq.txt", "_freq.molden",
+                            ".out",
+                            ".log",
+                            ".molden",
+                            ".molden.input",
+                            "_electrons.molden",
+                            "_hf_electrons.molden",
+                            "_positrons.molden",
+                            "_hf_positrons.molden",
+                            "_positron.molden",
+                            "_hf_positron.molden",
+                            "_final.xyz",
+                            "_opt.xyz",
+                            ".xyz",
+                            "_freq.txt",
+                            "_freq.molden",
                         ):
                             cand_f = f"{st}{ext}"
                             if cand_f not in files_to_pull:
@@ -614,13 +750,23 @@ class RemoteSshRunner(BaseCalcRunner):
 
                 # 2. Download files using SCP
                 for fname in files_to_pull:
-                    scp_opts = ["scp", "-o", "ConnectTimeout=8", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=2"]
+                    scp_opts = [
+                        "scp",
+                        "-o",
+                        "ConnectTimeout=8",
+                        "-o",
+                        "ServerAliveInterval=5",
+                        "-o",
+                        "ServerAliveCountMax=2",
+                    ]
                     if self.host_cfg.password:
                         scp_opts.extend(["-o", "StrictHostKeyChecking=accept-new"])
                     else:
                         scp_opts.extend(["-o", "BatchMode=yes"])
                     if self.host_cfg.identity_file and os.path.isfile(self.host_cfg.identity_file):
-                        scp_opts.extend(["-i", self.host_cfg.identity_file, "-o", "IdentitiesOnly=yes"])
+                        scp_opts.extend(
+                            ["-i", self.host_cfg.identity_file, "-o", "IdentitiesOnly=yes"]
+                        )
                     if getattr(self.host_cfg, "port", 22) != 22:
                         scp_opts.extend(["-P", str(self.host_cfg.port)])
 
@@ -641,9 +787,12 @@ class RemoteSshRunner(BaseCalcRunner):
                 log.warning(f"Error pulling remote artifacts: {e}")
             finally:
                 # Deliver the final job finished notification now that all calculation artifacts and Molden files are safely downloaded!
-                success = (exit_code == 0 and exit_status == QtCore.QProcess.ExitStatus.NormalExit)
+                success = exit_code == 0 and exit_status == QtCore.QProcess.ExitStatus.NormalExit
                 if success:
-                    self._set_status(JobStatus.FINISHED, f"Job finished & artifacts downloaded (code {exit_code})")
+                    self._set_status(
+                        JobStatus.FINISHED,
+                        f"Job finished & artifacts downloaded (code {exit_code})",
+                    )
                 else:
                     self._set_status(JobStatus.FAILED, f"Job terminated with exit code {exit_code}")
                 self.finished.emit(success, f"Exit code {exit_code}")
@@ -664,7 +813,9 @@ class RemoteSshRunner(BaseCalcRunner):
                 pass
 
         # Energy detection
-        e_match = re.search(r"(?:Total\s+Energy|E\(.+?\)|Energy)\s*[:=]\s*([+-]?\d+\.\d+)", s, re.IGNORECASE)
+        e_match = re.search(
+            r"(?:Total\s+Energy|E\(.+?\)|Energy)\s*[:=]\s*([+-]?\d+\.\d+)", s, re.IGNORECASE
+        )
         if e_match:
             try:
                 self._curr_energy = float(e_match.group(1))
@@ -672,7 +823,11 @@ class RemoteSshRunner(BaseCalcRunner):
                 pass
 
         # Geometry block detection
-        if "Coordinates (Angstrom)" in s or "Cartesian coordinates:" in s or "Standard orientation:" in s:
+        if (
+            "Coordinates (Angstrom)" in s
+            or "Cartesian coordinates:" in s
+            or "Standard orientation:" in s
+        ):
             self._parsing_geom = True
             self._geom_buffer.clear()
             return
@@ -701,7 +856,11 @@ class RemoteSshRunner(BaseCalcRunner):
                         pass
 
         # Convergence detection
-        if "Optimization converged" in s or "CONVERGENCE REACHED" in s or "Optimization completed successfully" in s:
+        if (
+            "Optimization converged" in s
+            or "CONVERGENCE REACHED" in s
+            or "Optimization completed successfully" in s
+        ):
             self._set_status(JobStatus.CONVERGED, "Optimization converged!")
             if self.steps:
                 self.steps[-1].is_converged = True

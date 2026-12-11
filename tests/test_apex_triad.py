@@ -39,7 +39,9 @@ def test_nmr_chemical_shift_referencing():
     ]
 
     # Direct TMS model for 1H (B3LYP/6-31G(d): intercept 31.88, slope -1.0)
-    h_peaks = compute_chemical_shifts(mock_shieldings, nucleus="1H", standard_key="B3LYP/6-31G(d) [Direct TMS]")
+    h_peaks = compute_chemical_shifts(
+        mock_shieldings, nucleus="1H", standard_key="B3LYP/6-31G(d) [Direct TMS]"
+    )
     assert len(h_peaks) == 2
     # delta = 31.88 - sigma_iso
     p1 = [p for p in h_peaks if p.atom_index == 2][0]
@@ -48,7 +50,9 @@ def test_nmr_chemical_shift_referencing():
     assert pytest.approx(p2.chemical_shift_ppm, 0.01) == (31.88 - 30.5)
 
     # Tantillo scaled model for 13C: intercept 181.24, slope -0.96
-    c_peaks = compute_chemical_shifts(mock_shieldings, nucleus="13C", standard_key="Empirical Scaled (Tantillo Model)")
+    c_peaks = compute_chemical_shifts(
+        mock_shieldings, nucleus="13C", standard_key="Empirical Scaled (Tantillo Model)"
+    )
     assert len(c_peaks) == 2
     for p in c_peaks:
         expected = (181.24 - p.sigma_iso) / 0.96
@@ -167,6 +171,7 @@ def test_apex_triad_dialog_smoke(app):
 
     # 3. IBO Dialog (requires PySCF; skip on non-PySCF environments to avoid modal warning)
     import importlib.util
+
     if importlib.util.find_spec("pyscf") is not None:
         ibo_dlg = IBODialog(molden_path="examples/h2o_orca.molden")
         assert ibo_dlg.tbl_ibos.rowCount() == 5

@@ -58,13 +58,23 @@ class NTODialog(QtWidgets.QDialog):
         h_icon = QtWidgets.QLabel("<span style='font-size: 26px;'>☀️</span>")
         h_box.addWidget(h_icon)
         h_text = QtWidgets.QVBoxLayout()
-        h_text.addWidget(QtWidgets.QLabel("<b style='color: #38bdf8; font-size: 14px;'>Natural Transition Orbitals (NTO)</b>"))
-        h_text.addWidget(QtWidgets.QLabel("<span style='color: #94a3b8; font-size: 11px;'>SVD decomposition of TD-DFT transition density matrix into compact Hole → Particle exciton pairs (Martin 2003).</span>"))
+        h_text.addWidget(
+            QtWidgets.QLabel(
+                "<b style='color: #38bdf8; font-size: 14px;'>Natural Transition Orbitals (NTO)</b>"
+            )
+        )
+        h_text.addWidget(
+            QtWidgets.QLabel(
+                "<span style='color: #94a3b8; font-size: 11px;'>SVD decomposition of TD-DFT transition density matrix into compact Hole → Particle exciton pairs (Martin 2003).</span>"
+            )
+        )
         h_box.addLayout(h_text)
         h_box.addStretch()
 
         btn_load = QtWidgets.QPushButton("📂 Load TD-DFT Log...")
-        btn_load.setStyleSheet("background-color: #0284c7; color: white; font-weight: bold; padding: 6px 12px;")
+        btn_load.setStyleSheet(
+            "background-color: #0284c7; color: white; font-weight: bold; padding: 6px 12px;"
+        )
         btn_load.clicked.connect(self._on_load_log)
         h_box.addWidget(btn_load)
 
@@ -72,9 +82,20 @@ class NTODialog(QtWidgets.QDialog):
 
         # Excited States Table
         self.tbl_states = QtWidgets.QTableWidget(0, 6)
-        self.tbl_states.setHorizontalHeaderLabels(["State", "Energy (eV)", "Wavelength (nm)", "Oscillator (f)", "Dominant Weight (λ₁)", "Character"])
+        self.tbl_states.setHorizontalHeaderLabels(
+            [
+                "State",
+                "Energy (eV)",
+                "Wavelength (nm)",
+                "Oscillator (f)",
+                "Dominant Weight (λ₁)",
+                "Character",
+            ]
+        )
         self.tbl_states.horizontalHeader().setStretchLastSection(True)
-        self.tbl_states.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
+        self.tbl_states.setSelectionBehavior(
+            QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows
+        )
         self.tbl_states.itemSelectionChanged.connect(self._on_state_selected)
         main_layout.addWidget(self.tbl_states)
 
@@ -82,7 +103,9 @@ class NTODialog(QtWidgets.QDialog):
         det_grp = QtWidgets.QGroupBox("Natural Transition Orbital (NTO) Hole-Particle Exciton Pair")
         d_lay = QtWidgets.QVBoxLayout(det_grp)
 
-        self.lbl_details = QtWidgets.QLabel("Select an excited state above to inspect Hole and Particle NTO orbital compositions.")
+        self.lbl_details = QtWidgets.QLabel(
+            "Select an excited state above to inspect Hole and Particle NTO orbital compositions."
+        )
         self.lbl_details.setStyleSheet("font-family: monospace; font-size: 11px;")
         self.lbl_details.setWordWrap(True)
         d_lay.addWidget(self.lbl_details)
@@ -109,8 +132,8 @@ class NTODialog(QtWidgets.QDialog):
     def _load_demo_state(self):
         """Loads a realistic textbook TD-DFT transition (e.g. S1 state with pi -> pi* character)."""
         demo_amps = [
-            (14, 0, 0.72),   # HOMO -> LUMO
-            (13, 1, 0.35),   # HOMO-1 -> LUMO+1
+            (14, 0, 0.72),  # HOMO -> LUMO
+            (13, 1, 0.35),  # HOMO-1 -> LUMO+1
             (12, 0, -0.25),  # HOMO-2 -> LUMO
         ]
         s1 = compute_ntos_from_amplitudes(
@@ -135,12 +158,18 @@ class NTODialog(QtWidgets.QDialog):
                 txt = f.read()
             self.result = parse_td_dft_and_compute_ntos(txt)
             if not self.result.excited_states:
-                QtWidgets.QMessageBox.warning(self, "No TD-DFT States", f"No excited states could be parsed from:\n{path}")
+                QtWidgets.QMessageBox.warning(
+                    self, "No TD-DFT States", f"No excited states could be parsed from:\n{path}"
+                )
                 return
             self._populate_table()
-            self.lbl_status.setText(f"Loaded {len(self.result.excited_states)} excited states from {os.path.basename(path)}.")
+            self.lbl_status.setText(
+                f"Loaded {len(self.result.excited_states)} excited states from {os.path.basename(path)}."
+            )
         except Exception as exc:
-            QtWidgets.QMessageBox.critical(self, "Parsing Error", f"Failed to parse TD-DFT output:\n{exc}")
+            QtWidgets.QMessageBox.critical(
+                self, "Parsing Error", f"Failed to parse TD-DFT output:\n{exc}"
+            )
 
     def _populate_table(self):
         if not self.result:
@@ -154,7 +183,9 @@ class NTODialog(QtWidgets.QDialog):
             self.tbl_states.setItem(r, 0, QtWidgets.QTableWidgetItem(f"S_{st.state_index}"))
             self.tbl_states.setItem(r, 1, QtWidgets.QTableWidgetItem(f"{st.energy_ev:.3f}"))
             self.tbl_states.setItem(r, 2, QtWidgets.QTableWidgetItem(f"{st.energy_nm:.1f}"))
-            self.tbl_states.setItem(r, 3, QtWidgets.QTableWidgetItem(f"{st.oscillator_strength:.4f}"))
+            self.tbl_states.setItem(
+                r, 3, QtWidgets.QTableWidgetItem(f"{st.oscillator_strength:.4f}")
+            )
 
             w1 = st.nto_pairs[0].eigenvalue_weight if st.nto_pairs else 1.0
             pct_item = QtWidgets.QTableWidgetItem(f"{w1 * 100.0:.1f}%")
@@ -176,11 +207,25 @@ class NTODialog(QtWidgets.QDialog):
         row = sel[0].row()
         if 0 <= row < len(self.result.excited_states):
             st = self.result.excited_states[row]
-            lines = [f"<b>Excited State S_{st.state_index} (E = {st.energy_ev:.3f} eV, λ = {st.energy_nm:.1f} nm, f = {st.oscillator_strength:.4f})</b>\n"]
+            lines = [
+                f"<b>Excited State S_{st.state_index} (E = {st.energy_ev:.3f} eV, λ = {st.energy_nm:.1f} nm, f = {st.oscillator_strength:.4f})</b>\n"
+            ]
             for pair in st.nto_pairs:
-                lines.append(f"• <b>NTO Pair #{pair.pair_index}</b> (Weight λ = {pair.eigenvalue_weight * 100.0:.2f}%):")
-                hole_comps = ", ".join(f"MO {i+1} ({w:+.2f})" for i, w in sorted(pair.hole_mo_weights.items(), key=lambda x: abs(x[1]), reverse=True)[:3])
-                part_comps = ", ".join(f"MO {a+1} ({w:+.2f})" for a, w in sorted(pair.particle_mo_weights.items(), key=lambda x: abs(x[1]), reverse=True)[:3])
+                lines.append(
+                    f"• <b>NTO Pair #{pair.pair_index}</b> (Weight λ = {pair.eigenvalue_weight * 100.0:.2f}%):"
+                )
+                hole_comps = ", ".join(
+                    f"MO {i + 1} ({w:+.2f})"
+                    for i, w in sorted(
+                        pair.hole_mo_weights.items(), key=lambda x: abs(x[1]), reverse=True
+                    )[:3]
+                )
+                part_comps = ", ".join(
+                    f"MO {a + 1} ({w:+.2f})"
+                    for a, w in sorted(
+                        pair.particle_mo_weights.items(), key=lambda x: abs(x[1]), reverse=True
+                    )[:3]
+                )
                 lines.append(f"    <b>Hole (Donor):</b>     {hole_comps or 'Core/Valence'}")
                 lines.append(f"    <b>Particle (Acceptor):</b> {part_comps or 'Virtual'}\n")
 
@@ -197,8 +242,14 @@ class NTODialog(QtWidgets.QDialog):
         )
         if path:
             with open(path, "w", encoding="utf-8") as f:
-                f.write("state_index,energy_ev,energy_nm,oscillator_strength_f,dominant_nto_weight\n")
+                f.write(
+                    "state_index,energy_ev,energy_nm,oscillator_strength_f,dominant_nto_weight\n"
+                )
                 for st in self.result.excited_states:
                     w1 = st.nto_pairs[0].eigenvalue_weight if st.nto_pairs else 1.0
-                    f.write(f"S_{st.state_index},{st.energy_ev:.4f},{st.energy_nm:.2f},{st.oscillator_strength:.6f},{w1:.4f}\n")
-            QtWidgets.QMessageBox.information(self, "Export Complete", f"Saved NTO summary to:\n{path}")
+                    f.write(
+                        f"S_{st.state_index},{st.energy_ev:.4f},{st.energy_nm:.2f},{st.oscillator_strength:.6f},{w1:.4f}\n"
+                    )
+            QtWidgets.QMessageBox.information(
+                self, "Export Complete", f"Saved NTO summary to:\n{path}"
+            )

@@ -68,23 +68,29 @@ def test_instant_semiempirical_orbitals_and_esp():
     )
 
     symbols = ["O", "H", "H"]
-    coords = np.array([
-        [0.000, 0.000, 0.117],
-        [0.000, 0.757, -0.469],
-        [0.000, -0.757, -0.469],
-    ])
+    coords = np.array(
+        [
+            [0.000, 0.000, 0.117],
+            [0.000, 0.757, -0.469],
+            [0.000, -0.757, -0.469],
+        ]
+    )
     props = compute_semiempirical_properties(symbols, coords)
     assert "eigvecs" in props
     assert "eigvals_ev" in props
 
     # Evaluate HOMO grid (MO #3 for water: 8 valence electrons -> 4 occupied MOs, index 3)
-    vol = evaluate_semiempirical_orbital_grid(symbols, coords, orbital_index=3, nx=24, ny=24, nz=24, qm_props=props)
+    vol = evaluate_semiempirical_orbital_grid(
+        symbols, coords, orbital_index=3, nx=24, ny=24, nz=24, qm_props=props
+    )
     assert vol is not None
     assert vol.grid_data.shape == (24, 24, 24)
     assert float(np.max(np.abs(vol.grid_data))) > 1e-3
 
     # Evaluate instant ESP-mapped density surface
-    esp_mesh = compute_semiempirical_esp_mapped_density(symbols, coords, nx=24, ny=24, nz=24, qm_props=props)
+    esp_mesh = compute_semiempirical_esp_mapped_density(
+        symbols, coords, nx=24, ny=24, nz=24, qm_props=props
+    )
     assert esp_mesh is not None
     assert len(esp_mesh.vertices) > 10
     assert esp_mesh.vertex_colors is not None
@@ -99,11 +105,13 @@ def test_mlip_engine_optimization():
     assert backends["builtin_scc_tb"] is True
 
     symbols = ["O", "H", "H"]
-    coords = np.array([
-        [0.000, 0.000, 0.000],
-        [1.150, 0.000, 0.000],
-        [-0.300, 1.100, 0.000],
-    ])
+    coords = np.array(
+        [
+            [0.000, 0.000, 0.000],
+            [1.150, 0.000, 0.000],
+            [-0.300, 1.100, 0.000],
+        ]
+    )
     opt_coords, final_e, props = optimize_geometry_mlip(symbols, coords, max_iter=60)
     assert opt_coords.shape == (3, 3)
     assert np.all(np.isfinite(opt_coords))

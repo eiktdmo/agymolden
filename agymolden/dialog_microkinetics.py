@@ -65,8 +65,14 @@ class MicrokineticsDialog(QtWidgets.QDialog):
         hdr_icon = QtWidgets.QLabel("<span style='font-size: 26px;'>📈</span>")
         hdr_box.addWidget(hdr_icon)
         hdr_text = QtWidgets.QVBoxLayout()
-        hdr_text.addWidget(QtWidgets.QLabel("<b style='color: #38bdf8; font-size: 13px;'>Microkinetics Engine</b>"))
-        hdr_text.addWidget(QtWidgets.QLabel("<span style='color: #94a3b8; font-size: 11px;'>Catalytic cycles, TOF & concentration dynamics</span>"))
+        hdr_text.addWidget(
+            QtWidgets.QLabel("<b style='color: #38bdf8; font-size: 13px;'>Microkinetics Engine</b>")
+        )
+        hdr_text.addWidget(
+            QtWidgets.QLabel(
+                "<span style='color: #94a3b8; font-size: 11px;'>Catalytic cycles, TOF & concentration dynamics</span>"
+            )
+        )
         hdr_box.addLayout(hdr_text)
         left_layout.addWidget(hdr_frame)
 
@@ -107,7 +113,9 @@ class MicrokineticsDialog(QtWidgets.QDialog):
         s_lay = QtWidgets.QVBoxLayout(steps_grp)
 
         self.tbl_steps = QtWidgets.QTableWidget(0, 4)
-        self.tbl_steps.setHorizontalHeaderLabels(["Step Name", "Reactants", "Products", "ΔG‡ (kcal/mol)"])
+        self.tbl_steps.setHorizontalHeaderLabels(
+            ["Step Name", "Reactants", "Products", "ΔG‡ (kcal/mol)"]
+        )
         self.tbl_steps.horizontalHeader().setStretchLastSection(True)
         s_lay.addWidget(self.tbl_steps)
 
@@ -145,7 +153,9 @@ class MicrokineticsDialog(QtWidgets.QDialog):
 
         # Action Buttons
         btn_sim = QtWidgets.QPushButton("🚀 Run Microkinetics Integration")
-        btn_sim.setStyleSheet("background-color: #0284c7; color: white; font-weight: bold; padding: 8px; font-size: 13px;")
+        btn_sim.setStyleSheet(
+            "background-color: #0284c7; color: white; font-weight: bold; padding: 8px; font-size: 13px;"
+        )
         btn_sim.clicked.connect(self._simulate)
         left_layout.addWidget(btn_sim)
 
@@ -158,7 +168,9 @@ class MicrokineticsDialog(QtWidgets.QDialog):
 
         # Catalytic Metrics Banner
         self.metrics_banner = QtWidgets.QFrame()
-        self.metrics_banner.setStyleSheet("background-color: #1e293b; border-radius: 6px; padding: 10px; border: 1px solid #334155;")
+        self.metrics_banner.setStyleSheet(
+            "background-color: #1e293b; border-radius: 6px; padding: 10px; border: 1px solid #334155;"
+        )
         b_lay = QtWidgets.QHBoxLayout(self.metrics_banner)
         self.lbl_tof = QtWidgets.QLabel("<b>TOF:</b> -")
         self.lbl_tof.setStyleSheet("color: #38bdf8; font-size: 13px;")
@@ -283,7 +295,9 @@ class MicrokineticsDialog(QtWidgets.QDialog):
         # 1. Parse steps
         steps: List[ElementaryStep] = []
         for r in range(self.tbl_steps.rowCount()):
-            name = self.tbl_steps.item(r, 0).text() if self.tbl_steps.item(r, 0) else f"Step {r+1}"
+            name = (
+                self.tbl_steps.item(r, 0).text() if self.tbl_steps.item(r, 0) else f"Step {r + 1}"
+            )
             react_txt = self.tbl_steps.item(r, 1).text() if self.tbl_steps.item(r, 1) else ""
             prod_txt = self.tbl_steps.item(r, 2).text() if self.tbl_steps.item(r, 2) else ""
             dg_txt = self.tbl_steps.item(r, 3).text() if self.tbl_steps.item(r, 3) else "20.0"
@@ -322,7 +336,9 @@ class MicrokineticsDialog(QtWidgets.QDialog):
                 product_name = sp_name
 
         if not steps:
-            QtWidgets.QMessageBox.warning(self, "No Steps", "Please define at least one elementary reaction step.")
+            QtWidgets.QMessageBox.warning(
+                self, "No Steps", "Please define at least one elementary reaction step."
+            )
             return
 
         temp = self.spin_temp.value()
@@ -340,11 +356,17 @@ class MicrokineticsDialog(QtWidgets.QDialog):
                 method=solver_method,
             )
         except Exception as exc:
-            QtWidgets.QMessageBox.critical(self, "Integration Error", f"Failed to solve rate ODEs:\n{exc}")
+            QtWidgets.QMessageBox.critical(
+                self, "Integration Error", f"Failed to solve rate ODEs:\n{exc}"
+            )
             return
 
         # Update Metrics Banner
-        tof_str = f"{self.result.turnover_frequency_tof:.2e} s⁻¹" if self.result.turnover_frequency_tof > 0 else "N/A"
+        tof_str = (
+            f"{self.result.turnover_frequency_tof:.2e} s⁻¹"
+            if self.result.turnover_frequency_tof > 0
+            else "N/A"
+        )
         ton_str = f"{self.result.turnover_number_ton:.2f}"
         cat_str = self.result.catalyst_species or "None"
         prod_str = self.result.product_species or "None"
@@ -368,8 +390,16 @@ class MicrokineticsDialog(QtWidgets.QDialog):
 
         # Modern palette
         colors = [
-            "#38bdf8", "#4ade80", "#f43f5e", "#fbbf24", "#c084fc",
-            "#2dd4bf", "#f97316", "#e879f9", "#94a3b8", "#a3e635"
+            "#38bdf8",
+            "#4ade80",
+            "#f43f5e",
+            "#fbbf24",
+            "#c084fc",
+            "#2dd4bf",
+            "#f97316",
+            "#e879f9",
+            "#94a3b8",
+            "#a3e635",
         ]
 
         for idx, sp_name in enumerate(res.species_names):
@@ -379,11 +409,15 @@ class MicrokineticsDialog(QtWidgets.QDialog):
 
         if is_log:
             self.ax.set_xscale("log")
-            self.ax.set_xlabel("Time t (s, log scale)", color="#f1f5f9", fontsize=11, fontweight="bold")
+            self.ax.set_xlabel(
+                "Time t (s, log scale)", color="#f1f5f9", fontsize=11, fontweight="bold"
+            )
         else:
             self.ax.set_xlabel("Time t (s)", color="#f1f5f9", fontsize=11, fontweight="bold")
 
-        self.ax.set_ylabel("Concentration [C] (mol / L)", color="#f1f5f9", fontsize=11, fontweight="bold")
+        self.ax.set_ylabel(
+            "Concentration [C] (mol / L)", color="#f1f5f9", fontsize=11, fontweight="bold"
+        )
         self.ax.set_title(
             f"Concentration Trajectories [T = {self.spin_temp.value():.1f} K] (TOF = {res.turnover_frequency_tof:.2e} s⁻¹)",
             color="#38bdf8",
@@ -414,4 +448,6 @@ class MicrokineticsDialog(QtWidgets.QDialog):
                     for row_i in range(len(res.species_names)):
                         row_vals.append(f"{res.concentrations[row_i, col_i]:.6e}")
                     f.write(",".join(row_vals) + "\n")
-            QtWidgets.QMessageBox.information(self, "Export Complete", f"Successfully exported kinetics trajectories to:\n{path}")
+            QtWidgets.QMessageBox.information(
+                self, "Export Complete", f"Successfully exported kinetics trajectories to:\n{path}"
+            )

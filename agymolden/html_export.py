@@ -17,23 +17,23 @@ from .elements import ELEMENT_DATA, estimate_bond_length, get_cov_radius
 from .forcefield import detect_connectivity
 
 CPK_HEX_COLORS = {
-    "H": "#f8fafc",   # Near white
-    "C": "#475569",   # Slate gray
-    "N": "#3b82f6",   # Blue
-    "O": "#ef4444",   # Red
-    "F": "#86efac",   # Pale green
+    "H": "#f8fafc",  # Near white
+    "C": "#475569",  # Slate gray
+    "N": "#3b82f6",  # Blue
+    "O": "#ef4444",  # Red
+    "F": "#86efac",  # Pale green
     "CL": "#22c55e",  # Green
     "BR": "#b91c1c",  # Dark red/brown
-    "I": "#8b5cf6",   # Purple
-    "S": "#eab308",   # Yellow
-    "P": "#f97316",   # Orange
-    "B": "#fb923c",   # Light orange
+    "I": "#8b5cf6",  # Purple
+    "S": "#eab308",  # Yellow
+    "P": "#f97316",  # Orange
+    "B": "#fb923c",  # Light orange
     "SI": "#94a3b8",  # Gray
     "FE": "#ea580c",  # Rust orange
     "CU": "#d97706",  # Copper
     "ZN": "#64748b",  # Zinc gray
     "NA": "#6366f1",  # Violet
-    "K": "#7c3aed",   # Deep violet
+    "K": "#7c3aed",  # Deep violet
     "CA": "#475569",  # Dark gray
     "MG": "#15803d",  # Forest green
 }
@@ -78,12 +78,14 @@ def generate_interactive_html(
     atom_data = []
     for i, s in enumerate(symbols):
         cov_r = get_cov_radius(s)
-        atom_data.append({
-            "idx": i,
-            "sym": s,
-            "color": get_element_hex_color(s),
-            "radius": max(0.25, cov_r * 0.45),
-        })
+        atom_data.append(
+            {
+                "idx": i,
+                "sym": s,
+                "color": get_element_hex_color(s),
+                "radius": max(0.25, cov_r * 0.45),
+            }
+        )
 
     data_payload = {
         "title": title,
@@ -102,23 +104,35 @@ def generate_interactive_html(
     if qm_summary:
         summary_rows = []
         if "program" in qm_summary:
-            summary_rows.append(f"<div class='prop-row'><span>Program:</span><b>{_html.escape(str(qm_summary['program']))}</b></div>")
+            summary_rows.append(
+                f"<div class='prop-row'><span>Program:</span><b>{_html.escape(str(qm_summary['program']))}</b></div>"
+            )
         if "energy_ha" in qm_summary:
-            summary_rows.append(f"<div class='prop-row'><span>Total Energy:</span><b>{qm_summary['energy_ha']:.6f} Ha</b></div>")
+            summary_rows.append(
+                f"<div class='prop-row'><span>Total Energy:</span><b>{qm_summary['energy_ha']:.6f} Ha</b></div>"
+            )
         if "dipole_debye" in qm_summary:
-            summary_rows.append(f"<div class='prop-row'><span>Dipole Moment:</span><b>{qm_summary['dipole_debye']:.3f} Debye</b></div>")
+            summary_rows.append(
+                f"<div class='prop-row'><span>Dipole Moment:</span><b>{qm_summary['dipole_debye']:.3f} Debye</b></div>"
+            )
         if "homo_ev" in qm_summary and "lumo_ev" in qm_summary:
             gap = qm_summary["lumo_ev"] - qm_summary["homo_ev"]
-            summary_rows.append(f"<div class='prop-row'><span>HOMO / LUMO:</span><b>{qm_summary['homo_ev']:.2f} / {qm_summary['lumo_ev']:.2f} eV</b></div>")
-            summary_rows.append(f"<div class='prop-row'><span>Band Gap:</span><b style='color:#38bdf8;'>{gap:.2f} eV</b></div>")
+            summary_rows.append(
+                f"<div class='prop-row'><span>HOMO / LUMO:</span><b>{qm_summary['homo_ev']:.2f} / {qm_summary['lumo_ev']:.2f} eV</b></div>"
+            )
+            summary_rows.append(
+                f"<div class='prop-row'><span>Band Gap:</span><b style='color:#38bdf8;'>{gap:.2f} eV</b></div>"
+            )
         if "frequencies_count" in qm_summary:
-            summary_rows.append(f"<div class='prop-row'><span>Normal Modes:</span><b>{qm_summary['frequencies_count']} modes</b></div>")
+            summary_rows.append(
+                f"<div class='prop-row'><span>Normal Modes:</span><b>{qm_summary['frequencies_count']} modes</b></div>"
+            )
 
         if summary_rows:
             summary_html = f"""
             <div class="card">
                 <h3>Calculation Summary</h3>
-                {''.join(summary_rows)}
+                {"".join(summary_rows)}
             </div>
             """
 

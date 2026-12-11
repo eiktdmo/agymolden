@@ -227,4 +227,3 @@ def test_irc_sweeper_dialog_gui(qapp):
     dlg._on_timer_tick()
     dlg._on_toggle_play()
     assert not dlg.is_playing
-

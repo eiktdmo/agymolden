@@ -95,7 +95,9 @@ class WorkflowPipelineDialog(QtWidgets.QDialog):
         btn_layout = QtWidgets.QHBoxLayout()
 
         self.btn_run = QtWidgets.QPushButton("🚀 Launch Workflow Pipeline")
-        self.btn_run.setStyleSheet("font-weight: bold; padding: 6px 14px; background-color: #0284c7; color: white;")
+        self.btn_run.setStyleSheet(
+            "font-weight: bold; padding: 6px 14px; background-color: #0284c7; color: white;"
+        )
         self.btn_run.clicked.connect(self._on_launch_pipeline)
         btn_layout.addWidget(self.btn_run)
 
@@ -123,7 +125,9 @@ class WorkflowPipelineDialog(QtWidgets.QDialog):
         stages = WORKFLOW_TEMPLATES.get(recipe_name, [])
         self.list_stages.clear()
         for idx, st in enumerate(stages, start=1):
-            item = QtWidgets.QListWidgetItem(f"⏳ Stage {idx}: {st.name} ({st.job_type}) - {st.description}")
+            item = QtWidgets.QListWidgetItem(
+                f"⏳ Stage {idx}: {st.name} ({st.job_type}) - {st.description}"
+            )
             self.list_stages.addItem(item)
         self.lbl_recipe_desc.setText(f"{len(stages)} chained calculation stages")
 
@@ -166,7 +170,9 @@ class WorkflowPipelineDialog(QtWidgets.QDialog):
             item = self.list_stages.item(stage_idx)
             item.setText(f"🔄 Stage {stage_idx + 1}: {stage_name} (Running...)")
             item.setForeground(QtGui.QColor("#38bdf8"))
-        self.lbl_status.setText(f"Running Stage {stage_idx + 1}/{self.list_stages.count()}: {stage_name}...")
+        self.lbl_status.setText(
+            f"Running Stage {stage_idx + 1}/{self.list_stages.count()}: {stage_name}..."
+        )
 
     def _on_stage_finished(self, stage_idx: int, stage_name: str, success: bool, msg: str):
         if 0 <= stage_idx < self.list_stages.count():

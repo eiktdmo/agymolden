@@ -61,11 +61,14 @@ def test_detect_connectivity_identical_with_and_without_ckdtree(monkeypatch):
 
     # Force spatial hash fallback by disabling cKDTree flag
     import agymolden.forcefield as ff
+
     monkeypatch.setattr(ff, "_HAS_CKDTREE", False)
 
     bonds_hash = detect_connectivity(symbols, coords)
 
-    assert sorted(bonds_kd) == sorted(bonds_hash), "Bond topology differed between cKDTree and spatial hash!"
+    assert sorted(bonds_kd) == sorted(bonds_hash), (
+        "Bond topology differed between cKDTree and spatial hash!"
+    )
 
 
 def test_spatial_hash_10k_atom_performance_budget():
@@ -86,6 +89,7 @@ def test_spatial_hash_10k_atom_performance_budget():
 def test_spatial_hash_random_box_10k_atoms(monkeypatch):
     """10,000-atom dense box evaluated with spatial hash without crashing or hanging."""
     import agymolden.forcefield as ff
+
     monkeypatch.setattr(ff, "_HAS_CKDTREE", False)
 
     np.random.seed(999)

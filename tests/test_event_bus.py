@@ -36,7 +36,9 @@ def test_molecule_lifecycle_signals(qapp):
     received_mol = []
     cleared_count = []
 
-    bus.molecule_loaded.connect(lambda syms, coords, title: received_mol.append((syms, coords, title)))
+    bus.molecule_loaded.connect(
+        lambda syms, coords, title: received_mol.append((syms, coords, title))
+    )
     bus.molecule_cleared.connect(lambda: cleared_count.append(1))
 
     symbols = ["H", "H"]

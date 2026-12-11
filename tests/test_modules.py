@@ -1,4 +1,5 @@
 """Tests for symmetry, vibrations, semiempirical, XYZ I/O and background workers."""
+
 import os
 import time
 
@@ -25,9 +26,11 @@ EXAMPLES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "examp
 
 
 def _water():
-    zat = [ZAtom(symbol="O"),
-           ZAtom(symbol="H", ref1=0, dist=0.96),
-           ZAtom(symbol="H", ref1=0, dist=0.96, ref2=1, angle=104.5)]
+    zat = [
+        ZAtom(symbol="O"),
+        ZAtom(symbol="H", ref1=0, dist=0.96),
+        ZAtom(symbol="H", ref1=0, dist=0.96, ref2=1, angle=104.5),
+    ]
     return ["O", "H", "H"], zmatrix_to_cartesian(zat)
 
 
@@ -89,6 +92,7 @@ def test_zmatrix_text_roundtrip_example_files():
 @pytest.fixture(scope="module")
 def qapp():
     from PyQt6 import QtWidgets
+
     return QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 
 
@@ -104,16 +108,30 @@ def test_background_worker_success_and_error(qapp, threaded_jobs):
     from PyQt6 import QtWidgets
 
     from agymolden.workers import run_in_background
+
     parent = QtWidgets.QWidget()
     got = {}
-    run_in_background(parent, "t", "m", lambda: 41 + 1,
-                      lambda r: got.setdefault("ok", r), lambda e: got.setdefault("err", e))
+    run_in_background(
+        parent,
+        "t",
+        "m",
+        lambda: 41 + 1,
+        lambda r: got.setdefault("ok", r),
+        lambda e: got.setdefault("err", e),
+    )
     assert _wait(qapp, lambda: "ok" in got) and got["ok"] == 42
 
     def boom():
         raise ValueError("bad")
-    run_in_background(parent, "t", "m", boom,
-                      lambda r: got.setdefault("ok2", r), lambda e: got.setdefault("err", e))
+
+    run_in_background(
+        parent,
+        "t",
+        "m",
+        boom,
+        lambda r: got.setdefault("ok2", r),
+        lambda e: got.setdefault("err", e),
+    )
     assert _wait(qapp, lambda: "err" in got) and isinstance(got["err"], ValueError)
 
 
@@ -121,10 +139,10 @@ def test_background_worker_cancel_discards_result(qapp, threaded_jobs):
     from PyQt6 import QtWidgets
 
     from agymolden.workers import run_in_background
+
     parent = QtWidgets.QWidget()
     got = []
-    run_in_background(parent, "t", "m", lambda: (time.sleep(0.3), 1)[1],
-                      got.append, got.append)
+    run_in_background(parent, "t", "m", lambda: (time.sleep(0.3), 1)[1], got.append, got.append)
     for child in parent.findChildren(QtWidgets.QProgressDialog):
         child.canceled.emit()
     _wait(qapp, lambda: not parent._active_workers)
@@ -133,13 +151,16 @@ def test_background_worker_cancel_discards_result(qapp, threaded_jobs):
 
 def test_mainwindow_optimize_and_vibrations_end_to_end(qapp, threaded_jobs):
     from agymolden.main_window import MainWindow
+
     w = MainWindow()
     w.open_path(os.path.join(EXAMPLES, "ethane.zmat"))
     n = len(w.zatoms)
     assert n > 2
 
     w._on_optimize_geometry()
-    assert _wait(qapp, lambda: "converged" in w.statusBar().currentMessage()), w.statusBar().currentMessage()
+    assert _wait(qapp, lambda: "converged" in w.statusBar().currentMessage()), (
+        w.statusBar().currentMessage()
+    )
     assert len(w.zatoms) == n
 
     w._on_calculate_vibrations()
@@ -151,13 +172,16 @@ def test_mainwindow_optimize_and_vibrations_end_to_end(qapp, threaded_jobs):
 def test_dipole_charges_and_png_export(qapp, tmp_path):
     from agymolden.main_window import MainWindow
     from agymolden.zmatrix import ZAtom
+
     w = MainWindow()
     # Water molecule: polar (O negative, H positive, non-zero dipole)
-    w.set_molecule_from_zatoms([
-        ZAtom(symbol="O"),
-        ZAtom(symbol="H", ref1=0, dist=0.96),
-        ZAtom(symbol="H", ref1=0, dist=0.96, ref2=1, angle=104.5),
-    ])
+    w.set_molecule_from_zatoms(
+        [
+            ZAtom(symbol="O"),
+            ZAtom(symbol="H", ref1=0, dist=0.96),
+            ZAtom(symbol="H", ref1=0, dist=0.96, ref2=1, angle=104.5),
+        ]
+    )
     q, mu_vec, mu_mag = w.viewer._charges_and_dipole()
     assert len(q) == 3
     assert q[0] < -0.2 and q[1] > 0.1 and q[2] > 0.1

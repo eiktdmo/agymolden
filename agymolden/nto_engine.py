@@ -24,20 +24,20 @@ import numpy as np
 
 class NTOPair(NamedTuple):
     state_index: int
-    pair_index: int              # 1 for dominant pair, 2 for secondary, etc.
-    eigenvalue_weight: float     # lambda_k = sigma_k^2 (typically 0.70 - 0.99 for dominant pair)
-    hole_mo_weights: Dict[int, float]      # Occupied MO index -> weight in hole
+    pair_index: int  # 1 for dominant pair, 2 for secondary, etc.
+    eigenvalue_weight: float  # lambda_k = sigma_k^2 (typically 0.70 - 0.99 for dominant pair)
+    hole_mo_weights: Dict[int, float]  # Occupied MO index -> weight in hole
     particle_mo_weights: Dict[int, float]  # Virtual MO index -> weight in particle
-    hole_ao_coeff: Optional[np.ndarray] = None      # Shape (n_ao,)
+    hole_ao_coeff: Optional[np.ndarray] = None  # Shape (n_ao,)
     particle_ao_coeff: Optional[np.ndarray] = None  # Shape (n_ao,)
 
 
 class ExcitedStateInfo(NamedTuple):
-    state_index: int             # 1 for S1, 2 for S2, etc.
-    multiplicity: str            # "Singlet" or "Triplet"
+    state_index: int  # 1 for S1, 2 for S2, etc.
+    multiplicity: str  # "Singlet" or "Triplet"
     energy_ev: float
     energy_nm: float
-    oscillator_strength: float   # f
+    oscillator_strength: float  # f
     nto_pairs: List[NTOPair]
 
 
@@ -79,7 +79,7 @@ def compute_ntos_from_amplitudes(
     U, s, Vt = np.linalg.svd(T, full_matrices=False)
     V = Vt.T  # Columns of V are particle orbitals
 
-    weights = s ** 2  # Eigenvalue fractions
+    weights = s**2  # Eigenvalue fractions
 
     nto_pairs: List[NTOPair] = []
     n_pairs = min(len(weights), 3)  # Keep top 3 NTO pairs
@@ -143,8 +143,8 @@ def parse_td_dft_and_compute_ntos(
     # 1. ORCA Parser: "STATE  1:  E=   0.142340 au      3.873 eV    312.4 nm  f=0.0423"
     # Transition lines: " 15a ->  16a  :     0.94212"
     orca_pattern = re.compile(
-        r'STATE\s+(\d+):\s+E=\s+([+-]?\d+\.\d+)\s+au\s+([+-]?\d+\.\d+)\s+eV\s+([+-]?\d+\.\d+)\s+nm.*?f=\s*([+-]?\d+\.\d+)',
-        re.DOTALL
+        r"STATE\s+(\d+):\s+E=\s+([+-]?\d+\.\d+)\s+au\s+([+-]?\d+\.\d+)\s+eV\s+([+-]?\d+\.\d+)\s+nm.*?f=\s*([+-]?\d+\.\d+)",
+        re.DOTALL,
     )
 
     # Simple heuristic to discover n_occ if not provided: find max occupied MO index mentioned
@@ -168,14 +168,16 @@ def parse_td_dft_and_compute_ntos(
             for line in block.splitlines():
                 if "STATE" in line:
                     break
-                line_m = re.search(r'(\d+)[a-zA-Z]?\s*->\s*(\d+)[a-zA-Z]?\s*:\s*([+-]?\d+\.\d+)', line)
+                line_m = re.search(
+                    r"(\d+)[a-zA-Z]?\s*->\s*(\d+)[a-zA-Z]?\s*:\s*([+-]?\d+\.\d+)", line
+                )
                 if line_m:
                     # ORCA uses 0-based orbital numbering (e.g. 25a -> 26a)
                     i_from = int(line_m.group(1))
                     a_to = int(line_m.group(2))
                     coeff_val = float(line_m.group(3))
                     # Check if explicit (c= ...) amplitude is given on the line
-                    c_m = re.search(r'\(c=\s*([+-]?\d+\.\d+)\)', line)
+                    c_m = re.search(r"\(c=\s*([+-]?\d+\.\d+)\)", line)
                     amp = float(c_m.group(1)) if c_m else math.sqrt(abs(coeff_val))
                     detected_occ = max(detected_occ, i_from + 1)
                     raw_amps.append((i_from, a_to, amp))
@@ -184,7 +186,10 @@ def parse_td_dft_and_compute_ntos(
                 raw_states.append((st_num, "Singlet", e_ev, f_osc, raw_amps))
 
         occ_cnt = n_occ or detected_occ
-        max_virt_idx = max((a_to - occ_cnt for _, _, _, _, r_amps in raw_states for _, a_to, _ in r_amps), default=0)
+        max_virt_idx = max(
+            (a_to - occ_cnt for _, _, _, _, r_amps in raw_states for _, a_to, _ in r_amps),
+            default=0,
+        )
         virt_cnt = n_virt or max(10, max_virt_idx + 1)
 
         for st_num, mult_str, e_ev, f_osc, raw_amps in raw_states:
@@ -205,7 +210,7 @@ def parse_td_dft_and_compute_ntos(
     # Transition lines: "     18 -> 19         0.68412"
     if not states:
         gauss_pattern = re.compile(
-            r'Excited State\s+(\d+):\s+([A-Za-z0-9\-\?]+)\s+([+-]?\d+\.\d+)\s+eV\s+([+-]?\d+\.\d+)\s+nm\s+f=([+-]?\d+\.\d+)'
+            r"Excited State\s+(\d+):\s+([A-Za-z0-9\-\?]+)\s+([+-]?\d+\.\d+)\s+eV\s+([+-]?\d+\.\d+)\s+nm\s+f=([+-]?\d+\.\d+)"
         )
         g_matches = list(gauss_pattern.finditer(log_text))
         if g_matches:
@@ -218,12 +223,18 @@ def parse_td_dft_and_compute_ntos(
                 f_osc = float(m.group(5))
 
                 start_pos = m.end()
-                end_pos = g_matches[idx + 1].start() if (idx + 1) < len(g_matches) else min(len(log_text), start_pos + 2000)
+                end_pos = (
+                    g_matches[idx + 1].start()
+                    if (idx + 1) < len(g_matches)
+                    else min(len(log_text), start_pos + 2000)
+                )
                 block = log_text[start_pos:end_pos]
 
                 raw_amps = []
                 for line in block.splitlines():
-                    line_m = re.search(r'^\s*(\d+)[a-zA-Z]?\s*(?:->|<-)\s*(\d+)[a-zA-Z]?\s+([+-]?\d+\.\d+)', line)
+                    line_m = re.search(
+                        r"^\s*(\d+)[a-zA-Z]?\s*(?:->|<-)\s*(\d+)[a-zA-Z]?\s+([+-]?\d+\.\d+)", line
+                    )
                     if line_m:
                         # Gaussian uses 1-based orbital numbering
                         i_from = int(line_m.group(1)) - 1
@@ -236,11 +247,16 @@ def parse_td_dft_and_compute_ntos(
                     raw_states.append((st_num, mult_str, e_ev, f_osc, raw_amps))
 
             occ_cnt = n_occ or detected_occ
-            max_virt_idx = max((a_to - occ_cnt for _, _, _, _, r_amps in raw_states for _, a_to, _ in r_amps), default=0)
+            max_virt_idx = max(
+                (a_to - occ_cnt for _, _, _, _, r_amps in raw_states for _, a_to, _ in r_amps),
+                default=0,
+            )
             virt_cnt = n_virt or max(10, max_virt_idx + 1)
 
             for st_num, mult_str, e_ev, f_osc, raw_amps in raw_states:
-                clean_amps = [(i_from, max(0, a_to - occ_cnt), amp) for i_from, a_to, amp in raw_amps]
+                clean_amps = [
+                    (i_from, max(0, a_to - occ_cnt), amp) for i_from, a_to, amp in raw_amps
+                ]
                 info = compute_ntos_from_amplitudes(
                     clean_amps,
                     n_occ=occ_cnt,

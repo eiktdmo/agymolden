@@ -47,7 +47,11 @@ class WorkflowStageConfig:
 
 WORKFLOW_TEMPLATES: Dict[str, List[WorkflowStageConfig]] = {
     "Opt → Freq (Minimum Guarantee)": [
-        WorkflowStageConfig(name="Geometry Optimization", job_type="Opt", description="Optimize structure to stationary point"),
+        WorkflowStageConfig(
+            name="Geometry Optimization",
+            job_type="Opt",
+            description="Optimize structure to stationary point",
+        ),
         WorkflowStageConfig(
             name="Harmonic Frequencies",
             job_type="Freq",
@@ -55,13 +59,33 @@ WORKFLOW_TEMPLATES: Dict[str, List[WorkflowStageConfig]] = {
         ),
     ],
     "Opt → TD-DFT (Absorption Spectrum)": [
-        WorkflowStageConfig(name="Ground State Optimization", job_type="Opt", description="Optimize ground-state minimum"),
-        WorkflowStageConfig(name="TD-DFT Optical Spectrum", job_type="TD-DFT", description="Calculate excited state energies & oscillator strengths"),
+        WorkflowStageConfig(
+            name="Ground State Optimization",
+            job_type="Opt",
+            description="Optimize ground-state minimum",
+        ),
+        WorkflowStageConfig(
+            name="TD-DFT Optical Spectrum",
+            job_type="TD-DFT",
+            description="Calculate excited state energies & oscillator strengths",
+        ),
     ],
     "TS Opt → Freq (1 Imag) → IRC": [
-        WorkflowStageConfig(name="Transition State Optimization", job_type="TS", description="Optimize to first-order saddle point"),
-        WorkflowStageConfig(name="Frequency Check", job_type="Freq", description="Confirm exactly one imaginary vibrational mode"),
-        WorkflowStageConfig(name="Intrinsic Reaction Coordinate", job_type="IRC", description="Trace minimum energy pathway from TS to Reactant/Product"),
+        WorkflowStageConfig(
+            name="Transition State Optimization",
+            job_type="TS",
+            description="Optimize to first-order saddle point",
+        ),
+        WorkflowStageConfig(
+            name="Frequency Check",
+            job_type="Freq",
+            description="Confirm exactly one imaginary vibrational mode",
+        ),
+        WorkflowStageConfig(
+            name="Intrinsic Reaction Coordinate",
+            job_type="IRC",
+            description="Trace minimum energy pathway from TS to Reactant/Product",
+        ),
     ],
 }
 
@@ -118,7 +142,9 @@ class ChainedWorkflowPipeline(QtCore.QObject):
         self.current_stage_idx += 1
         if self.current_stage_idx >= len(self.stages):
             # All stages completed successfully!
-            self.pipeline_finished.emit(True, f"All {len(self.stages)} workflow stages completed successfully!")
+            self.pipeline_finished.emit(
+                True, f"All {len(self.stages)} workflow stages completed successfully!"
+            )
             return
 
         stage = self.stages[self.current_stage_idx]
@@ -127,11 +153,16 @@ class ChainedWorkflowPipeline(QtCore.QObject):
         # 1. Generate input for this stage
         gen_cls = None
         for name, cls in QM_GENERATORS.items():
-            if self.code_key in name.lower() or self.code_key == getattr(cls, "code_name", "").lower():
+            if (
+                self.code_key in name.lower()
+                or self.code_key == getattr(cls, "code_name", "").lower()
+            ):
                 gen_cls = cls
                 break
         if not gen_cls:
-            self.pipeline_finished.emit(False, f"No generator available for QM code: {self.code_key}")
+            self.pipeline_finished.emit(
+                False, f"No generator available for QM code: {self.code_key}"
+            )
             return
 
         stage_params = QMCalculationParameters(
@@ -173,7 +204,9 @@ class ChainedWorkflowPipeline(QtCore.QObject):
 
         success = runner.start_job(input_path, work_dir=self.work_dir)
         if not success:
-            self.stage_finished.emit(self.current_stage_idx, stage.name, False, "Failed to launch runner process.")
+            self.stage_finished.emit(
+                self.current_stage_idx, stage.name, False, "Failed to launch runner process."
+            )
             self.pipeline_finished.emit(False, f"Failed starting stage: {stage.name}")
 
     def _on_stage_runner_finished(self, success: bool, msg: str):
@@ -183,7 +216,9 @@ class ChainedWorkflowPipeline(QtCore.QObject):
         stage = self.stages[self.current_stage_idx]
         if not success:
             self.stage_finished.emit(self.current_stage_idx, stage.name, False, msg)
-            self.pipeline_finished.emit(False, f"Stage {self.current_stage_idx + 1} ({stage.name}) failed: {msg}")
+            self.pipeline_finished.emit(
+                False, f"Stage {self.current_stage_idx + 1} ({stage.name}) failed: {msg}"
+            )
             return
 
         # Parse stage output
@@ -207,7 +242,9 @@ class ChainedWorkflowPipeline(QtCore.QObject):
             n_imag = len([f for f in freqs if f < -1.0])
             if "TS" in self.stages[max(0, self.current_stage_idx - 1)].name:
                 if n_imag != 1:
-                    status_msg = f"Warning: TS check expects exactly 1 imaginary frequency, found {n_imag}."
+                    status_msg = (
+                        f"Warning: TS check expects exactly 1 imaginary frequency, found {n_imag}."
+                    )
                 else:
                     imag_val = [f for f in freqs if f < -1.0][0]
                     status_msg = f"Verified single imaginary mode: {imag_val:.1f} cm⁻¹ (True TS)."
@@ -215,16 +252,20 @@ class ChainedWorkflowPipeline(QtCore.QObject):
                 if n_imag > 0:
                     status_msg = f"Warning: Found {n_imag} imaginary frequencies! Structure is a saddle point, not a true minimum."
                 else:
-                    lowest = min([f for f in freqs if f > 0.0]) if any(f > 0 for f in freqs) else 0.0
+                    lowest = (
+                        min([f for f in freqs if f > 0.0]) if any(f > 0 for f in freqs) else 0.0
+                    )
                     status_msg = f"Verified 0 imaginary frequencies. True minimum (lowest: {lowest:.1f} cm⁻¹)."
 
-        self.stage_results.append({
-            "stage_idx": self.current_stage_idx,
-            "name": stage.name,
-            "log": cand_log,
-            "parsed": parsed,
-            "status_msg": status_msg,
-        })
+        self.stage_results.append(
+            {
+                "stage_idx": self.current_stage_idx,
+                "name": stage.name,
+                "log": cand_log,
+                "parsed": parsed,
+                "status_msg": status_msg,
+            }
+        )
 
         self.stage_finished.emit(self.current_stage_idx, stage.name, True, status_msg)
         self._advance_to_next_stage()

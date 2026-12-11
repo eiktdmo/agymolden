@@ -31,9 +31,23 @@ def test_command_palette_filter_and_execute(qapp):
     executed = []
 
     commands = [
-        CommandItem("Run ORCA Calculation", "Calculate", "Ctrl+R", lambda: executed.append("orca"), "dft"),
-        CommandItem("Volumetric Orbitals", "Surfaces", "Ctrl+Alt+O", lambda: executed.append("orbitals"), "homo lumo"),
-        CommandItem("Export Scalable Vector Graphics (SVG)", "Export", "", lambda: executed.append("svg"), "vector"),
+        CommandItem(
+            "Run ORCA Calculation", "Calculate", "Ctrl+R", lambda: executed.append("orca"), "dft"
+        ),
+        CommandItem(
+            "Volumetric Orbitals",
+            "Surfaces",
+            "Ctrl+Alt+O",
+            lambda: executed.append("orbitals"),
+            "homo lumo",
+        ),
+        CommandItem(
+            "Export Scalable Vector Graphics (SVG)",
+            "Export",
+            "",
+            lambda: executed.append("svg"),
+            "vector",
+        ),
     ]
 
     dlg = CommandPaletteDialog(commands=commands)

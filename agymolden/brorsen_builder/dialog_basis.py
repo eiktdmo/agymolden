@@ -14,6 +14,7 @@ from PyQt6 import QtCore, QtGui, QtWidgets
 
 try:
     import basis_set_exchange as bse
+
     _HAS_BSE = True
 except ImportError:
     _HAS_BSE = False
@@ -35,59 +36,226 @@ FAMILY_DISPLAY_NAMES = {
 }
 
 POPULAR_BASIS_SETS = [
-    "def2-svp", "def2-sv(p)", "def2-tzvp", "def2-tzvpp", "def2-qzvp", "def2-qzvpp",
-    "ma-def2-svp", "ma-def2-tzvp",
-    "cc-pvdz", "cc-pvtz", "cc-pvqz", "aug-cc-pvdz", "aug-cc-pvtz", "aug-cc-pvqz",
-    "sto-3g", "sto-6g", "3-21g", "6-31g", "6-31g*", "6-31g**", "6-31+g(d,p)",
-    "6-311g**", "6-311++g(d,p)", "pc-1", "pc-2", "ano-rcc-dzp",
+    "def2-svp",
+    "def2-sv(p)",
+    "def2-tzvp",
+    "def2-tzvpp",
+    "def2-qzvp",
+    "def2-qzvpp",
+    "ma-def2-svp",
+    "ma-def2-tzvp",
+    "cc-pvdz",
+    "cc-pvtz",
+    "cc-pvqz",
+    "aug-cc-pvdz",
+    "aug-cc-pvtz",
+    "aug-cc-pvqz",
+    "sto-3g",
+    "sto-6g",
+    "3-21g",
+    "6-31g",
+    "6-31g*",
+    "6-31g**",
+    "6-31+g(d,p)",
+    "6-311g**",
+    "6-311++g(d,p)",
+    "pc-1",
+    "pc-2",
+    "ano-rcc-dzp",
 ]
 
 OFFLINE_BASIS_CATALOG = {
-    "sto-2g": {"display_name": "STO-2G", "family": "sto", "description": "Minimal Slater-type orbital expansion (2 Gaussians per STO)."},
-    "sto-3g": {"display_name": "STO-3G", "family": "sto", "description": "Standard minimal Slater-type orbital expansion (3 Gaussians per STO)."},
-    "sto-4g": {"display_name": "STO-4G", "family": "sto", "description": "Minimal Slater-type orbital expansion (4 Gaussians per STO)."},
-    "sto-5g": {"display_name": "STO-5G", "family": "sto", "description": "Minimal Slater-type orbital expansion (5 Gaussians per STO)."},
-    "sto-6g": {"display_name": "STO-6G", "family": "sto", "description": "High-accuracy minimal Slater-type orbital expansion (6 Gaussians per STO)."},
-    "3-21g": {"display_name": "3-21G", "family": "pople", "description": "Pople split-valence double-zeta basis set."},
-    "6-31g": {"display_name": "6-31G", "family": "pople", "description": "Pople split-valence double-zeta basis set."},
-    "6-31g*": {"display_name": "6-31G*", "family": "pople", "description": "Pople split-valence with heavy-atom d polarization (6-31G(d))."},
-    "6-31g**": {"display_name": "6-31G**", "family": "pople", "description": "Pople split-valence with heavy-atom d and H p polarization (6-31G(d,p))."},
-    "6-31+g(d,p)": {"display_name": "6-31+G(d,p)", "family": "pople", "description": "Pople polarized double-zeta with diffuse functions on heavy atoms."},
-    "6-311g(d,p)": {"display_name": "6-311G(d,p)", "family": "pople", "description": "Pople triple-zeta valence with polarization."},
-    "6-311++g(d,p)": {"display_name": "6-311++G(d,p)", "family": "pople", "description": "Pople triple-zeta valence with diffuse and polarization functions on all atoms."},
-    "def2-sv(p)": {"display_name": "def2-SV(P)", "family": "ahlrichs", "description": "Karlsruhe split-valence with polarization on heavy atoms only."},
-    "def2-svp": {"display_name": "def2-SVP", "family": "ahlrichs", "description": "Karlsruhe split-valence double-zeta with polarization."},
-    "def2-tzvp": {"display_name": "def2-TZVP", "family": "ahlrichs", "description": "Karlsruhe triple-zeta valence with polarization."},
-    "def2-tzvpp": {"display_name": "def2-TZVPP", "family": "ahlrichs", "description": "Karlsruhe triple-zeta valence with double polarization."},
-    "def2-qzvp": {"display_name": "def2-QZVP", "family": "ahlrichs", "description": "Karlsruhe quadruple-zeta valence with polarization."},
-    "def2-qzvpp": {"display_name": "def2-QZVPP", "family": "ahlrichs", "description": "Karlsruhe quadruple-zeta valence with double polarization."},
-    "ma-def2-svp": {"display_name": "ma-def2-SVP", "family": "ahlrichs", "description": "Minimally augmented def2-SVP with diffuse functions."},
-    "ma-def2-tzvp": {"display_name": "ma-def2-TZVP", "family": "ahlrichs", "description": "Minimally augmented def2-TZVP with diffuse functions."},
-    "cc-pvdz": {"display_name": "cc-pVDZ", "family": "dunning", "description": "Dunning correlation-consistent polarized valence double-zeta."},
-    "cc-pvtz": {"display_name": "cc-pVTZ", "family": "dunning", "description": "Dunning correlation-consistent polarized valence triple-zeta."},
-    "cc-pvqz": {"display_name": "cc-pVQZ", "family": "dunning", "description": "Dunning correlation-consistent polarized valence quadruple-zeta."},
-    "aug-cc-pvdz": {"display_name": "aug-cc-pVDZ", "family": "dunning", "description": "Augmented Dunning double-zeta with diffuse functions."},
-    "aug-cc-pvtz": {"display_name": "aug-cc-pVTZ", "family": "dunning", "description": "Augmented Dunning triple-zeta with diffuse functions."},
-    "aug-cc-pvqz": {"display_name": "aug-cc-pVQZ", "family": "dunning", "description": "Augmented Dunning quadruple-zeta with diffuse functions."},
-    "pc-1": {"display_name": "pc-1", "family": "jensen", "description": "Jensen polarization-consistent double-zeta for DFT."},
-    "pc-2": {"display_name": "pc-2", "family": "jensen", "description": "Jensen polarization-consistent triple-zeta for DFT."},
-    "aug-pc-1": {"display_name": "aug-pc-1", "family": "jensen", "description": "Augmented Jensen polarization-consistent double-zeta."},
-    "aug-pc-2": {"display_name": "aug-pc-2", "family": "jensen", "description": "Augmented Jensen polarization-consistent triple-zeta."},
-    "ano-rcc-dzp": {"display_name": "ANO-RCC-DZP", "family": "ano", "description": "Relativistic Atomic Natural Orbital double-zeta polarized."},
-    "dkh-def2-svp": {"display_name": "DKH-def2-SVP", "family": "jorge", "description": "Douglas-Kroll-Hess relativistic recontraction of def2-SVP."},
-    "dkh-def2-tzvp": {"display_name": "DKH-def2-TZVP", "family": "jorge", "description": "Douglas-Kroll-Hess relativistic recontraction of def2-TZVP."},
-    "zora-def2-svp": {"display_name": "ZORA-def2-SVP", "family": "jorge", "description": "ZORA scalar-relativistic recontraction of def2-SVP."},
-    "zora-def2-tzvp": {"display_name": "ZORA-def2-TZVP", "family": "jorge", "description": "ZORA scalar-relativistic recontraction of def2-TZVP."},
+    "sto-2g": {
+        "display_name": "STO-2G",
+        "family": "sto",
+        "description": "Minimal Slater-type orbital expansion (2 Gaussians per STO).",
+    },
+    "sto-3g": {
+        "display_name": "STO-3G",
+        "family": "sto",
+        "description": "Standard minimal Slater-type orbital expansion (3 Gaussians per STO).",
+    },
+    "sto-4g": {
+        "display_name": "STO-4G",
+        "family": "sto",
+        "description": "Minimal Slater-type orbital expansion (4 Gaussians per STO).",
+    },
+    "sto-5g": {
+        "display_name": "STO-5G",
+        "family": "sto",
+        "description": "Minimal Slater-type orbital expansion (5 Gaussians per STO).",
+    },
+    "sto-6g": {
+        "display_name": "STO-6G",
+        "family": "sto",
+        "description": "High-accuracy minimal Slater-type orbital expansion (6 Gaussians per STO).",
+    },
+    "3-21g": {
+        "display_name": "3-21G",
+        "family": "pople",
+        "description": "Pople split-valence double-zeta basis set.",
+    },
+    "6-31g": {
+        "display_name": "6-31G",
+        "family": "pople",
+        "description": "Pople split-valence double-zeta basis set.",
+    },
+    "6-31g*": {
+        "display_name": "6-31G*",
+        "family": "pople",
+        "description": "Pople split-valence with heavy-atom d polarization (6-31G(d)).",
+    },
+    "6-31g**": {
+        "display_name": "6-31G**",
+        "family": "pople",
+        "description": "Pople split-valence with heavy-atom d and H p polarization (6-31G(d,p)).",
+    },
+    "6-31+g(d,p)": {
+        "display_name": "6-31+G(d,p)",
+        "family": "pople",
+        "description": "Pople polarized double-zeta with diffuse functions on heavy atoms.",
+    },
+    "6-311g(d,p)": {
+        "display_name": "6-311G(d,p)",
+        "family": "pople",
+        "description": "Pople triple-zeta valence with polarization.",
+    },
+    "6-311++g(d,p)": {
+        "display_name": "6-311++G(d,p)",
+        "family": "pople",
+        "description": "Pople triple-zeta valence with diffuse and polarization functions on all atoms.",
+    },
+    "def2-sv(p)": {
+        "display_name": "def2-SV(P)",
+        "family": "ahlrichs",
+        "description": "Karlsruhe split-valence with polarization on heavy atoms only.",
+    },
+    "def2-svp": {
+        "display_name": "def2-SVP",
+        "family": "ahlrichs",
+        "description": "Karlsruhe split-valence double-zeta with polarization.",
+    },
+    "def2-tzvp": {
+        "display_name": "def2-TZVP",
+        "family": "ahlrichs",
+        "description": "Karlsruhe triple-zeta valence with polarization.",
+    },
+    "def2-tzvpp": {
+        "display_name": "def2-TZVPP",
+        "family": "ahlrichs",
+        "description": "Karlsruhe triple-zeta valence with double polarization.",
+    },
+    "def2-qzvp": {
+        "display_name": "def2-QZVP",
+        "family": "ahlrichs",
+        "description": "Karlsruhe quadruple-zeta valence with polarization.",
+    },
+    "def2-qzvpp": {
+        "display_name": "def2-QZVPP",
+        "family": "ahlrichs",
+        "description": "Karlsruhe quadruple-zeta valence with double polarization.",
+    },
+    "ma-def2-svp": {
+        "display_name": "ma-def2-SVP",
+        "family": "ahlrichs",
+        "description": "Minimally augmented def2-SVP with diffuse functions.",
+    },
+    "ma-def2-tzvp": {
+        "display_name": "ma-def2-TZVP",
+        "family": "ahlrichs",
+        "description": "Minimally augmented def2-TZVP with diffuse functions.",
+    },
+    "cc-pvdz": {
+        "display_name": "cc-pVDZ",
+        "family": "dunning",
+        "description": "Dunning correlation-consistent polarized valence double-zeta.",
+    },
+    "cc-pvtz": {
+        "display_name": "cc-pVTZ",
+        "family": "dunning",
+        "description": "Dunning correlation-consistent polarized valence triple-zeta.",
+    },
+    "cc-pvqz": {
+        "display_name": "cc-pVQZ",
+        "family": "dunning",
+        "description": "Dunning correlation-consistent polarized valence quadruple-zeta.",
+    },
+    "aug-cc-pvdz": {
+        "display_name": "aug-cc-pVDZ",
+        "family": "dunning",
+        "description": "Augmented Dunning double-zeta with diffuse functions.",
+    },
+    "aug-cc-pvtz": {
+        "display_name": "aug-cc-pVTZ",
+        "family": "dunning",
+        "description": "Augmented Dunning triple-zeta with diffuse functions.",
+    },
+    "aug-cc-pvqz": {
+        "display_name": "aug-cc-pVQZ",
+        "family": "dunning",
+        "description": "Augmented Dunning quadruple-zeta with diffuse functions.",
+    },
+    "pc-1": {
+        "display_name": "pc-1",
+        "family": "jensen",
+        "description": "Jensen polarization-consistent double-zeta for DFT.",
+    },
+    "pc-2": {
+        "display_name": "pc-2",
+        "family": "jensen",
+        "description": "Jensen polarization-consistent triple-zeta for DFT.",
+    },
+    "aug-pc-1": {
+        "display_name": "aug-pc-1",
+        "family": "jensen",
+        "description": "Augmented Jensen polarization-consistent double-zeta.",
+    },
+    "aug-pc-2": {
+        "display_name": "aug-pc-2",
+        "family": "jensen",
+        "description": "Augmented Jensen polarization-consistent triple-zeta.",
+    },
+    "ano-rcc-dzp": {
+        "display_name": "ANO-RCC-DZP",
+        "family": "ano",
+        "description": "Relativistic Atomic Natural Orbital double-zeta polarized.",
+    },
+    "dkh-def2-svp": {
+        "display_name": "DKH-def2-SVP",
+        "family": "jorge",
+        "description": "Douglas-Kroll-Hess relativistic recontraction of def2-SVP.",
+    },
+    "dkh-def2-tzvp": {
+        "display_name": "DKH-def2-TZVP",
+        "family": "jorge",
+        "description": "Douglas-Kroll-Hess relativistic recontraction of def2-TZVP.",
+    },
+    "zora-def2-svp": {
+        "display_name": "ZORA-def2-SVP",
+        "family": "jorge",
+        "description": "ZORA scalar-relativistic recontraction of def2-SVP.",
+    },
+    "zora-def2-tzvp": {
+        "display_name": "ZORA-def2-TZVP",
+        "family": "jorge",
+        "description": "ZORA scalar-relativistic recontraction of def2-TZVP.",
+    },
 }
 
 
 class SmartBasisDialog(QtWidgets.QDialog):
     basis_selected = QtCore.pyqtSignal(str)
 
-    def __init__(self, parent: QtWidgets.QWidget, elements: Optional[List[str]] = None, current_basis: str = ""):
+    def __init__(
+        self,
+        parent: QtWidgets.QWidget,
+        elements: Optional[List[str]] = None,
+        current_basis: str = "",
+    ):
         super().__init__(parent)
         self.setWindowTitle("Smart Electronic Basis Set Selector (Basis Set Exchange)")
         from ..theme import fit_dialog_to_screen
+
         fit_dialog_to_screen(self, 750, 560)
         self.elements = sorted(list(set(elements))) if elements else []
         self.current_basis = current_basis.strip()
@@ -108,7 +276,9 @@ class SmartBasisDialog(QtWidgets.QDialog):
         header.addWidget(lbl_target)
         header.addStretch()
 
-        self.chk_match_only = QtWidgets.QCheckBox("Show only basis sets supporting all target elements")
+        self.chk_match_only = QtWidgets.QCheckBox(
+            "Show only basis sets supporting all target elements"
+        )
         self.chk_match_only.setChecked(bool(self.elements))
         self.chk_match_only.toggled.connect(self._populate_basis_sets)
         header.addWidget(self.chk_match_only)
@@ -152,11 +322,19 @@ class SmartBasisDialog(QtWidgets.QDialog):
 
         self.txt_details = QtWidgets.QTextEdit()
         self.txt_details.setReadOnly(True)
-        is_white = self.parent() and getattr(self.parent(), "viewer", None) and getattr(self.parent().viewer, "bg_color_mode", "") == "white"
+        is_white = (
+            self.parent()
+            and getattr(self.parent(), "viewer", None)
+            and getattr(self.parent().viewer, "bg_color_mode", "") == "white"
+        )
         if is_white:
-            self.txt_details.setStyleSheet("background-color: #ffffff; color: #0f172a; font-family: sans-serif; font-size: 11px; border: 1px solid #cbd5e1;")
+            self.txt_details.setStyleSheet(
+                "background-color: #ffffff; color: #0f172a; font-family: sans-serif; font-size: 11px; border: 1px solid #cbd5e1;"
+            )
         else:
-            self.txt_details.setStyleSheet("background-color: #0f172a; color: #e2e8f0; font-family: sans-serif; font-size: 11px;")
+            self.txt_details.setStyleSheet(
+                "background-color: #0f172a; color: #e2e8f0; font-family: sans-serif; font-size: 11px;"
+            )
         d_layout.addWidget(self.txt_details)
         splitter.addWidget(detail_widget)
         splitter.setStretchFactor(0, 3)
@@ -166,7 +344,11 @@ class SmartBasisDialog(QtWidgets.QDialog):
         # Bottom Action Buttons
         btn_box = QtWidgets.QHBoxLayout()
         self.lbl_selected = QtWidgets.QLabel(f"Selected: <b>{self.current_basis or 'None'}</b>")
-        is_white = self.parent() and getattr(self.parent(), "viewer", None) and getattr(self.parent().viewer, "bg_color_mode", "") == "white"
+        is_white = (
+            self.parent()
+            and getattr(self.parent(), "viewer", None)
+            and getattr(self.parent().viewer, "bg_color_mode", "") == "white"
+        )
         sel_col = "#047857" if is_white else "#a7f3d0"
         self.lbl_selected.setStyleSheet(f"color: {sel_col}; font-size: 12px;")
         btn_box.addWidget(self.lbl_selected)
@@ -177,7 +359,9 @@ class SmartBasisDialog(QtWidgets.QDialog):
         btn_box.addWidget(btn_cancel)
 
         btn_select = QtWidgets.QPushButton("✔ Apply Basis Set")
-        btn_select.setStyleSheet("background-color: #2563eb; color: #fff; font-weight: bold; padding: 6px 14px;")
+        btn_select.setStyleSheet(
+            "background-color: #2563eb; color: #fff; font-weight: bold; padding: 6px 14px;"
+        )
         btn_select.clicked.connect(self._on_apply)
         btn_box.addWidget(btn_select)
 
@@ -190,10 +374,14 @@ class SmartBasisDialog(QtWidgets.QDialog):
             allowed_keys = set(meta.keys())
         else:
             meta = bse.get_metadata()
-            filter_elements = self.elements if self.chk_match_only.isChecked() and self.elements else None
+            filter_elements = (
+                self.elements if self.chk_match_only.isChecked() and self.elements else None
+            )
             if filter_elements:
                 try:
-                    allowed_keys = set(bse.filter_basis_sets(elements=filter_elements, role="orbital").keys())
+                    allowed_keys = set(
+                        bse.filter_basis_sets(elements=filter_elements, role="orbital").keys()
+                    )
                 except Exception:
                     allowed_keys = set(meta.keys())
             else:
@@ -213,7 +401,10 @@ class SmartBasisDialog(QtWidgets.QDialog):
                 match_k = clean_key
             else:
                 for k in meta:
-                    if k.lower() == bs_key.lower() or meta[k].get("display_name", "").lower() == bs_key.lower():
+                    if (
+                        k.lower() == bs_key.lower()
+                        or meta[k].get("display_name", "").lower() == bs_key.lower()
+                    ):
                         match_k = k
                         break
             if match_k and match_k in allowed_keys:
@@ -228,7 +419,9 @@ class SmartBasisDialog(QtWidgets.QDialog):
                 rec_items.append(it)
 
         if rec_items:
-            rec_parent = QtWidgets.QTreeWidgetItem(["⭐ Standard & Popular Sets", "Quick Pick", f"{len(rec_items)} sets"])
+            rec_parent = QtWidgets.QTreeWidgetItem(
+                ["⭐ Standard & Popular Sets", "Quick Pick", f"{len(rec_items)} sets"]
+            )
             rec_parent.setExpanded(True)
             font = rec_parent.font(0)
             font.setBold(True)
@@ -250,7 +443,9 @@ class SmartBasisDialog(QtWidgets.QDialog):
 
             family_groups.setdefault(fam, []).append(it)
 
-        for fam_code, items in sorted(family_groups.items(), key=lambda x: FAMILY_DISPLAY_NAMES.get(x[0], x[0])):
+        for fam_code, items in sorted(
+            family_groups.items(), key=lambda x: FAMILY_DISPLAY_NAMES.get(x[0], x[0])
+        ):
             fam_title = FAMILY_DISPLAY_NAMES.get(fam_code, fam_code.capitalize())
             parent_it = QtWidgets.QTreeWidgetItem([fam_title, fam_code, f"{len(items)} sets"])
             parent_it.addChildren(items)
@@ -273,7 +468,9 @@ class SmartBasisDialog(QtWidgets.QDialog):
                 desc = v_data.get("description", "").lower()
 
                 match_text = (not query) or (query in name) or (query in desc) or (query in fam)
-                match_fam = (not fam_filter) or (fam == fam_filter) or (v_data.get("family") == fam_filter)
+                match_fam = (
+                    (not fam_filter) or (fam == fam_filter) or (v_data.get("family") == fam_filter)
+                )
 
                 child.setHidden(not (match_text and match_fam))
                 if match_text and match_fam:
@@ -304,8 +501,20 @@ class SmartBasisDialog(QtWidgets.QDialog):
         covered_els = ver.get("elements", [])
 
         # Check coverage of current molecule elements
-        missing = [el for el in self.elements if str(bse.lut.element_data_from_symbol(el)["atomic_number"]) not in covered_els] if _HAS_BSE and self.elements else []
-        coverage_html = "<span style='color: #4ade80;'>✔ Covers all target elements!</span>" if not missing else f"<span style='color: #f87171;'>⚠ Missing target elements: {', '.join(missing)}</span>"
+        missing = (
+            [
+                el
+                for el in self.elements
+                if str(bse.lut.element_data_from_symbol(el)["atomic_number"]) not in covered_els
+            ]
+            if _HAS_BSE and self.elements
+            else []
+        )
+        coverage_html = (
+            "<span style='color: #4ade80;'>✔ Covers all target elements!</span>"
+            if not missing
+            else f"<span style='color: #f87171;'>⚠ Missing target elements: {', '.join(missing)}</span>"
+        )
 
         info_html = f"""
         <h3 style='color: #38bdf8; margin-bottom: 4px;'>{disp}</h3>
@@ -313,7 +522,7 @@ class SmartBasisDialog(QtWidgets.QDialog):
         <p><b>Molecule Coverage:</b> {coverage_html}</p>
         <p><b>Description:</b><br>{desc}</p>
         <p><b>Total Elements Supported ({len(covered_els)}):</b><br>
-        <span style='color: #94a3b8; font-size: 11px;'>{', '.join([bse.lut.element_symbol_from_Z(int(z)) for z in covered_els if int(z) <= 118]) if _HAS_BSE else ''}</span></p>
+        <span style='color: #94a3b8; font-size: 11px;'>{", ".join([bse.lut.element_symbol_from_Z(int(z)) for z in covered_els if int(z) <= 118]) if _HAS_BSE else ""}</span></p>
         """
         self.txt_details.setHtml(info_html)
 

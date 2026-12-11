@@ -50,12 +50,14 @@ class ClusterScriptDialog(QtWidgets.QDialog):
         # Scheduler dropdown
         cfg_layout.addWidget(QtWidgets.QLabel("<b>Job Scheduler:</b>"), 0, 0)
         self.combo_sched = QtWidgets.QComboBox()
-        self.combo_sched.addItems([
-            "SLURM (sbatch)",
-            "PBS Pro / TORQUE (qsub)",
-            "IBM Spectrum LSF (bsub)",
-            "Sun Grid Engine / SGE (qsub)",
-        ])
+        self.combo_sched.addItems(
+            [
+                "SLURM (sbatch)",
+                "PBS Pro / TORQUE (qsub)",
+                "IBM Spectrum LSF (bsub)",
+                "Sun Grid Engine / SGE (qsub)",
+            ]
+        )
         self.combo_sched.currentIndexChanged.connect(self._update_preview)
         cfg_layout.addWidget(self.combo_sched, 0, 1)
 
@@ -99,7 +101,9 @@ class ClusterScriptDialog(QtWidgets.QDialog):
         cfg_layout.addWidget(self.spin_walltime, 2, 3)
 
         # Scratch handling
-        self.chk_scratch = QtWidgets.QCheckBox("Use Fast Node-Local Scratch ($TMPDIR) with Automatic Cleanup")
+        self.chk_scratch = QtWidgets.QCheckBox(
+            "Use Fast Node-Local Scratch ($TMPDIR) with Automatic Cleanup"
+        )
         self.chk_scratch.setChecked(True)
         self.chk_scratch.toggled.connect(self._update_preview)
         cfg_layout.addWidget(self.chk_scratch, 3, 0, 1, 4)
@@ -107,9 +111,13 @@ class ClusterScriptDialog(QtWidgets.QDialog):
         # Modules to load
         cfg_layout.addWidget(QtWidgets.QLabel("Modules to load:"), 4, 0)
         self.txt_modules = QtWidgets.QLineEdit()
-        default_mod = "orca/5.0.4 openmpi/4.1.1" if "ORCA" in self.qm_code.upper() else "gaussian/g16"
+        default_mod = (
+            "orca/5.0.4 openmpi/4.1.1" if "ORCA" in self.qm_code.upper() else "gaussian/g16"
+        )
         self.txt_modules.setText(default_mod)
-        self.txt_modules.setPlaceholderText("Space-separated modules (e.g. orca/5.0.4 openmpi/4.1.1)")
+        self.txt_modules.setPlaceholderText(
+            "Space-separated modules (e.g. orca/5.0.4 openmpi/4.1.1)"
+        )
         self.txt_modules.textChanged.connect(self._update_preview)
         cfg_layout.addWidget(self.txt_modules, 4, 1, 1, 3)
 
@@ -131,7 +139,9 @@ class ClusterScriptDialog(QtWidgets.QDialog):
         btn_box.addWidget(btn_copy)
 
         btn_save = QtWidgets.QPushButton("💾 Save Script (.sh / .slurm)...")
-        btn_save.setStyleSheet("background-color: #2563eb; color: white; font-weight: bold; padding: 5px 12px;")
+        btn_save.setStyleSheet(
+            "background-color: #2563eb; color: white; font-weight: bold; padding: 5px 12px;"
+        )
         btn_save.clicked.connect(self._on_save)
         btn_box.addWidget(btn_save)
 

@@ -60,7 +60,11 @@ class GeometrySlidersMixin:
         n = len(self.zatoms)
         sel = [i for i in getattr(self.viewer, "multi_selected", []) if 0 <= i < n]
         idx = self.viewer.selected_atom_idx
-        if len(sel) >= 2 and (idx is None or idx == sel[0] or getattr(self.viewer, "smartslide_selection_active", False)):
+        if len(sel) >= 2 and (
+            idx is None
+            or idx == sel[0]
+            or getattr(self.viewer, "smartslide_selection_active", False)
+        ):
             return sel
         return []
 
@@ -96,7 +100,9 @@ class GeometrySlidersMixin:
             self.slider_bond.setValue(int(np.clip(d_val * 100, 50, 400)))
 
             if len(sel) >= 3:
-                a_val = calculate_angle(self.coords[sel[0]], self.coords[sel[1]], self.coords[sel[2]])
+                a_val = calculate_angle(
+                    self.coords[sel[0]], self.coords[sel[1]], self.coords[sel[2]]
+                )
                 self.spin_angle.setEnabled(True)
                 self.slider_angle.setEnabled(True)
                 self.spin_angle.setValue(a_val)
@@ -108,7 +114,10 @@ class GeometrySlidersMixin:
 
             if len(sel) >= 4:
                 dih_val = calculate_dihedral(
-                    self.coords[sel[0]], self.coords[sel[1]], self.coords[sel[2]], self.coords[sel[3]]
+                    self.coords[sel[0]],
+                    self.coords[sel[1]],
+                    self.coords[sel[2]],
+                    self.coords[sel[3]],
                 )
                 self.spin_dihedral.setEnabled(True)
                 self.slider_dihedral.setEnabled(True)
@@ -212,7 +221,7 @@ class GeometrySlidersMixin:
                 spin.setSuffix("°")
                 slider.setRange(-1800, 1800)
                 slider.setValue(int(np.clip(val * 10, -1800, 1800)))
-            else: # Distance / bond variable
+            else:  # Distance / bond variable
                 spin.setRange(0.2, 8.0)
                 spin.setSingleStep(0.02)
                 spin.setValue(float(val))
@@ -225,6 +234,7 @@ class GeometrySlidersMixin:
                     self._push_undo_state()
                     self.variables[var_name] = new_v
                     from .zmatrix import apply_variables
+
                     apply_variables(self.zatoms, self.variables)
                     s_slider.blockSignals(True)
                     mult = 10 if (is_ang or is_dih) else 100
@@ -238,6 +248,7 @@ class GeometrySlidersMixin:
                     new_v = slider_val / mult
                     self.variables[var_name] = new_v
                     from .zmatrix import apply_variables
+
                     apply_variables(self.zatoms, self.variables)
                     s_box.blockSignals(True)
                     s_box.setValue(new_v)
@@ -265,6 +276,7 @@ class GeometrySlidersMixin:
         """
         from .smartslides import modify_distance
         from .symmetry import get_atom_orbit_and_operations, map_atom_by_operation
+
         symbols = [a.symbol for a in self.zatoms]
         bonds = self._current_explicit_bonds()
         sym_res = self._get_active_imposed_symmetry()
@@ -324,7 +336,9 @@ class GeometrySlidersMixin:
         sel = self._get_smartslide_selection()
         if len(sel) >= 2:
             self._push_undo_state()
-            new_c = self._modify_distance_with_imposed_symmetry(sel[0], sel[1], val, mode=self._get_smart_mode())
+            new_c = self._modify_distance_with_imposed_symmetry(
+                sel[0], sel[1], val, mode=self._get_smart_mode()
+            )
             self.slider_bond.blockSignals(True)
             self.slider_bond.setValue(int(np.clip(val * 100, 50, 400)))
             self.slider_bond.blockSignals(False)
@@ -337,7 +351,11 @@ class GeometrySlidersMixin:
             mode = self._get_smart_mode()
             sym_res = self._get_active_imposed_symmetry()
             base, _ = _split_var(atom.dist_var)
-            if not (base and base in self.variables) and (mode in ("group", "symmetric") or sym_res is not None) and atom.ref1 is not None:
+            if (
+                not (base and base in self.variables)
+                and (mode in ("group", "symmetric") or sym_res is not None)
+                and atom.ref1 is not None
+            ):
                 new_c = self._modify_distance_with_imposed_symmetry(atom.ref1, idx, val, mode=mode)
                 self.slider_bond.blockSignals(True)
                 self.slider_bond.setValue(int(np.clip(val * 100, 50, 400)))
@@ -356,7 +374,9 @@ class GeometrySlidersMixin:
         f_val = val / 100.0
         sel = self._get_smartslide_selection()
         if len(sel) >= 2:
-            new_c = self._modify_distance_with_imposed_symmetry(sel[0], sel[1], f_val, mode=self._get_smart_mode())
+            new_c = self._modify_distance_with_imposed_symmetry(
+                sel[0], sel[1], f_val, mode=self._get_smart_mode()
+            )
             self.spin_bond.blockSignals(True)
             self.spin_bond.setValue(f_val)
             self.spin_bond.blockSignals(False)
@@ -368,8 +388,14 @@ class GeometrySlidersMixin:
             mode = self._get_smart_mode()
             sym_res = self._get_active_imposed_symmetry()
             base, _ = _split_var(atom.dist_var)
-            if not (base and base in self.variables) and (mode in ("group", "symmetric") or sym_res is not None) and atom.ref1 is not None:
-                new_c = self._modify_distance_with_imposed_symmetry(atom.ref1, idx, f_val, mode=mode)
+            if (
+                not (base and base in self.variables)
+                and (mode in ("group", "symmetric") or sym_res is not None)
+                and atom.ref1 is not None
+            ):
+                new_c = self._modify_distance_with_imposed_symmetry(
+                    atom.ref1, idx, f_val, mode=mode
+                )
                 self.spin_bond.blockSignals(True)
                 self.spin_bond.setValue(f_val)
                 self.spin_bond.blockSignals(False)
@@ -387,10 +413,20 @@ class GeometrySlidersMixin:
         sel = self._get_smartslide_selection()
         if len(sel) >= 3:
             from .smartslides import modify_angle
+
             self._push_undo_state()
             symbols = [a.symbol for a in self.zatoms]
             bonds = self._current_explicit_bonds()
-            new_c = modify_angle(symbols, self.coords, bonds, sel[0], sel[1], sel[2], val, mode=self._get_smart_mode())
+            new_c = modify_angle(
+                symbols,
+                self.coords,
+                bonds,
+                sel[0],
+                sel[1],
+                sel[2],
+                val,
+                mode=self._get_smart_mode(),
+            )
             self.slider_angle.blockSignals(True)
             self.slider_angle.setValue(int(np.clip(val * 10, 0, 1800)))
             self.slider_angle.blockSignals(False)
@@ -409,9 +445,12 @@ class GeometrySlidersMixin:
                 and atom.ref2 is not None
             ):
                 from .smartslides import modify_angle
+
                 symbols = [a.symbol for a in self.zatoms]
                 bonds = self._current_explicit_bonds()
-                new_c = modify_angle(symbols, self.coords, bonds, atom.ref2, atom.ref1, idx, val, mode=mode)
+                new_c = modify_angle(
+                    symbols, self.coords, bonds, atom.ref2, atom.ref1, idx, val, mode=mode
+                )
                 self.slider_angle.blockSignals(True)
                 self.slider_angle.setValue(int(np.clip(val * 10, 0, 1800)))
                 self.slider_angle.blockSignals(False)
@@ -430,9 +469,19 @@ class GeometrySlidersMixin:
         sel = self._get_smartslide_selection()
         if len(sel) >= 3:
             from .smartslides import modify_angle
+
             symbols = [a.symbol for a in self.zatoms]
             bonds = self._current_explicit_bonds()
-            new_c = modify_angle(symbols, self.coords, bonds, sel[0], sel[1], sel[2], f_val, mode=self._get_smart_mode())
+            new_c = modify_angle(
+                symbols,
+                self.coords,
+                bonds,
+                sel[0],
+                sel[1],
+                sel[2],
+                f_val,
+                mode=self._get_smart_mode(),
+            )
             self.spin_angle.blockSignals(True)
             self.spin_angle.setValue(f_val)
             self.spin_angle.blockSignals(False)
@@ -450,9 +499,12 @@ class GeometrySlidersMixin:
                 and atom.ref2 is not None
             ):
                 from .smartslides import modify_angle
+
                 symbols = [a.symbol for a in self.zatoms]
                 bonds = self._current_explicit_bonds()
-                new_c = modify_angle(symbols, self.coords, bonds, atom.ref2, atom.ref1, idx, f_val, mode=mode)
+                new_c = modify_angle(
+                    symbols, self.coords, bonds, atom.ref2, atom.ref1, idx, f_val, mode=mode
+                )
                 self.spin_angle.blockSignals(True)
                 self.spin_angle.setValue(f_val)
                 self.spin_angle.blockSignals(False)
@@ -470,11 +522,20 @@ class GeometrySlidersMixin:
         sel = self._get_smartslide_selection()
         if len(sel) >= 4:
             from .smartslides import modify_dihedral
+
             self._push_undo_state()
             symbols = [a.symbol for a in self.zatoms]
             bonds = self._current_explicit_bonds()
             new_c = modify_dihedral(
-                symbols, self.coords, bonds, sel[0], sel[1], sel[2], sel[3], val, mode=self._get_smart_mode()
+                symbols,
+                self.coords,
+                bonds,
+                sel[0],
+                sel[1],
+                sel[2],
+                sel[3],
+                val,
+                mode=self._get_smart_mode(),
             )
             self.slider_dihedral.blockSignals(True)
             self.slider_dihedral.setValue(int(np.clip(val * 10, -1800, 1800)))
@@ -495,10 +556,19 @@ class GeometrySlidersMixin:
                 and atom.ref3 is not None
             ):
                 from .smartslides import modify_dihedral
+
                 symbols = [a.symbol for a in self.zatoms]
                 bonds = self._current_explicit_bonds()
                 new_c = modify_dihedral(
-                    symbols, self.coords, bonds, atom.ref3, atom.ref2, atom.ref1, idx, val, mode=mode
+                    symbols,
+                    self.coords,
+                    bonds,
+                    atom.ref3,
+                    atom.ref2,
+                    atom.ref1,
+                    idx,
+                    val,
+                    mode=mode,
                 )
                 self.slider_dihedral.blockSignals(True)
                 self.slider_dihedral.setValue(int(np.clip(val * 10, -1800, 1800)))
@@ -518,10 +588,19 @@ class GeometrySlidersMixin:
         sel = self._get_smartslide_selection()
         if len(sel) >= 4:
             from .smartslides import modify_dihedral
+
             symbols = [a.symbol for a in self.zatoms]
             bonds = self._current_explicit_bonds()
             new_c = modify_dihedral(
-                symbols, self.coords, bonds, sel[0], sel[1], sel[2], sel[3], f_val, mode=self._get_smart_mode()
+                symbols,
+                self.coords,
+                bonds,
+                sel[0],
+                sel[1],
+                sel[2],
+                sel[3],
+                f_val,
+                mode=self._get_smart_mode(),
             )
             self.spin_dihedral.blockSignals(True)
             self.spin_dihedral.setValue(f_val)
@@ -541,10 +620,19 @@ class GeometrySlidersMixin:
                 and atom.ref3 is not None
             ):
                 from .smartslides import modify_dihedral
+
                 symbols = [a.symbol for a in self.zatoms]
                 bonds = self._current_explicit_bonds()
                 new_c = modify_dihedral(
-                    symbols, self.coords, bonds, atom.ref3, atom.ref2, atom.ref1, idx, f_val, mode=mode
+                    symbols,
+                    self.coords,
+                    bonds,
+                    atom.ref3,
+                    atom.ref2,
+                    atom.ref1,
+                    idx,
+                    f_val,
+                    mode=mode,
                 )
                 self.spin_dihedral.blockSignals(True)
                 self.spin_dihedral.setValue(f_val)
@@ -588,7 +676,9 @@ class GeometrySlidersMixin:
         try:
             zatoms, vars_dict = parse_zmatrix_text(text)
             if not zatoms:
-                QtWidgets.QMessageBox.warning(self, "Invalid Z-Matrix", "No valid atom definitions parsed.")
+                QtWidgets.QMessageBox.warning(
+                    self, "Invalid Z-Matrix", "No valid atom definitions parsed."
+                )
                 return
             self._push_undo_state()
             self.variables = vars_dict
@@ -596,7 +686,9 @@ class GeometrySlidersMixin:
             self.statusBar().showMessage("Applied text Z-matrix successfully", 3000)
         except Exception as e:
             log.exception("Unhandled error in GUI action")
-            QtWidgets.QMessageBox.critical(self, "Parsing Error", f"Failed to parse Z-matrix:\n{str(e)}")
+            QtWidgets.QMessageBox.critical(
+                self, "Parsing Error", f"Failed to parse Z-matrix:\n{str(e)}"
+            )
 
     def _on_raw_xyz_text_changed(self):
         """Called whenever user types or pastes into the Cartesian XYZ text editor."""
@@ -613,9 +705,11 @@ class GeometrySlidersMixin:
             return
         try:
             from .zmatrix import parse_xyz
+
             syms, coords = parse_xyz(text)
             if syms and len(coords) == len(syms):
                 from .controllers.import_controller import ImportController
+
                 ImportController(self).load_xyz_data(syms, coords, source_label="Cartesian XYZ")
                 self.statusBar().showMessage(f"Auto-applied {len(syms)} Cartesian atoms", 1500)
         except Exception as e:
@@ -627,20 +721,28 @@ class GeometrySlidersMixin:
             return
         text = self.text_raw_xyz.toPlainText().strip()
         if not text:
-            QtWidgets.QMessageBox.information(self, "Empty Input", "Please enter or paste Cartesian XYZ coordinates.")
+            QtWidgets.QMessageBox.information(
+                self, "Empty Input", "Please enter or paste Cartesian XYZ coordinates."
+            )
             return
         try:
             from .zmatrix import parse_xyz
+
             syms, coords = parse_xyz(text)
             if not syms:
-                QtWidgets.QMessageBox.warning(self, "Invalid XYZ", "Could not parse valid Cartesian XYZ atoms from text.")
+                QtWidgets.QMessageBox.warning(
+                    self, "Invalid XYZ", "Could not parse valid Cartesian XYZ atoms from text."
+                )
                 return
             from .controllers.import_controller import ImportController
+
             ImportController(self).load_xyz_data(syms, coords, source_label="Cartesian XYZ")
             self.statusBar().showMessage(f"Applied {len(syms)} Cartesian atoms successfully", 3000)
         except Exception as e:
             log.exception("Failed to parse XYZ text")
-            QtWidgets.QMessageBox.critical(self, "Parsing Error", f"Failed to parse Cartesian XYZ:\n{str(e)}")
+            QtWidgets.QMessageBox.critical(
+                self, "Parsing Error", f"Failed to parse Cartesian XYZ:\n{str(e)}"
+            )
 
     def _on_xyz_tab_paste_clipboard(self):
         """Paste system clipboard text into the Cartesian XYZ editor tab."""
@@ -648,4 +750,3 @@ class GeometrySlidersMixin:
         if clip_txt and hasattr(self, "text_raw_xyz"):
             self.text_raw_xyz.setPlainText(clip_txt)
             self._on_apply_text_xyz()
-

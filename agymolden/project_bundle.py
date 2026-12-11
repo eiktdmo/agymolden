@@ -109,7 +109,11 @@ def load_project_bundle(filepath: str) -> Optional[Dict[str, Any]]:
             )
 
         coords_list = mol_data.get("coords", [])
-        coords = np.array(coords_list, dtype=np.float64) if coords_list else np.empty((0, 3), dtype=np.float64)
+        coords = (
+            np.array(coords_list, dtype=np.float64)
+            if coords_list
+            else np.empty((0, 3), dtype=np.float64)
+        )
 
         return {
             "zatoms": zatoms,

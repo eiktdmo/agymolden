@@ -12,15 +12,15 @@ import numpy as np
 @dataclass
 class ZAtom:
     symbol: str
-    ref1: Optional[int] = None       # 0-indexed index of bond partner
-    dist: float = 0.0                # bond distance in Angstroms
-    dist_var: Optional[str] = None   # optional variable name
-    ref2: Optional[int] = None       # 0-indexed index of angle partner
-    angle: float = 0.0               # angle in degrees
+    ref1: Optional[int] = None  # 0-indexed index of bond partner
+    dist: float = 0.0  # bond distance in Angstroms
+    dist_var: Optional[str] = None  # optional variable name
+    ref2: Optional[int] = None  # 0-indexed index of angle partner
+    angle: float = 0.0  # angle in degrees
     angle_var: Optional[str] = None  # optional variable name
-    ref3: Optional[int] = None       # 0-indexed index of dihedral partner
-    dihedral: float = 0.0            # dihedral in degrees
-    dihedral_var: Optional[str] = None # optional variable name
+    ref3: Optional[int] = None  # 0-indexed index of dihedral partner
+    dihedral: float = 0.0  # dihedral in degrees
+    dihedral_var: Optional[str] = None  # optional variable name
 
 
 def zmatrix_to_cartesian(zatoms: List[ZAtom]) -> np.ndarray:
@@ -155,7 +155,9 @@ def calculate_angle(p_i: np.ndarray, p_ref1: np.ndarray, p_ref2: np.ndarray) -> 
     return float(math.degrees(math.acos(c)))
 
 
-def calculate_dihedral(p_i: np.ndarray, p_ref1: np.ndarray, p_ref2: np.ndarray, p_ref3: np.ndarray) -> float:
+def calculate_dihedral(
+    p_i: np.ndarray, p_ref1: np.ndarray, p_ref2: np.ndarray, p_ref3: np.ndarray
+) -> float:
     """Calculate dihedral angle in degrees for p_i - p_ref1 - p_ref2 - p_ref3."""
     p0 = p_ref3
     p1 = p_ref2
@@ -180,7 +182,7 @@ def cartesian_to_zmatrix(
     coords: np.ndarray,
     existing_zatoms: Optional[List[ZAtom]] = None,
     user_bonds: Optional[List[Tuple[int, int]]] = None,
-    strict_bonds: bool = False
+    strict_bonds: bool = False,
 ) -> List[ZAtom]:
     """
     Build a connectivity-aware canonical Z-matrix from 3D Cartesian coordinates.
@@ -206,11 +208,21 @@ def cartesian_to_zmatrix(
             for k in range(n):
                 a = existing_zatoms[k]
                 if k == 1 and (a.ref1 is None or a.ref1 >= 1):
-                    valid_refs = False; break
+                    valid_refs = False
+                    break
                 elif k == 2 and (a.ref1 is None or a.ref1 >= 2 or a.ref2 is None or a.ref2 >= 2):
-                    valid_refs = False; break
-                elif k >= 3 and (a.ref1 is None or a.ref1 >= k or a.ref2 is None or a.ref2 >= k or a.ref3 is None or a.ref3 >= k):
-                    valid_refs = False; break
+                    valid_refs = False
+                    break
+                elif k >= 3 and (
+                    a.ref1 is None
+                    or a.ref1 >= k
+                    or a.ref2 is None
+                    or a.ref2 >= k
+                    or a.ref3 is None
+                    or a.ref3 >= k
+                ):
+                    valid_refs = False
+                    break
 
             if valid_refs:
                 for k in range(n):
@@ -222,11 +234,15 @@ def cartesian_to_zmatrix(
                         new_a.dist_var = old_a.dist_var
                     if k >= 2:
                         new_a.ref2 = old_a.ref2
-                        new_a.angle = calculate_angle(coords[k], coords[old_a.ref1], coords[old_a.ref2])
+                        new_a.angle = calculate_angle(
+                            coords[k], coords[old_a.ref1], coords[old_a.ref2]
+                        )
                         new_a.angle_var = old_a.angle_var
                     if k >= 3:
                         new_a.ref3 = old_a.ref3
-                        new_a.dihedral = calculate_dihedral(coords[k], coords[old_a.ref1], coords[old_a.ref2], coords[old_a.ref3])
+                        new_a.dihedral = calculate_dihedral(
+                            coords[k], coords[old_a.ref1], coords[old_a.ref2], coords[old_a.ref3]
+                        )
                         new_a.dihedral_var = old_a.dihedral_var
                     zatoms.append(new_a)
                 return zatoms
@@ -244,7 +260,12 @@ def cartesian_to_zmatrix(
             prior_bonded = [j for j in adj[i] if j < i]
             if prior_bonded:
                 # Prefer heavy atoms over H, and closer distance
-                prior_bonded.sort(key=lambda j: (0 if symbols[j] != "H" else 1, calculate_bond_distance(coords[i], coords[j])))
+                prior_bonded.sort(
+                    key=lambda j: (
+                        0 if symbols[j] != "H" else 1,
+                        calculate_bond_distance(coords[i], coords[j]),
+                    )
+                )
                 ref1 = prior_bonded[0]
             else:
                 ref1 = 0
@@ -253,7 +274,12 @@ def cartesian_to_zmatrix(
         elif i == 2:
             prior_bonded = [j for j in adj[i] if j < i]
             if prior_bonded:
-                prior_bonded.sort(key=lambda j: (0 if symbols[j] != "H" else 1, calculate_bond_distance(coords[i], coords[j])))
+                prior_bonded.sort(
+                    key=lambda j: (
+                        0 if symbols[j] != "H" else 1,
+                        calculate_bond_distance(coords[i], coords[j]),
+                    )
+                )
                 ref1 = prior_bonded[0]
             else:
                 ref1 = 1
@@ -267,38 +293,62 @@ def cartesian_to_zmatrix(
         else:
             prior_bonded = [j for j in adj[i] if j < i]
             if prior_bonded:
-                prior_bonded.sort(key=lambda j: (0 if symbols[j] != "H" else 1, calculate_bond_distance(coords[i], coords[j])))
+                prior_bonded.sort(
+                    key=lambda j: (
+                        0 if symbols[j] != "H" else 1,
+                        calculate_bond_distance(coords[i], coords[j]),
+                    )
+                )
                 ref1 = prior_bonded[0]
             else:
                 # Fallback to closest prior atom
                 prior_atoms = list(range(i))
-                prior_atoms.sort(key=lambda j: (0 if symbols[j] != "H" else 1, calculate_bond_distance(coords[i], coords[j])))
+                prior_atoms.sort(
+                    key=lambda j: (
+                        0 if symbols[j] != "H" else 1,
+                        calculate_bond_distance(coords[i], coords[j]),
+                    )
+                )
                 ref1 = prior_atoms[0]
 
             # ref2: candidate from < i, distinct from ref1. Prefer bonded to ref1 and non-collinear
             cands2 = [j for j in range(i) if j != ref1]
+
             def angle_score2(j: int):
                 ang = calculate_angle(coords[i], coords[ref1], coords[j])
                 is_bonded = 0 if j in adj[ref1] else 1
                 collinear = 10 if (ang < 5.0 or ang > 175.0) else 0
                 return (collinear, is_bonded, abs(j - ref1))
+
             cands2.sort(key=angle_score2)
             ref2 = cands2[0]
 
             # ref3: candidate from < i, distinct from ref1 and ref2. Prefer bonded to ref2/ref1 and non-collinear
             cands3 = [j for j in range(i) if j not in (ref1, ref2)]
+
             def angle_score3(j: int):
                 ang = calculate_angle(coords[ref1], coords[ref2], coords[j])
                 is_bonded = 0 if j in adj[ref2] else (1 if j in adj[ref1] else 2)
                 collinear = 10 if (ang < 5.0 or ang > 175.0) else 0
                 return (collinear, is_bonded, abs(j - ref2))
+
             cands3.sort(key=angle_score3)
             ref3 = cands3[0]
 
             d = calculate_bond_distance(coords[i], coords[ref1])
             ang = calculate_angle(coords[i], coords[ref1], coords[ref2])
             dih = calculate_dihedral(coords[i], coords[ref1], coords[ref2], coords[ref3])
-            zatoms.append(ZAtom(symbol=symbols[i], ref1=ref1, dist=d, ref2=ref2, angle=ang, ref3=ref3, dihedral=dih))
+            zatoms.append(
+                ZAtom(
+                    symbol=symbols[i],
+                    ref1=ref1,
+                    dist=d,
+                    ref2=ref2,
+                    angle=ang,
+                    ref3=ref3,
+                    dihedral=dih,
+                )
+            )
 
     return zatoms
 
@@ -318,7 +368,9 @@ def parse_zmatrix_text(text: str) -> Tuple[List[ZAtom], Dict[str, float]]:
       Variables:
       rCO = 1.22
     """
-    raw_lines = [line.strip() for line in text.strip().splitlines() if not line.strip().startswith("#")]
+    raw_lines = [
+        line.strip() for line in text.strip().splitlines() if not line.strip().startswith("#")
+    ]
     zatoms: List[ZAtom] = []
     variables: Dict[str, float] = {}
 
@@ -486,12 +538,16 @@ def _split_var(name: Optional[str]) -> Tuple[Optional[str], float]:
 
 def format_zmatrix_numeric(zatoms: List[ZAtom]) -> str:
     """Z-matrix with explicit numbers for every bond, angle and dihedral (no variables)."""
-    plain = [ZAtom(a.symbol, a.ref1, a.dist, None, a.ref2, a.angle, None, a.ref3, a.dihedral, None)
-             for a in zatoms]
+    plain = [
+        ZAtom(a.symbol, a.ref1, a.dist, None, a.ref2, a.angle, None, a.ref3, a.dihedral, None)
+        for a in zatoms
+    ]
     return format_zmatrix_text(plain, None)
 
 
-def format_zmatrix_variables(zatoms: List[ZAtom], variables: Optional[Dict[str, float]] = None) -> str:
+def format_zmatrix_variables(
+    zatoms: List[ZAtom], variables: Optional[Dict[str, float]] = None
+) -> str:
     """Z-matrix with a variable name for each coordinate and a 'Variables:' block with values.
     Coordinates that already have a variable keep it (shared variables stay shared); every
     other coordinate gets its own new variable."""
@@ -508,8 +564,18 @@ def format_zmatrix_variables(zatoms: List[ZAtom], variables: Optional[Dict[str, 
                 return nm
 
     for i, a in enumerate(zatoms):
-        b = ZAtom(a.symbol, a.ref1, a.dist, a.dist_var, a.ref2, a.angle, a.angle_var,
-                  a.ref3, a.dihedral, a.dihedral_var)
+        b = ZAtom(
+            a.symbol,
+            a.ref1,
+            a.dist,
+            a.dist_var,
+            a.ref2,
+            a.angle,
+            a.angle_var,
+            a.ref3,
+            a.dihedral,
+            a.dihedral_var,
+        )
         nfields = min(i, 3)
         for k, (val_attr, var_attr) in enumerate(_FIELDS[:nfields]):
             base, _sgn = _split_var(getattr(b, var_attr))
@@ -553,8 +619,13 @@ def sync_variables_from_atoms(zatoms: List[ZAtom], variables: Dict[str, float]) 
     return new_vars
 
 
-def assign_symmetric_variables(zatoms: List[ZAtom], tol_dist: float = 0.01, tol_ang: float = 0.5,
-                               include_angles: bool = True, include_dihedrals: bool = True) -> Dict[str, float]:
+def assign_symmetric_variables(
+    zatoms: List[ZAtom],
+    tol_dist: float = 0.01,
+    tol_ang: float = 0.5,
+    include_angles: bool = True,
+    include_dihedrals: bool = True,
+) -> Dict[str, float]:
     """
     Replace numbers with variables, sharing one variable among symmetry-equivalent coordinates
     (same atom types and same value within tolerance). E.g. in benzene all C-C bonds share R1,
@@ -586,7 +657,13 @@ def assign_symmetric_variables(zatoms: List[ZAtom], tol_dist: float = 0.01, tol_
         if i >= 1 and a.ref1 is not None and 0 <= a.ref1 < len(syms):
             key = tuple(sorted((syms[i], syms[a.ref1])))
             a.dist_var = find_or_create("dist", key, a.dist, tol_dist, False)
-        if i >= 2 and a.ref2 is not None and a.ref1 is not None and 0 <= a.ref2 < len(syms) and 0 <= a.ref1 < len(syms):
+        if (
+            i >= 2
+            and a.ref2 is not None
+            and a.ref1 is not None
+            and 0 <= a.ref2 < len(syms)
+            and 0 <= a.ref1 < len(syms)
+        ):
             if include_angles:
                 ends = sorted((syms[i], syms[a.ref2]))
                 key = (ends[0], syms[a.ref1], ends[1])
@@ -615,6 +692,7 @@ def _normalize_xyz_token(token: str) -> Optional[str]:
     into a canonical element symbol ('C', 'Cl', 'Fe', 'X'). Returns None if invalid.
     """
     from .elements import ELEMENT_DATA, normalize_symbol
+
     t = token.strip()
     if not t:
         return None
@@ -647,7 +725,9 @@ def _parse_xyz_float(token: str) -> float:
     return float(token.replace(",", ".").replace("D", "e").replace("d", "e"))
 
 
-def parse_xyz(filepath_or_content: str, is_path: Optional[bool] = None) -> Tuple[List[str], np.ndarray]:
+def parse_xyz(
+    filepath_or_content: str, is_path: Optional[bool] = None
+) -> Tuple[List[str], np.ndarray]:
     """
     Read a standard or headerless XYZ format molecule.
     Properly handles:
@@ -693,7 +773,7 @@ def parse_xyz(filepath_or_content: str, is_path: Optional[bool] = None) -> Tuple
 
     if n_atoms is not None:
         # Line `start_idx` is atom count; line `start_idx + 1` is comment line (even if blank!)
-        candidate_lines = raw_lines[start_idx + 2:]
+        candidate_lines = raw_lines[start_idx + 2 :]
     else:
         # Headerless XYZ (only atom coordinate lines)
         candidate_lines = raw_lines[start_idx:]
@@ -730,7 +810,9 @@ def parse_xyz(filepath_or_content: str, is_path: Optional[bool] = None) -> Tuple
     return symbols, np.array(coords, dtype=np.float64)
 
 
-def parse_multi_xyz(filepath_or_content: str, is_path: bool = True) -> Tuple[List[str], List[Tuple[str, np.ndarray]]]:
+def parse_multi_xyz(
+    filepath_or_content: str, is_path: bool = True
+) -> Tuple[List[str], List[Tuple[str, np.ndarray]]]:
     """
     Parse a multi-frame trajectory XYZ file into (symbols, [(comment, coords_array), ...]).
     Each frame contains an (N, 3) coordinate array.
@@ -787,7 +869,9 @@ def parse_multi_xyz(filepath_or_content: str, is_path: bool = True) -> Tuple[Lis
     return base_symbols, frames
 
 
-def write_xyz(filepath: str, symbols: List[str], coords: np.ndarray, comment: str = "Generated by AgyMol"):
+def write_xyz(
+    filepath: str, symbols: List[str], coords: np.ndarray, comment: str = "Generated by AgyMol"
+):
     """Export coordinates to XYZ file."""
     with open(filepath, "w") as f:
         f.write(f"{len(symbols)}\n")
@@ -796,7 +880,9 @@ def write_xyz(filepath: str, symbols: List[str], coords: np.ndarray, comment: st
             f.write(f"{sym:<4} {x:12.6f} {y:12.6f} {z:12.6f}\n")
 
 
-def parse_pdb(filepath_or_content: str, is_path: bool = True) -> Tuple[List[str], np.ndarray, List[Tuple[int, int]]]:
+def parse_pdb(
+    filepath_or_content: str, is_path: bool = True
+) -> Tuple[List[str], np.ndarray, List[Tuple[int, int]]]:
     """Parse a Protein Data Bank (PDB) file or string, returning (symbols, coords, bonds)."""
     from .elements import normalize_symbol
 
@@ -821,7 +907,7 @@ def parse_pdb(filepath_or_content: str, is_path: bool = True) -> Tuple[List[str]
             sym_str = line[76:78].strip() if len(line) >= 78 else ""
             if not sym_str:
                 raw_name = line[12:16].strip()
-                sym_str = re.sub(r'[^A-Za-z]', '', raw_name)
+                sym_str = re.sub(r"[^A-Za-z]", "", raw_name)
             sym = normalize_symbol(sym_str) or "C"
 
             try:
@@ -854,7 +940,11 @@ def parse_pdb(filepath_or_content: str, is_path: bool = True) -> Tuple[List[str]
             except ValueError:
                 continue
 
-    coords = np.array(coords_list, dtype=np.float64) if coords_list else np.empty((0, 3), dtype=np.float64)
+    coords = (
+        np.array(coords_list, dtype=np.float64)
+        if coords_list
+        else np.empty((0, 3), dtype=np.float64)
+    )
     return symbols, coords, sorted(list(bonds_set))
 
 
@@ -872,9 +962,9 @@ def write_pdb(
         "COMPND    MOL",
     ]
     for i, (sym, (x, y, z)) in enumerate(zip(symbols, coords)):
-        atom_name = f"{sym}{i+1}"[:4]
+        atom_name = f"{sym}{i + 1}"[:4]
         lines.append(
-            f"HETATM{i+1:5d} {atom_name:<4s} MOL A   1    {x:8.3f}{y:8.3f}{z:8.3f}  1.00  0.00          {sym:>2s}"
+            f"HETATM{i + 1:5d} {atom_name:<4s} MOL A   1    {x:8.3f}{y:8.3f}{z:8.3f}  1.00  0.00          {sym:>2s}"
         )
 
     if bonds:
@@ -952,7 +1042,11 @@ def parse_mol_sdf(
             pass
         idx += 1
 
-    coords = np.array(coords_list, dtype=np.float64) if coords_list else np.empty((0, 3), dtype=np.float64)
+    coords = (
+        np.array(coords_list, dtype=np.float64)
+        if coords_list
+        else np.empty((0, 3), dtype=np.float64)
+    )
     return symbols, coords, bonds, bond_orders
 
 
@@ -981,7 +1075,7 @@ def write_mol_sdf(
             order = 1
             if bond_orders:
                 order = bond_orders.get((min(a, b), max(a, b)), 1)
-            lines.append(f"{a+1:3d}{b+1:3d}{order:3d}  0  0  0  0")
+            lines.append(f"{a + 1:3d}{b + 1:3d}{order:3d}  0  0  0  0")
 
     lines.append("M  END")
     lines.append("$$$$\n")
@@ -1033,7 +1127,11 @@ def parse_mol2(
                 raw_sym = parts[5].split(".")[0] if len(parts) > 5 else parts[1]
                 # Filter out numbers from atom names (e.g. C1 -> C)
                 clean_sym = re.sub(r"[0-9]+", "", raw_sym).capitalize()
-                sym = normalize_symbol(clean_sym) if normalize_symbol(clean_sym) else (clean_sym[:2] if len(clean_sym) >= 2 else clean_sym)
+                sym = (
+                    normalize_symbol(clean_sym)
+                    if normalize_symbol(clean_sym)
+                    else (clean_sym[:2] if len(clean_sym) >= 2 else clean_sym)
+                )
                 try:
                     x, y, z = float(parts[2]), float(parts[3]), float(parts[4])
                     symbols.append(sym if sym else "C")
@@ -1061,7 +1159,11 @@ def parse_mol2(
                 except ValueError:
                     continue
 
-    coords = np.array(coords_list, dtype=np.float64) if coords_list else np.empty((0, 3), dtype=np.float64)
+    coords = (
+        np.array(coords_list, dtype=np.float64)
+        if coords_list
+        else np.empty((0, 3), dtype=np.float64)
+    )
     return symbols, coords, bonds, bond_orders
 
 
@@ -1087,9 +1189,11 @@ def write_mol2(
     ]
 
     for i, (sym, (x, y, z)) in enumerate(zip(symbols, coords)):
-        atom_name = f"{sym}{i+1}"
+        atom_name = f"{sym}{i + 1}"
         atom_type = sym
-        lines.append(f"{i+1:7d} {atom_name:<8s} {x:10.4f} {y:10.4f} {z:10.4f} {atom_type:<8s} 1 <1>       0.0000")
+        lines.append(
+            f"{i + 1:7d} {atom_name:<8s} {x:10.4f} {y:10.4f} {z:10.4f} {atom_type:<8s} 1 <1>       0.0000"
+        )
 
     if bonds:
         lines.append("@<TRIPOS>BOND")
@@ -1098,7 +1202,7 @@ def write_mol2(
             if bond_orders:
                 order = bond_orders.get((min(a, b), max(a, b)), 1)
             btype_str = str(order) if order in (1, 2, 3) else "1"
-            lines.append(f"{bond_idx+1:6d} {a+1:5d} {b+1:5d} {btype_str:>4s}")
+            lines.append(f"{bond_idx + 1:6d} {a + 1:5d} {b + 1:5d} {btype_str:>4s}")
 
     lines.append("")
     with open(filepath, "w", encoding="utf-8") as f:
@@ -1122,7 +1226,7 @@ def parse_cif(
 
     # Helper to strip ESD parentheses: e.g. "10.234(5)" -> 10.234
     def _clean_num(val_str: str) -> float:
-        cleaned = re.sub(r'\([0-9]+\)', '', val_str.strip())
+        cleaned = re.sub(r"\([0-9]+\)", "", val_str.strip())
         return float(cleaned)
 
     # 1. Parse unit cell dimensions
@@ -1161,15 +1265,18 @@ def parse_cif(
     if abs(sin_g) < 1e-6:
         sin_g = 1e-6
 
-    term = 1.0 - cos_a ** 2 - cos_b ** 2 - cos_g ** 2 + 2.0 * cos_a * cos_b * cos_g
+    term = 1.0 - cos_a**2 - cos_b**2 - cos_g**2 + 2.0 * cos_a * cos_b * cos_g
     v_norm = math.sqrt(max(0.0, term))
     vol = a * b * c * v_norm
 
-    m_frac_to_cart = np.array([
-        [a, b * cos_g, c * cos_b],
-        [0.0, b * sin_g, c * (cos_a - cos_b * cos_g) / sin_g],
-        [0.0, 0.0, vol / (a * b * sin_g) if (a * b * sin_g) != 0 else c],
-    ], dtype=np.float64)
+    m_frac_to_cart = np.array(
+        [
+            [a, b * cos_g, c * cos_b],
+            [0.0, b * sin_g, c * (cos_a - cos_b * cos_g) / sin_g],
+            [0.0, 0.0, vol / (a * b * sin_g) if (a * b * sin_g) != 0 else c],
+        ],
+        dtype=np.float64,
+    )
 
     # 3. Locate loop_ containing _atom_site_
     lines = text.splitlines()
@@ -1216,7 +1323,12 @@ def parse_cif(
 
                 while idx < len(lines):
                     row = lines[idx].strip()
-                    if not row or row.startswith("loop_") or row.startswith("_") or row.startswith("#"):
+                    if (
+                        not row
+                        or row.startswith("loop_")
+                        or row.startswith("_")
+                        or row.startswith("#")
+                    ):
                         break
                     parts = row.split()
                     if len(parts) >= len(headers):
@@ -1225,7 +1337,7 @@ def parse_cif(
                             raw_sym = parts[col_type]
                         elif 0 <= col_label < len(parts):
                             raw_sym = parts[col_label]
-                        clean_sym = re.sub(r'[^A-Za-z]', '', raw_sym)
+                        clean_sym = re.sub(r"[^A-Za-z]", "", raw_sym)
                         norm_sym = normalize_symbol(clean_sym) or "C"
 
                         try:
@@ -1250,7 +1362,11 @@ def parse_cif(
                 break
         idx += 1
 
-    coords = np.array(coords_list, dtype=np.float64) if coords_list else np.empty((0, 3), dtype=np.float64)
+    coords = (
+        np.array(coords_list, dtype=np.float64)
+        if coords_list
+        else np.empty((0, 3), dtype=np.float64)
+    )
     return symbols, coords, cell
 
 
@@ -1292,15 +1408,18 @@ def format_cif_text(
     if abs(sin_g) < 1e-6:
         sin_g = 1e-6
 
-    term = 1.0 - cos_a ** 2 - cos_b ** 2 - cos_g ** 2 + 2.0 * cos_a * cos_b * cos_g
+    term = 1.0 - cos_a**2 - cos_b**2 - cos_g**2 + 2.0 * cos_a * cos_b * cos_g
     v_norm = math.sqrt(max(0.0, term))
     vol = a * b * c * v_norm
 
-    m_frac_to_cart = np.array([
-        [a, b * cos_g, c * cos_b],
-        [0.0, b * sin_g, c * (cos_a - cos_b * cos_g) / sin_g],
-        [0.0, 0.0, vol / (a * b * sin_g) if (a * b * sin_g) != 0 else c],
-    ], dtype=np.float64)
+    m_frac_to_cart = np.array(
+        [
+            [a, b * cos_g, c * cos_b],
+            [0.0, b * sin_g, c * (cos_a - cos_b * cos_g) / sin_g],
+            [0.0, 0.0, vol / (a * b * sin_g) if (a * b * sin_g) != 0 else c],
+        ],
+        dtype=np.float64,
+    )
 
     # Invert to convert Cart -> Frac
     try:
@@ -1334,7 +1453,9 @@ def format_cif_text(
         frac = m_cart_to_frac @ pos
         # Wrap or keep fractional
         lbl = f"{sym}{i + 1}"
-        lines.append(f"  {lbl:<6s} {sym:<3s} {frac[0]:12.6f} {frac[1]:12.6f} {frac[2]:12.6f}   1.0000")
+        lines.append(
+            f"  {lbl:<6s} {sym:<3s} {frac[0]:12.6f} {frac[1]:12.6f} {frac[2]:12.6f}   1.0000"
+        )
 
     lines.append("")
     return "\n".join(lines)
@@ -1351,6 +1472,3 @@ def write_cif_file(
     txt = format_cif_text(symbols, coords, cell=cell, data_name=data_name)
     with open(path, "w", encoding="utf-8") as f:
         f.write(txt)
-
-
-

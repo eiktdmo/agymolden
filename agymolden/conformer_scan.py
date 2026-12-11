@@ -61,16 +61,16 @@ def run_dihedral_rotor_scan(
         raise ValueError("Four distinct valid atom indices are required for a dihedral scan.")
 
     explicit_bonds = (
-        list(bonds)
-        if bonds is not None
-        else detect_connectivity(symbols, coords, strict=False)
+        list(bonds) if bonds is not None else detect_connectivity(symbols, coords, strict=False)
     )
     steps = max(2, int(n_steps))
     d_step = float(step_deg) if step_deg is not None else (360.0 / steps)
 
     base_frozen = set(frozen_indices or set()) | {i1, i2, i3, i4}
     curr_coords = np.array(coords, dtype=np.float64, copy=True)
-    start_dih = calculate_dihedral(curr_coords[i1], curr_coords[i2], curr_coords[i3], curr_coords[i4])
+    start_dih = calculate_dihedral(
+        curr_coords[i1], curr_coords[i2], curr_coords[i3], curr_coords[i4]
+    )
 
     raw_points: List[Tuple[float, float, np.ndarray]] = []
     for s in range(steps):

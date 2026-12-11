@@ -47,8 +47,14 @@ class ESP2DContourDialog(QtWidgets.QDialog):
                 self._load_wavefunction()
             except ImportError as exc:
                 from .multiwfn_analysis import friendly_error_text
-                if not (os.environ.get("PYTEST_CURRENT_TEST") or os.environ.get("QT_QPA_PLATFORM") == "offscreen"):
-                    QtWidgets.QMessageBox.warning(parent, "PySCF Required", friendly_error_text(exc))
+
+                if not (
+                    os.environ.get("PYTEST_CURRENT_TEST")
+                    or os.environ.get("QT_QPA_PLATFORM") == "offscreen"
+                ):
+                    QtWidgets.QMessageBox.warning(
+                        parent, "PySCF Required", friendly_error_text(exc)
+                    )
                 self.molden_path = None
         self._init_ui()
         if getattr(self, "_initial_property", "ESP") != "ESP":
@@ -65,7 +71,11 @@ class ESP2DContourDialog(QtWidgets.QDialog):
         res = _load_pyscf_molden(self.molden_path)
         self.mol = res[0]
         mo_coeff = np.asarray(res[2])
-        mo_occ = np.asarray(res[3]) if len(res) > 3 and res[3] is not None else np.zeros(mo_coeff.shape[-1])
+        mo_occ = (
+            np.asarray(res[3])
+            if len(res) > 3 and res[3] is not None
+            else np.zeros(mo_coeff.shape[-1])
+        )
         if mo_coeff.ndim == 3:
             self.dm = np.sum([c @ np.diag(occ) @ c.T for c, occ in zip(mo_coeff, mo_occ)], axis=0)
         else:
@@ -114,17 +124,19 @@ class ESP2DContourDialog(QtWidgets.QDialog):
             coords = np.zeros((1, 3))
         stds = np.std(coords, axis=0) if len(coords) > 1 else np.zeros(3)
         if stds[1] < stds[0] and stds[1] < stds[2]:
-            self.combo_plane.setCurrentIndex(0) # XZ
+            self.combo_plane.setCurrentIndex(0)  # XZ
         elif stds[2] < stds[0] and stds[2] < stds[1]:
-            self.combo_plane.setCurrentIndex(1) # XY
+            self.combo_plane.setCurrentIndex(1)  # XY
         else:
-            self.combo_plane.setCurrentIndex(2) # YZ
+            self.combo_plane.setCurrentIndex(2)  # YZ
         self.combo_plane.currentIndexChanged.connect(self._on_plane_changed)
         p_form.addRow("Slice Plane:", self.combo_plane)
 
         self.edit_plane_atoms = QtWidgets.QLineEdit("1, 2, 3")
         self.edit_plane_atoms.setPlaceholderText("e.g. 1, 2, 3")
-        self.edit_plane_atoms.setToolTip("Enter 3 non-collinear 1-based atom indices defining the slice plane")
+        self.edit_plane_atoms.setToolTip(
+            "Enter 3 non-collinear 1-based atom indices defining the slice plane"
+        )
         self.edit_plane_atoms.setVisible(False)
         self.edit_plane_atoms.editingFinished.connect(self._recompute_and_plot)
         self.lbl_plane_atoms = QtWidgets.QLabel("Plane Atoms:")
@@ -141,7 +153,12 @@ class ESP2DContourDialog(QtWidgets.QDialog):
         self.slider_offset.setRange(-150, 150)
         self.slider_offset.setValue(0)
         self.slider_offset.valueChanged.connect(lambda v: self.spin_offset.setValue(v / 10.0))
-        self.spin_offset.valueChanged.connect(lambda v: (self.slider_offset.setValue(int(round(v * 10.0))), self._recompute_and_plot()))
+        self.spin_offset.valueChanged.connect(
+            lambda v: (
+                self.slider_offset.setValue(int(round(v * 10.0))),
+                self._recompute_and_plot(),
+            )
+        )
 
         offset_layout = QtWidgets.QHBoxLayout()
         offset_layout.addWidget(self.slider_offset, stretch=1)
@@ -157,7 +174,9 @@ class ESP2DContourDialog(QtWidgets.QDialog):
         self.slider_grid_pts.setRange(40, 200)
         self.slider_grid_pts.setValue(80)
         self.slider_grid_pts.valueChanged.connect(self.spin_grid_pts.setValue)
-        self.spin_grid_pts.valueChanged.connect(lambda v: (self.slider_grid_pts.setValue(v), self._recompute_and_plot()))
+        self.spin_grid_pts.valueChanged.connect(
+            lambda v: (self.slider_grid_pts.setValue(v), self._recompute_and_plot())
+        )
 
         res_layout = QtWidgets.QHBoxLayout()
         res_layout.addWidget(self.slider_grid_pts, stretch=1)
@@ -174,8 +193,15 @@ class ESP2DContourDialog(QtWidgets.QDialog):
         self.slider_box_margin = QtWidgets.QSlider(QtCore.Qt.Orientation.Horizontal)
         self.slider_box_margin.setRange(10, 150)
         self.slider_box_margin.setValue(42)
-        self.slider_box_margin.valueChanged.connect(lambda v: self.spin_box_margin.setValue(v / 10.0))
-        self.spin_box_margin.valueChanged.connect(lambda v: (self.slider_box_margin.setValue(int(round(v * 10.0))), self._recompute_and_plot()))
+        self.slider_box_margin.valueChanged.connect(
+            lambda v: self.spin_box_margin.setValue(v / 10.0)
+        )
+        self.spin_box_margin.valueChanged.connect(
+            lambda v: (
+                self.slider_box_margin.setValue(int(round(v * 10.0))),
+                self._recompute_and_plot(),
+            )
+        )
 
         margin_layout = QtWidgets.QHBoxLayout()
         margin_layout.addWidget(self.slider_box_margin, stretch=1)
@@ -190,7 +216,17 @@ class ESP2DContourDialog(QtWidgets.QDialog):
         s_form.setSpacing(8)
 
         self.combo_cmap = QtWidgets.QComboBox()
-        for cm in ["bwr_r", "RdBu_r", "coolwarm_r", "bwr", "coolwarm", "viridis", "plasma", "Spectral_r", "seismic"]:
+        for cm in [
+            "bwr_r",
+            "RdBu_r",
+            "coolwarm_r",
+            "bwr",
+            "coolwarm",
+            "viridis",
+            "plasma",
+            "Spectral_r",
+            "seismic",
+        ]:
             self.combo_cmap.addItem(cm)
         self.combo_cmap.currentIndexChanged.connect(self._recompute_and_plot)
         s_form.addRow("Colormap:", self.combo_cmap)
@@ -206,7 +242,12 @@ class ESP2DContourDialog(QtWidgets.QDialog):
         self.slider_range.setRange(5, 500)
         self.slider_range.setValue(50)
         self.slider_range.valueChanged.connect(lambda v: self.spin_range.setValue(v / 1000.0))
-        self.spin_range.valueChanged.connect(lambda v: (self.slider_range.setValue(int(round(v * 1000.0))), self._recompute_and_plot()))
+        self.spin_range.valueChanged.connect(
+            lambda v: (
+                self.slider_range.setValue(int(round(v * 1000.0))),
+                self._recompute_and_plot(),
+            )
+        )
 
         range_layout = QtWidgets.QHBoxLayout()
         range_layout.addWidget(self.slider_range, stretch=1)
@@ -221,7 +262,9 @@ class ESP2DContourDialog(QtWidgets.QDialog):
         self.slider_levels.setRange(10, 80)
         self.slider_levels.setValue(32)
         self.slider_levels.valueChanged.connect(self.spin_levels.setValue)
-        self.spin_levels.valueChanged.connect(lambda v: (self.slider_levels.setValue(v), self._recompute_and_plot()))
+        self.spin_levels.valueChanged.connect(
+            lambda v: (self.slider_levels.setValue(v), self._recompute_and_plot())
+        )
 
         levels_layout = QtWidgets.QHBoxLayout()
         levels_layout.addWidget(self.slider_levels, stretch=1)
@@ -242,7 +285,9 @@ class ESP2DContourDialog(QtWidgets.QDialog):
         ctrl_layout.addStretch()
 
         btn_save = QtWidgets.QPushButton("💾 Save 2D Figure (PNG/PDF)...")
-        btn_save.setStyleSheet("background-color: #2563eb; color: #fff; font-weight: bold; padding: 7px;")
+        btn_save.setStyleSheet(
+            "background-color: #2563eb; color: #fff; font-weight: bold; padding: 7px;"
+        )
         btn_save.clicked.connect(self._on_save_figure)
         ctrl_layout.addWidget(btn_save)
 
@@ -258,7 +303,11 @@ class ESP2DContourDialog(QtWidgets.QDialog):
         plot_layout.setContentsMargins(0, 0, 0, 0)
 
         self.figure = Figure(figsize=(7, 6), dpi=100)
-        is_white = self.parent() and getattr(self.parent(), "viewer", None) and getattr(self.parent().viewer, "bg_color_mode", "") == "white"
+        is_white = (
+            self.parent()
+            and getattr(self.parent(), "viewer", None)
+            and getattr(self.parent().viewer, "bg_color_mode", "") == "white"
+        )
         self.figure.patch.set_facecolor("#ffffff" if is_white else "#1e293b")
         self.canvas = FigureCanvas(self.figure)
         self.toolbar = NavigationToolbar(self.canvas, plot_widget)
@@ -297,7 +346,7 @@ class ESP2DContourDialog(QtWidgets.QDialog):
         self._recompute_and_plot()
 
     def _on_plane_changed(self):
-        is_custom = (self.combo_plane.currentData() == "CUSTOM3")
+        is_custom = self.combo_plane.currentData() == "CUSTOM3"
         if hasattr(self, "edit_plane_atoms"):
             self.edit_plane_atoms.setVisible(is_custom)
         if hasattr(self, "lbl_plane_atoms"):
@@ -349,12 +398,15 @@ class ESP2DContourDialog(QtWidgets.QDialog):
                 # Wavefunction ESP mode
                 coords_bohr = self.mol.atom_coords()
                 offset_bohr = float(self.spin_offset.value()) * ANGSTROM_TO_BOHR
-                pad_bohr = float(self.spin_box_margin.value()) if hasattr(self, "spin_box_margin") else 4.2
+                pad_bohr = (
+                    float(self.spin_box_margin.value()) if hasattr(self, "spin_box_margin") else 4.2
+                )
                 n_pts = self.spin_grid_pts.value()
 
                 if plane_mode == "CUSTOM3":
                     custom_frame = self._compute_custom_plane_frame(
-                        coords_bohr, self.edit_plane_atoms.text() if hasattr(self, "edit_plane_atoms") else ""
+                        coords_bohr,
+                        self.edit_plane_atoms.text() if hasattr(self, "edit_plane_atoms") else "",
                     )
                     if custom_frame is None:
                         plane_mode = "XZ"
@@ -410,13 +462,14 @@ class ESP2DContourDialog(QtWidgets.QDialog):
                     chunk = 4000
                     v_elec = np.empty(len(pts), dtype=np.float64)
                     for i in range(0, len(pts), chunk):
-                        ints = self.mol.intor("int1e_grids", grids=pts[i:i + chunk])
-                        v_elec[i:i + chunk] = np.einsum("gij,ij->g", ints, self.dm)
+                        ints = self.mol.intor("int1e_grids", grids=pts[i : i + chunk])
+                        v_elec[i : i + chunk] = np.einsum("gij,ij->g", ints, self.dm)
                     v_2d = (v_nuc - v_elec).reshape((n_pts, n_pts))
                 elif selected_prop == "RHO":
                     prop_title = "Electron Density (ρ)"
                     val_unit = "e / Bohr³"
                     from pyscf.dft import numint
+
                     ao = numint.eval_ao(self.mol, pts, deriv=0)
                     rho = numint.eval_rho(self.mol, ao, self.dm, xctype="LDA")
                     v_2d = rho.reshape((n_pts, n_pts))
@@ -424,6 +477,7 @@ class ESP2DContourDialog(QtWidgets.QDialog):
                     prop_title = "Laplacian of Density (∇²ρ)"
                     val_unit = "a.u."
                     from pyscf.dft import numint
+
                     ao = numint.eval_ao(self.mol, pts, deriv=2)
                     rho_mgga = numint.eval_rho(self.mol, ao, self.dm, xctype="MGGA")
                     # rho_mgga[5] is the exact laplacian of electron density
@@ -432,11 +486,12 @@ class ESP2DContourDialog(QtWidgets.QDialog):
                     prop_title = "Reduced Density Gradient (RDG)"
                     val_unit = "dimensionless"
                     from pyscf.dft import numint
+
                     ao = numint.eval_ao(self.mol, pts, deriv=1)
                     rho_gga = numint.eval_rho(self.mol, ao, self.dm, xctype="GGA")
                     norm_grad = np.linalg.norm(rho_gga[1:4], axis=0)
-                    cf = 2.0 * (3.0 * np.pi**2)**(1.0 / 3.0)
-                    rdg = norm_grad / (cf * np.maximum(rho_gga[0], 1e-12)**(4.0 / 3.0))
+                    cf = 2.0 * (3.0 * np.pi**2) ** (1.0 / 3.0)
+                    rdg = norm_grad / (cf * np.maximum(rho_gga[0], 1e-12) ** (4.0 / 3.0))
                     v_2d = rdg.reshape((n_pts, n_pts))
                 else:
                     v_2d = np.zeros((n_pts, n_pts))
@@ -453,11 +508,13 @@ class ESP2DContourDialog(QtWidgets.QDialog):
 
                 # Bounding box of the 3D grid
                 box_min = vol.origin
-                box_max = vol.origin + np.array([
-                    vol.voxels_x * vol.step_x[0],
-                    vol.voxels_y * vol.step_y[1],
-                    vol.voxels_z * vol.step_z[2]
-                ])
+                box_max = vol.origin + np.array(
+                    [
+                        vol.voxels_x * vol.step_x[0],
+                        vol.voxels_y * vol.step_y[1],
+                        vol.voxels_z * vol.step_z[2],
+                    ]
+                )
                 center_n = 0.5 * (box_min[n_ax] + box_max[n_ax])
                 slice_pos_ang = center_n + float(self.spin_offset.value())
 
@@ -468,7 +525,9 @@ class ESP2DContourDialog(QtWidgets.QDialog):
                 # Trilinear interpolation on 3D grid
                 norm_u = (U_mesh - vol.origin[u_ax]) / max(1e-5, (box_max[u_ax] - box_min[u_ax]))
                 norm_v = (V_mesh - vol.origin[v_ax]) / max(1e-5, (box_max[v_ax] - box_min[v_ax]))
-                norm_n = (slice_pos_ang - vol.origin[n_ax]) / max(1e-5, (box_max[n_ax] - box_min[n_ax]))
+                norm_n = (slice_pos_ang - vol.origin[n_ax]) / max(
+                    1e-5, (box_max[n_ax] - box_min[n_ax])
+                )
 
                 dims = np.array([vol.voxels_x, vol.voxels_y, vol.voxels_z])
                 idx_n = np.clip(int(norm_n * (dims[n_ax] - 1)), 0, dims[n_ax] - 1)
@@ -488,7 +547,10 @@ class ESP2DContourDialog(QtWidgets.QDialog):
                     v_src = np.linspace(box_min[1], box_max[1], vol.voxels_y)
 
                 from scipy.interpolate import RegularGridInterpolator
-                interp = RegularGridInterpolator((u_src, v_src), raw_slice, bounds_error=False, fill_value=0.0)
+
+                interp = RegularGridInterpolator(
+                    (u_src, v_src), raw_slice, bounds_error=False, fill_value=0.0
+                )
                 eval_pts = np.stack([U_mesh.ravel(), V_mesh.ravel()], axis=-1)
                 v_2d = interp(eval_pts).reshape((n_pts, n_pts))
 
@@ -500,7 +562,11 @@ class ESP2DContourDialog(QtWidgets.QDialog):
             # Plot onto Matplotlib Figure
             self.figure.clear()
             ax = self.figure.add_subplot(111)
-            is_white = self.parent() and getattr(self.parent(), "viewer", None) and getattr(self.parent().viewer, "bg_color_mode", "") == "white"
+            is_white = (
+                self.parent()
+                and getattr(self.parent(), "viewer", None)
+                and getattr(self.parent().viewer, "bg_color_mode", "") == "white"
+            )
             ax.set_facecolor("#f8fafc" if is_white else "#0f172a")
 
             lim = float(self.spin_range.value())
@@ -514,21 +580,26 @@ class ESP2DContourDialog(QtWidgets.QDialog):
                 levels = np.linspace(-lim, lim, n_levels)
             cmap_name = self.combo_cmap.currentText()
 
-            cp = ax.contourf(
-                u_ang, v_ang, v_2d.T,
-                levels=levels, cmap=cmap_name, extend="both"
-            )
+            cp = ax.contourf(u_ang, v_ang, v_2d.T, levels=levels, cmap=cmap_name, extend="both")
             if self.chk_lines.isChecked():
                 ax.contour(
-                    u_ang, v_ang, v_2d.T,
-                    levels=levels[::max(1, len(levels) // 10)],
-                    colors="#334155", linewidths=0.6, alpha=0.7
+                    u_ang,
+                    v_ang,
+                    v_2d.T,
+                    levels=levels[:: max(1, len(levels) // 10)],
+                    colors="#334155",
+                    linewidths=0.6,
+                    alpha=0.7,
                 )
                 if np.min(v_2d) <= 0.0 <= np.max(v_2d):
                     ax.contour(
-                        u_ang, v_ang, v_2d.T,
+                        u_ang,
+                        v_ang,
+                        v_2d.T,
                         levels=[0.0],
-                        colors="#ffffff", linewidths=1.2, linestyles="dashed"
+                        colors="#ffffff",
+                        linewidths=1.2,
+                        linestyles="dashed",
                     )
 
             # Draw atom projections
@@ -544,25 +615,70 @@ class ESP2DContourDialog(QtWidgets.QDialog):
                         at_u, at_v = float(proj_u[idx_a]), float(proj_v[idx_a])
                         dist_from_plane = abs(float(proj_n[idx_a]) - offset_ang)
                         alpha = max(0.25, min(1.0, 1.0 - (dist_from_plane / 2.0)))
-                        ax.scatter([at_u], [at_v], color="#f8fafc", s=60, edgecolors="#0f172a", linewidth=1.2, alpha=alpha, zorder=6)
-                        ax.text(at_u + 0.12, at_v + 0.12, sym, color="#f8fafc", fontsize=9, fontweight="bold", alpha=alpha, zorder=7)
+                        ax.scatter(
+                            [at_u],
+                            [at_v],
+                            color="#f8fafc",
+                            s=60,
+                            edgecolors="#0f172a",
+                            linewidth=1.2,
+                            alpha=alpha,
+                            zorder=6,
+                        )
+                        ax.text(
+                            at_u + 0.12,
+                            at_v + 0.12,
+                            sym,
+                            color="#f8fafc",
+                            fontsize=9,
+                            fontweight="bold",
+                            alpha=alpha,
+                            zorder=7,
+                        )
                 else:
                     for sym, cat in zip(atom_symbols, atom_coords_ang):
                         at_u = cat[u_ax]
                         at_v = cat[v_ax]
                         dist_from_plane = abs(cat[n_ax] - slice_pos_ang)
                         alpha = max(0.25, min(1.0, 1.0 - (dist_from_plane / 2.0)))
-                        ax.scatter([at_u], [at_v], color="#f8fafc", s=60, edgecolors="#0f172a", linewidth=1.2, alpha=alpha, zorder=6)
-                        ax.text(at_u + 0.12, at_v + 0.12, sym, color="#f8fafc", fontsize=9, fontweight="bold", alpha=alpha, zorder=7)
+                        ax.scatter(
+                            [at_u],
+                            [at_v],
+                            color="#f8fafc",
+                            s=60,
+                            edgecolors="#0f172a",
+                            linewidth=1.2,
+                            alpha=alpha,
+                            zorder=6,
+                        )
+                        ax.text(
+                            at_u + 0.12,
+                            at_v + 0.12,
+                            sym,
+                            color="#f8fafc",
+                            fontsize=9,
+                            fontweight="bold",
+                            alpha=alpha,
+                            zorder=7,
+                        )
 
-            axis_labels = {"XY": ("X (Å)", "Y (Å)"), "XZ": ("X (Å)", "Z (Å)"), "YZ": ("Y (Å)", "Z (Å)")}
+            axis_labels = {
+                "XY": ("X (Å)", "Y (Å)"),
+                "XZ": ("X (Å)", "Z (Å)"),
+                "YZ": ("Y (Å)", "Z (Å)"),
+            }
             lx, ly = axis_labels.get(plane_mode, ("U (Å)", "V (Å)"))
             text_color = "#0f172a" if is_white else "#f8fafc"
             tick_color = "#475569" if is_white else "#cbd5e1"
             spine_color = "#cbd5e1" if is_white else "#475569"
             ax.set_xlabel(lx, color=text_color, fontsize=10)
             ax.set_ylabel(ly, color=text_color, fontsize=10)
-            ax.set_title(f"2D {prop_title} ({plane_mode} Plane, Offset: {self.spin_offset.value():+.2f} Å)", color="#2563eb" if is_white else "#38bdf8", fontsize=11, fontweight="bold")
+            ax.set_title(
+                f"2D {prop_title} ({plane_mode} Plane, Offset: {self.spin_offset.value():+.2f} Å)",
+                color="#2563eb" if is_white else "#38bdf8",
+                fontsize=11,
+                fontweight="bold",
+            )
             ax.tick_params(colors=tick_color)
             for spine in ax.spines.values():
                 spine.set_color(spine_color)
@@ -582,8 +698,15 @@ class ESP2DContourDialog(QtWidgets.QDialog):
         plane = (self.combo_plane.currentData() or "slice").lower()
         default_name = f"{prop}_2d_{plane}_slice.png"
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Save 2D Contour Figure", default_name, "PNG Image (*.png);;PDF Vector File (*.pdf);;SVG Image (*.svg)"
+            self,
+            "Save 2D Contour Figure",
+            default_name,
+            "PNG Image (*.png);;PDF Vector File (*.pdf);;SVG Image (*.svg)",
         )
         if path:
-            self.figure.savefig(path, dpi=300, facecolor=self.figure.get_facecolor(), bbox_inches="tight")
-            QtWidgets.QMessageBox.information(self, "Figure Saved", f"Exported 2D contour map to:\n{path}")
+            self.figure.savefig(
+                path, dpi=300, facecolor=self.figure.get_facecolor(), bbox_inches="tight"
+            )
+            QtWidgets.QMessageBox.information(
+                self, "Figure Saved", f"Exported 2D contour map to:\n{path}"
+            )

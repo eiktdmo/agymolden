@@ -34,9 +34,13 @@ class EDADialog(QtWidgets.QDialog):
         layout.setSpacing(10)
 
         header = QtWidgets.QFrame()
-        header.setStyleSheet("background-color: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px;")
+        header.setStyleSheet(
+            "background-color: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px;"
+        )
         h_lay = QtWidgets.QVBoxLayout(header)
-        h_title = QtWidgets.QLabel("<b>Energy Decomposition Analysis (EDA) & SAPT Interaction Inspector</b>")
+        h_title = QtWidgets.QLabel(
+            "<b>Energy Decomposition Analysis (EDA) & SAPT Interaction Inspector</b>"
+        )
         h_title.setStyleSheet("font-size: 14px; color: #38bdf8;")
         h_desc = QtWidgets.QLabel(
             "Decomposes intermolecular interaction energies (ΔE_int) into physical terms: "
@@ -65,13 +69,17 @@ class EDADialog(QtWidgets.QDialog):
         # Plot Canvas
         self.fig = Figure(facecolor="#0f172a")
         self.canvas = FigureCanvas(self.fig)
-        self.canvas.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Expanding)
+        self.canvas.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Expanding
+        )
         layout.addWidget(self.canvas)
 
         # Summary Breakdown Text
         self.txt_summary = QtWidgets.QTextBrowser()
         self.txt_summary.setFixedHeight(110)
-        self.txt_summary.setStyleSheet("background-color: #090d16; color: #e2e8f0; font-family: monospace; font-size: 12px;")
+        self.txt_summary.setStyleSheet(
+            "background-color: #090d16; color: #e2e8f0; font-family: monospace; font-size: 12px;"
+        )
         layout.addWidget(self.txt_summary)
 
         # Close button
@@ -105,7 +113,9 @@ class EDADialog(QtWidgets.QDialog):
                 self._render_eda(res)
             else:
                 QtWidgets.QMessageBox.warning(
-                    self, "EDA Parse Warning", "Could not locate ALMO-EDA or Psi4 SAPT energy blocks in file."
+                    self,
+                    "EDA Parse Warning",
+                    "Could not locate ALMO-EDA or Psi4 SAPT energy blocks in file.",
                 )
         except Exception as e:
             QtWidgets.QMessageBox.critical(self, "Read Error", str(e))
@@ -125,7 +135,9 @@ class EDADialog(QtWidgets.QDialog):
         values = [res.elstat_kcal, res.pauli_kcal, res.orb_kcal, res.disp_kcal, res.total_int_kcal]
         colors = ["#38bdf8", "#f43f5e", "#22c55e", "#a855f7", "#facc15"]
 
-        bars = ax.bar(categories, values, color=colors, width=0.55, edgecolor="#0f172a", linewidth=1.5)
+        bars = ax.bar(
+            categories, values, color=colors, width=0.55, edgecolor="#0f172a", linewidth=1.5
+        )
         ax.axhline(0, color="#64748b", linestyle="--", linewidth=1.0)
 
         # Label values on top of bars
@@ -143,7 +155,9 @@ class EDADialog(QtWidgets.QDialog):
             )
 
         ax.set_ylabel("Energy Contribution (kcal/mol)", color="#cbd5e1", fontsize=10)
-        ax.set_title(f"Energy Decomposition: {res.method}", color="#f8fafc", fontsize=12, fontweight="bold")
+        ax.set_title(
+            f"Energy Decomposition: {res.method}", color="#f8fafc", fontsize=12, fontweight="bold"
+        )
         ax.tick_params(colors="#94a3b8", labelsize=9)
         for spine in ax.spines.values():
             spine.set_color("#475569")

@@ -102,7 +102,9 @@ def test_pbc_sterics_workflow_and_homo_lumo_handlers(app):
     mw.coords = coords
 
     # 1. StericDescriptorsDialog
-    dlg_steric = StericDescriptorsDialog(parent=mw, symbols=["O", "H", "H"], coords=coords, center_idx=0, attached_idx=1)
+    dlg_steric = StericDescriptorsDialog(
+        parent=mw, symbols=["O", "H", "H"], coords=coords, center_idx=0, attached_idx=1
+    )
     assert "PERCENT BURIED VOLUME" in dlg_steric.txt_out.toPlainText()
     dlg_steric.close()
 

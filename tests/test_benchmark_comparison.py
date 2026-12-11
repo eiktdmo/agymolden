@@ -10,7 +10,9 @@ from agymolden.dialog_benchmark import BenchmarkComparisonDialog, BenchmarkEntry
 
 @pytest.fixture
 def example_log():
-    p = os.path.join(os.path.dirname(__file__), "..", "examples", "AgyMolden_generated_calculation.log")
+    p = os.path.join(
+        os.path.dirname(__file__), "..", "examples", "AgyMolden_generated_calculation.log"
+    )
     if not os.path.isfile(p):
         pytest.skip("example calculation log not found")
     return p

@@ -138,7 +138,9 @@ class SketchCanvas2D(QtWidgets.QWidget):
         if not symbols or len(coords) == 0:
             return False
 
-        heavy_indices = [i for i, s in enumerate(symbols) if s != "H"] if strip_h else list(range(len(symbols)))
+        heavy_indices = (
+            [i for i, s in enumerate(symbols) if s != "H"] if strip_h else list(range(len(symbols)))
+        )
         if not heavy_indices:
             heavy_indices = list(range(len(symbols)))
         idx_map = {old_i: new_i for new_i, old_i in enumerate(heavy_indices)}
@@ -171,7 +173,12 @@ class SketchCanvas2D(QtWidgets.QWidget):
             mol = rwmol.GetMol()
             AllChem.Compute2DCoords(mol)
             conf = mol.GetConformer()
-            coords_2d = np.array([[conf.GetAtomPosition(i).x, -conf.GetAtomPosition(i).y] for i in range(len(sub_syms))])
+            coords_2d = np.array(
+                [
+                    [conf.GetAtomPosition(i).x, -conf.GetAtomPosition(i).y]
+                    for i in range(len(sub_syms))
+                ]
+            )
         except Exception:
             coords_2d = None
 
@@ -195,7 +202,11 @@ class SketchCanvas2D(QtWidgets.QWidget):
 
         self.push_undo_state()
         self.atoms = [
-            SketchAtom2D(x=float(cx + coords_2d[i, 0] * scale), y=float(cy + coords_2d[i, 1] * scale), symbol=sub_syms[i])
+            SketchAtom2D(
+                x=float(cx + coords_2d[i, 0] * scale),
+                y=float(cy + coords_2d[i, 1] * scale),
+                symbol=sub_syms[i],
+            )
             for i in range(len(sub_syms))
         ]
         self.bonds = [SketchBond2D(atom1=u, atom2=v, order=order) for u, v, order in sub_bonds]
@@ -208,7 +219,7 @@ class SketchCanvas2D(QtWidgets.QWidget):
     def keyPressEvent(self, event: QtGui.QKeyEvent):
         key = event.key()
         mod = event.modifiers()
-        if (mod & QtCore.Qt.KeyboardModifier.ControlModifier):
+        if mod & QtCore.Qt.KeyboardModifier.ControlModifier:
             if key == QtCore.Qt.Key.Key_Z:
                 if mod & QtCore.Qt.KeyboardModifier.ShiftModifier:
                     self.redo()
@@ -287,7 +298,12 @@ class SketchCanvas2D(QtWidgets.QWidget):
         self.update()
         self.molecule_changed.emit()
 
-    def add_functional_group(self, group_key: str, target_atom_idx: Optional[int] = None, screen_pos: Optional[QtCore.QPointF] = None):
+    def add_functional_group(
+        self,
+        group_key: str,
+        target_atom_idx: Optional[int] = None,
+        screen_pos: Optional[QtCore.QPointF] = None,
+    ):
         """Attaches a predefined functional group to target_atom_idx or stamps at screen_pos."""
         if group_key not in FUNCTIONAL_GROUPS:
             return
@@ -300,6 +316,7 @@ class SketchCanvas2D(QtWidgets.QWidget):
         try:
             from rdkit import Chem
             from rdkit.Chem import AllChem
+
             mol = Chem.MolFromSmiles(smi)
             if mol is not None:
                 try:
@@ -309,17 +326,30 @@ class SketchCanvas2D(QtWidgets.QWidget):
                 AllChem.Compute2DCoords(mol)
                 conf = mol.GetConformer()
                 frag_syms = [a.GetSymbol() for a in mol.GetAtoms()]
-                frag_pos = [(conf.GetAtomPosition(i).x * 42.0, -conf.GetAtomPosition(i).y * 42.0) for i in range(mol.GetNumAtoms())]
-                bo_map = {Chem.BondType.SINGLE: 1, Chem.BondType.DOUBLE: 2, Chem.BondType.TRIPLE: 3, Chem.BondType.AROMATIC: 1}
+                frag_pos = [
+                    (conf.GetAtomPosition(i).x * 42.0, -conf.GetAtomPosition(i).y * 42.0)
+                    for i in range(mol.GetNumAtoms())
+                ]
+                bo_map = {
+                    Chem.BondType.SINGLE: 1,
+                    Chem.BondType.DOUBLE: 2,
+                    Chem.BondType.TRIPLE: 3,
+                    Chem.BondType.AROMATIC: 1,
+                }
                 for b in mol.GetBonds():
-                    frag_bonds.append((b.GetBeginAtomIdx(), b.GetEndAtomIdx(), bo_map.get(b.GetBondType(), 1)))
+                    frag_bonds.append(
+                        (b.GetBeginAtomIdx(), b.GetEndAtomIdx(), bo_map.get(b.GetBondType(), 1))
+                    )
         except Exception:
             logging.getLogger(__name__).debug("Ignored exception", exc_info=True)
 
         if not frag_syms:
             if group_key.startswith("Ph"):
                 frag_syms = ["C"] * 6
-                frag_pos = [(42.0 * math.cos(2 * math.pi * i / 6), 42.0 * math.sin(2 * math.pi * i / 6)) for i in range(6)]
+                frag_pos = [
+                    (42.0 * math.cos(2 * math.pi * i / 6), 42.0 * math.sin(2 * math.pi * i / 6))
+                    for i in range(6)
+                ]
                 frag_bonds = [(i, (i + 1) % 6, 2 if i % 2 == 0 else 1) for i in range(6)]
             elif group_key.startswith("Et"):
                 frag_syms = ["C", "C"]
@@ -365,7 +395,11 @@ class SketchCanvas2D(QtWidgets.QWidget):
 
         if target_atom_idx is not None and 0 <= target_atom_idx < len(self.atoms):
             anchor = self.atoms[target_atom_idx]
-            connected = [b.atom2 if b.atom1 == target_atom_idx else b.atom1 for b in self.bonds if b.atom1 == target_atom_idx or b.atom2 == target_atom_idx]
+            connected = [
+                b.atom2 if b.atom1 == target_atom_idx else b.atom1
+                for b in self.bonds
+                if b.atom1 == target_atom_idx or b.atom2 == target_atom_idx
+            ]
             if connected:
                 avg_nx = sum(self.atoms[c].x for c in connected) / len(connected)
                 avg_ny = sum(self.atoms[c].y for c in connected) / len(connected)
@@ -387,13 +421,17 @@ class SketchCanvas2D(QtWidgets.QWidget):
         att_x, att_y = frag_pos[attach_pt] if attach_pt < len(frag_pos) else (0.0, 0.0)
 
         for sym, (px, py) in zip(frag_syms, frag_pos):
-            self.atoms.append(SketchAtom2D(x=offset_x + (px - att_x), y=offset_y + (py - att_y), symbol=sym))
+            self.atoms.append(
+                SketchAtom2D(x=offset_x + (px - att_x), y=offset_y + (py - att_y), symbol=sym)
+            )
 
         for u, v, o in frag_bonds:
             self.bonds.append(SketchBond2D(atom1=start_idx + u, atom2=start_idx + v, order=o))
 
         if target_atom_idx is not None and 0 <= target_atom_idx < len(self.atoms):
-            self.bonds.append(SketchBond2D(atom1=target_atom_idx, atom2=start_idx + attach_pt, order=1))
+            self.bonds.append(
+                SketchBond2D(atom1=target_atom_idx, atom2=start_idx + attach_pt, order=1)
+            )
 
         self.update()
         self.molecule_changed.emit()
@@ -404,6 +442,7 @@ class SketchCanvas2D(QtWidgets.QWidget):
             return ""
         try:
             from rdkit import Chem
+
             rwmol = Chem.RWMol()
             for a in self.atoms:
                 rwmol.AddAtom(Chem.Atom(a.symbol))
@@ -465,14 +504,28 @@ class SketchCanvas2D(QtWidgets.QWidget):
     @staticmethod
     def _atom_max_valence(symbol: str) -> int:
         return {
-            "C": 4, "Si": 4, "Ge": 4,
-            "N": 3, "P": 3, "As": 3, "B": 3,
-            "O": 2, "S": 2, "Se": 2,
-            "H": 1, "F": 1, "Cl": 1, "Br": 1, "I": 1,
+            "C": 4,
+            "Si": 4,
+            "Ge": 4,
+            "N": 3,
+            "P": 3,
+            "As": 3,
+            "B": 3,
+            "O": 2,
+            "S": 2,
+            "Se": 2,
+            "H": 1,
+            "F": 1,
+            "Cl": 1,
+            "Br": 1,
+            "I": 1,
         }.get(symbol, 4)
 
     def _has_bond_between(self, u_i: int, v_i: int) -> bool:
-        return any((b.atom1 == u_i and b.atom2 == v_i) or (b.atom1 == v_i and b.atom2 == u_i) for b in self.bonds)
+        return any(
+            (b.atom1 == u_i and b.atom2 == v_i) or (b.atom1 == v_i and b.atom2 == u_i)
+            for b in self.bonds
+        )
 
     def _validate_weld_topology(
         self,
@@ -504,7 +557,9 @@ class SketchCanvas2D(QtWidgets.QWidget):
         if require_new_topology and new_atoms == 0 and new_bonds == 0:
             return False
         for ex_idx, deg in added_deg.items():
-            if self._atom_bond_order_sum(ex_idx) + deg > self._atom_max_valence(self.atoms[ex_idx].symbol):
+            if self._atom_bond_order_sum(ex_idx) + deg > self._atom_max_valence(
+                self.atoms[ex_idx].symbol
+            ):
                 return False
         return True
 
@@ -665,13 +720,27 @@ class SketchCanvas2D(QtWidgets.QWidget):
             v0x, v0y = ax + 46.0 * ux, ay + 46.0 * uy
             cx, cy = v0x + R * ux, v0y + R * uy
             ang0 = math.atan2(v0y - cy, v0x - cx)
-            pts = [(cx + R * math.cos(ang0 + k * (2.0 * math.pi / n_sides)), cy + R * math.sin(ang0 + k * (2.0 * math.pi / n_sides))) for k in range(n_sides)]
+            pts = [
+                (
+                    cx + R * math.cos(ang0 + k * (2.0 * math.pi / n_sides)),
+                    cy + R * math.sin(ang0 + k * (2.0 * math.pi / n_sides)),
+                )
+                for k in range(n_sides)
+            ]
             existing = [None] * n_sides
             is_valid = self._validate_weld_topology(existing, target_atom_idx)
             return pts, existing, target_atom_idx, is_valid
 
-        cx = screen_pos.x() if screen_pos is not None else (self.width() / 2.0 if self.width() > 0 else 240.0)
-        cy = screen_pos.y() if screen_pos is not None else (self.height() / 2.0 if self.height() > 0 else 190.0)
+        cx = (
+            screen_pos.x()
+            if screen_pos is not None
+            else (self.width() / 2.0 if self.width() > 0 else 240.0)
+        )
+        cy = (
+            screen_pos.y()
+            if screen_pos is not None
+            else (self.height() / 2.0 if self.height() > 0 else 190.0)
+        )
         pts = [
             (
                 cx + R * math.cos(2.0 * math.pi * k / n_sides - math.pi / 2.0),
@@ -712,17 +781,30 @@ class SketchCanvas2D(QtWidgets.QWidget):
 
         def _find_bond(u_i: int, v_i: int) -> Optional[SketchBond2D]:
             for bnd in self.bonds:
-                if (bnd.atom1 == u_i and bnd.atom2 == v_i) or (bnd.atom1 == v_i and bnd.atom2 == u_i):
+                if (bnd.atom1 == u_i and bnd.atom2 == v_i) or (
+                    bnd.atom1 == v_i and bnd.atom2 == u_i
+                ):
                     return bnd
             return None
 
         def _has_double_bond(idx_a: int) -> bool:
-            return any(bnd.order == 2 and (bnd.atom1 == idx_a or bnd.atom2 == idx_a) for bnd in self.bonds)
+            return any(
+                bnd.order == 2 and (bnd.atom1 == idx_a or bnd.atom2 == idx_a) for bnd in self.bonds
+            )
 
         start_double_phase = 0
-        if aromatic and n_sides == 6 and target_bond_idx is not None and 0 <= target_bond_idx < len(self.bonds):
+        if (
+            aromatic
+            and n_sides == 6
+            and target_bond_idx is not None
+            and 0 <= target_bond_idx < len(self.bonds)
+        ):
             shared_b = self.bonds[target_bond_idx]
-            if shared_b.order == 2 or _has_double_bond(ring_indices[0]) or _has_double_bond(ring_indices[1]):
+            if (
+                shared_b.order == 2
+                or _has_double_bond(ring_indices[0])
+                or _has_double_bond(ring_indices[1])
+            ):
                 start_double_phase = 0
             else:
                 start_double_phase = 1
@@ -780,7 +862,9 @@ class SketchCanvas2D(QtWidgets.QWidget):
 
         # 1. Stamping Mode
         if self.current_tool == "stamp" and self.active_stamp_group:
-            self.add_functional_group(self.active_stamp_group, target_atom_idx=hit_atom, screen_pos=pos)
+            self.add_functional_group(
+                self.active_stamp_group, target_atom_idx=hit_atom, screen_pos=pos
+            )
             self.current_tool = "draw"
             self.active_stamp_group = None
             self.setCursor(QtCore.Qt.CursorShape.ArrowCursor)
@@ -788,7 +872,9 @@ class SketchCanvas2D(QtWidgets.QWidget):
             return
 
         # 2. Move / Reposition Atom Mode
-        if self.current_tool == "move" or (event.modifiers() & QtCore.Qt.KeyboardModifier.ShiftModifier):
+        if self.current_tool == "move" or (
+            event.modifiers() & QtCore.Qt.KeyboardModifier.ShiftModifier
+        ):
             if hit_atom is not None:
                 self.push_undo_state()
                 self.moving_atom_idx = hit_atom
@@ -831,7 +917,9 @@ class SketchCanvas2D(QtWidgets.QWidget):
         # Cursor feedback
         if self.current_tool in ("stamp", "weld_ring"):
             self.setCursor(QtCore.Qt.CursorShape.CrossCursor)
-        elif self.current_tool == "move" or (event.modifiers() & QtCore.Qt.KeyboardModifier.ShiftModifier):
+        elif self.current_tool == "move" or (
+            event.modifiers() & QtCore.Qt.KeyboardModifier.ShiftModifier
+        ):
             if self.hovered_atom_idx is not None:
                 self.setCursor(QtCore.Qt.CursorShape.SizeAllCursor)
             else:
@@ -860,13 +948,24 @@ class SketchCanvas2D(QtWidgets.QWidget):
                 # Connected to another atom: Add or cycle bond
                 self.push_undo_state()
                 existing = next(
-                    (b for b in self.bonds if (b.atom1 == start_i and b.atom2 == hit_atom) or (b.atom1 == hit_atom and b.atom2 == start_i)),
-                    None
+                    (
+                        b
+                        for b in self.bonds
+                        if (b.atom1 == start_i and b.atom2 == hit_atom)
+                        or (b.atom1 == hit_atom and b.atom2 == start_i)
+                    ),
+                    None,
                 )
                 if existing:
                     existing.order = (existing.order % 3) + 1
                 else:
-                    self.bonds.append(SketchBond2D(atom1=min(start_i, hit_atom), atom2=max(start_i, hit_atom), order=self.current_bond_order))
+                    self.bonds.append(
+                        SketchBond2D(
+                            atom1=min(start_i, hit_atom),
+                            atom2=max(start_i, hit_atom),
+                            order=self.current_bond_order,
+                        )
+                    )
                 self.molecule_changed.emit()
             elif hit_atom is None:
                 # Dragged to empty space: spawn atom connected to start
@@ -874,8 +973,16 @@ class SketchCanvas2D(QtWidgets.QWidget):
                 if dist > 14.0:
                     self.push_undo_state()
                     new_idx = len(self.atoms)
-                    self.atoms.append(SketchAtom2D(x=pos.x(), y=pos.y(), symbol=self.current_element))
-                    self.bonds.append(SketchBond2D(atom1=min(start_i, new_idx), atom2=max(start_i, new_idx), order=self.current_bond_order))
+                    self.atoms.append(
+                        SketchAtom2D(x=pos.x(), y=pos.y(), symbol=self.current_element)
+                    )
+                    self.bonds.append(
+                        SketchBond2D(
+                            atom1=min(start_i, new_idx),
+                            atom2=max(start_i, new_idx),
+                            order=self.current_bond_order,
+                        )
+                    )
                     self.molecule_changed.emit()
 
             self.drag_start_idx = None
@@ -935,8 +1042,12 @@ class SketchCanvas2D(QtWidgets.QWidget):
 
         # Highlight hovered target bond/atom in Ring Welder mode & draw clear fuse/attach indicator
         if self.current_tool == "weld_ring" and self.current_mouse_pos is not None:
-            is_bond_snap = self.hovered_bond_idx is not None and 0 <= self.hovered_bond_idx < len(self.bonds)
-            is_atom_snap = (not is_bond_snap) and (self.hovered_atom_idx is not None and 0 <= self.hovered_atom_idx < len(self.atoms))
+            is_bond_snap = self.hovered_bond_idx is not None and 0 <= self.hovered_bond_idx < len(
+                self.bonds
+            )
+            is_atom_snap = (not is_bond_snap) and (
+                self.hovered_atom_idx is not None and 0 <= self.hovered_atom_idx < len(self.atoms)
+            )
             preview_pts, preview_existing, attach_idx, is_valid = self._compute_weld_ring_vertices(
                 self.weld_ring_sides,
                 target_bond_idx=self.hovered_bond_idx if is_bond_snap else None,
@@ -951,7 +1062,14 @@ class SketchCanvas2D(QtWidgets.QWidget):
                     p_u = QtCore.QPointF(self.atoms[hb.atom1].x, self.atoms[hb.atom1].y)
                     p_v = QtCore.QPointF(self.atoms[hb.atom2].x, self.atoms[hb.atom2].y)
                     bond_col = QtGui.QColor("#f59e0b" if is_valid else "#ef4444")
-                    painter.setPen(QtGui.QPen(bond_col, 6.5, QtCore.Qt.PenStyle.SolidLine, QtCore.Qt.PenCapStyle.RoundCap))
+                    painter.setPen(
+                        QtGui.QPen(
+                            bond_col,
+                            6.5,
+                            QtCore.Qt.PenStyle.SolidLine,
+                            QtCore.Qt.PenCapStyle.RoundCap,
+                        )
+                    )
                     painter.drawLine(p_u, p_v)
                     painter.setBrush(QtCore.Qt.BrushStyle.NoBrush)
                     painter.setPen(QtGui.QPen(bond_col, 2.6))
@@ -960,7 +1078,9 @@ class SketchCanvas2D(QtWidgets.QWidget):
                     for ex_m in preview_existing[2:]:
                         if ex_m is not None and 0 <= ex_m < len(self.atoms):
                             painter.setPen(QtGui.QPen(QtGui.QColor("#10b981"), 2.5))
-                            painter.drawEllipse(QtCore.QPointF(self.atoms[ex_m].x, self.atoms[ex_m].y), 17.0, 17.0)
+                            painter.drawEllipse(
+                                QtCore.QPointF(self.atoms[ex_m].x, self.atoms[ex_m].y), 17.0, 17.0
+                            )
             elif is_atom_snap:
                 ha = self.atoms[self.hovered_atom_idx]
                 atom_col = QtGui.QColor("#06b6d4" if is_valid else "#ef4444")
@@ -988,7 +1108,15 @@ class SketchCanvas2D(QtWidgets.QWidget):
                     badge_txt = "PLACE"
 
                 poly = QtGui.QPolygonF([QtCore.QPointF(px, py) for px, py in preview_pts])
-                painter.setPen(QtGui.QPen(stroke_col, 2.5, QtCore.Qt.PenStyle.SolidLine if (is_bond_snap or is_atom_snap) else QtCore.Qt.PenStyle.DashLine))
+                painter.setPen(
+                    QtGui.QPen(
+                        stroke_col,
+                        2.5,
+                        QtCore.Qt.PenStyle.SolidLine
+                        if (is_bond_snap or is_atom_snap)
+                        else QtCore.Qt.PenStyle.DashLine,
+                    )
+                )
                 painter.setBrush(QtGui.QBrush(fill_col))
                 painter.drawPolygon(poly)
 
@@ -1023,7 +1151,11 @@ class SketchCanvas2D(QtWidgets.QWidget):
                 painter.drawLine(QtCore.QPointF(a_start.x, a_start.y), self.current_mouse_pos)
 
         # Stamping ghost preview
-        if self.current_tool == "stamp" and self.active_stamp_group and self.current_mouse_pos is not None:
+        if (
+            self.current_tool == "stamp"
+            and self.active_stamp_group
+            and self.current_mouse_pos is not None
+        ):
             painter.setPen(QtGui.QPen(QtGui.QColor("#10b981"), 1.8, QtCore.Qt.PenStyle.DotLine))
             painter.setBrush(QtGui.QBrush(QtGui.QColor(16, 185, 129, 40)))
             r_stamp = 20.0
@@ -1031,7 +1163,9 @@ class SketchCanvas2D(QtWidgets.QWidget):
             painter.setFont(QtGui.QFont("DejaVu Sans", 9, QtGui.QFont.Weight.Bold))
             painter.setPen(QtGui.QColor("#10b981"))
             painter.drawText(
-                QtCore.QRectF(self.current_mouse_pos.x() + 15, self.current_mouse_pos.y() - 10, 100, 20),
+                QtCore.QRectF(
+                    self.current_mouse_pos.x() + 15, self.current_mouse_pos.y() - 10, 100, 20
+                ),
                 QtCore.Qt.AlignmentFlag.AlignLeft,
                 self.active_stamp_group.split()[0],
             )
@@ -1082,7 +1216,11 @@ class SketchCanvas2D(QtWidgets.QWidget):
             painter.drawRoundedRect(b_rect, 4.0, 4.0)
             painter.setFont(QtGui.QFont("DejaVu Sans", 8, QtGui.QFont.Weight.Bold))
             painter.setPen(QtGui.QColor("#f8fafc"))
-            painter.drawText(b_rect.adjusted(6.0, 0.0, -6.0, 0.0), QtCore.Qt.AlignmentFlag.AlignVCenter | QtCore.Qt.AlignmentFlag.AlignLeft, banner_txt)
+            painter.drawText(
+                b_rect.adjusted(6.0, 0.0, -6.0, 0.0),
+                QtCore.Qt.AlignmentFlag.AlignVCenter | QtCore.Qt.AlignmentFlag.AlignLeft,
+                banner_txt,
+            )
 
 
 class Sketcher2DPane(QtWidgets.QWidget):
@@ -1103,7 +1241,9 @@ class Sketcher2DPane(QtWidgets.QWidget):
         self._live_timer = QtCore.QTimer(self)
         self._live_timer.setSingleShot(True)
         self._live_timer.setInterval(50)
-        self._live_timer.timeout.connect(lambda: self._on_convert_to_3d(close_dialog=False, fast_live=True))
+        self._live_timer.timeout.connect(
+            lambda: self._on_convert_to_3d(close_dialog=False, fast_live=True)
+        )
         self._init_ui()
 
     def hideEvent(self, event: QtGui.QHideEvent):
@@ -1122,14 +1262,18 @@ class Sketcher2DPane(QtWidgets.QWidget):
             main_layout.setContentsMargins(4, 4, 4, 4)
             main_layout.setSpacing(4)
             self.setMinimumSize(284, 200)
-            self.setSizePolicy(QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Expanding)
+            self.setSizePolicy(
+                QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Expanding
+            )
 
         # Left Palette Bar (scrollable in embedded split mode so pane can resize freely)
         side_container = QtWidgets.QWidget()
         self.side_container = side_container
         side_bar = QtWidgets.QVBoxLayout(side_container)
         side_bar.setSpacing(4 if self._embedded else 6)
-        side_bar.setContentsMargins(2, 2, 6, 2) if self._embedded else side_bar.setContentsMargins(0, 0, 0, 0)
+        side_bar.setContentsMargins(2, 2, 6, 2) if self._embedded else side_bar.setContentsMargins(
+            0, 0, 0, 0
+        )
 
         # Mode Selector
         side_bar.addWidget(QtWidgets.QLabel("<b>Active Tool:</b>"))
@@ -1137,15 +1281,23 @@ class Sketcher2DPane(QtWidgets.QWidget):
         self.btn_tool_draw.setCheckable(True)
         self.btn_tool_draw.setChecked(True)
         self.btn_tool_draw.setToolTip("Left-drag to create/connect atoms (hold Shift to move)")
-        self.btn_tool_draw.setStyleSheet("QPushButton:checked { background-color: #0284c7; color: white; font-weight: bold; }")
+        self.btn_tool_draw.setStyleSheet(
+            "QPushButton:checked { background-color: #0284c7; color: white; font-weight: bold; }"
+        )
         self.btn_tool_draw.clicked.connect(self._set_draw_mode)
         side_bar.addWidget(self.btn_tool_draw)
 
-        self.btn_tool_move = QtWidgets.QPushButton("✥ Move Atom" if self._embedded else "✥ Move Atom (Drag)")
+        self.btn_tool_move = QtWidgets.QPushButton(
+            "✥ Move Atom" if self._embedded else "✥ Move Atom (Drag)"
+        )
         self.btn_tool_move.setCheckable(True)
         self.btn_tool_move.setChecked(False)
-        self.btn_tool_move.setToolTip("Click and drag any existing atom on the canvas to reposition it (or hold Shift in Draw mode)")
-        self.btn_tool_move.setStyleSheet("QPushButton:checked { background-color: #0d9488; color: white; font-weight: bold; }")
+        self.btn_tool_move.setToolTip(
+            "Click and drag any existing atom on the canvas to reposition it (or hold Shift in Draw mode)"
+        )
+        self.btn_tool_move.setStyleSheet(
+            "QPushButton:checked { background-color: #0d9488; color: white; font-weight: bold; }"
+        )
         self.btn_tool_move.clicked.connect(self._set_move_mode)
         side_bar.addWidget(self.btn_tool_move)
 
@@ -1163,17 +1315,25 @@ class Sketcher2DPane(QtWidgets.QWidget):
             if el == "C":
                 btn.setChecked(True)
             btn.setMinimumWidth(36)
-            btn.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Fixed)
+            btn.setSizePolicy(
+                QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Fixed
+            )
             btn.clicked.connect(lambda _, sym=el: self._set_element(sym))
             self.btn_group_elems.addButton(btn)
             self._elem_buttons[el] = btn
             elem_grid.addWidget(btn, idx // 2, idx % 2)
         side_bar.addLayout(elem_grid)
 
-        self.btn_other_elem = QtWidgets.QPushButton("⚛️ Other..." if self._embedded else "⚛️ Other Element...")
+        self.btn_other_elem = QtWidgets.QPushButton(
+            "⚛️ Other..." if self._embedded else "⚛️ Other Element..."
+        )
         self.btn_other_elem.setCheckable(True)
-        self.btn_other_elem.setToolTip("Open the full Periodic Table to select any element (B, Si, Li, Fe, Pt, etc.)")
-        self.btn_other_elem.setStyleSheet("QPushButton:checked { background-color: #0284c7; color: white; font-weight: bold; }")
+        self.btn_other_elem.setToolTip(
+            "Open the full Periodic Table to select any element (B, Si, Li, Fe, Pt, etc.)"
+        )
+        self.btn_other_elem.setStyleSheet(
+            "QPushButton:checked { background-color: #0284c7; color: white; font-weight: bold; }"
+        )
         self.btn_other_elem.clicked.connect(self._on_pick_other_element)
         side_bar.addWidget(self.btn_other_elem)
 
@@ -1192,23 +1352,61 @@ class Sketcher2DPane(QtWidgets.QWidget):
         side_bar.addWidget(btn_b3)
 
         side_bar.addSpacing(6)
-        side_bar.addWidget(QtWidgets.QLabel("<b>💍 Ring Welder:</b>" if self._embedded else "<b>💍 Ring Welder & Templates:</b>"))
+        side_bar.addWidget(
+            QtWidgets.QLabel(
+                "<b>💍 Ring Welder:</b>" if self._embedded else "<b>💍 Ring Welder & Templates:</b>"
+            )
+        )
         self._ring_weld_buttons: List[QtWidgets.QPushButton] = []
         ring_grid = QtWidgets.QGridLayout()
         ring_specs = [
-            ("⌬ Benz", 6, True, "Weld/place Aromatic Benzene ring (click bond to fuse, atom for spiro, or canvas to place)"),
-            ("⬡ C6", 6, False, "Weld/place Cyclohexane 6-ring (click bond to fuse, atom for spiro, or canvas to place)"),
-            ("⏢ C5", 5, False, "Weld/place Cyclopentane 5-ring (click bond to fuse, atom for spiro, or canvas to place)"),
-            ("◻ C4", 4, False, "Weld/place Cyclobutane 4-ring (click bond to fuse, atom for spiro, or canvas to place)"),
-            ("△ C3", 3, False, "Weld/place Cyclopropane 3-ring (click bond to fuse, atom for spiro, or canvas to place)"),
-            ("⬡ C7", 7, False, "Weld/place Cycloheptane 7-ring (click bond to fuse, atom for spiro, or canvas to place)"),
+            (
+                "⌬ Benz",
+                6,
+                True,
+                "Weld/place Aromatic Benzene ring (click bond to fuse, atom for spiro, or canvas to place)",
+            ),
+            (
+                "⬡ C6",
+                6,
+                False,
+                "Weld/place Cyclohexane 6-ring (click bond to fuse, atom for spiro, or canvas to place)",
+            ),
+            (
+                "⏢ C5",
+                5,
+                False,
+                "Weld/place Cyclopentane 5-ring (click bond to fuse, atom for spiro, or canvas to place)",
+            ),
+            (
+                "◻ C4",
+                4,
+                False,
+                "Weld/place Cyclobutane 4-ring (click bond to fuse, atom for spiro, or canvas to place)",
+            ),
+            (
+                "△ C3",
+                3,
+                False,
+                "Weld/place Cyclopropane 3-ring (click bond to fuse, atom for spiro, or canvas to place)",
+            ),
+            (
+                "⬡ C7",
+                7,
+                False,
+                "Weld/place Cycloheptane 7-ring (click bond to fuse, atom for spiro, or canvas to place)",
+            ),
         ]
         for idx, (r_lbl, r_sides, r_arom, r_tip) in enumerate(ring_specs):
             btn_r = QtWidgets.QPushButton(r_lbl)
             btn_r.setCheckable(True)
             btn_r.setToolTip(r_tip)
-            btn_r.setStyleSheet("QPushButton { font-size: 11px; padding: 3px; } QPushButton:checked { background-color: #0d9488; color: #ffffff; font-weight: bold; }")
-            btn_r.clicked.connect(lambda _chk=False, n=r_sides, ar=r_arom, b=btn_r: self._prime_ring_welder(n, ar, b))
+            btn_r.setStyleSheet(
+                "QPushButton { font-size: 11px; padding: 3px; } QPushButton:checked { background-color: #0d9488; color: #ffffff; font-weight: bold; }"
+            )
+            btn_r.clicked.connect(
+                lambda _chk=False, n=r_sides, ar=r_arom, b=btn_r: self._prime_ring_welder(n, ar, b)
+            )
             self._ring_weld_buttons.append(btn_r)
             ring_grid.addWidget(btn_r, idx // 2, idx % 2)
         side_bar.addLayout(ring_grid)
@@ -1219,14 +1417,18 @@ class Sketcher2DPane(QtWidgets.QWidget):
         for idx, k in enumerate(fg_keys[:6]):
             short_lbl = k.split()[0]
             btn_fg = QtWidgets.QPushButton(f"+{short_lbl}")
-            btn_fg.setToolTip(f"Stamp {k}: Click to prime, then click any atom or canvas position to stamp!")
+            btn_fg.setToolTip(
+                f"Stamp {k}: Click to prime, then click any atom or canvas position to stamp!"
+            )
             btn_fg.setStyleSheet("font-size: 11px; padding: 3px;")
             btn_fg.clicked.connect(lambda _, grp=k: self._prime_stamp(grp))
             fg_grid.addWidget(btn_fg, idx // 2, idx % 2)
         side_bar.addLayout(fg_grid)
 
         self.combo_fg = QtWidgets.QComboBox()
-        self.combo_fg.setSizeAdjustPolicy(QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_fg.setSizeAdjustPolicy(
+            QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+        )
         self.combo_fg.setMinimumContentsLength(8)
         self.combo_fg.setMinimumWidth(0)
         self.combo_fg.addItem("— More Groups —")
@@ -1259,7 +1461,10 @@ class Sketcher2DPane(QtWidgets.QWidget):
             side_scroll.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             side_scroll.setWidget(side_container)
             side_container.adjustSize()
-            sb_extent = side_scroll.style().pixelMetric(QtWidgets.QStyle.PixelMetric.PM_ScrollBarExtent) or 16
+            sb_extent = (
+                side_scroll.style().pixelMetric(QtWidgets.QStyle.PixelMetric.PM_ScrollBarExtent)
+                or 16
+            )
             side_w = max(168, side_container.sizeHint().width() + sb_extent + 8)
             side_scroll.setFixedWidth(side_w)
             self.side_scroll = side_scroll
@@ -1282,10 +1487,14 @@ class Sketcher2DPane(QtWidgets.QWidget):
         self.lbl_smiles_badge.setReadOnly(True)
         self.lbl_smiles_badge.setMinimumWidth(40)
         self.lbl_smiles_badge.setPlaceholderText("(Draw structure to view canonical SMILES)")
-        self.lbl_smiles_badge.setStyleSheet("background-color: #0f172a; color: #38bdf8; font-family: monospace; font-weight: bold; padding: 4px;")
+        self.lbl_smiles_badge.setStyleSheet(
+            "background-color: #0f172a; color: #38bdf8; font-family: monospace; font-weight: bold; padding: 4px;"
+        )
         top_bar.addWidget(self.lbl_smiles_badge, stretch=1)
 
-        btn_load_smiles = QtWidgets.QPushButton("📥 SMILES" if self._embedded else "📥 Import SMILES...")
+        btn_load_smiles = QtWidgets.QPushButton(
+            "📥 SMILES" if self._embedded else "📥 Import SMILES..."
+        )
         btn_load_smiles.setToolTip("Load an existing SMILES string directly into the 2D canvas")
         btn_load_smiles.clicked.connect(self._on_import_smiles)
         top_bar.addWidget(btn_load_smiles)
@@ -1297,7 +1506,9 @@ class Sketcher2DPane(QtWidgets.QWidget):
             top_bar.addWidget(btn_from_3d)
 
             btn_to_zmat = QtWidgets.QPushButton("📋 Z-Matrix")
-            btn_to_zmat.setStyleSheet("background-color: #0d9488; color: #ffffff; font-weight: bold;")
+            btn_to_zmat.setStyleSheet(
+                "background-color: #0d9488; color: #ffffff; font-weight: bold;"
+            )
             btn_to_zmat.setToolTip("Switch right pane back to Z-Matrix / XYZ / Orbitals inspector")
             btn_to_zmat.clicked.connect(self.switch_to_inspector_requested.emit)
             top_bar.addWidget(btn_to_zmat)
@@ -1313,29 +1524,47 @@ class Sketcher2DPane(QtWidgets.QWidget):
         center_layout.addWidget(self.canvas, stretch=1)
 
         bottom_bar = QtWidgets.QHBoxLayout()
-        self.lbl_info = QtWidgets.QLabel("Draw: Drag to connect atoms. Move: Shift+Drag (or ✥ Move Atom). Delete: Right-click.")
+        self.lbl_info = QtWidgets.QLabel(
+            "Draw: Drag to connect atoms. Move: Shift+Drag (or ✥ Move Atom). Delete: Right-click."
+        )
         self.lbl_info.setStyleSheet("color: #94a3b8; font-size: 11px;")
-        self.lbl_info.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Preferred)
+        self.lbl_info.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Preferred
+        )
         self.lbl_info.setMinimumWidth(0)
         if self._embedded:
             self.lbl_info.setVisible(False)
         bottom_bar.addWidget(self.lbl_info, stretch=1)
 
-        self.chk_add_hs = QtWidgets.QCheckBox("Adjust H" if self._embedded else "Adjust H (Add Implicit Hydrogens)")
+        self.chk_add_hs = QtWidgets.QCheckBox(
+            "Adjust H" if self._embedded else "Adjust H (Add Implicit Hydrogens)"
+        )
         self.chk_add_hs.setChecked(True)
-        self.chk_add_hs.setToolTip("Activate or deactivate automatic hydrogen adjustment when converting 2D → 3D (synced with Adjust H on the 3D pane)")
+        self.chk_add_hs.setToolTip(
+            "Activate or deactivate automatic hydrogen adjustment when converting 2D → 3D (synced with Adjust H on the 3D pane)"
+        )
         self.chk_add_hs.toggled.connect(self._schedule_live_3d)
         bottom_bar.addWidget(self.chk_add_hs)
 
         self.chk_live_3d = QtWidgets.QCheckBox("⚡ Live" if self._embedded else "⚡ Live 2D → 3D")
         self.chk_live_3d.setChecked(self._embedded)
-        self.chk_live_3d.setToolTip("Automatically update the 3D viewport whenever you edit the 2D structure")
-        self.chk_live_3d.toggled.connect(lambda checked: self._schedule_live_3d() if checked else None)
+        self.chk_live_3d.setToolTip(
+            "Automatically update the 3D viewport whenever you edit the 2D structure"
+        )
+        self.chk_live_3d.toggled.connect(
+            lambda checked: self._schedule_live_3d() if checked else None
+        )
         bottom_bar.addWidget(self.chk_live_3d)
 
-        btn_build_3d = QtWidgets.QPushButton("🚀 3D" if self._embedded else "🚀 Convert to 3D Geometry ▶")
-        btn_build_3d.setStyleSheet("background-color: #0284c7; color: white; font-weight: bold; padding: 6px 14px;")
-        btn_build_3d.clicked.connect(lambda: self._on_convert_to_3d(close_dialog=not self._embedded))
+        btn_build_3d = QtWidgets.QPushButton(
+            "🚀 3D" if self._embedded else "🚀 Convert to 3D Geometry ▶"
+        )
+        btn_build_3d.setStyleSheet(
+            "background-color: #0284c7; color: white; font-weight: bold; padding: 6px 14px;"
+        )
+        btn_build_3d.clicked.connect(
+            lambda: self._on_convert_to_3d(close_dialog=not self._embedded)
+        )
         bottom_bar.addWidget(btn_build_3d)
 
         if not self._embedded:
@@ -1355,7 +1584,9 @@ class Sketcher2DPane(QtWidgets.QWidget):
         self.canvas.active_stamp_group = None
         self.canvas.hovered_bond_idx = None
         self.canvas.setCursor(QtCore.Qt.CursorShape.ArrowCursor)
-        self.lbl_info.setText("Draw Mode: Left-drag to create/connect atoms. Shift+Drag to reposition. Right-click to delete.")
+        self.lbl_info.setText(
+            "Draw Mode: Left-drag to create/connect atoms. Shift+Drag to reposition. Right-click to delete."
+        )
 
     def _set_move_mode(self):
         self.btn_tool_draw.setChecked(False)
@@ -1366,7 +1597,9 @@ class Sketcher2DPane(QtWidgets.QWidget):
         self.canvas.active_stamp_group = None
         self.canvas.hovered_bond_idx = None
         self.canvas.setCursor(QtCore.Qt.CursorShape.SizeAllCursor)
-        self.lbl_info.setText("Move Mode: Left-click and drag any atom on canvas to reposition it cleanly.")
+        self.lbl_info.setText(
+            "Move Mode: Left-click and drag any atom on canvas to reposition it cleanly."
+        )
 
     def _prime_stamp(self, group_key: str):
         self.canvas.current_tool = "stamp"
@@ -1377,7 +1610,9 @@ class Sketcher2DPane(QtWidgets.QWidget):
         for b in getattr(self, "_ring_weld_buttons", []):
             b.setChecked(False)
         self.canvas.setCursor(QtCore.Qt.CursorShape.CrossCursor)
-        self.lbl_info.setText(f"Stamp Mode [{group_key}]: Click on any atom to attach, or click anywhere on empty canvas to place!")
+        self.lbl_info.setText(
+            f"Stamp Mode [{group_key}]: Click on any atom to attach, or click anywhere on empty canvas to place!"
+        )
 
     def _prime_ring_welder(self, n_sides: int, aromatic: bool, btn: QtWidgets.QPushButton):
         if len(self.canvas.atoms) == 0:
@@ -1453,7 +1688,11 @@ class Sketcher2DPane(QtWidgets.QWidget):
         self._prime_stamp(key)
 
     def _schedule_live_3d(self):
-        if len(self.canvas.atoms) > 0 and getattr(self, "chk_live_3d", None) is not None and self.chk_live_3d.isChecked():
+        if (
+            len(self.canvas.atoms) > 0
+            and getattr(self, "chk_live_3d", None) is not None
+            and self.chk_live_3d.isChecked()
+        ):
             self._live_timer.start()
 
     def _update_live_smiles(self):
@@ -1468,6 +1707,7 @@ class Sketcher2DPane(QtWidgets.QWidget):
             try:
                 from rdkit import Chem
                 from rdkit.Chem import AllChem
+
                 mol = Chem.MolFromSmiles(text.strip())
                 if mol is not None:
                     AllChem.Compute2DCoords(mol)
@@ -1479,25 +1719,48 @@ class Sketcher2DPane(QtWidgets.QWidget):
                     cy = self.canvas.height() / 2.0 if self.canvas.height() > 0 else 190.0
                     for i in range(mol.GetNumAtoms()):
                         pos = conf.GetAtomPosition(i)
-                        self.canvas.atoms.append(SketchAtom2D(x=cx + pos.x * 38.0, y=cy - pos.y * 38.0, symbol=mol.GetAtomWithIdx(i).GetSymbol()))
-                    bo_map = {Chem.BondType.SINGLE: 1, Chem.BondType.DOUBLE: 2, Chem.BondType.TRIPLE: 3, Chem.BondType.AROMATIC: 1}
+                        self.canvas.atoms.append(
+                            SketchAtom2D(
+                                x=cx + pos.x * 38.0,
+                                y=cy - pos.y * 38.0,
+                                symbol=mol.GetAtomWithIdx(i).GetSymbol(),
+                            )
+                        )
+                    bo_map = {
+                        Chem.BondType.SINGLE: 1,
+                        Chem.BondType.DOUBLE: 2,
+                        Chem.BondType.TRIPLE: 3,
+                        Chem.BondType.AROMATIC: 1,
+                    }
                     for b in mol.GetBonds():
-                        self.canvas.bonds.append(SketchBond2D(atom1=b.GetBeginAtomIdx(), atom2=b.GetEndAtomIdx(), order=bo_map.get(b.GetBondType(), 1)))
+                        self.canvas.bonds.append(
+                            SketchBond2D(
+                                atom1=b.GetBeginAtomIdx(),
+                                atom2=b.GetEndAtomIdx(),
+                                order=bo_map.get(b.GetBondType(), 1),
+                            )
+                        )
                     self.canvas.update()
                     self.canvas.molecule_changed.emit()
             except Exception as e:
-                QtWidgets.QMessageBox.warning(self, "SMILES Parse Error", f"Could not parse SMILES: {e}")
+                QtWidgets.QMessageBox.warning(
+                    self, "SMILES Parse Error", f"Could not parse SMILES: {e}"
+                )
 
     def _on_convert_to_3d(self, close_dialog: bool = True, fast_live: bool = False):
         """Converts 2D sketched connectivity to 3D Cartesian coordinates using ETKDG / UFF."""
         if len(self.canvas.atoms) == 0:
             if close_dialog:
-                QtWidgets.QMessageBox.warning(self, "Empty Canvas", "Please sketch at least one atom before converting.")
+                QtWidgets.QMessageBox.warning(
+                    self, "Empty Canvas", "Please sketch at least one atom before converting."
+                )
             return
 
         symbols = [a.symbol for a in self.canvas.atoms]
         bonds = [(min(b.atom1, b.atom2), max(b.atom1, b.atom2)) for b in self.canvas.bonds]
-        bond_orders = {(min(b.atom1, b.atom2), max(b.atom1, b.atom2)): b.order for b in self.canvas.bonds}
+        bond_orders = {
+            (min(b.atom1, b.atom2), max(b.atom1, b.atom2)): b.order for b in self.canvas.bonds
+        }
         add_hs = self.chk_add_hs.isChecked()
 
         final_symbols = symbols
@@ -1577,16 +1840,22 @@ class Sketcher2DPane(QtWidgets.QWidget):
             if add_hs:
                 try:
                     from .forcefield import add_hydrogens_to_valence, detect_connectivity
+
                     if not curr_bonds and len(curr_syms) > 1:
                         curr_bonds = detect_connectivity(curr_syms, curr_coords)
                     h_syms, h_coords, _n_added = add_hydrogens_to_valence(
-                        curr_syms, curr_coords, user_bonds=curr_bonds or None, user_bond_orders=curr_bo or None
+                        curr_syms,
+                        curr_coords,
+                        user_bonds=curr_bonds or None,
+                        user_bond_orders=curr_bo or None,
                     )
                     orig_bonds = list(curr_bonds)
                     curr_syms = h_syms
                     curr_coords = h_coords
                     det_bonds = detect_connectivity(curr_syms, curr_coords)
-                    bond_set = { (min(u, v), max(u, v)) for u, v in orig_bonds } | { (min(u, v), max(u, v)) for u, v in det_bonds }
+                    bond_set = {(min(u, v), max(u, v)) for u, v in orig_bonds} | {
+                        (min(u, v), max(u, v)) for u, v in det_bonds
+                    }
                     curr_bonds = sorted(bond_set)
                     for b in curr_bonds:
                         if b not in curr_bo:
@@ -1595,6 +1864,7 @@ class Sketcher2DPane(QtWidgets.QWidget):
                     log.warning("Pure-Python hydrogen addition notice: %s", e)
 
             from .forcefield import optimize_geometry_force_field
+
             try:
                 opt_coords, _ = optimize_geometry_force_field(
                     curr_syms,

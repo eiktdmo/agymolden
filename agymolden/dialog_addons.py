@@ -121,6 +121,7 @@ def check_module_status(module_name: str) -> Tuple[bool, str]:
 
 class ExtensionInstallThread(QtCore.QThread):
     """Background worker for installing or upgrading scientific packages via pip."""
+
     log_signal = QtCore.pyqtSignal(str)
     finished_signal = QtCore.pyqtSignal(bool, str)
 
@@ -148,7 +149,9 @@ class ExtensionInstallThread(QtCore.QThread):
             if proc.returncode == 0:
                 self.finished_signal.emit(True, f"✔ Successfully installed {self.package_name}!")
             else:
-                self.finished_signal.emit(False, f"❌ Installation failed with code {proc.returncode}.")
+                self.finished_signal.emit(
+                    False, f"❌ Installation failed with code {proc.returncode}."
+                )
         except Exception as e:
             self.finished_signal.emit(False, f"❌ Execution error: {e}")
 
@@ -197,13 +200,25 @@ class ExtensionManagerDialog(QtWidgets.QDialog):
         # Table of extensions
         self.table = QtWidgets.QTableWidget()
         self.table.setColumnCount(5)
-        self.table.setHorizontalHeaderLabels(["Package", "Category", "Status / Version", "Description", "Action"])
+        self.table.setHorizontalHeaderLabels(
+            ["Package", "Category", "Status / Version", "Description", "Action"]
+        )
         self.table.horizontalHeader().setStretchLastSection(False)
-        self.table.horizontalHeader().setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
-        self.table.horizontalHeader().setSectionResizeMode(1, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
-        self.table.horizontalHeader().setSectionResizeMode(2, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
-        self.table.horizontalHeader().setSectionResizeMode(3, QtWidgets.QHeaderView.ResizeMode.Stretch)
-        self.table.horizontalHeader().setSectionResizeMode(4, QtWidgets.QHeaderView.ResizeMode.Fixed)
+        self.table.horizontalHeader().setSectionResizeMode(
+            0, QtWidgets.QHeaderView.ResizeMode.ResizeToContents
+        )
+        self.table.horizontalHeader().setSectionResizeMode(
+            1, QtWidgets.QHeaderView.ResizeMode.ResizeToContents
+        )
+        self.table.horizontalHeader().setSectionResizeMode(
+            2, QtWidgets.QHeaderView.ResizeMode.ResizeToContents
+        )
+        self.table.horizontalHeader().setSectionResizeMode(
+            3, QtWidgets.QHeaderView.ResizeMode.Stretch
+        )
+        self.table.horizontalHeader().setSectionResizeMode(
+            4, QtWidgets.QHeaderView.ResizeMode.Fixed
+        )
         self.table.setColumnWidth(4, 120)
         self.table.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setAlternatingRowColors(True)
@@ -248,8 +263,12 @@ class ExtensionManagerDialog(QtWidgets.QDialog):
         btn_refresh.clicked.connect(self.refresh_table)
         b_bar.addWidget(btn_refresh)
 
-        btn_install_all_qm = QtWidgets.QPushButton("⚡ Install Recommended Suite (PySCF + RDKit + ASE)")
-        btn_install_all_qm.setStyleSheet("background-color: #0284c7; color: white; font-weight: bold;")
+        btn_install_all_qm = QtWidgets.QPushButton(
+            "⚡ Install Recommended Suite (PySCF + RDKit + ASE)"
+        )
+        btn_install_all_qm.setStyleSheet(
+            "background-color: #0284c7; color: white; font-weight: bold;"
+        )
         btn_install_all_qm.clicked.connect(self._on_install_recommended)
         b_bar.addWidget(btn_install_all_qm)
 
@@ -292,8 +311,8 @@ class ExtensionManagerDialog(QtWidgets.QDialog):
             btn = QtWidgets.QPushButton("Upgrade" if installed else "1-Click Install")
             btn.setStyleSheet(
                 "background-color: #10b981; color: white; padding: 4px; font-size: 11px;"
-                if not installed else
-                "background-color: #0284c7; color: #ffffff; padding: 4px; font-size: 11px;"
+                if not installed
+                else "background-color: #0284c7; color: #ffffff; padding: 4px; font-size: 11px;"
             )
             pkg = info["pip_pkg"]
             btn.clicked.connect(lambda checked=False, p=pkg: self.start_installation(p))
@@ -302,7 +321,9 @@ class ExtensionManagerDialog(QtWidgets.QDialog):
     def start_installation(self, package_name: str):
         """Launch background installation of requested package."""
         if self._thread and self._thread.isRunning():
-            QtWidgets.QMessageBox.warning(self, "Busy", "Another installation is currently running. Please wait.")
+            QtWidgets.QMessageBox.warning(
+                self, "Busy", "Another installation is currently running. Please wait."
+            )
             return
 
         self.txt_log.clear()

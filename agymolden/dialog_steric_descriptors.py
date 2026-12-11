@@ -15,9 +15,18 @@ from .coordination import (
 class StericDescriptorsDialog(QtWidgets.QDialog):
     """Catalysis & Organometallic Steric Descriptors Inspector (SambVca / SEQCROW style)."""
 
-    def __init__(self, parent=None, symbols: Optional[List[str]] = None, coords: Optional[np.ndarray] = None, center_idx: int = 0, attached_idx: int = 1):
+    def __init__(
+        self,
+        parent=None,
+        symbols: Optional[List[str]] = None,
+        coords: Optional[np.ndarray] = None,
+        center_idx: int = 0,
+        attached_idx: int = 1,
+    ):
         super().__init__(parent)
-        self.setWindowTitle("🛡️ Catalysis Steric & Coordination Descriptors (%V_bur, Sterimol, τ₄/τ₅)")
+        self.setWindowTitle(
+            "🛡️ Catalysis Steric & Coordination Descriptors (%V_bur, Sterimol, τ₄/τ₅)"
+        )
         self.resize(620, 480)
 
         self.symbols = symbols or []
@@ -100,7 +109,7 @@ class StericDescriptorsDialog(QtWidgets.QDialog):
         )
         v_bur_pct = float(res_vbur.get("v_bur_pct", 0.0))
         v_free_pct = float(res_vbur.get("v_free_pct", 100.0))
-        v_total_sphere = (4.0 / 3.0) * np.pi * (radius ** 3)
+        v_total_sphere = (4.0 / 3.0) * np.pi * (radius**3)
         v_buried = v_total_sphere * (v_bur_pct / 100.0)
         quads = res_vbur.get("quadrants", {})
         q_vals = [float(v) for v in quads.values()] if quads else [0.0]
@@ -110,18 +119,23 @@ class StericDescriptorsDialog(QtWidgets.QDialog):
         res_sterimol = None
         if a_i is not None and a_i != c_i and 0 <= a_i < len(self.symbols):
             sub_idxs = [
-                i for i in range(len(self.symbols))
+                i
+                for i in range(len(self.symbols))
                 if i != c_i and (inc_h or self.symbols[i] != "H")
             ]
             res_sterimol = compute_sterimol_and_cone_angle(
-                self.symbols, self.coords, primary_idx=c_i, attached_idx=a_i, substituent_indices=sub_idxs
+                self.symbols,
+                self.coords,
+                primary_idx=c_i,
+                attached_idx=a_i,
+                substituent_indices=sub_idxs,
             )
 
         # 3. Coordination geometry indices (tau4, tau4', tau5)
         res_coord = compute_coordination_geometry_indices(self.symbols, self.coords, center_idx=c_i)
 
         lines = [
-            f"=== STERIC & COORDINATION DESCRIPTORS (Center: #{c_i+1} {self.symbols[c_i]}) ===",
+            f"=== STERIC & COORDINATION DESCRIPTORS (Center: #{c_i + 1} {self.symbols[c_i]}) ===",
             f"Sphere Radius R: {radius:.2f} Å  |  Include Hydrogens: {inc_h}",
             "",
             "--- 1. PERCENT BURIED VOLUME (%V_bur / SambVca style) ---",
@@ -140,24 +154,30 @@ class StericDescriptorsDialog(QtWidgets.QDialog):
         ]
 
         if res_sterimol:
-            lines.extend([
-                f"--- 2. VERLOOP STERIMOL PARAMETERS & TOLMAN CONE ANGLE (Axis #{c_i+1}➔#{a_i+1}) ---",
-                f"  L  (Primary Axis Length):     {float(res_sterimol.get('L', 0.0)):6.2f} Å",
-                f"  B1 (Minimal Perpendicular):   {float(res_sterimol.get('B1', 0.0)):6.2f} Å",
-                f"  B5 (Maximal Perpendicular):   {float(res_sterimol.get('B5', 0.0)):6.2f} Å",
-                f"  Tolman Cone Angle (θ):        {float(res_sterimol.get('cone_angle_deg', 0.0)):6.2f} °",
-                "",
-            ])
+            lines.extend(
+                [
+                    f"--- 2. VERLOOP STERIMOL PARAMETERS & TOLMAN CONE ANGLE (Axis #{c_i + 1}➔#{a_i + 1}) ---",
+                    f"  L  (Primary Axis Length):     {float(res_sterimol.get('L', 0.0)):6.2f} Å",
+                    f"  B1 (Minimal Perpendicular):   {float(res_sterimol.get('B1', 0.0)):6.2f} Å",
+                    f"  B5 (Maximal Perpendicular):   {float(res_sterimol.get('B5', 0.0)):6.2f} Å",
+                    f"  Tolman Cone Angle (θ):        {float(res_sterimol.get('cone_angle_deg', 0.0)):6.2f} °",
+                    "",
+                ]
+            )
 
         if res_coord and res_coord.get("coord_number", 0) >= 2:
             cn = res_coord["coord_number"]
             lines.append(f"--- 3. COORDINATION GEOMETRY INDICES (CN = {cn}) ---")
             lines.append(f"  Summary:                      {res_coord.get('summary', '')}")
             if "tau_4" in res_coord:
-                lines.append(f"  Yang τ₄ Parameter:            {res_coord['tau_4']:.3f}  (1.00 = Tetrahedron, 0.00 = Square Planar)")
+                lines.append(
+                    f"  Yang τ₄ Parameter:            {res_coord['tau_4']:.3f}  (1.00 = Tetrahedron, 0.00 = Square Planar)"
+                )
                 lines.append(f"  Okuniewski τ₄' Parameter:     {res_coord['tau_4_prime']:.3f}")
             if "tau_5" in res_coord:
-                lines.append(f"  Addison τ₅ Parameter:         {res_coord['tau_5']:.3f}  (1.00 = Trigonal Bipyramid, 0.00 = Square Pyramid)")
+                lines.append(
+                    f"  Addison τ₅ Parameter:         {res_coord['tau_5']:.3f}  (1.00 = Trigonal Bipyramid, 0.00 = Square Pyramid)"
+                )
             lines.append("")
 
         self.txt_out.setPlainText("\n".join(lines))

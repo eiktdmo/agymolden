@@ -61,7 +61,13 @@ class OrbitalController:
             occ_val = float(occ[idx]) if idx < len(occ) else 0.0
             coefs = {mu + 1: float(eigvecs[mu, idx]) for mu in range(eigvecs.shape[0])}
             orbitals.append(
-                MoldenMO(sym=f"A{idx + 1}", energy=e_au, spin="Alpha", occupancy=occ_val, coefficients=coefs)
+                MoldenMO(
+                    sym=f"A{idx + 1}",
+                    energy=e_au,
+                    spin="Alpha",
+                    occupancy=occ_val,
+                    coefficients=coefs,
+                )
             )
 
         data = MoldenFileData(
@@ -143,9 +149,14 @@ class OrbitalController:
 
         from ..semiempirical import evaluate_semiempirical_orbital_grid
         from ..volumetric import generate_orbital_surfaces
+
         n_pts = 36
-        vol_h = evaluate_semiempirical_orbital_grid(symbols, coords, orbital_index=homo_idx, nx=n_pts, ny=n_pts, nz=n_pts, qm_props=qm_props)
-        vol_l = evaluate_semiempirical_orbital_grid(symbols, coords, orbital_index=lumo_idx, nx=n_pts, ny=n_pts, nz=n_pts, qm_props=qm_props)
+        vol_h = evaluate_semiempirical_orbital_grid(
+            symbols, coords, orbital_index=homo_idx, nx=n_pts, ny=n_pts, nz=n_pts, qm_props=qm_props
+        )
+        vol_l = evaluate_semiempirical_orbital_grid(
+            symbols, coords, orbital_index=lumo_idx, nx=n_pts, ny=n_pts, nz=n_pts, qm_props=qm_props
+        )
 
         if not vol_h or not vol_l:
             self.mw.statusBar().showMessage("Could not evaluate HOMO/LUMO duality grids.", 3000)
@@ -155,16 +166,29 @@ class OrbitalController:
         iso_l = float(np.max(np.abs(vol_l.grid_data))) * 0.45
 
         # HOMO colors: Cyan & Amber
-        mesh_h = generate_orbital_surfaces(vol_h, isovalue=max(1e-4, iso_h), pos_color=(0.14, 0.70, 0.95), neg_color=(0.95, 0.65, 0.15))
+        mesh_h = generate_orbital_surfaces(
+            vol_h,
+            isovalue=max(1e-4, iso_h),
+            pos_color=(0.14, 0.70, 0.95),
+            neg_color=(0.95, 0.65, 0.15),
+        )
         # LUMO colors: Violet & Emerald
-        mesh_l = generate_orbital_surfaces(vol_l, isovalue=max(1e-4, iso_l), pos_color=(0.65, 0.25, 0.95), neg_color=(0.15, 0.85, 0.45))
+        mesh_l = generate_orbital_surfaces(
+            vol_l,
+            isovalue=max(1e-4, iso_l),
+            pos_color=(0.65, 0.25, 0.95),
+            neg_color=(0.15, 0.85, 0.45),
+        )
 
         combined_meshes = list(mesh_h) + list(mesh_l)
         if hasattr(self.mw, "viewer"):
             self.mw.viewer.active_isosurfaces = combined_meshes
             self.mw.viewer.surface_opacity = 0.75
             self.mw.viewer.update()
-            self.mw.statusBar().showMessage(f"Dual Frontier View: HOMO #{homo_idx+1} (Cyan/Amber) + LUMO #{lumo_idx+1} (Violet/Emerald)", 5000)
+            self.mw.statusBar().showMessage(
+                f"Dual Frontier View: HOMO #{homo_idx + 1} (Cyan/Amber) + LUMO #{lumo_idx + 1} (Violet/Emerald)",
+                5000,
+            )
 
     def quick_view_electron_density(self) -> None:
         """1-Click Total Electron Density ρ(r) evaluation and 3D rendering from active Molden file."""
@@ -174,14 +198,30 @@ class OrbitalController:
             return
 
         isovalue = self.mw.spin_quick_iso.value() if hasattr(self.mw, "spin_quick_iso") else 0.02
-        opacity = (self.mw.slider_quick_opacity.value() / 100.0) if hasattr(self.mw, "slider_quick_opacity") else 0.80
-        n_pts = int(self.mw.combo_quick_grid.currentData() or 40) if hasattr(self.mw, "combo_quick_grid") else 40
-        margin_b = float(self.mw.spin_quick_margin.value()) if hasattr(self.mw, "spin_quick_margin") else 5.5
+        opacity = (
+            (self.mw.slider_quick_opacity.value() / 100.0)
+            if hasattr(self.mw, "slider_quick_opacity")
+            else 0.80
+        )
+        n_pts = (
+            int(self.mw.combo_quick_grid.currentData() or 40)
+            if hasattr(self.mw, "combo_quick_grid")
+            else 40
+        )
+        margin_b = (
+            float(self.mw.spin_quick_margin.value())
+            if hasattr(self.mw, "spin_quick_margin")
+            else 5.5
+        )
 
-        self.mw.statusBar().showMessage(f"Computing 3D total electron density ρ(r) ({n_pts}³ grid)...", 3000)
+        self.mw.statusBar().showMessage(
+            f"Computing 3D total electron density ρ(r) ({n_pts}³ grid)...", 3000
+        )
 
         def _compute():
-            vol = compute_molden_electron_density_grid(molden_path, nx=n_pts, ny=n_pts, nz=n_pts, margin_bohr=margin_b)
+            vol = compute_molden_electron_density_grid(
+                molden_path, nx=n_pts, ny=n_pts, nz=n_pts, margin_bohr=margin_b
+            )
             if not vol:
                 return [], isovalue, None
             max_val = float(np.max(vol.grid_data))
@@ -202,7 +242,9 @@ class OrbitalController:
         def _on_done(res_tuple):
             meshes, eff_iso, vol = res_tuple
             if vol is None or not meshes:
-                self.mw.statusBar().showMessage("Could not evaluate electron density from the active Molden file.", 4000)
+                self.mw.statusBar().showMessage(
+                    "Could not evaluate electron density from the active Molden file.", 4000
+                )
                 return
             self.mw._current_rendered_mo_vol = vol
             self.mw._last_quick_density_vol = vol
@@ -240,15 +282,27 @@ class OrbitalController:
             self.mw._on_open_volumetric_dialog()
             return
 
-        n_pts = int(self.mw.combo_quick_grid.currentData() or 40) if hasattr(self.mw, "combo_quick_grid") else 40
-        margin_b = float(self.mw.spin_quick_margin.value()) if hasattr(self.mw, "spin_quick_margin") else 5.5
+        n_pts = (
+            int(self.mw.combo_quick_grid.currentData() or 40)
+            if hasattr(self.mw, "combo_quick_grid")
+            else 40
+        )
+        margin_b = (
+            float(self.mw.spin_quick_margin.value())
+            if hasattr(self.mw, "spin_quick_margin")
+            else 5.5
+        )
 
         def _compute():
-            return compute_molden_electron_density_grid(molden_path, nx=n_pts, ny=n_pts, nz=n_pts, margin_bohr=margin_b)
+            return compute_molden_electron_density_grid(
+                molden_path, nx=n_pts, ny=n_pts, nz=n_pts, margin_bohr=margin_b
+            )
 
         def _on_done(vol):
             if vol is None:
-                self.mw.statusBar().showMessage("Could not evaluate electron density from the active Molden file.", 4000)
+                self.mw.statusBar().showMessage(
+                    "Could not evaluate electron density from the active Molden file.", 4000
+                )
                 return
             self.mw._current_rendered_mo_vol = vol
             self.mw._last_quick_density_vol = vol
@@ -274,19 +328,46 @@ class OrbitalController:
         vol = getattr(self.mw, "_last_quick_density_vol", None)
         if vol is None:
             return
-        cmap_name = self.mw.combo_quick_dens_cmap.currentData() if hasattr(self.mw, "combo_quick_dens_cmap") else "viridis"
-        plane = self.mw.combo_quick_dens_plane.currentData() if hasattr(self.mw, "combo_quick_dens_plane") else "VDW"
-        offset = float(self.mw.spin_quick_dens_offset.value()) if hasattr(self.mw, "spin_quick_dens_offset") else 0.0
-        log_scale = self.mw.chk_quick_dens_log.isChecked() if hasattr(self.mw, "chk_quick_dens_log") else False
-        opacity = (self.mw.slider_quick_opacity.value() / 100.0) if hasattr(self.mw, "slider_quick_opacity") else 0.88
+        cmap_name = (
+            self.mw.combo_quick_dens_cmap.currentData()
+            if hasattr(self.mw, "combo_quick_dens_cmap")
+            else "viridis"
+        )
+        plane = (
+            self.mw.combo_quick_dens_plane.currentData()
+            if hasattr(self.mw, "combo_quick_dens_plane")
+            else "VDW"
+        )
+        offset = (
+            float(self.mw.spin_quick_dens_offset.value())
+            if hasattr(self.mw, "spin_quick_dens_offset")
+            else 0.0
+        )
+        log_scale = (
+            self.mw.chk_quick_dens_log.isChecked()
+            if hasattr(self.mw, "chk_quick_dens_log")
+            else False
+        )
+        opacity = (
+            (self.mw.slider_quick_opacity.value() / 100.0)
+            if hasattr(self.mw, "slider_quick_opacity")
+            else 0.88
+        )
 
         if plane == "VDW":
             mesh = build_density_mapped_vdw_mesh(
-                vol, vdw_scale=max(0.5, 0.85 + 0.05 * offset), colormap_name=cmap_name, log_scale=log_scale
+                vol,
+                vdw_scale=max(0.5, 0.85 + 0.05 * offset),
+                colormap_name=cmap_name,
+                log_scale=log_scale,
             )
         else:
             mesh = build_density_colormap_slice_mesh(
-                vol, plane=plane, offset_angstrom=offset, colormap_name=cmap_name, log_scale=log_scale
+                vol,
+                plane=plane,
+                offset_angstrom=offset,
+                colormap_name=cmap_name,
+                log_scale=log_scale,
             )
         if hasattr(self.mw, "grp_quick_dens_cmap"):
             self.mw.grp_quick_dens_cmap.setVisible(True)
@@ -294,7 +375,9 @@ class OrbitalController:
             self.mw.viewer.active_isosurfaces = [mesh]
             self.mw.viewer.surface_opacity = opacity
             self.mw.viewer.update()
-        self.mw.statusBar().showMessage(f"Density Color Map ({cmap_name}, {plane} @ {offset:+.1f} Å)", 4000)
+        self.mw.statusBar().showMessage(
+            f"Density Color Map ({cmap_name}, {plane} @ {offset:+.1f} Å)", 4000
+        )
 
     def quick_view_density_2d(self) -> None:
         """Open the 2D Slicer pre-selected to Electron Density (ρ) color contour map."""
@@ -305,7 +388,9 @@ class OrbitalController:
         if not molden_path and vol is None:
             self.mw._on_open_volumetric_dialog()
             return
-        dlg = ESP2DContourDialog(self.mw, molden_path=molden_path, vol_data=vol, initial_property="RHO")
+        dlg = ESP2DContourDialog(
+            self.mw, molden_path=molden_path, vol_data=vol, initial_property="RHO"
+        )
         dlg.setWindowModality(QtCore.Qt.WindowModality.NonModal)
         self.mw._esp_2d_dlg = dlg
         dlg.show()
@@ -319,14 +404,30 @@ class OrbitalController:
             return
 
         isovalue = self.mw.spin_quick_iso.value() if hasattr(self.mw, "spin_quick_iso") else 0.005
-        opacity = (self.mw.slider_quick_opacity.value() / 100.0) if hasattr(self.mw, "slider_quick_opacity") else 0.80
-        n_pts = int(self.mw.combo_quick_grid.currentData() or 40) if hasattr(self.mw, "combo_quick_grid") else 40
-        margin_b = float(self.mw.spin_quick_margin.value()) if hasattr(self.mw, "spin_quick_margin") else 5.5
+        opacity = (
+            (self.mw.slider_quick_opacity.value() / 100.0)
+            if hasattr(self.mw, "slider_quick_opacity")
+            else 0.80
+        )
+        n_pts = (
+            int(self.mw.combo_quick_grid.currentData() or 40)
+            if hasattr(self.mw, "combo_quick_grid")
+            else 40
+        )
+        margin_b = (
+            float(self.mw.spin_quick_margin.value())
+            if hasattr(self.mw, "spin_quick_margin")
+            else 5.5
+        )
 
-        self.mw.statusBar().showMessage(f"Computing 3D spin density Δρ = ρ_α − ρ_β ({n_pts}³ grid)...", 3000)
+        self.mw.statusBar().showMessage(
+            f"Computing 3D spin density Δρ = ρ_α − ρ_β ({n_pts}³ grid)...", 3000
+        )
 
         def _compute():
-            vol = compute_molden_spin_density_grid(molden_path, nx=n_pts, ny=n_pts, nz=n_pts, margin_bohr=margin_b)
+            vol = compute_molden_spin_density_grid(
+                molden_path, nx=n_pts, ny=n_pts, nz=n_pts, margin_bohr=margin_b
+            )
             if not vol:
                 return [], isovalue, None
             max_abs = float(np.max(np.abs(vol.grid_data)))
@@ -336,18 +437,23 @@ class OrbitalController:
             if max_abs <= 1e-6:
                 return [], eff_iso, vol
             pos_c, neg_c = (0.14, 0.65, 0.95), (0.95, 0.55, 0.12)
-            meshes = generate_orbital_surfaces(vol, isovalue=max(1e-5, eff_iso), pos_color=pos_c, neg_color=neg_c)
+            meshes = generate_orbital_surfaces(
+                vol, isovalue=max(1e-5, eff_iso), pos_color=pos_c, neg_color=neg_c
+            )
             return meshes, eff_iso, vol
 
         def _on_done(res_tuple):
             meshes, eff_iso, vol = res_tuple
             if vol is None:
-                self.mw.statusBar().showMessage("Could not evaluate spin density from the active Molden file.", 4000)
+                self.mw.statusBar().showMessage(
+                    "Could not evaluate spin density from the active Molden file.", 4000
+                )
                 return
             max_abs = float(np.max(np.abs(vol.grid_data)))
             if max_abs <= 1e-6 or not meshes:
                 self.mw.statusBar().showMessage(
-                    "Spin density Δρ(r) is zero everywhere (closed-shell singlet wavefunction).", 5000
+                    "Spin density Δρ(r) is zero everywhere (closed-shell singlet wavefunction).",
+                    5000,
                 )
                 return
             self.mw._current_rendered_mo_vol = vol
@@ -355,7 +461,8 @@ class OrbitalController:
             self.mw.viewer.surface_opacity = opacity
             self.mw.viewer.update()
             self.mw.statusBar().showMessage(
-                f"Rendered Spin Density Δρ = ρ_α − ρ_β (Isovalue={eff_iso:.4f}, max |Δρ|={max_abs:.4f} e/a₀³)", 5000
+                f"Rendered Spin Density Δρ = ρ_α − ρ_β (Isovalue={eff_iso:.4f}, max |Δρ|={max_abs:.4f} e/a₀³)",
+                5000,
             )
 
         def _on_error(e):
@@ -381,9 +488,14 @@ class OrbitalController:
         if not molden_path or not os.path.isfile(molden_path):
             if getattr(self.mw, "zatoms", None) and len(self.mw.zatoms) > 0:
                 from ..semiempirical import compute_semiempirical_esp_mapped_density
+
                 symbols = [a.symbol for a in self.mw.zatoms]
                 coords = np.array(self.mw.coords, dtype=np.float64, copy=True)
-                opacity = (self.mw.slider_quick_opacity.value() / 100.0) if hasattr(self.mw, "slider_quick_opacity") else 0.85
+                opacity = (
+                    (self.mw.slider_quick_opacity.value() / 100.0)
+                    if hasattr(self.mw, "slider_quick_opacity")
+                    else 0.85
+                )
                 mesh = compute_semiempirical_esp_mapped_density(symbols, coords)
                 if mesh is not None:
                     self.mw.viewer.active_isosurfaces = [mesh]
@@ -398,11 +510,25 @@ class OrbitalController:
             self.mw._on_open_volumetric_dialog()
             return
 
-        opacity = (self.mw.slider_quick_opacity.value() / 100.0) if hasattr(self.mw, "slider_quick_opacity") else 0.85
-        n_pts = int(self.mw.combo_quick_grid.currentData() or 40) if hasattr(self.mw, "combo_quick_grid") else 40
-        margin_b = max(5.5, float(self.mw.spin_quick_margin.value())) if hasattr(self.mw, "spin_quick_margin") else 5.5
+        opacity = (
+            (self.mw.slider_quick_opacity.value() / 100.0)
+            if hasattr(self.mw, "slider_quick_opacity")
+            else 0.85
+        )
+        n_pts = (
+            int(self.mw.combo_quick_grid.currentData() or 40)
+            if hasattr(self.mw, "combo_quick_grid")
+            else 40
+        )
+        margin_b = (
+            max(5.5, float(self.mw.spin_quick_margin.value()))
+            if hasattr(self.mw, "spin_quick_margin")
+            else 5.5
+        )
 
-        self.mw.statusBar().showMessage(f"Computing 3D ESP-mapped electron density surface ({n_pts}³ grid)...", 3000)
+        self.mw.statusBar().showMessage(
+            f"Computing 3D ESP-mapped electron density surface ({n_pts}³ grid)...", 3000
+        )
 
         def _compute():
             return compute_molden_esp_mapped_density(
@@ -416,7 +542,9 @@ class OrbitalController:
 
         def _on_done(mesh):
             if mesh is None:
-                self.mw.statusBar().showMessage("Could not evaluate ESP-mapped density from the active Molden file.", 4000)
+                self.mw.statusBar().showMessage(
+                    "Could not evaluate ESP-mapped density from the active Molden file.", 4000
+                )
                 return
             self.mw.viewer.active_isosurfaces = [mesh]
             self.mw.viewer.surface_opacity = opacity
@@ -458,7 +586,9 @@ class OrbitalController:
 
         def _on_done(loc_path):
             if not loc_path or not os.path.isfile(loc_path):
-                self.mw.statusBar().showMessage(f"Could not localize orbitals from {os.path.basename(src_path)}.", 4000)
+                self.mw.statusBar().showMessage(
+                    f"Could not localize orbitals from {os.path.basename(src_path)}.", 4000
+                )
                 return
             self.mw.load_orbitals_from_molden(loc_path, auto_render=True)
             self.mw.statusBar().showMessage(
@@ -503,7 +633,10 @@ class OrbitalController:
         pos_path = getattr(self.mw, "_companion_positron_molden_path", None)
         if not pos_path or not os.path.isfile(pos_path):
             pos_path, _ = QtWidgets.QFileDialog.getOpenFileName(
-                self.mw, "Select Positron Molden File", "", "Molden Files (*.molden *.molden.input);;All Files (*)"
+                self.mw,
+                "Select Positron Molden File",
+                "",
+                "Molden Files (*.molden *.molden.input);;All Files (*)",
             )
             if not pos_path:
                 return
@@ -533,7 +666,8 @@ class OrbitalController:
                 self.mw.viewer.active_isosurfaces = existing + pos_meshes
                 self.mw.viewer.update()
                 self.mw.statusBar().showMessage(
-                    f"Overlaid Positron MO #1 from {os.path.basename(pos_path)} (Isovalue={eff_iso:.4f}, Gold/Green)", 5000
+                    f"Overlaid Positron MO #1 from {os.path.basename(pos_path)} (Isovalue={eff_iso:.4f}, Gold/Green)",
+                    5000,
                 )
 
         run_in_background(
@@ -549,7 +683,10 @@ class OrbitalController:
         pos_path = getattr(self.mw, "_companion_positron_molden_path", None)
         if not pos_path or not os.path.isfile(pos_path):
             pos_path, _ = QtWidgets.QFileDialog.getOpenFileName(
-                self.mw, "Select Positron Molden File", "", "Molden Files (*.molden *.molden.input);;All Files (*)"
+                self.mw,
+                "Select Positron Molden File",
+                "",
+                "Molden Files (*.molden *.molden.input);;All Files (*)",
             )
             if not pos_path:
                 return None
@@ -561,11 +698,21 @@ class OrbitalController:
         pos_path = self._resolve_positron_molden_path()
         if not pos_path:
             return
-        n_pts = int(self.mw.combo_quick_grid.currentData() or 40) if hasattr(self.mw, "combo_quick_grid") else 40
-        margin_b = max(6.5, float(self.mw.spin_quick_margin.value())) if hasattr(self.mw, "spin_quick_margin") else 6.5
+        n_pts = (
+            int(self.mw.combo_quick_grid.currentData() or 40)
+            if hasattr(self.mw, "combo_quick_grid")
+            else 40
+        )
+        margin_b = (
+            max(6.5, float(self.mw.spin_quick_margin.value()))
+            if hasattr(self.mw, "spin_quick_margin")
+            else 6.5
+        )
 
         def _compute():
-            vol = compute_molden_electron_density_grid(pos_path, nx=n_pts, ny=n_pts, nz=n_pts, margin_bohr=margin_b)
+            vol = compute_molden_electron_density_grid(
+                pos_path, nx=n_pts, ny=n_pts, nz=n_pts, margin_bohr=margin_b
+            )
             if vol is None:
                 return []
             max_val = float(np.max(vol.grid_data))
@@ -601,8 +748,16 @@ class OrbitalController:
         pos_path = self._resolve_positron_molden_path()
         if not pos_path:
             return
-        n_pts = int(self.mw.combo_quick_grid.currentData() or 40) if hasattr(self.mw, "combo_quick_grid") else 40
-        margin_b = max(6.5, float(self.mw.spin_quick_margin.value())) if hasattr(self.mw, "spin_quick_margin") else 6.5
+        n_pts = (
+            int(self.mw.combo_quick_grid.currentData() or 40)
+            if hasattr(self.mw, "combo_quick_grid")
+            else 40
+        )
+        margin_b = (
+            max(6.5, float(self.mw.spin_quick_margin.value()))
+            if hasattr(self.mw, "spin_quick_margin")
+            else 6.5
+        )
 
         def _compute():
             vol = compute_molden_annihilation_density_grid(
@@ -618,7 +773,9 @@ class OrbitalController:
         def _on_done(res_tuple):
             meshes, eff_iso, vol = res_tuple
             if vol is None or not meshes:
-                self.mw.statusBar().showMessage("Could not evaluate annihilation density ρ₋·ρ₊.", 4000)
+                self.mw.statusBar().showMessage(
+                    "Could not evaluate annihilation density ρ₋·ρ₊.", 4000
+                )
                 return
             self.mw._current_rendered_mo_vol = vol
             self.mw.viewer.active_isosurfaces = meshes
@@ -639,7 +796,11 @@ class OrbitalController:
 
     def get_mo_phase_colors(self) -> Tuple[Tuple[float, float, float], Tuple[float, float, float]]:
         """Return (pos_color, neg_color) based on combo_mo_phase_colors selection."""
-        scheme = self.mw.combo_mo_phase_colors.currentData() if hasattr(self.mw, "combo_mo_phase_colors") else "blue_red"
+        scheme = (
+            self.mw.combo_mo_phase_colors.currentData()
+            if hasattr(self.mw, "combo_mo_phase_colors")
+            else "blue_red"
+        )
         if scheme == "cyan_orange":
             return (0.06, 0.75, 0.88), (0.98, 0.45, 0.08)
         elif scheme == "green_purple":
@@ -664,7 +825,7 @@ class OrbitalController:
             self.mw.viewer.active_isosurfaces = meshes
             self.mw.viewer.update()
             mo_idx = getattr(self.mw, "_current_rendered_mo_index", 0)
-            self.mw.statusBar().showMessage(f"Updated MO #{mo_idx+1} Isovalue: {iso:.4f}", 2500)
+            self.mw.statusBar().showMessage(f"Updated MO #{mo_idx + 1} Isovalue: {iso:.4f}", 2500)
         else:
             selected = self.mw.table_orbitals.selectedItems()
             if selected:
@@ -681,7 +842,11 @@ class OrbitalController:
         # Auto-discover companion Molden / .gbw file from active Volumetric dialog, last calculation, or last QM log
         if not molden_path or not os.path.isfile(str(molden_path)):
             vol_dlg = getattr(self.mw, "_volumetric_dlg", None)
-            if vol_dlg and getattr(vol_dlg, "current_molden_path", None) and os.path.isfile(vol_dlg.current_molden_path):
+            if (
+                vol_dlg
+                and getattr(vol_dlg, "current_molden_path", None)
+                and os.path.isfile(vol_dlg.current_molden_path)
+            ):
                 molden_path = vol_dlg.current_molden_path
                 molden_data = getattr(vol_dlg, "current_molden_data", None)
 
@@ -730,7 +895,11 @@ class OrbitalController:
                 if molden_path and os.path.isfile(str(molden_path)):
                     break
 
-        if molden_path and os.path.isfile(str(molden_path)) and (not molden_data or not getattr(molden_data, "orbitals", None)):
+        if (
+            molden_path
+            and os.path.isfile(str(molden_path))
+            and (not molden_data or not getattr(molden_data, "orbitals", None))
+        ):
             try:
                 molden_data = parse_molden_file(molden_path)
                 self.mw._active_molden_path = molden_path
@@ -738,8 +907,17 @@ class OrbitalController:
             except Exception:
                 molden_data = None
 
-        if not molden_path or not os.path.isfile(str(molden_path)) or not molden_data or not getattr(molden_data, "orbitals", None):
-            init_dir = self.mw._last_dir() if hasattr(self.mw, "_last_dir") else getattr(self.mw, "_last_opened_dir", "")
+        if (
+            not molden_path
+            or not os.path.isfile(str(molden_path))
+            or not molden_data
+            or not getattr(molden_data, "orbitals", None)
+        ):
+            init_dir = (
+                self.mw._last_dir()
+                if hasattr(self.mw, "_last_dir")
+                else getattr(self.mw, "_last_opened_dir", "")
+            )
             molden_path, _ = QtWidgets.QFileDialog.getOpenFileName(
                 self.mw,
                 "Select Molden or ORCA Wavefunction File for Orbital Snapshots",
@@ -775,6 +953,7 @@ class OrbitalController:
                 homo_idx = i
 
         from ..dialog_orbital_gallery import OrbitalSnapshotDialog
+
         dlg = OrbitalSnapshotDialog(self.mw, molden_path, molden_data.orbitals, homo_idx=homo_idx)
         dlg.setWindowModality(QtCore.Qt.WindowModality.NonModal)
         self.mw._orbital_gallery_dlg = dlg

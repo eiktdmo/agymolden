@@ -95,7 +95,9 @@ def test_qm_input_fits_small_screen_and_quick_orca_buttons_clickable(qapp):
     from agymolden.dialog_quick_orca import QuickOrcaDialog
     from agymolden.main_window import MainWindow
 
-    QMCls = [c for _, c in inspect.getmembers(dqi, inspect.isclass) if issubclass(c, QtWidgets.QDialog)][0]
+    QMCls = [
+        c for _, c in inspect.getmembers(dqi, inspect.isclass) if issubclass(c, QtWidgets.QDialog)
+    ][0]
     win = MainWindow()
 
     qi = QMCls(win, symbols=["H", "H"], coords=[[0, 0, 0], [0, 0, 0.74]], zatoms=win.zatoms)
@@ -138,7 +140,11 @@ def test_job_monitor_nonmodal_viewers_and_no_tiny_10px_fonts(qapp):
 
     assert hasattr(JobMonitorDialog, "_open_viewer_nonmodal")
     jm_src = open("agymolden/calc_runner/dialog_job_monitor.py", encoding="utf-8").read()
-    assert "QMOutputViewerDialog" not in jm_src or ".exec()" not in jm_src.split("def _open_viewer_nonmodal")[1].split("def _on_filter_changed")[0]
+    assert (
+        "QMOutputViewerDialog" not in jm_src
+        or ".exec()"
+        not in jm_src.split("def _open_viewer_nonmodal")[1].split("def _on_filter_changed")[0]
+    )
 
     tiny_matches = []
     for path in glob.glob("agymolden/**/*.py", recursive=True):
@@ -146,4 +152,3 @@ def test_job_monitor_nonmodal_viewers_and_no_tiny_10px_fonts(qapp):
         if re.search(r"font-size\s*:\s*(?:8|9|10)px", txt):
             tiny_matches.append(path)
     assert tiny_matches == [], f"Found tiny <=10px font-size rules in: {tiny_matches}"
-

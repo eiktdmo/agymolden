@@ -6,6 +6,7 @@ Dedicated controller encapsulating Molecular Tweezers operations:
 - Tweezers state toggles and cursor handling
 - Mouse release reconstruction of canonical Z-matrix geometry
 """
+
 import logging
 from typing import Any, Set
 
@@ -69,7 +70,7 @@ class TweezersController:
                     self.mw.viewer.compute_bonds()
                 self.mw.viewer.update()
                 self.mw.statusBar().showMessage(
-                    f"🧲 Tweezers: Dragging {sym}{atom_idx+1} at ({new_x:.2f}, {new_y:.2f}, {new_z:.2f}) Å | UFF: {e_val:.1f} kcal/mol",
+                    f"🧲 Tweezers: Dragging {sym}{atom_idx + 1} at ({new_x:.2f}, {new_y:.2f}, {new_z:.2f}) Å | UFF: {e_val:.1f} kcal/mol",
                     1000,
                 )
             else:
@@ -81,7 +82,11 @@ class TweezersController:
 
     def finish_atom_drag(self, atom_idx: int) -> None:
         """Called when mouse release completes atom dragging. Reconstructs canonical Z-matrix."""
-        if hasattr(self.mw, "viewer") and hasattr(self.mw.viewer, "coords") and len(self.mw.viewer.coords) == len(self.mw.coords):
+        if (
+            hasattr(self.mw, "viewer")
+            and hasattr(self.mw.viewer, "coords")
+            and len(self.mw.viewer.coords) == len(self.mw.coords)
+        ):
             self.mw.coords = np.array(self.mw.viewer.coords, copy=True)
             if hasattr(self.mw.viewer, "_tweezers_initial_bonds"):
                 self.mw.viewer._tweezers_initial_bonds = None
@@ -89,7 +94,9 @@ class TweezersController:
             self.mw.viewer.update()
         symbols = [a.symbol for a in self.mw.zatoms]
         if self.mw.strict_topology:
-            new_zatoms = cartesian_to_zmatrix(symbols, self.mw.coords, existing_zatoms=self.mw.zatoms)
+            new_zatoms = cartesian_to_zmatrix(
+                symbols, self.mw.coords, existing_zatoms=self.mw.zatoms
+            )
         else:
             new_zatoms = cartesian_to_zmatrix(symbols, self.mw.coords)
         self.mw.zatoms = new_zatoms
@@ -102,5 +109,5 @@ class TweezersController:
             self.mw._update_adjust_panel()
         sym = symbols[atom_idx] if 0 <= atom_idx < len(symbols) else ""
         self.mw.statusBar().showMessage(
-            f"Moved atom {sym}{atom_idx+1}. Updated Z-matrix geometry.", 4000
+            f"Moved atom {sym}{atom_idx + 1}. Updated Z-matrix geometry.", 4000
         )

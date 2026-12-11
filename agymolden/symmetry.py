@@ -10,8 +10,16 @@ from .elements import ELEMENT_DATA, normalize_symbol
 
 class SymmetryOperation:
     """Represents a symmetry operation (Identity, Inversion, Rotation, Reflection, Improper Rotation)."""
-    def __init__(self, op_type: str, matrix: np.ndarray, label: str, order: int = 1, axis: Optional[np.ndarray] = None):
-        self.op_type = op_type   # 'E', 'i', 'Cn', 'sigma', 'Sn'
+
+    def __init__(
+        self,
+        op_type: str,
+        matrix: np.ndarray,
+        label: str,
+        order: int = 1,
+        axis: Optional[np.ndarray] = None,
+    ):
+        self.op_type = op_type  # 'E', 'i', 'Cn', 'sigma', 'Sn'
         self.matrix = np.array(matrix, dtype=np.float64)
         self.label = label
         self.order = order
@@ -23,6 +31,7 @@ class SymmetryOperation:
 
 class PointGroupResult:
     """Encapsulates the detected point group, its symmetry elements, and representations."""
+
     def __init__(
         self,
         symbol: str,
@@ -34,9 +43,9 @@ class PointGroupResult:
         horizontal_planes_count: int = 0,
         vertical_planes_count: int = 0,
         linear: bool = False,
-        tolerance: float = 0.15
+        tolerance: float = 0.15,
     ):
-        self.symbol = symbol                     # e.g., 'C2v', 'D6h', 'Td', 'Oh', 'C1', 'Cs', 'Ci'
+        self.symbol = symbol  # e.g., 'C2v', 'D6h', 'Td', 'Oh', 'C1', 'Cs', 'Ci'
         self.operations = operations
         self.principal_axis = principal_axis
         self.horizontal_plane = horizontal_plane
@@ -74,38 +83,29 @@ CHARACTER_TABLES: Dict[str, Dict] = {
     },
     "Cs": {
         "classes": [("E", 1), ("sigma_h", 1)],
-        "irreps": {
-            "A'":  [1,  1],
-            'A"':  [1, -1]
-        },
+        "irreps": {"A'": [1, 1], 'A"': [1, -1]},
         "trans": {"A'": 2, 'A"': 1},
         "rot": {"A'": 1, 'A"': 2},
     },
     "Ci": {
         "classes": [("E", 1), ("i", 1)],
-        "irreps": {
-            "Ag": [1,  1],
-            "Au": [1, -1]
-        },
+        "irreps": {"Ag": [1, 1], "Au": [1, -1]},
         "trans": {"Au": 3},
         "rot": {"Ag": 3},
     },
     "C2": {
         "classes": [("E", 1), ("C2", 1)],
-        "irreps": {
-            "A": [1,  1],
-            "B": [1, -1]
-        },
+        "irreps": {"A": [1, 1], "B": [1, -1]},
         "trans": {"A": 1, "B": 2},
         "rot": {"A": 1, "B": 2},
     },
     "C2v": {
         "classes": [("E", 1), ("C2", 1), ("sigma_v(xz)", 1), ("sigma_v(yz)", 1)],
         "irreps": {
-            "A1": [1,  1,  1,  1],
-            "A2": [1,  1, -1, -1],
-            "B1": [1, -1,  1, -1],
-            "B2": [1, -1, -1,  1]
+            "A1": [1, 1, 1, 1],
+            "A2": [1, 1, -1, -1],
+            "B1": [1, -1, 1, -1],
+            "B2": [1, -1, -1, 1],
         },
         "trans": {"A1": 1, "B1": 1, "B2": 1},
         "rot": {"A2": 1, "B1": 1, "B2": 1},
@@ -113,32 +113,28 @@ CHARACTER_TABLES: Dict[str, Dict] = {
     "C2h": {
         "classes": [("E", 1), ("C2", 1), ("i", 1), ("sigma_h", 1)],
         "irreps": {
-            "Ag": [1,  1,  1,  1],
-            "Bg": [1, -1,  1, -1],
-            "Au": [1,  1, -1, -1],
-            "Bu": [1, -1, -1,  1]
+            "Ag": [1, 1, 1, 1],
+            "Bg": [1, -1, 1, -1],
+            "Au": [1, 1, -1, -1],
+            "Bu": [1, -1, -1, 1],
         },
         "trans": {"Au": 1, "Bu": 2},
         "rot": {"Ag": 1, "Bg": 2},
     },
     "C3v": {
         "classes": [("E", 1), ("2C3", 2), ("3sigma_v", 3)],
-        "irreps": {
-            "A1": [1,  1,  1],
-            "A2": [1,  1, -1],
-            "E":  [2, -1,  0]
-        },
+        "irreps": {"A1": [1, 1, 1], "A2": [1, 1, -1], "E": [2, -1, 0]},
         "trans": {"A1": 1, "E": 1},
         "rot": {"A2": 1, "E": 1},
     },
     "C4v": {
         "classes": [("E", 1), ("2C4", 2), ("C2", 1), ("2sigma_v", 2), ("2sigma_d", 2)],
         "irreps": {
-            "A1": [1,  1,  1,  1,  1],
-            "A2": [1,  1,  1, -1, -1],
-            "B1": [1, -1,  1,  1, -1],
-            "B2": [1, -1,  1, -1,  1],
-            "E":  [2,  0, -2,  0,  0]
+            "A1": [1, 1, 1, 1, 1],
+            "A2": [1, 1, 1, -1, -1],
+            "B1": [1, -1, 1, 1, -1],
+            "B2": [1, -1, 1, -1, 1],
+            "E": [2, 0, -2, 0, 0],
         },
         "trans": {"A1": 1, "E": 1},
         "rot": {"A2": 1, "E": 1},
@@ -146,25 +142,34 @@ CHARACTER_TABLES: Dict[str, Dict] = {
     "D2": {
         "classes": [("E", 1), ("C2(z)", 1), ("C2(y)", 1), ("C2(x)", 1)],
         "irreps": {
-            "A":  [1,  1,  1,  1],
-            "B1": [1,  1, -1, -1],
-            "B2": [1, -1,  1, -1],
-            "B3": [1, -1, -1,  1]
+            "A": [1, 1, 1, 1],
+            "B1": [1, 1, -1, -1],
+            "B2": [1, -1, 1, -1],
+            "B3": [1, -1, -1, 1],
         },
         "trans": {"B1": 1, "B2": 1, "B3": 1},
         "rot": {"B1": 1, "B2": 1, "B3": 1},
     },
     "D2h": {
-        "classes": [("E", 1), ("C2(z)", 1), ("C2(y)", 1), ("C2(x)", 1), ("i", 1), ("sigma(xy)", 1), ("sigma(xz)", 1), ("sigma(yz)", 1)],
+        "classes": [
+            ("E", 1),
+            ("C2(z)", 1),
+            ("C2(y)", 1),
+            ("C2(x)", 1),
+            ("i", 1),
+            ("sigma(xy)", 1),
+            ("sigma(xz)", 1),
+            ("sigma(yz)", 1),
+        ],
         "irreps": {
-            "Ag":  [1,  1,  1,  1,  1,  1,  1,  1],
-            "B1g": [1,  1, -1, -1,  1,  1, -1, -1],
-            "B2g": [1, -1,  1, -1,  1, -1,  1, -1],
-            "B3g": [1, -1, -1,  1,  1, -1, -1,  1],
-            "Au":  [1,  1,  1,  1, -1, -1, -1, -1],
-            "B1u": [1,  1, -1, -1, -1, -1,  1,  1],
-            "B2u": [1, -1,  1, -1, -1,  1, -1,  1],
-            "B3u": [1, -1, -1,  1, -1,  1,  1, -1],
+            "Ag": [1, 1, 1, 1, 1, 1, 1, 1],
+            "B1g": [1, 1, -1, -1, 1, 1, -1, -1],
+            "B2g": [1, -1, 1, -1, 1, -1, 1, -1],
+            "B3g": [1, -1, -1, 1, 1, -1, -1, 1],
+            "Au": [1, 1, 1, 1, -1, -1, -1, -1],
+            "B1u": [1, 1, -1, -1, -1, -1, 1, 1],
+            "B2u": [1, -1, 1, -1, -1, 1, -1, 1],
+            "B3u": [1, -1, -1, 1, -1, 1, 1, -1],
         },
         "trans": {"B1u": 1, "B2u": 1, "B3u": 1},
         "rot": {"B1g": 1, "B2g": 1, "B3g": 1},
@@ -172,11 +177,11 @@ CHARACTER_TABLES: Dict[str, Dict] = {
     "D2d": {
         "classes": [("E", 1), ("2S4", 2), ("C2", 1), ("2C2'", 2), ("2sigma_d", 2)],
         "irreps": {
-            "A1": [1,  1,  1,  1,  1],
-            "A2": [1,  1,  1, -1, -1],
-            "B1": [1, -1,  1,  1, -1],
-            "B2": [1, -1,  1, -1,  1],
-            "E":  [2,  0, -2,  0,  0]
+            "A1": [1, 1, 1, 1, 1],
+            "A2": [1, 1, 1, -1, -1],
+            "B1": [1, -1, 1, 1, -1],
+            "B2": [1, -1, 1, -1, 1],
+            "E": [2, 0, -2, 0, 0],
         },
         "trans": {"B2": 1, "E": 1},
         "rot": {"A2": 1, "E": 1},
@@ -184,12 +189,12 @@ CHARACTER_TABLES: Dict[str, Dict] = {
     "D3h": {
         "classes": [("E", 1), ("2C3", 2), ("3C2'", 3), ("sigma_h", 1), ("2S3", 2), ("3sigma_v", 3)],
         "irreps": {
-            "A1'":  [1,  1,  1,  1,  1,  1],
-            "A2'":  [1,  1, -1,  1,  1, -1],
-            "E'":   [2, -1,  0,  2, -1,  0],
-            'A1"':  [1,  1,  1, -1, -1, -1],
-            'A2"':  [1,  1, -1, -1, -1,  1],
-            'E"':   [2, -1,  0, -2,  1,  0],
+            "A1'": [1, 1, 1, 1, 1, 1],
+            "A2'": [1, 1, -1, 1, 1, -1],
+            "E'": [2, -1, 0, 2, -1, 0],
+            'A1"': [1, 1, 1, -1, -1, -1],
+            'A2"': [1, 1, -1, -1, -1, 1],
+            'E"': [2, -1, 0, -2, 1, 0],
         },
         "trans": {"A2''": 1, "E'": 1},
         "rot": {"A2'": 1, 'E"': 1},
@@ -197,49 +202,72 @@ CHARACTER_TABLES: Dict[str, Dict] = {
     "D3d": {
         "classes": [("E", 1), ("2C3", 2), ("3C2'", 3), ("i", 1), ("2S6", 2), ("3sigma_d", 3)],
         "irreps": {
-            "A1g": [1,  1,  1,  1,  1,  1],
-            "A2g": [1,  1, -1,  1,  1, -1],
-            "Eg":  [2, -1,  0,  2, -1,  0],
-            "A1u": [1,  1,  1, -1, -1, -1],
-            "A2u": [1,  1, -1, -1, -1,  1],
-            "Eu":  [2, -1,  0, -2,  1,  0]
+            "A1g": [1, 1, 1, 1, 1, 1],
+            "A2g": [1, 1, -1, 1, 1, -1],
+            "Eg": [2, -1, 0, 2, -1, 0],
+            "A1u": [1, 1, 1, -1, -1, -1],
+            "A2u": [1, 1, -1, -1, -1, 1],
+            "Eu": [2, -1, 0, -2, 1, 0],
         },
         "trans": {"A2u": 1, "Eu": 1},
         "rot": {"A2g": 1, "Eg": 1},
     },
     "D4h": {
-        "classes": [("E", 1), ("2C4", 2), ("C2", 1), ("2C2'", 2), ("2C2''", 2), ("i", 1), ("2S4", 2), ("sigma_h", 1), ("2sigma_v", 2), ("2sigma_d", 2)],
+        "classes": [
+            ("E", 1),
+            ("2C4", 2),
+            ("C2", 1),
+            ("2C2'", 2),
+            ("2C2''", 2),
+            ("i", 1),
+            ("2S4", 2),
+            ("sigma_h", 1),
+            ("2sigma_v", 2),
+            ("2sigma_d", 2),
+        ],
         "irreps": {
-            "A1g": [1,  1,  1,  1,  1,  1,  1,  1,  1,  1],
-            "A2g": [1,  1,  1, -1, -1,  1,  1,  1, -1, -1],
-            "B1g": [1, -1,  1,  1, -1,  1, -1,  1,  1, -1],
-            "B2g": [1, -1,  1, -1,  1,  1, -1,  1, -1,  1],
-            "Eg":  [2,  0, -2,  0,  0,  2,  0, -2,  0,  0],
-            "A1u": [1,  1,  1,  1,  1, -1, -1, -1, -1, -1],
-            "A2u": [1,  1,  1, -1, -1, -1, -1, -1,  1,  1],
-            "B1u": [1, -1,  1,  1, -1, -1,  1, -1, -1,  1],
-            "B2u": [1, -1,  1, -1,  1, -1,  1, -1,  1, -1],
-            "Eu":  [2,  0, -2,  0,  0, -2,  0,  2,  0,  0],
+            "A1g": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+            "A2g": [1, 1, 1, -1, -1, 1, 1, 1, -1, -1],
+            "B1g": [1, -1, 1, 1, -1, 1, -1, 1, 1, -1],
+            "B2g": [1, -1, 1, -1, 1, 1, -1, 1, -1, 1],
+            "Eg": [2, 0, -2, 0, 0, 2, 0, -2, 0, 0],
+            "A1u": [1, 1, 1, 1, 1, -1, -1, -1, -1, -1],
+            "A2u": [1, 1, 1, -1, -1, -1, -1, -1, 1, 1],
+            "B1u": [1, -1, 1, 1, -1, -1, 1, -1, -1, 1],
+            "B2u": [1, -1, 1, -1, 1, -1, 1, -1, 1, -1],
+            "Eu": [2, 0, -2, 0, 0, -2, 0, 2, 0, 0],
         },
         "trans": {"A2u": 1, "Eu": 1},
-        "rot":   {"A2g": 1, "Eg": 1},
+        "rot": {"A2g": 1, "Eg": 1},
     },
     "D6h": {
-        "classes": [("E", 1), ("2C6", 2), ("2C3", 2), ("C2", 1), ("3C2'", 3), ("3C2''", 3),
-                    ("i", 1), ("2S3", 2), ("2S6", 2), ("sigma_h", 1), ("3sigma_d", 3), ("3sigma_v", 3)],
+        "classes": [
+            ("E", 1),
+            ("2C6", 2),
+            ("2C3", 2),
+            ("C2", 1),
+            ("3C2'", 3),
+            ("3C2''", 3),
+            ("i", 1),
+            ("2S3", 2),
+            ("2S6", 2),
+            ("sigma_h", 1),
+            ("3sigma_d", 3),
+            ("3sigma_v", 3),
+        ],
         "irreps": {
-            "A1g": [1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1],
-            "A2g": [1,  1,  1,  1, -1, -1,  1,  1,  1,  1, -1, -1],
-            "B1g": [1, -1,  1, -1,  1, -1,  1, -1,  1, -1,  1, -1],
-            "B2g": [1, -1,  1, -1, -1,  1,  1, -1,  1, -1, -1,  1],
-            "E1g": [2,  1, -1, -2,  0,  0,  2,  1, -1, -2,  0,  0],
-            "E2g": [2, -1, -1,  2,  0,  0,  2, -1, -1,  2,  0,  0],
-            "A1u": [1,  1,  1,  1,  1,  1, -1, -1, -1, -1, -1, -1],
-            "A2u": [1,  1,  1,  1, -1, -1, -1, -1, -1, -1,  1,  1],
-            "B1u": [1, -1,  1, -1,  1, -1, -1,  1, -1,  1, -1,  1],
-            "B2u": [1, -1,  1, -1, -1,  1, -1,  1, -1,  1,  1, -1],
-            "E1u": [2,  1, -1, -2,  0,  0, -2, -1,  1,  2,  0,  0],
-            "E2u": [2, -1, -1,  2,  0,  0, -2,  1,  1, -2,  0,  0],
+            "A1g": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+            "A2g": [1, 1, 1, 1, -1, -1, 1, 1, 1, 1, -1, -1],
+            "B1g": [1, -1, 1, -1, 1, -1, 1, -1, 1, -1, 1, -1],
+            "B2g": [1, -1, 1, -1, -1, 1, 1, -1, 1, -1, -1, 1],
+            "E1g": [2, 1, -1, -2, 0, 0, 2, 1, -1, -2, 0, 0],
+            "E2g": [2, -1, -1, 2, 0, 0, 2, -1, -1, 2, 0, 0],
+            "A1u": [1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1],
+            "A2u": [1, 1, 1, 1, -1, -1, -1, -1, -1, -1, 1, 1],
+            "B1u": [1, -1, 1, -1, 1, -1, -1, 1, -1, 1, -1, 1],
+            "B2u": [1, -1, 1, -1, -1, 1, -1, 1, -1, 1, 1, -1],
+            "E1u": [2, 1, -1, -2, 0, 0, -2, -1, 1, 2, 0, 0],
+            "E2u": [2, -1, -1, 2, 0, 0, -2, 1, 1, -2, 0, 0],
         },
         "trans": {"A2u": 1, "E1u": 1},
         "rot": {"A2g": 1, "E1g": 1},
@@ -247,33 +275,43 @@ CHARACTER_TABLES: Dict[str, Dict] = {
     "Td": {
         "classes": [("E", 1), ("8C3", 8), ("3C2", 3), ("6S4", 6), ("6sigma_d", 6)],
         "irreps": {
-            "A1": [1,  1,  1,  1,  1],
-            "A2": [1,  1,  1, -1, -1],
-            "E":  [2, -1,  2,  0,  0],
-            "T1": [3,  0, -1,  1, -1],
-            "T2": [3,  0, -1, -1,  1]
+            "A1": [1, 1, 1, 1, 1],
+            "A2": [1, 1, 1, -1, -1],
+            "E": [2, -1, 2, 0, 0],
+            "T1": [3, 0, -1, 1, -1],
+            "T2": [3, 0, -1, -1, 1],
         },
         "trans": {"T2": 1},
         "rot": {"T1": 1},
     },
     "Oh": {
-        "classes": [("E", 1), ("8C3", 8), ("6C2'", 6), ("6C4", 6), ("3C2", 3),
-                    ("i", 1), ("6S4", 6), ("8S6", 8), ("3sigma_h", 3), ("6sigma_d", 6)],
+        "classes": [
+            ("E", 1),
+            ("8C3", 8),
+            ("6C2'", 6),
+            ("6C4", 6),
+            ("3C2", 3),
+            ("i", 1),
+            ("6S4", 6),
+            ("8S6", 8),
+            ("3sigma_h", 3),
+            ("6sigma_d", 6),
+        ],
         "irreps": {
-            "A1g": [1,  1,  1,  1,  1,  1,  1,  1,  1,  1],
-            "A2g": [1,  1, -1, -1,  1,  1, -1,  1,  1, -1],
-            "Eg":  [2, -1,  0,  0,  2,  2,  0, -1,  2,  0],
-            "T1g": [3,  0, -1,  1, -1,  3,  1,  0, -1, -1],
-            "T2g": [3,  0,  1, -1, -1,  3, -1,  0, -1,  1],
-            "A1u": [1,  1,  1,  1,  1, -1, -1, -1, -1, -1],
-            "A2u": [1,  1, -1, -1,  1, -1,  1, -1, -1,  1],
-            "Eu":  [2, -1,  0,  0,  2, -2,  0,  1, -2,  0],
-            "T1u": [3,  0, -1,  1, -1, -3, -1,  0,  1,  1],
-            "T2u": [3,  0,  1, -1, -1, -3,  1,  0,  1, -1]
+            "A1g": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+            "A2g": [1, 1, -1, -1, 1, 1, -1, 1, 1, -1],
+            "Eg": [2, -1, 0, 0, 2, 2, 0, -1, 2, 0],
+            "T1g": [3, 0, -1, 1, -1, 3, 1, 0, -1, -1],
+            "T2g": [3, 0, 1, -1, -1, 3, -1, 0, -1, 1],
+            "A1u": [1, 1, 1, 1, 1, -1, -1, -1, -1, -1],
+            "A2u": [1, 1, -1, -1, 1, -1, 1, -1, -1, 1],
+            "Eu": [2, -1, 0, 0, 2, -2, 0, 1, -2, 0],
+            "T1u": [3, 0, -1, 1, -1, -3, -1, 0, 1, 1],
+            "T2u": [3, 0, 1, -1, -1, -3, 1, 0, 1, -1],
         },
         "trans": {"T1u": 1},
         "rot": {"T1g": 1},
-    }
+    },
 }
 
 
@@ -284,11 +322,14 @@ def _rotation_matrix(axis: np.ndarray, angle_rad: float) -> np.ndarray:
     c = math.cos(angle_rad)
     s = math.sin(angle_rad)
     C = 1.0 - c
-    return np.array([
-        [x*x*C + c,   x*y*C - z*s, x*z*C + y*s],
-        [y*x*C + z*s, y*y*C + c,   y*z*C - x*s],
-        [z*x*C - y*s, z*y*C + x*s, z*z*C + c  ]
-    ], dtype=np.float64)
+    return np.array(
+        [
+            [x * x * C + c, x * y * C - z * s, x * z * C + y * s],
+            [y * x * C + z * s, y * y * C + c, y * z * C - x * s],
+            [z * x * C - y * s, z * y * C + x * s, z * z * C + c],
+        ],
+        dtype=np.float64,
+    )
 
 
 def _reflection_matrix(normal: np.ndarray) -> np.ndarray:
@@ -317,14 +358,16 @@ def _center_molecule(symbols: List[str], coords: np.ndarray) -> Tuple[np.ndarray
     return coords - com, com
 
 
-def _calculate_inertia_tensor(symbols: List[str], centered_coords: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+def _calculate_inertia_tensor(
+    symbols: List[str], centered_coords: np.ndarray
+) -> Tuple[np.ndarray, np.ndarray]:
     """Calculate principal moments of inertia and principal axes."""
     I = np.zeros((3, 3), dtype=np.float64)
     for s, (x, y, z) in zip(symbols, centered_coords):
         m = ELEMENT_DATA.get(normalize_symbol(s), {}).get("mass", 12.0)
-        I[0, 0] += m * (y*y + z*z)
-        I[1, 1] += m * (x*x + z*z)
-        I[2, 2] += m * (x*x + y*y)
+        I[0, 0] += m * (y * y + z * z)
+        I[1, 1] += m * (x * x + z * z)
+        I[2, 2] += m * (x * x + y * y)
         I[0, 1] -= m * (x * y)
         I[0, 2] -= m * (x * z)
         I[1, 2] -= m * (y * z)
@@ -343,7 +386,7 @@ def _test_operation(
     centered_coords: np.ndarray,
     symbols: List[str],
     transform_matrix: np.ndarray,
-    tolerance: float = 0.15
+    tolerance: float = 0.15,
 ) -> bool:
     """Test if a symmetry operation maps every atom to an identical element within tolerance."""
     n = len(symbols)
@@ -448,7 +491,9 @@ def _refine_operation_matrix(
                         cand_mat = (_reflection_matrix(snapped) @ c_k) if (k_pow % 2 == 1) else c_k
                         if not np.allclose(cand_mat, op.matrix, atol=0.05):
                             c_k = _rotation_matrix(-snapped, k_pow * 2.0 * math.pi / op.order)
-                            cand_mat = (_reflection_matrix(-snapped) @ c_k) if (k_pow % 2 == 1) else c_k
+                            cand_mat = (
+                                (_reflection_matrix(-snapped) @ c_k) if (k_pow % 2 == 1) else c_k
+                            )
                     else:
                         cand_mat = op.matrix
 
@@ -469,7 +514,7 @@ def _deduplicate_axes_vectorized(cands: List[np.ndarray], tol_deg: float = 2.0) 
     u_arr = np.empty((len(cands), 3), dtype=np.float64)
     n_u = 0
     for c in cands:
-        norm = math.sqrt(float(c[0]*c[0] + c[1]*c[1] + c[2]*c[2]))
+        norm = math.sqrt(float(c[0] * c[0] + c[1] * c[1] + c[2] * c[2]))
         if norm < 0.05:
             continue
         c_unit = np.array([c[0] / norm, c[1] / norm, c[2] / norm], dtype=np.float64)
@@ -485,29 +530,27 @@ def _deduplicate_axes_vectorized(cands: List[np.ndarray], tol_deg: float = 2.0) 
 
 
 def _are_axes_parallel(a1: np.ndarray, a2: np.ndarray, tol_deg: float = 2.0) -> bool:
-    norm1 = math.sqrt(float(a1[0]*a1[0] + a1[1]*a1[1] + a1[2]*a1[2]))
-    norm2 = math.sqrt(float(a2[0]*a2[0] + a2[1]*a2[1] + a2[2]*a2[2]))
+    norm1 = math.sqrt(float(a1[0] * a1[0] + a1[1] * a1[1] + a1[2] * a1[2]))
+    norm2 = math.sqrt(float(a2[0] * a2[0] + a2[1] * a2[1] + a2[2] * a2[2]))
     if norm1 < 1e-12 or norm2 < 1e-12:
         return False
-    dot_val = float(a1[0]*a2[0] + a1[1]*a2[1] + a1[2]*a2[2])
+    dot_val = float(a1[0] * a2[0] + a1[1] * a2[1] + a1[2] * a2[2])
     cos_th = abs(dot_val / (norm1 * norm2))
     return cos_th >= math.cos(math.radians(tol_deg))
 
 
 def _are_axes_perpendicular(a1: np.ndarray, a2: np.ndarray, tol_deg: float = 2.0) -> bool:
-    norm1 = math.sqrt(float(a1[0]*a1[0] + a1[1]*a1[1] + a1[2]*a1[2]))
-    norm2 = math.sqrt(float(a2[0]*a2[0] + a2[1]*a2[1] + a2[2]*a2[2]))
+    norm1 = math.sqrt(float(a1[0] * a1[0] + a1[1] * a1[1] + a1[2] * a1[2]))
+    norm2 = math.sqrt(float(a2[0] * a2[0] + a2[1] * a2[1] + a2[2] * a2[2]))
     if norm1 < 1e-12 or norm2 < 1e-12:
         return False
-    dot_val = float(a1[0]*a2[0] + a1[1]*a2[1] + a1[2]*a2[2])
+    dot_val = float(a1[0] * a2[0] + a1[1] * a2[1] + a1[2] * a2[2])
     cos_th = abs(dot_val / (norm1 * norm2))
     return cos_th <= math.sin(math.radians(tol_deg))
 
 
 def find_symmetry_operations(
-    symbols: List[str],
-    coords: np.ndarray,
-    tolerance: float = 0.15
+    symbols: List[str], coords: np.ndarray, tolerance: float = 0.15
 ) -> PointGroupResult:
     """
     Analyze molecular 3D geometry and detect its Schoenflies point group symmetry.
@@ -523,9 +566,7 @@ def find_symmetry_operations(
     evals, evecs = _calculate_inertia_tensor(symbols, centered)
 
     # 1. Identity
-    operations: List[SymmetryOperation] = [
-        SymmetryOperation("E", np.eye(3), "E", order=1)
-    ]
+    operations: List[SymmetryOperation] = [SymmetryOperation("E", np.eye(3), "E", order=1)]
 
     # 2. Check linear molecule
     is_linear = (evals[0] < 1e-4) or (evals[2] > 1e-3 and evals[0] / evals[2] < 1e-3)
@@ -537,7 +578,9 @@ def find_symmetry_operations(
 
     if is_linear:
         symbol = "D*h" if has_inversion else "C*v"
-        return PointGroupResult(symbol, operations, has_inversion=has_inversion, linear=True, tolerance=tolerance)
+        return PointGroupResult(
+            symbol, operations, has_inversion=has_inversion, linear=True, tolerance=tolerance
+        )
 
     # 4. Generate candidate symmetry axes
     candidate_axes: List[np.ndarray] = []
@@ -675,11 +718,15 @@ def find_symmetry_operations(
                     mat_k = _rotation_matrix(ax, k * ang_sub)
                     if not any(np.allclose(mat_k, op.matrix, atol=1e-3) for op in operations):
                         if ord_sub == 2:
-                            is_collinear_c4 = any(_are_axes_parallel(ax, c4_ax) for c4_ax in c4_axes)
+                            is_collinear_c4 = any(
+                                _are_axes_parallel(ax, c4_ax) for c4_ax in c4_axes
+                            )
                             lbl = "C2" if (is_collinear_c4 or not c4_axes) else "C2'"
                         else:
                             lbl = f"C{ord_sub}" if k == 1 else f"C{ord_sub}^{k}"
-                        operations.append(SymmetryOperation("Cn", mat_k, lbl, order=ord_sub, axis=ax))
+                        operations.append(
+                            SymmetryOperation("Cn", mat_k, lbl, order=ord_sub, axis=ax)
+                        )
 
     # 7. Search for Reflection planes sigma
     sigma_planes: List[np.ndarray] = []
@@ -704,7 +751,9 @@ def find_symmetry_operations(
 
     unique_plane_cands = _deduplicate_axes_vectorized(plane_candidates)
 
-    c4_axes_cubic = [ax for ax, order in found_rotations if order == 4] if cubic_symbol is not None else []
+    c4_axes_cubic = (
+        [ax for ax, order in found_rotations if order == 4] if cubic_symbol is not None else []
+    )
     for normal in unique_plane_cands:
         mat_ref = _reflection_matrix(normal)
         if _test_operation(centered, symbols, mat_ref, tolerance=tolerance):
@@ -712,7 +761,9 @@ def find_symmetry_operations(
                 sigma_planes.append(normal)
                 if not any(np.allclose(mat_ref, op.matrix, atol=1e-3) for op in operations):
                     if cubic_symbol is not None:
-                        is_sigma_h = any(_are_axes_parallel(normal, c4_ax) for c4_ax in c4_axes_cubic)
+                        is_sigma_h = any(
+                            _are_axes_parallel(normal, c4_ax) for c4_ax in c4_axes_cubic
+                        )
                         sig_lbl = "sigma_h" if is_sigma_h else "sigma_d"
                     else:
                         sig_lbl = "sigma"
@@ -739,11 +790,17 @@ def find_symmetry_operations(
                         is_e = np.allclose(mat_sn, np.eye(3), atol=1e-3)
                         is_i = np.allclose(mat_sn, -np.eye(3), atol=1e-3)
                         is_rot = np.isclose(np.linalg.det(mat_sn), 1.0)
-                        is_ref = np.isclose(np.linalg.det(mat_sn), -1.0) and np.isclose(np.trace(mat_sn), 1.0)
+                        is_ref = np.isclose(np.linalg.det(mat_sn), -1.0) and np.isclose(
+                            np.trace(mat_sn), 1.0
+                        )
                         if not (is_e or is_i or is_rot or is_ref):
-                            if not any(np.allclose(mat_sn, op.matrix, atol=1e-3) for op in operations):
+                            if not any(
+                                np.allclose(mat_sn, op.matrix, atol=1e-3) for op in operations
+                            ):
                                 lbl_sn = f"S{sn_order}" if k == 1 else f"S{sn_order}^{k}"
-                                operations.append(SymmetryOperation("Sn", mat_sn, lbl_sn, order=sn_order, axis=ax))
+                                operations.append(
+                                    SymmetryOperation("Sn", mat_sn, lbl_sn, order=sn_order, axis=ax)
+                                )
     elif principal_axis is not None and max_n >= 2:
         for sn_order in [6, 4, 3]:
             if max_n % sn_order == 0 or (2 * max_n) % sn_order == 0:
@@ -755,25 +812,47 @@ def find_symmetry_operations(
                         is_e = np.allclose(mat_sn, np.eye(3), atol=1e-3)
                         is_i = np.allclose(mat_sn, -np.eye(3), atol=1e-3)
                         is_rot = np.isclose(np.linalg.det(mat_sn), 1.0)
-                        is_ref = np.isclose(np.linalg.det(mat_sn), -1.0) and np.isclose(np.trace(mat_sn), 1.0)
+                        is_ref = np.isclose(np.linalg.det(mat_sn), -1.0) and np.isclose(
+                            np.trace(mat_sn), 1.0
+                        )
                         if not (is_e or is_i or is_rot or is_ref):
-                            if not any(np.allclose(mat_sn, op.matrix, atol=1e-3) for op in operations):
-                                operations.append(SymmetryOperation("Sn", mat_sn, f"S{sn_order}^{k}", order=sn_order, axis=principal_axis))
+                            if not any(
+                                np.allclose(mat_sn, op.matrix, atol=1e-3) for op in operations
+                            ):
+                                operations.append(
+                                    SymmetryOperation(
+                                        "Sn",
+                                        mat_sn,
+                                        f"S{sn_order}^{k}",
+                                        order=sn_order,
+                                        axis=principal_axis,
+                                    )
+                                )
 
     # Clean near-zero entries and snap axes that are aligned with Cartesian/canonical axes
     for op in operations:
         _refine_operation_matrix(centered, symbols, op)
     if principal_axis is not None:
-        for c_ax in (np.array([1.0, 0.0, 0.0]), np.array([0.0, 1.0, 0.0]), np.array([0.0, 0.0, 1.0])):
+        for c_ax in (
+            np.array([1.0, 0.0, 0.0]),
+            np.array([0.0, 1.0, 0.0]),
+            np.array([0.0, 0.0, 1.0]),
+        ):
             d_p = float(np.dot(principal_axis / np.linalg.norm(principal_axis), c_ax))
             if abs(d_p) >= math.cos(math.radians(0.8)):
                 principal_axis = c_ax if d_p > 0 else -c_ax
                 break
 
     if cubic_symbol is not None:
-        h_planes_cnt = sum(1 for op in operations if op.op_type == "sigma" and op.label == "sigma_h")
-        v_planes_cnt = sum(1 for op in operations if op.op_type == "sigma" and op.label != "sigma_h")
-        v_planes_cubic = [op.axis for op in operations if op.op_type == "sigma" and op.axis is not None]
+        h_planes_cnt = sum(
+            1 for op in operations if op.op_type == "sigma" and op.label == "sigma_h"
+        )
+        v_planes_cnt = sum(
+            1 for op in operations if op.op_type == "sigma" and op.label != "sigma_h"
+        )
+        v_planes_cubic = [
+            op.axis for op in operations if op.op_type == "sigma" and op.axis is not None
+        ]
         return PointGroupResult(
             symbol=cubic_symbol,
             operations=operations,
@@ -789,7 +868,14 @@ def find_symmetry_operations(
     # 8. Classify Point Group
     if max_n == 1:
         if len(sigma_planes) > 0:
-            return PointGroupResult("Cs", operations, horizontal_plane=sigma_planes[0], has_inversion=has_inversion, vertical_planes_count=len(sigma_planes), tolerance=tolerance)
+            return PointGroupResult(
+                "Cs",
+                operations,
+                horizontal_plane=sigma_planes[0],
+                has_inversion=has_inversion,
+                vertical_planes_count=len(sigma_planes),
+                tolerance=tolerance,
+            )
         if has_inversion:
             return PointGroupResult("Ci", operations, has_inversion=True, tolerance=tolerance)
         return PointGroupResult("C1", operations, tolerance=tolerance)
@@ -840,7 +926,7 @@ def find_symmetry_operations(
         has_inversion=has_inversion,
         horizontal_planes_count=1 if has_sigma_h else 0,
         vertical_planes_count=len(v_planes),
-        tolerance=tolerance
+        tolerance=tolerance,
     )
 
 
@@ -848,9 +934,7 @@ def find_symmetry_operations(
 # 1. Option: Align Molecule to Standard Orientation (Cn along Z, plane in XZ/XY)
 # -------------------------------------------------------------
 def align_molecule_to_symmetry(
-    symbols: List[str],
-    coords: np.ndarray,
-    result: Optional[PointGroupResult] = None
+    symbols: List[str], coords: np.ndarray, result: Optional[PointGroupResult] = None
 ) -> Tuple[np.ndarray, np.ndarray]:
     """
     Standardize molecular orientation according to IUPAC / quantum chemistry convention:
@@ -915,7 +999,7 @@ def align_molecule_to_symmetry(
             if norm_len > 1e-4:
                 v_norm_xy /= norm_len
                 # Calculate mean squared distance of atoms to this mirror plane (dot product with normal)
-                sq_dists = [abs(float(np.dot(p, v_norm_xy)))**2 for p in rotated]
+                sq_dists = [abs(float(np.dot(p, v_norm_xy))) ** 2 for p in rotated]
                 valid_planes.append((float(np.mean(sq_dists)), v_norm_xy))
 
         if valid_planes:
@@ -927,7 +1011,10 @@ def align_molecule_to_symmetry(
                 plane_target = np.array([1.0, 0.0, 0.0])
             else:
                 plane_target = np.array([0.0, 1.0, 0.0])
-            ang_y = math.atan2(float(np.cross(best_norm_xy, plane_target)[2]), float(np.dot(best_norm_xy, plane_target)))
+            ang_y = math.atan2(
+                float(np.cross(best_norm_xy, plane_target)[2]),
+                float(np.dot(best_norm_xy, plane_target)),
+            )
             R_phi = _rotation_matrix(z_target, ang_y)
             rotated = (R_phi @ rotated.T).T
             total_R = R_phi @ total_R
@@ -936,8 +1023,8 @@ def align_molecule_to_symmetry(
         I_xy = np.zeros((2, 2))
         for s, p in zip(symbols, rotated):
             m = ELEMENT_DATA.get(normalize_symbol(s), {}).get("mass", 12.0)
-            I_xy[0, 0] += m * p[1]**2
-            I_xy[1, 1] += m * p[0]**2
+            I_xy[0, 0] += m * p[1] ** 2
+            I_xy[1, 1] += m * p[0] ** 2
             I_xy[0, 1] -= m * p[0] * p[1]
         I_xy[1, 0] = I_xy[0, 1]
         _, evecs_xy = np.linalg.eigh(I_xy)
@@ -952,7 +1039,9 @@ def align_molecule_to_symmetry(
 # -------------------------------------------------------------
 # 2. Option: Enforce Symmetry by Group Projection Operator & Symmetry Orbits
 # -------------------------------------------------------------
-def _close_matrix_group(generators: List[SymmetryOperation], max_size: int = 120) -> List[SymmetryOperation]:
+def _close_matrix_group(
+    generators: List[SymmetryOperation], max_size: int = 120
+) -> List[SymmetryOperation]:
     """
     Generate the finite 3x3 orthogonal matrix group closed under multiplication from `generators`.
     Labels newly generated elements according to their trace, determinant, and rotation/reflection axis.
@@ -1006,7 +1095,9 @@ def _close_matrix_group(generators: List[SymmetryOperation], max_size: int = 120
                         ax = np.real(vecs[:, ax_idx])
                         if np.linalg.norm(ax) > 1e-6:
                             ax = ax / np.linalg.norm(ax)
-                        op = SymmetryOperation("Sn", prod, f"S{ord_guess}", order=ord_guess, axis=ax)
+                        op = SymmetryOperation(
+                            "Sn", prod, f"S{ord_guess}", order=ord_guess, axis=ax
+                        )
                 group.append(op)
                 if len(group) >= max_size:
                     break
@@ -1028,7 +1119,9 @@ def _extract_subgroup_from_parent(
     ops = parent_res.operations
     tol = parent_res.tolerance
     if target_symbol == "C1":
-        return PointGroupResult("C1", [SymmetryOperation("E", np.eye(3), "E", order=1)], tolerance=tol)
+        return PointGroupResult(
+            "C1", [SymmetryOperation("E", np.eye(3), "E", order=1)], tolerance=tol
+        )
 
     if target_symbol == "Ci":
         inv_ops = [op for op in ops if op.op_type == "i"]
@@ -1073,7 +1166,8 @@ def _extract_subgroup_from_parent(
             return None
         # Th has E, 8 C3, 3 C2 (collinear with C4), i, 8 S6, 3 sigma_h (order 24)
         th_ops = [
-            op for op in ops
+            op
+            for op in ops
             if op.op_type in ("E", "i")
             or (op.op_type == "Cn" and (op.order == 3 or op.label == "C2"))
             or (op.op_type == "Sn" and op.order == 6)
@@ -1095,7 +1189,8 @@ def _extract_subgroup_from_parent(
             return None
         # Td has E, 8 C3, 3 C2, 6 S4, 6 sigma_d (order 24)
         td_ops = [
-            op for op in ops
+            op
+            for op in ops
             if op.op_type == "E"
             or (op.op_type == "Cn" and (op.order == 3 or op.label == "C2"))
             or (op.op_type == "Sn" and op.order == 4)
@@ -1116,9 +1211,9 @@ def _extract_subgroup_from_parent(
         if parent_res.symbol not in ("Oh", "O", "Td", "Th"):
             return None
         t_ops = [
-            op for op in ops
-            if op.op_type == "E"
-            or (op.op_type == "Cn" and (op.order == 3 or op.label == "C2"))
+            op
+            for op in ops
+            if op.op_type == "E" or (op.op_type == "Cn" and (op.order == 3 or op.label == "C2"))
         ]
         if len(t_ops) == 12:
             return PointGroupResult(
@@ -1132,6 +1227,7 @@ def _extract_subgroup_from_parent(
 
     # Parse axial point groups: Cn, Cnv, Cnh, Dn, Dnh, Dnd, S2n
     import re
+
     m = re.match(r"^(C|D|S)(\d+)(v|h|d)?$", target_symbol)
     if not m:
         return None
@@ -1141,7 +1237,9 @@ def _extract_subgroup_from_parent(
     if family == "S":
         if n_ord % 2 != 0:
             return None
-        sn_ops = [op for op in ops if op.op_type == "Sn" and op.order == n_ord and op.axis is not None]
+        sn_ops = [
+            op for op in ops if op.op_type == "Sn" and op.order == n_ord and op.axis is not None
+        ]
         if not sn_ops:
             return None
         p_ax = sn_ops[0].axis
@@ -1152,7 +1250,11 @@ def _extract_subgroup_from_parent(
             if any(np.allclose(mat_sn, op.matrix, atol=1e-2) for op in ops):
                 lbl = f"S{n_ord}^{k}" if k % 2 == 1 else f"C{n_ord // 2}^{k // 2}"
                 op_t = "Sn" if k % 2 == 1 else "Cn"
-                gens.append(SymmetryOperation(op_t, mat_sn, lbl, order=n_ord if k % 2 == 1 else n_ord // 2, axis=p_ax))
+                gens.append(
+                    SymmetryOperation(
+                        op_t, mat_sn, lbl, order=n_ord if k % 2 == 1 else n_ord // 2, axis=p_ax
+                    )
+                )
         closed = _close_matrix_group(gens, max_size=n_ord)
         if len(closed) == n_ord:
             return PointGroupResult(
@@ -1172,7 +1274,12 @@ def _extract_subgroup_from_parent(
             cand_p_axes.append(parent_res.principal_axis)
 
     for op in ops:
-        if op.op_type == "Cn" and op.axis is not None and op.order >= n_ord and (op.order % n_ord == 0):
+        if (
+            op.op_type == "Cn"
+            and op.axis is not None
+            and op.order >= n_ord
+            and (op.order % n_ord == 0)
+        ):
             if not any(_are_axes_parallel(op.axis, ax) for ax in cand_p_axes):
                 cand_p_axes.append(op.axis)
 
@@ -1204,13 +1311,21 @@ def _extract_subgroup_from_parent(
             if op.op_type == "Cn" and op.order == 2 and op.axis is not None:
                 if _are_axes_perpendicular(op.axis, p_ax):
                     if not any(_are_axes_parallel(op.axis, existing.axis) for existing in perp_c2s):
-                        perp_c2s.append(SymmetryOperation("Cn", op.matrix, "C2'", order=2, axis=op.axis))
+                        perp_c2s.append(
+                            SymmetryOperation("Cn", op.matrix, "C2'", order=2, axis=op.axis)
+                        )
             elif op.op_type == "sigma" and op.axis is not None:
                 if _are_axes_parallel(op.axis, p_ax):
-                    horiz_sigma = SymmetryOperation("sigma", op.matrix, "sigma_h", order=2, axis=p_ax)
+                    horiz_sigma = SymmetryOperation(
+                        "sigma", op.matrix, "sigma_h", order=2, axis=p_ax
+                    )
                 elif _are_axes_perpendicular(op.axis, p_ax):
-                    if not any(_are_axes_parallel(op.axis, existing.axis) for existing in vert_sigmas):
-                        vert_sigmas.append(SymmetryOperation("sigma", op.matrix, "sigma_v", order=2, axis=op.axis))
+                    if not any(
+                        _are_axes_parallel(op.axis, existing.axis) for existing in vert_sigmas
+                    ):
+                        vert_sigmas.append(
+                            SymmetryOperation("sigma", op.matrix, "sigma_v", order=2, axis=op.axis)
+                        )
 
         if family == "C" and suffix == "h":
             if horiz_sigma is None:
@@ -1234,7 +1349,9 @@ def _extract_subgroup_from_parent(
             for vs in vert_sigmas:
                 closed = _close_matrix_group(cn_ops + [vs], max_size=2 * n_ord)
                 if len(closed) == 2 * n_ord:
-                    v_axes = [op.axis for op in closed if op.op_type == "sigma" and op.axis is not None]
+                    v_axes = [
+                        op.axis for op in closed if op.op_type == "sigma" and op.axis is not None
+                    ]
                     return PointGroupResult(
                         target_symbol,
                         closed,
@@ -1264,8 +1381,11 @@ def _extract_subgroup_from_parent(
                     dnh_closed = _close_matrix_group(dn_closed + [horiz_sigma], max_size=4 * n_ord)
                     if len(dnh_closed) == 4 * n_ord:
                         v_axes = [
-                            op.axis for op in dnh_closed
-                            if op.op_type == "sigma" and op.axis is not None and _are_axes_perpendicular(op.axis, p_ax)
+                            op.axis
+                            for op in dnh_closed
+                            if op.op_type == "sigma"
+                            and op.axis is not None
+                            and _are_axes_perpendicular(op.axis, p_ax)
                         ]
                         return PointGroupResult(
                             target_symbol,
@@ -1281,20 +1401,34 @@ def _extract_subgroup_from_parent(
                 elif suffix == "d":
                     # Dnd is generated by Dn + a dihedral plane sigma_d bisecting two C2' axes (or S_2n)
                     dn_c2_axes = [
-                        op.axis for op in dn_closed
-                        if op.op_type == "Cn" and op.order == 2 and op.axis is not None and _are_axes_perpendicular(op.axis, p_ax)
+                        op.axis
+                        for op in dn_closed
+                        if op.op_type == "Cn"
+                        and op.order == 2
+                        and op.axis is not None
+                        and _are_axes_perpendicular(op.axis, p_ax)
                     ]
                     for vs in vert_sigmas:
                         # sigma_d normal should not be parallel or perpendicular to all dn_c2_axes when n_ord >= 2
-                        is_collinear = any(_are_axes_parallel(vs.axis, c2a) or _are_axes_perpendicular(vs.axis, c2a) for c2a in dn_c2_axes)
+                        is_collinear = any(
+                            _are_axes_parallel(vs.axis, c2a)
+                            or _are_axes_perpendicular(vs.axis, c2a)
+                            for c2a in dn_c2_axes
+                        )
                         if is_collinear and len(vert_sigmas) > n_ord:
                             continue
                         dnd_closed = _close_matrix_group(dn_closed + [vs], max_size=4 * n_ord)
                         if len(dnd_closed) == 4 * n_ord and not any(
-                            op.op_type == "sigma" and op.axis is not None and _are_axes_parallel(op.axis, p_ax)
+                            op.op_type == "sigma"
+                            and op.axis is not None
+                            and _are_axes_parallel(op.axis, p_ax)
                             for op in dnd_closed
                         ):
-                            v_axes = [op.axis for op in dnd_closed if op.op_type == "sigma" and op.axis is not None]
+                            v_axes = [
+                                op.axis
+                                for op in dnd_closed
+                                if op.op_type == "sigma" and op.axis is not None
+                            ]
                             return PointGroupResult(
                                 target_symbol,
                                 dnd_closed,
@@ -1309,38 +1443,107 @@ def _extract_subgroup_from_parent(
 
 # Standard subgroup lattice ordering for common point groups (highest to lowest)
 SUBGROUP_CANDIDATES: Dict[str, List[str]] = {
-    "Oh": ["Oh", "O", "Td", "Th", "D4h", "D3d", "D2d", "C4v", "C4h", "D4", "D3", "C3v", "D2h", "C2v", "C2h", "D2", "C4", "S4", "C3", "C2", "Cs", "Ci", "C1"],
-    "O":  ["O", "T", "D4", "D3", "D2", "C4", "C3", "C2", "C1"],
+    "Oh": [
+        "Oh",
+        "O",
+        "Td",
+        "Th",
+        "D4h",
+        "D3d",
+        "D2d",
+        "C4v",
+        "C4h",
+        "D4",
+        "D3",
+        "C3v",
+        "D2h",
+        "C2v",
+        "C2h",
+        "D2",
+        "C4",
+        "S4",
+        "C3",
+        "C2",
+        "Cs",
+        "Ci",
+        "C1",
+    ],
+    "O": ["O", "T", "D4", "D3", "D2", "C4", "C3", "C2", "C1"],
     "Td": ["Td", "T", "D2d", "C3v", "D2", "C2v", "S4", "C3", "C2", "Cs", "C1"],
     "Th": ["Th", "T", "D2h", "S6", "D2", "C2v", "C2h", "C3", "C2", "Cs", "Ci", "C1"],
-    "D6h": ["D6h", "D6", "C6v", "C6h", "D3h", "D3d", "D2h", "C6", "C3v", "C3h", "D3", "C2v", "C2h", "D2", "C3", "C2", "Cs", "Ci", "C1"],
-    "D4h": ["D4h", "D4", "C4v", "C4h", "D2d", "D2h", "C4", "S4", "C2v", "C2h", "D2", "C2", "Cs", "Ci", "C1"],
+    "D6h": [
+        "D6h",
+        "D6",
+        "C6v",
+        "C6h",
+        "D3h",
+        "D3d",
+        "D2h",
+        "C6",
+        "C3v",
+        "C3h",
+        "D3",
+        "C2v",
+        "C2h",
+        "D2",
+        "C3",
+        "C2",
+        "Cs",
+        "Ci",
+        "C1",
+    ],
+    "D4h": [
+        "D4h",
+        "D4",
+        "C4v",
+        "C4h",
+        "D2d",
+        "D2h",
+        "C4",
+        "S4",
+        "C2v",
+        "C2h",
+        "D2",
+        "C2",
+        "Cs",
+        "Ci",
+        "C1",
+    ],
     "D3h": ["D3h", "D3", "C3v", "C3h", "C2v", "C3", "C2", "Cs", "C1"],
     "D3d": ["D3d", "D3", "C3v", "S6", "C2h", "C3", "C2", "Cs", "Ci", "C1"],
     "D2d": ["D2d", "D2", "C2v", "S4", "C2", "Cs", "C1"],
     "D2h": ["D2h", "D2", "C2v", "C2h", "C2", "Cs", "Ci", "C1"],
-    "D2":  ["D2", "C2", "C1"],
+    "D2": ["D2", "C2", "C1"],
     "C6v": ["C6v", "C6", "C3v", "C2v", "C3", "C2", "Cs", "C1"],
     "C4v": ["C4v", "C4", "C2v", "C2", "Cs", "C1"],
     "C3v": ["C3v", "C3", "Cs", "C1"],
     "C2v": ["C2v", "C2", "Cs", "C1"],
     "C2h": ["C2h", "C2", "Cs", "Ci", "C1"],
-    "C2":  ["C2", "C1"],
-    "Cs":  ["Cs", "C1"],
-    "Ci":  ["Ci", "C1"],
-    "C1":  ["C1"],
+    "C2": ["C2", "C1"],
+    "Cs": ["Cs", "C1"],
+    "Ci": ["Ci", "C1"],
+    "C1": ["C1"],
 }
 
 
 def _expected_group_order(symbol: str) -> Optional[int]:
     """Return the exact mathematical order |G| of finite Schoenflies point group `symbol`, or None if infinite."""
     fixed = {
-        "C1": 1, "Cs": 2, "Ci": 2,
-        "T": 12, "Td": 24, "Th": 24, "O": 24, "Oh": 48, "I": 60, "Ih": 120,
+        "C1": 1,
+        "Cs": 2,
+        "Ci": 2,
+        "T": 12,
+        "Td": 24,
+        "Th": 24,
+        "O": 24,
+        "Oh": 48,
+        "I": 60,
+        "Ih": 120,
     }
     if symbol in fixed:
         return fixed[symbol]
     import re
+
     m = re.match(r"^(C|D|S)(\d+)(v|h|d)?$", symbol)
     if not m:
         return None
@@ -1392,7 +1595,9 @@ def find_available_symmetries(
 
     # For large molecules (N >= 40), avoid multiple expensive multi-tolerance scans
     # Use exact_res and scan one looser tolerance (0.35) instead of 5 separate scans
-    scan_tols = (base_tolerance, 0.35) if n >= 40 else (0.10, base_tolerance, 0.25, 0.40, 0.60, 0.85)
+    scan_tols = (
+        (base_tolerance, 0.35) if n >= 40 else (0.10, base_tolerance, 0.25, 0.40, 0.60, 0.85)
+    )
 
     # Scan looser tolerances to detect higher (approximate / near) symmetries
     highest_res = exact_res
@@ -1438,7 +1643,9 @@ def find_available_symmetries(
     results: List[Tuple[str, PointGroupResult, str]] = [
         (sym, res, tag) for sym, (res, tag) in found_by_symbol.items()
     ]
-    results.sort(key=lambda item: (item[1].order, item[0] == exact_res.symbol, item[0]), reverse=True)
+    results.sort(
+        key=lambda item: (item[1].order, item[0] == exact_res.symbol, item[0]), reverse=True
+    )
 
     if len(_AVAILABLE_SYMMETRIES_CACHE) >= _AVAILABLE_SYMMETRIES_CACHE_MAX:
         _AVAILABLE_SYMMETRIES_CACHE.pop(next(iter(_AVAILABLE_SYMMETRIES_CACHE)))
@@ -1597,7 +1804,9 @@ def enforce_point_group_symmetry(
     if n <= 1:
         return np.copy(coords), find_symmetry_operations(symbols, coords)
 
-    res = reference_result if (reference_result is not None and reference_result.order > 0) else None
+    res = (
+        reference_result if (reference_result is not None and reference_result.order > 0) else None
+    )
     if res is None:
         if target_group is not None:
             avail = find_available_symmetries(symbols, coords, base_tolerance=min(tolerance, 0.15))
@@ -1607,7 +1816,9 @@ def enforce_point_group_symmetry(
                     break
         if res is None:
             res = find_symmetry_operations(symbols, coords, tolerance=tolerance)
-            if (res.symbol == "C1" or (target_group is not None and res.symbol != target_group)) and target_group is not None:
+            if (
+                res.symbol == "C1" or (target_group is not None and res.symbol != target_group)
+            ) and target_group is not None:
                 for try_tol in (0.35, 0.50, 0.75, 0.85):
                     cand_res = find_symmetry_operations(symbols, coords, tolerance=try_tol)
                     if cand_res.symbol == target_group or cand_res.order > res.order:
@@ -1670,9 +1881,7 @@ def enforce_point_group_symmetry(
 # 3. Option: Reducible & Irreducible Representations (Rotational & Vibrational Analysis)
 # -------------------------------------------------------------
 def calculate_symmetry_representations(
-    symbols: List[str],
-    coords: np.ndarray,
-    result: PointGroupResult
+    symbols: List[str], coords: np.ndarray, result: PointGroupResult
 ) -> Dict[str, any]:
     """
     Calculate reducible representations and decompose into direct sum of irreps:
@@ -1688,12 +1897,12 @@ def calculate_symmetry_representations(
         group = "C1"
 
     ctable = CHARACTER_TABLES[group]
-    classes = ctable["classes"]      # List of (class_label, class_multiplicity)
-    irreps = ctable["irreps"]        # Dict of irrep_label -> [chi_1, chi_2, ...]
+    classes = ctable["classes"]  # List of (class_label, class_multiplicity)
+    irreps = ctable["irreps"]  # Dict of irrep_label -> [chi_1, chi_2, ...]
     trans_decomp = dict(ctable["trans"])
     rot_decomp = dict(ctable["rot"])
 
-    h = sum(g for _, g in classes)   # Order of the group
+    h = sum(g for _, g in classes)  # Order of the group
     centered, _ = _center_molecule(symbols, coords)
     n = len(symbols)
 
@@ -1745,25 +1954,46 @@ def calculate_symmetry_representations(
                         return op
 
         if class_label in ("C2", "C2(z)"):
-            return SymmetryOperation("Cn", _rotation_matrix(p_ax, math.pi), "C2", order=2, axis=p_ax)
+            return SymmetryOperation(
+                "Cn", _rotation_matrix(p_ax, math.pi), "C2", order=2, axis=p_ax
+            )
         if "C3" in class_label and "'" not in class_label:
-            return SymmetryOperation("Cn", _rotation_matrix(p_ax, 2.0 * math.pi / 3.0), "C3", order=3, axis=p_ax)
+            return SymmetryOperation(
+                "Cn", _rotation_matrix(p_ax, 2.0 * math.pi / 3.0), "C3", order=3, axis=p_ax
+            )
         if "C4" in class_label and "'" not in class_label:
-            return SymmetryOperation("Cn", _rotation_matrix(p_ax, 2.0 * math.pi / 4.0), "C4", order=4, axis=p_ax)
+            return SymmetryOperation(
+                "Cn", _rotation_matrix(p_ax, 2.0 * math.pi / 4.0), "C4", order=4, axis=p_ax
+            )
         if "C6" in class_label and "'" not in class_label:
-            return SymmetryOperation("Cn", _rotation_matrix(p_ax, 2.0 * math.pi / 6.0), "C6", order=6, axis=p_ax)
+            return SymmetryOperation(
+                "Cn", _rotation_matrix(p_ax, 2.0 * math.pi / 6.0), "C6", order=6, axis=p_ax
+            )
 
         perp_c2_ops = [
-            op for op in result.operations
-            if op.op_type == "Cn" and op.order == 2 and
-            not np.allclose(op.axis, p_ax, atol=1e-2) and not np.allclose(op.axis, -p_ax, atol=1e-2)
+            op
+            for op in result.operations
+            if op.op_type == "Cn"
+            and op.order == 2
+            and not np.allclose(op.axis, p_ax, atol=1e-2)
+            and not np.allclose(op.axis, -p_ax, atol=1e-2)
         ]
         if ("C2'" in class_label and "C2''" not in class_label) or class_label == "C2(y)":
             if perp_c2_ops:
-                return max(perp_c2_ops, key=lambda op: sum(1 for p in centered if np.linalg.norm(op.matrix @ p - p) <= result.tolerance))
+                return max(
+                    perp_c2_ops,
+                    key=lambda op: sum(
+                        1 for p in centered if np.linalg.norm(op.matrix @ p - p) <= result.tolerance
+                    ),
+                )
         if "C2''" in class_label or class_label == "C2(x)":
             if perp_c2_ops:
-                return min(perp_c2_ops, key=lambda op: sum(1 for p in centered if np.linalg.norm(op.matrix @ p - p) <= result.tolerance))
+                return min(
+                    perp_c2_ops,
+                    key=lambda op: sum(
+                        1 for p in centered if np.linalg.norm(op.matrix @ p - p) <= result.tolerance
+                    ),
+                )
 
         if "S3" in class_label:
             c3 = _rotation_matrix(p_ax, 2.0 * math.pi / 3.0)
@@ -1784,17 +2014,41 @@ def calculate_symmetry_representations(
         if result.symbol == "C2v":
             if class_label == "sigma_v(xz)":
                 if vert_planes:
-                    return min(vert_planes, key=lambda op: sum(1 for p in centered if np.linalg.norm(op.matrix @ p - p) <= result.tolerance))
+                    return min(
+                        vert_planes,
+                        key=lambda op: sum(
+                            1
+                            for p in centered
+                            if np.linalg.norm(op.matrix @ p - p) <= result.tolerance
+                        ),
+                    )
             elif class_label == "sigma_v(yz)":
                 if vert_planes:
-                    return max(vert_planes, key=lambda op: sum(1 for p in centered if np.linalg.norm(op.matrix @ p - p) <= result.tolerance))
+                    return max(
+                        vert_planes,
+                        key=lambda op: sum(
+                            1
+                            for p in centered
+                            if np.linalg.norm(op.matrix @ p - p) <= result.tolerance
+                        ),
+                    )
 
         if "sigma_v" in class_label or class_label == "sigma(xz)":
             if vert_planes:
-                return max(vert_planes, key=lambda op: sum(1 for p in centered if np.linalg.norm(op.matrix @ p - p) <= result.tolerance))
+                return max(
+                    vert_planes,
+                    key=lambda op: sum(
+                        1 for p in centered if np.linalg.norm(op.matrix @ p - p) <= result.tolerance
+                    ),
+                )
         if "sigma_d" in class_label or class_label == "sigma(yz)":
             if vert_planes:
-                return min(vert_planes, key=lambda op: sum(1 for p in centered if np.linalg.norm(op.matrix @ p - p) <= result.tolerance))
+                return min(
+                    vert_planes,
+                    key=lambda op: sum(
+                        1 for p in centered if np.linalg.norm(op.matrix @ p - p) <= result.tolerance
+                    ),
+                )
 
         for op in result.operations:
             if op.label == class_label or class_label.endswith(op.label):
@@ -1822,7 +2076,10 @@ def calculate_symmetry_representations(
     # Reduction formula: a_i = 1/h * sum_k g_k * chi_tot(k) * chi_irrep(k)
     tot_decomp: Dict[str, int] = {}
     for irrep_label, chars in irreps.items():
-        val = sum(g * chi_tot * chi_i for (c_name, g), chi_tot, chi_i in zip(classes, gamma_tot_chars, chars))
+        val = sum(
+            g * chi_tot * chi_i
+            for (c_name, g), chi_tot, chi_i in zip(classes, gamma_tot_chars, chars)
+        )
         a_i = int(round(val / float(h)))
         if a_i > 0:
             tot_decomp[irrep_label] = a_i
@@ -1860,7 +2117,7 @@ def calculate_symmetry_representations(
         "gamma_rot_str": format_rep_str(rot_decomp),
         "gamma_vib_str": format_rep_str(vib_decomp),
         "gamma_tot_dict": tot_decomp,
-        "gamma_vib_dict": vib_decomp
+        "gamma_vib_dict": vib_decomp,
     }
 
 
@@ -1972,12 +2229,15 @@ def classify_scalar_field_irrep(
     centered, centroid = _center_molecule(symbols, coords)
     # Build a compact, symmetry-closed 3D sample cloud around atoms (off-axis so nodal planes are avoided)
     seeds = []
-    offsets = np.array([
-        [0.45, 0.31, 0.52],
-        [-0.37, 0.49, -0.41],
-        [0.29, -0.53, 0.38],
-    ], dtype=np.float64)
-    for c_pt in centered[:min(12, len(centered))]:
+    offsets = np.array(
+        [
+            [0.45, 0.31, 0.52],
+            [-0.37, 0.49, -0.41],
+            [0.29, -0.53, 0.38],
+        ],
+        dtype=np.float64,
+    )
+    for c_pt in centered[: min(12, len(centered))]:
         for off in offsets:
             seeds.append(c_pt + off)
     seed_arr = np.asarray(seeds, dtype=np.float64)
@@ -2054,9 +2314,13 @@ def optimize_with_imposed_symmetry(
     start = np.asarray(coords, dtype=np.float64)
     cur = _project(start)
     if float(np.max(np.linalg.norm(cur - start, axis=1))) > max_projection_shift:
-        return None, None, (
-            f"Geometry is too far from {sym_res.symbol} symmetry "
-            f"(projection would move atoms by more than {max_projection_shift:.2f} Å)."
+        return (
+            None,
+            None,
+            (
+                f"Geometry is too far from {sym_res.symbol} symmetry "
+                f"(projection would move atoms by more than {max_projection_shift:.2f} Å)."
+            ),
         )
 
     extra = None
@@ -2091,6 +2355,7 @@ def determine_electronic_term_symbol(
         - Triplet excited state (D2h, 1b₁ᵤ × 2b₂_g): ³B₃ᵤ
     """
     import re
+
     pg = (point_group or "C1").strip()
     table = CHARACTER_TABLES.get(pg)
 

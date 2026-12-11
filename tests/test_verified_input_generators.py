@@ -42,11 +42,14 @@ from agymolden.qm_input_generator import (
 from agymolden.zmatrix import ZAtom
 
 WATER_SYMBOLS = ["O", "H", "H"]
-WATER_COORDS = np.array([
-    [0.0000, 0.0000, 0.1173],
-    [0.0000, 0.7572, -0.4692],
-    [0.0000, -0.7572, -0.4692],
-], dtype=np.float64)
+WATER_COORDS = np.array(
+    [
+        [0.0000, 0.0000, 0.1173],
+        [0.0000, 0.7572, -0.4692],
+        [0.0000, -0.7572, -0.4692],
+    ],
+    dtype=np.float64,
+)
 
 WATER_ZATOMS = [
     ZAtom("O"),
@@ -94,7 +97,9 @@ def test_gaussian_input_generator_cartesian_and_zmat():
 
     # 2. Z-Matrix deck
     params.use_zmatrix = True
-    deck_zmat = gen.generate_input(WATER_SYMBOLS, WATER_COORDS, params, zatoms=WATER_ZATOMS, variables={})
+    deck_zmat = gen.generate_input(
+        WATER_SYMBOLS, WATER_COORDS, params, zatoms=WATER_ZATOMS, variables={}
+    )
     assert "O" in deck_zmat
     assert "0.9600" in deck_zmat
     assert "104.500" in deck_zmat
@@ -187,4 +192,8 @@ def test_qchem_and_psi4_generator_syntax():
     psi4_params = QMCalculationParameters(job_type="Opt", method="B3LYP", basis="def2-SVP")
     psi4_deck = psi4_gen.generate_input(WATER_SYMBOLS, WATER_COORDS, psi4_params)
     assert "molecule" in psi4_deck.lower()
-    assert "set" in psi4_deck.lower() or "optimize" in psi4_deck.lower() or "energy" in psi4_deck.lower()
+    assert (
+        "set" in psi4_deck.lower()
+        or "optimize" in psi4_deck.lower()
+        or "energy" in psi4_deck.lower()
+    )

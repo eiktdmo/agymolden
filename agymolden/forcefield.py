@@ -1,4 +1,5 @@
 """Molecular force field geometry optimization and valence hydrogen completion algorithms."""
+
 import importlib.util
 import logging
 import math
@@ -17,10 +18,12 @@ def _get_ckdtree():
     if _CKDTREE_CLS is None and _HAS_CKDTREE:
         try:
             from scipy.spatial import cKDTree as _cKDTree
+
             _CKDTREE_CLS = _cKDTree
         except ImportError:
             _HAS_CKDTREE = False
     return _CKDTREE_CLS
+
 
 from .elements import estimate_bond_length, get_cov_radius, get_vdw_radius
 
@@ -67,8 +70,8 @@ DEFAULT_VALENCES: Dict[str, int] = {
 
 # Standard ideal bond angles (in degrees) based on coordination number
 IDEAL_ANGLES: Dict[int, float] = {
-    2: 109.5,   # or 180 / 120 depending on geometry
-    3: 120.0,   # sp2 planar
+    2: 109.5,  # or 180 / 120 depending on geometry
+    3: 120.0,  # sp2 planar
     4: 109.47,  # tetrahedral
 }
 
@@ -106,13 +109,15 @@ def _detect_pairs_spatial_hash(
         n_a = len(atoms)
         if n_a > 1:
             diff = c_coords[:, np.newaxis, :] - c_coords[np.newaxis, :, :]
-            d2 = np.sum(diff ** 2, axis=-1)
+            d2 = np.sum(diff**2, axis=-1)
             iu = np.triu_indices(n_a, k=1)
             mask = d2[iu] <= r2_cutoff
             if np.any(mask):
                 us = atoms[iu[0][mask]]
                 vs = atoms[iu[1][mask]]
-                candidate_pairs.extend(map(tuple, np.column_stack((np.minimum(us, vs), np.maximum(us, vs))).tolist()))
+                candidate_pairs.extend(
+                    map(tuple, np.column_stack((np.minimum(us, vs), np.maximum(us, vs))).tolist())
+                )
 
         for dx, dy, dz in neighbor_offsets:
             nc = (cx + dx, cy + dy, cz + dz)
@@ -120,20 +125,29 @@ def _detect_pairs_spatial_hash(
                 n_atoms = grid_arr[nc]
                 nc_coords = grid_coords[nc]
                 diff = c_coords[:, np.newaxis, :] - nc_coords[np.newaxis, :, :]
-                d2 = np.sum(diff ** 2, axis=-1)
+                d2 = np.sum(diff**2, axis=-1)
                 mask = d2 <= r2_cutoff
                 if np.any(mask):
                     u_idx, v_idx = np.where(mask)
                     us = atoms[u_idx]
                     vs = n_atoms[v_idx]
-                    candidate_pairs.extend(map(tuple, np.column_stack((np.minimum(us, vs), np.maximum(us, vs))).tolist()))
+                    candidate_pairs.extend(
+                        map(
+                            tuple,
+                            np.column_stack((np.minimum(us, vs), np.maximum(us, vs))).tolist(),
+                        )
+                    )
 
     grid_pts_list = {c: coords[atoms].tolist() for c, atoms in grid_arr.items()}
     grid_atoms_list = {c: atoms.tolist() for c, atoms in grid_arr.items()}
 
     def query_ball_point(x: np.ndarray, r: float) -> List[int]:
         px, py, pz = float(x[0]), float(x[1]), float(x[2])
-        cx, cy, cz = int(math.floor(px * inv_r)), int(math.floor(py * inv_r)), int(math.floor(pz * inv_r))
+        cx, cy, cz = (
+            int(math.floor(px * inv_r)),
+            int(math.floor(py * inv_r)),
+            int(math.floor(pz * inv_r)),
+        )
         r2_q = r * r
         res = []
         for dx in (-1, 0, 1):
@@ -158,7 +172,7 @@ def detect_connectivity(
     symbols: List[str],
     coords: np.ndarray,
     user_bonds: Optional[List[Tuple[int, int]]] = None,
-    strict: bool = False
+    strict: bool = False,
 ) -> List[Tuple[int, int]]:
     """
     Detect covalent bonds based on pairwise covalent radii and standard bond lengths.
@@ -168,7 +182,7 @@ def detect_connectivity(
     """
     n = len(symbols)
     MONOVALENT = {"H", "F", "Cl", "Br", "I"}
-    is_pure_h2 = (n == 2 and symbols[0] == "H" and symbols[1] == "H")
+    is_pure_h2 = n == 2 and symbols[0] == "H" and symbols[1] == "H"
 
     bonds_set = set()
     user_adj: Dict[int, List[int]] = {i: [] for i in range(n)}
@@ -304,7 +318,7 @@ def _sanitize_monovalent_bonds(
     symbols: List[str],
     coords: np.ndarray,
     bonds_set: Set[Tuple[int, int]],
-    is_pure_h2: bool = False
+    is_pure_h2: bool = False,
 ) -> List[Tuple[int, int]]:
     """Strictly sanitize bond list: no H-H bonds, max 1 bond per H/monovalent atom."""
     n = len(symbols)
@@ -337,9 +351,7 @@ def _sanitize_monovalent_bonds(
 
 
 def detect_bond_orders(
-    symbols: List[str],
-    coords: np.ndarray,
-    bonds: List[Tuple[int, int]]
+    symbols: List[str], coords: np.ndarray, bonds: List[Tuple[int, int]]
 ) -> Dict[Tuple[int, int], int]:
     """
     Auto-detect double and triple bond orders from 3D interatomic distances
@@ -408,11 +420,10 @@ def detect_bond_orders(
         if detected_order > 1:
             b_key = (min(u, v), max(u, v))
             bo_dict[b_key] = detected_order
-            adj_val[u] += (detected_order - 1)
-            adj_val[v] += (detected_order - 1)
+            adj_val[u] += detected_order - 1
+            adj_val[v] += detected_order - 1
 
     return {k: v for k, v in bo_dict.items() if v > 1}
-
 
 
 def add_hydrogens_to_valence(
@@ -420,7 +431,7 @@ def add_hydrogens_to_valence(
     coords: np.ndarray,
     user_bonds: Optional[List[Tuple[int, int]]] = None,
     target_atom_indices: Optional[List[int]] = None,
-    user_bond_orders: Optional[Dict[Tuple[int, int], int]] = None
+    user_bond_orders: Optional[Dict[Tuple[int, int], int]] = None,
 ) -> Tuple[List[str], np.ndarray, int]:
     """
     Complete standard chemical valence by adding hydrogens.
@@ -474,9 +485,11 @@ def add_hydrogens_to_valence(
                 dist = np.linalg.norm(coords[nb] - anchor_pos)
                 # If bonded to C and dist <= 1.30, or bonded to S (dist <= 1.55), P (dist <= 1.55), N (dist <= 1.30)
                 # it is a carbonyl/phosphoryl/sulfinyl/nitro oxygen = valence 2 fully satisfied (double bond)
-                if (nb_sym == "C" and dist <= 1.32) or \
-                   (nb_sym in ("S", "P") and dist <= 1.58) or \
-                   (nb_sym == "N" and dist <= 1.35):
+                if (
+                    (nb_sym == "C" and dist <= 1.32)
+                    or (nb_sym in ("S", "P") and dist <= 1.58)
+                    or (nb_sym == "N" and dist <= 1.35)
+                ):
                     continue
                 # If deg == 1 and single bond (e.g. alcohol / hydroxyl backbone drawn without H)
                 target_valence = 2
@@ -548,7 +561,7 @@ def add_hydrogens_to_valence(
                     effective_bond_order_sum += 1.5
                 else:
                     effective_bond_order_sum += 1.0
-            elif (sym == "N" and nb_sym == "N"):
+            elif sym == "N" and nb_sym == "N":
                 if norm <= 1.15:
                     effective_bond_order_sum += 3.0
                 elif norm <= 1.30:
@@ -581,7 +594,7 @@ def adjust_hydrogens_to_valence(
     coords: np.ndarray,
     target_atom_indices: Optional[List[int]] = None,
     user_bond_orders: Optional[Dict[Tuple[int, int], int]] = None,
-    user_bonds: Optional[List[Tuple[int, int]]] = None
+    user_bonds: Optional[List[Tuple[int, int]]] = None,
 ) -> Tuple[List[str], np.ndarray]:
     """
     Avogadro-style valence adjustment:
@@ -606,7 +619,11 @@ def adjust_hydrogens_to_valence(
     if target_atom_indices is None:
         heavy_to_check = [i for i, s in enumerate(symbols) if s != "H" and s in DEFAULT_VALENCES]
     else:
-        heavy_to_check = [i for i in target_atom_indices if i < n and symbols[i] != "H" and symbols[i] in DEFAULT_VALENCES]
+        heavy_to_check = [
+            i
+            for i in target_atom_indices
+            if i < n and symbols[i] != "H" and symbols[i] in DEFAULT_VALENCES
+        ]
 
     h_to_remove: set = set()
     new_h_entries: List[Tuple[str, np.ndarray]] = []
@@ -708,7 +725,9 @@ def adjust_hydrogens_to_valence(
     return res_symbols, np.array(res_coords, dtype=np.float64)
 
 
-def _calculate_hydrogen_directions(neighbor_vecs: List[np.ndarray], num_needed: int) -> List[np.ndarray]:
+def _calculate_hydrogen_directions(
+    neighbor_vecs: List[np.ndarray], num_needed: int
+) -> List[np.ndarray]:
     """Calculate 3D unit vectors for placing new hydrogens geometrically."""
     m = len(neighbor_vecs)
     h_vecs = []
@@ -768,13 +787,17 @@ def _calculate_hydrogen_directions(neighbor_vecs: List[np.ndarray], num_needed: 
         bisector = v0 + v1
         norm_b = np.linalg.norm(bisector)
         if norm_b < 1e-4:
-            bisector = np.cross(v0, np.array([1.0, 0.0, 0.0]) if abs(v0[0]) < 0.8 else np.array([0.0, 1.0, 0.0]))
+            bisector = np.cross(
+                v0, np.array([1.0, 0.0, 0.0]) if abs(v0[0]) < 0.8 else np.array([0.0, 1.0, 0.0])
+            )
         bisector /= np.linalg.norm(bisector)
 
         normal = np.cross(v0, v1)
         norm_n = np.linalg.norm(normal)
         if norm_n < 1e-4:
-            normal = np.cross(v0, np.array([0.0, 1.0, 0.0]) if abs(v0[1]) < 0.8 else np.array([0.0, 0.0, 1.0]))
+            normal = np.cross(
+                v0, np.array([0.0, 1.0, 0.0]) if abs(v0[1]) < 0.8 else np.array([0.0, 0.0, 1.0])
+            )
         normal /= np.linalg.norm(normal)
 
         if num_needed == 1:
@@ -809,23 +832,23 @@ def _calculate_hydrogen_directions(neighbor_vecs: List[np.ndarray], num_needed: 
 
 # Gasteiger-Marsili orbital electronegativity polynomial parameters (a, b, c) in eV
 GASTEIGER_PARAMS: Dict[Tuple[str, str], Tuple[float, float, float]] = {
-    ("H", "sp3"):  (7.17,  6.24, -0.56),
-    ("C", "sp3"):  (7.98,  9.18,  1.88),
-    ("C", "sp2"):  (8.79,  9.32,  1.51),
-    ("C", "sp"):   (10.39, 9.45,  0.73),
-    ("N", "sp3"):  (11.54, 10.82, 1.36),
-    ("N", "sp2"):  (12.87, 11.15, 0.85),
-    ("N", "sp"):   (15.68, 11.70, -0.27),
-    ("O", "sp3"):  (14.18, 12.92, 1.39),
-    ("O", "sp2"):  (17.07, 13.79, 0.47),
-    ("F", "sp3"):  (14.66, 13.85, 2.31),
-    ("Cl", "sp3"): (11.00, 9.69,  1.35),
-    ("Br", "sp3"): (10.08, 8.47,  1.16),
-    ("I", "sp3"):  (9.90,  7.96,  0.96),
-    ("S", "sp3"):  (10.14, 9.13,  1.38),
-    ("P", "sp3"):  (8.90,  8.24,  0.96),
-    ("Si", "sp3"): (7.30,  6.56,  0.65),
-    ("B", "sp2"):  (5.98,  6.82,  1.60),
+    ("H", "sp3"): (7.17, 6.24, -0.56),
+    ("C", "sp3"): (7.98, 9.18, 1.88),
+    ("C", "sp2"): (8.79, 9.32, 1.51),
+    ("C", "sp"): (10.39, 9.45, 0.73),
+    ("N", "sp3"): (11.54, 10.82, 1.36),
+    ("N", "sp2"): (12.87, 11.15, 0.85),
+    ("N", "sp"): (15.68, 11.70, -0.27),
+    ("O", "sp3"): (14.18, 12.92, 1.39),
+    ("O", "sp2"): (17.07, 13.79, 0.47),
+    ("F", "sp3"): (14.66, 13.85, 2.31),
+    ("Cl", "sp3"): (11.00, 9.69, 1.35),
+    ("Br", "sp3"): (10.08, 8.47, 1.16),
+    ("I", "sp3"): (9.90, 7.96, 0.96),
+    ("S", "sp3"): (10.14, 9.13, 1.38),
+    ("P", "sp3"): (8.90, 8.24, 0.96),
+    ("Si", "sp3"): (7.30, 6.56, 0.65),
+    ("B", "sp2"): (5.98, 6.82, 1.60),
 }
 
 
@@ -833,7 +856,7 @@ def compute_gasteiger_charges(
     symbols: List[str],
     bonds: List[Tuple[int, int]],
     hybridization: Optional[Dict[int, str]] = None,
-    n_iter: int = 6
+    n_iter: int = 6,
 ) -> np.ndarray:
     """
     Pure-Python iterative Gasteiger-Marsili partial equalization of orbital electronegativity (PEOE).
@@ -943,8 +966,6 @@ def optimize_geometry_rdkit_mmff(
     return None
 
 
-
-
 def optimize_geometry_force_field(
     symbols: List[str],
     coords: np.ndarray,
@@ -977,9 +998,14 @@ def optimize_geometry_force_field(
     # If user requested 'semiempirical' directly and QM orders aren't pre-computed yet, delegate to semiempirical driver
     if method == "semiempirical" and qm_wiberg_orders is None:
         from .semiempirical import optimize_geometry_semiempirical
+
         opt_c, final_e, _ = optimize_geometry_semiempirical(
-            symbols, coords, user_bonds=user_bonds, max_iter=max_iter,
-            strict_bonds=strict_bonds, user_bond_orders=user_bond_orders,
+            symbols,
+            coords,
+            user_bonds=user_bonds,
+            max_iter=max_iter,
+            strict_bonds=strict_bonds,
+            user_bond_orders=user_bond_orders,
             frozen_indices=frozen_indices,
         )
         return opt_c, final_e
@@ -1001,17 +1027,25 @@ def optimize_geometry_force_field(
             sub_bonds = [(o2n[u], o2n[v]) for u, v in user_bonds if u in o2n and v in o2n]
         sub_bo = None
         if user_bond_orders is not None:
-            sub_bo = {(o2n[u], o2n[v]): o for (u, v), o in user_bond_orders.items() if u in o2n and v in o2n}
+            sub_bo = {
+                (o2n[u], o2n[v]): o
+                for (u, v), o in user_bond_orders.items()
+                if u in o2n and v in o2n
+            }
         sub_frozen = None
         if frozen_indices:
             sub_frozen = {o2n[u] for u in frozen_indices if u in o2n}
         out = np.array(coords, dtype=np.float64).copy()
-        sub, e = optimize_geometry_force_field([symbols[i] for i in real], out[real],
-                                               user_bonds=sub_bonds, max_iter=max_iter,
-                                               strict_bonds=strict_bonds,
-                                               user_bond_orders=sub_bo,
-                                               method=method,
-                                               frozen_indices=sub_frozen)
+        sub, e = optimize_geometry_force_field(
+            [symbols[i] for i in real],
+            out[real],
+            user_bonds=sub_bonds,
+            max_iter=max_iter,
+            strict_bonds=strict_bonds,
+            user_bond_orders=sub_bo,
+            method=method,
+            frozen_indices=sub_frozen,
+        )
         out[real] = sub
         return out, e
 
@@ -1024,6 +1058,7 @@ def optimize_geometry_force_field(
     # Detect aromatic / conjugated ring systems (5- and 6-membered rings of trivalent carbons/heteroatoms)
     heavy = [idx for idx, sym in enumerate(symbols) if sym != "H"]
     rings = []
+
     def _dfs_rings(start, curr, path):
         for nb in adj[curr]:
             if nb == start and len(path) in (5, 6):
@@ -1047,7 +1082,11 @@ def optimize_geometry_force_field(
     for r in rings:
         is_aro = False
         if len(r) == 6 and all(symbols[idx] in ("C", "N") and len(adj[idx]) <= 3 for idx in r):
-            if all((symbols[idx] == "C" and len(adj[idx]) == 3) or (symbols[idx] == "N" and len(adj[idx]) in (2, 3)) for idx in r):
+            if all(
+                (symbols[idx] == "C" and len(adj[idx]) == 3)
+                or (symbols[idx] == "N" and len(adj[idx]) in (2, 3))
+                for idx in r
+            ):
                 is_aro = True
         elif len(r) == 5 and all(len(adj[idx]) <= 3 for idx in r):
             is_aro = True
@@ -1067,22 +1106,18 @@ def optimize_geometry_force_field(
             if deg <= 2:
                 if has_explicit_bo:
                     has_triple = any(
-                        user_bond_orders.get((min(i, nb), max(i, nb)), 1) == 3
-                        for nb in adj[i]
+                        user_bond_orders.get((min(i, nb), max(i, nb)), 1) == 3 for nb in adj[i]
                     )
-                    has_allene_double = (deg == 2 and all(
-                        user_bond_orders.get((min(i, nb), max(i, nb)), 1) == 2
-                        for nb in adj[i]
-                    ))
+                    has_allene_double = deg == 2 and all(
+                        user_bond_orders.get((min(i, nb), max(i, nb)), 1) == 2 for nb in adj[i]
+                    )
                 else:
                     has_triple = any(
-                        float(np.linalg.norm(coords[i] - coords[nb])) <= 1.25
-                        for nb in adj[i]
+                        float(np.linalg.norm(coords[i] - coords[nb])) <= 1.25 for nb in adj[i]
                     )
-                    has_allene_double = (deg == 2 and all(
-                        float(np.linalg.norm(coords[i] - coords[nb])) <= 1.35
-                        for nb in adj[i]
-                    ))
+                    has_allene_double = deg == 2 and all(
+                        float(np.linalg.norm(coords[i] - coords[nb])) <= 1.35 for nb in adj[i]
+                    )
                 if has_triple or has_allene_double:
                     hybridization[i] = "sp"
                 else:
@@ -1090,12 +1125,12 @@ def optimize_geometry_force_field(
             elif deg == 3:
                 if has_explicit_bo:
                     has_pi = (i in aromatic_centers) or any(
-                        user_bond_orders.get((min(i, nb), max(i, nb)), 1) >= 2
-                        for nb in adj[i]
+                        user_bond_orders.get((min(i, nb), max(i, nb)), 1) >= 2 for nb in adj[i]
                     )
                 else:
                     has_pi = (i in aromatic_centers) or any(
-                        float(np.linalg.norm(coords[i] - coords[nb])) <= 1.36 and symbols[nb] in ("C", "O", "N", "S")
+                        float(np.linalg.norm(coords[i] - coords[nb])) <= 1.36
+                        and symbols[nb] in ("C", "O", "N", "S")
                         for nb in adj[i]
                     )
                 hybridization[i] = "sp2" if has_pi else "sp3"
@@ -1190,7 +1225,12 @@ def optimize_geometry_force_field(
         elif pair == ("C", "O"):
             c_idx = i if s_i == "C" else j
             o_idx = j if s_i == "C" else i
-            if order == 2 or (order == 1 and not user_bond_orders and len(adj[o_idx]) == 1 and hybridization[c_idx] in ("sp", "sp2")):
+            if order == 2 or (
+                order == 1
+                and not user_bond_orders
+                and len(adj[o_idx]) == 1
+                and hybridization[c_idx] in ("sp", "sp2")
+            ):
                 r0, k_b = 1.220, 720.0
             elif order == 3:
                 r0, k_b = 1.128, 850.0
@@ -1203,11 +1243,21 @@ def optimize_geometry_force_field(
         elif pair == ("C", "N"):
             c_idx = i if s_i == "C" else j
             n_idx = j if s_i == "C" else i
-            if order == 3 or (order == 1 and not user_bond_orders and len(adj[n_idx]) == 1 and hybridization[c_idx] == "sp"):
+            if order == 3 or (
+                order == 1
+                and not user_bond_orders
+                and len(adj[n_idx]) == 1
+                and hybridization[c_idx] == "sp"
+            ):
                 r0, k_b = 1.157, 850.0
             elif is_aro_bond:
                 r0, k_b = 1.340, 550.0
-            elif order == 2 or (order == 1 and not user_bond_orders and hybridization[c_idx] == "sp2" and hybridization[n_idx] == "sp2"):
+            elif order == 2 or (
+                order == 1
+                and not user_bond_orders
+                and hybridization[c_idx] == "sp2"
+                and hybridization[n_idx] == "sp2"
+            ):
                 has_carbonyl = any(symbols[nb] == "O" and len(adj[nb]) == 1 for nb in adj[c_idx])
                 if has_carbonyl:
                     r0, k_b = 1.340, 520.0
@@ -1225,11 +1275,15 @@ def optimize_geometry_force_field(
                 r0, k_b = 1.400, 380.0
 
         elif pair == ("N", "N"):
-            if order == 3 or (order == 1 and not user_bond_orders and (hyb_i == "sp" or hyb_j == "sp")):
+            if order == 3 or (
+                order == 1 and not user_bond_orders and (hyb_i == "sp" or hyb_j == "sp")
+            ):
                 r0, k_b = 1.100, 850.0
             elif is_aro_bond:
                 r0, k_b = 1.320, 550.0
-            elif order == 2 or (order == 1 and not user_bond_orders and hyb_i == "sp2" and hyb_j == "sp2"):
+            elif order == 2 or (
+                order == 1 and not user_bond_orders and hyb_i == "sp2" and hyb_j == "sp2"
+            ):
                 r0, k_b = 1.250, 650.0
             else:
                 r0, k_b = 1.420, 350.0
@@ -1253,7 +1307,12 @@ def optimize_geometry_force_field(
         elif pair == ("C", "S"):
             c_idx = i if s_i == "C" else j
             s_idx = j if s_i == "C" else i
-            if order == 2 or (order == 1 and not user_bond_orders and len(adj[s_idx]) == 1 and hybridization[c_idx] == "sp2"):
+            if order == 2 or (
+                order == 1
+                and not user_bond_orders
+                and len(adj[s_idx]) == 1
+                and hybridization[c_idx] == "sp2"
+            ):
                 r0, k_b = 1.620, 520.0
             else:
                 r0, k_b = 1.815, 320.0
@@ -1284,7 +1343,13 @@ def optimize_geometry_force_field(
             k_b = 350.0 * (1.0 + 0.4 * (order - 1))
 
         # In Semiempirical QM mode, refine heavy-heavy equilibrium bond lengths via quantum Wiberg bond orders
-        if method == "semiempirical" and qm_wiberg_orders and s_i != "H" and s_j != "H" and (is_aro_bond or not (user_bond_orders and b_key in user_bond_orders)):
+        if (
+            method == "semiempirical"
+            and qm_wiberg_orders
+            and s_i != "H"
+            and s_j != "H"
+            and (is_aro_bond or not (user_bond_orders and b_key in user_bond_orders))
+        ):
             wbo = qm_wiberg_orders.get(b_key, 0.0)
             if pair == ("C", "C") and 0.85 <= wbo <= 3.1:
                 if i in aromatic_centers and j in aromatic_centers:
@@ -1465,7 +1530,9 @@ def optimize_geometry_force_field(
             sigma = (r_i + r_j) * 0.88
             eps = 0.25
             q_prod = q_i * float(charges[j])
-            is_hb = (i in polar_h and symbols[j] in ("N", "O", "F")) or (j in polar_h and symbols[i] in ("N", "O", "F"))
+            is_hb = (i in polar_h and symbols[j] in ("N", "O", "F")) or (
+                j in polar_h and symbols[i] in ("N", "O", "F")
+            )
             if is_hb:
                 # LJ minimum is at 2^(1/6) * sigma ≈ 1.93 Å (realistic H...O/N H-bond ~1.85–1.95 Å)
                 sigma = 1.72
@@ -1489,7 +1556,11 @@ def optimize_geometry_force_field(
     b_i, b_j = _col(bond_data, 0, np.intp), _col(bond_data, 1, np.intp)
     b_r0, b_k = _col(bond_data, 2), _col(bond_data, 3)
 
-    a_i, a_apex, a_k = _col(angle_data, 0, np.intp), _col(angle_data, 1, np.intp), _col(angle_data, 2, np.intp)
+    a_i, a_apex, a_k = (
+        _col(angle_data, 0, np.intp),
+        _col(angle_data, 1, np.intp),
+        _col(angle_data, 2, np.intp),
+    )
     a_th0_rad = np.radians(_col(angle_data, 3))
     a_ka = _col(angle_data, 4)
 
@@ -1501,7 +1572,11 @@ def optimize_geometry_force_field(
     t_n, t_cos, t_v = _col(torsion_data, 4), _col(torsion_data, 5), _col(torsion_data, 6)
 
     nb_i, nb_j = _col(nonbonded_data, 0, np.intp), _col(nonbonded_data, 1, np.intp)
-    nb_sigma, nb_eps, nb_q = _col(nonbonded_data, 2), _col(nonbonded_data, 3), _col(nonbonded_data, 4)
+    nb_sigma, nb_eps, nb_q = (
+        _col(nonbonded_data, 2),
+        _col(nonbonded_data, 3),
+        _col(nonbonded_data, 4),
+    )
     nb_is_hb = _col(nonbonded_data, 5, bool)
     nb_cutoff = nb_sigma * np.where(nb_is_hb, 3.0, 1.5)
     nb_has_q = np.abs(nb_q) > 1e-4
@@ -1641,7 +1716,9 @@ def optimize_geometry_force_field(
             v_ha = pts[hb_a] - pts[hb_h]  # H -> A
             r_hd = np.sqrt(np.einsum("ij,ij->i", v_hd, v_hd) + 1e-16)
             r_ha = np.sqrt(np.einsum("ij,ij->i", v_ha, v_ha) + 1e-16)
-            active = r_ha < 6.0  # Gaussian envelope decays to ~1e-9 here: effectively smooth, no energy jump
+            active = (
+                r_ha < 6.0
+            )  # Gaussian envelope decays to ~1e-9 here: effectively smooth, no energy jump
             if np.any(active):
                 u_hd = v_hd[active] / r_hd[active, None]
                 u_ha = v_ha[active] / r_ha[active, None]
@@ -1656,7 +1733,7 @@ def optimize_geometry_force_field(
 
                 # Analytical gradients wrt D, H, A
                 dE_dc = k_dir * w_r
-                dE_drha = k_dir * one_p_c * w_r * (-(r_act - 1.90) / (0.65 ** 2))
+                dE_drha = k_dir * one_p_c * w_r * (-(r_act - 1.90) / (0.65**2))
                 dc_dD = (u_ha - cos_th[:, None] * u_hd) / r_hd[active, None]
                 dc_dA = (u_hd - cos_th[:, None] * u_ha) / r_act[:, None]
                 g_D = dE_dc[:, None] * dc_dD
@@ -1679,12 +1756,13 @@ def optimize_geometry_force_field(
 
     initial_x = np.copy(coords).flatten()
     from scipy.optimize import minimize  # lazy: keeps application start-up fast
+
     result = minimize(
         objective_and_grad,
         initial_x,
         method="L-BFGS-B",
         jac=True,
-        options={"maxiter": max_iter, "ftol": 1e-7, "gtol": 1e-5}
+        options={"maxiter": max_iter, "ftol": 1e-7, "gtol": 1e-5},
     )
 
     optimized_pts = result.x.reshape((n, 3))
@@ -1692,4 +1770,3 @@ def optimize_geometry_force_field(
         optimized_pts[frozen_arr] = np.asarray(coords, dtype=np.float64)[frozen_arr]
     final_e = float(result.fun)
     return optimized_pts, final_e
-

@@ -34,6 +34,7 @@ def qapp():
 # Phase 1 Tests: XYZ Parsing & MainWindow Import
 # ==============================================================================
 
+
 def test_parse_xyz_with_blank_comment_line():
     """Verify that an XYZ file with a blank comment line on line 2 does NOT drop Atom 1."""
     xyz_text = (
@@ -107,6 +108,7 @@ def test_mainwindow_load_xyz_preserves_exact_coordinates_and_ring_bonds(qapp, tm
 # Phase 2 Tests: Centering, Axis/Plane Alignment & Symmetry Matrices
 # ==============================================================================
 
+
 def test_center_com_centroid_and_selected_atom(qapp):
     """Verify centering at COM, centroid, and a specific selected atom."""
     win = MainWindow()
@@ -132,6 +134,7 @@ def test_center_com_centroid_and_selected_atom(qapp):
     # 3. Center at Center of Mass (COM)
     win._on_center_molecule_mode("com")
     from agymolden.alignment import compute_center_of_mass
+
     com = compute_center_of_mass(["O", "H", "H"], win.coords)
     np.testing.assert_allclose(com, [0.0, 0.0, 0.0], atol=1e-7)
 
@@ -151,15 +154,19 @@ def test_align_axis_plane_and_canonical_symmetry_matrices(qapp):
     base_coords = zmatrix_to_cartesian(zatoms)
     # Apply arbitrary rotation and translation
     ang1, ang2 = 0.73, -1.12
-    R_arb = np.array([
-        [np.cos(ang1), -np.sin(ang1), 0.0],
-        [np.sin(ang1),  np.cos(ang1), 0.0],
-        [0.0,           0.0,          1.0],
-    ]) @ np.array([
-        [1.0, 0.0,           0.0],
-        [0.0, np.cos(ang2), -np.sin(ang2)],
-        [0.0, np.sin(ang2),  np.cos(ang2)],
-    ])
+    R_arb = np.array(
+        [
+            [np.cos(ang1), -np.sin(ang1), 0.0],
+            [np.sin(ang1), np.cos(ang1), 0.0],
+            [0.0, 0.0, 1.0],
+        ]
+    ) @ np.array(
+        [
+            [1.0, 0.0, 0.0],
+            [0.0, np.cos(ang2), -np.sin(ang2)],
+            [0.0, np.sin(ang2), np.cos(ang2)],
+        ]
+    )
     tilted_coords = (R_arb @ base_coords.T).T + np.array([3.2, -1.8, 4.5])
     win.set_molecule_from_zatoms(zatoms, exact_coords=tilted_coords)
 
@@ -194,10 +201,10 @@ def test_align_axis_plane_and_canonical_symmetry_matrices(qapp):
     # In C2v with C2 along Z and molecular plane in YZ (or XZ):
     # Every 3x3 matrix in res.operations must be a clean diagonal matrix with entries in {-1, +1} and 0 off-diagonal!
     expected_diags = {
-        (1.0, 1.0, 1.0),    # E
+        (1.0, 1.0, 1.0),  # E
         (-1.0, -1.0, 1.0),  # C2(z)
-        (1.0, -1.0, 1.0),   # sigma(xz)
-        (-1.0, 1.0, 1.0),   # sigma(yz)
+        (1.0, -1.0, 1.0),  # sigma(xz)
+        (-1.0, 1.0, 1.0),  # sigma(yz)
     }
     found_diags = set()
     for op in res.operations:

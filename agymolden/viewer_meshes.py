@@ -48,8 +48,8 @@ def create_cylinder_mesh(sectors: int = 12) -> Tuple[np.ndarray, np.ndarray]:
         x = math.cos(angle)
         y = math.sin(angle)
         # Ring 0 at z=0, Ring 1 at z=1
-        vertices.extend([x, y, 0.0,  x, y, 0.0]) # pos, normal
-        vertices.extend([x, y, 1.0,  x, y, 0.0])
+        vertices.extend([x, y, 0.0, x, y, 0.0])  # pos, normal
+        vertices.extend([x, y, 1.0, x, y, 0.0])
 
     stride = 2
     for j in range(sectors):
@@ -69,9 +69,9 @@ def create_cone_mesh(sectors: int = 12) -> Tuple[np.ndarray, np.ndarray]:
     indices = []
 
     # Base center: vertex 0
-    vertices.extend([0.0, 0.0, 0.0,  0.0, 0.0, -1.0])
+    vertices.extend([0.0, 0.0, 0.0, 0.0, 0.0, -1.0])
     # Apex: vertex 1
-    vertices.extend([0.0, 0.0, 1.0,  0.0, 0.0, 1.0])
+    vertices.extend([0.0, 0.0, 1.0, 0.0, 0.0, 1.0])
 
     # Base ring vertices
     for j in range(sectors + 1):
@@ -79,7 +79,7 @@ def create_cone_mesh(sectors: int = 12) -> Tuple[np.ndarray, np.ndarray]:
         x = math.cos(angle)
         y = math.sin(angle)
         # Side normal pointing outwards
-        vertices.extend([x, y, 0.0,  x, y, 0.5])
+        vertices.extend([x, y, 0.0, x, y, 0.5])
 
     for j in range(sectors):
         p_ring = 2 + j
@@ -329,5 +329,3 @@ void main() {
     frag_color = vec4(result, u_opacity);
 }
 """
-
-

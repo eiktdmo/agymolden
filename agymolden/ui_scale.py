@@ -208,20 +208,31 @@ class FontScaleEventFilter(QtCore.QObject):
         etype = event.type()
         if etype in (QtCore.QEvent.Type.Polish, QtCore.QEvent.Type.StyleChange):
             if isinstance(obj, QtWidgets.QWidget):
-                if _current_font_pt != DEFAULT_FONT_PT or obj.property("_agymolden_base_qss") is not None:
+                if (
+                    _current_font_pt != DEFAULT_FONT_PT
+                    or obj.property("_agymolden_base_qss") is not None
+                ):
                     _apply_qss_scale(obj, _current_font_pt / float(DEFAULT_FONT_PT))
         elif etype == QtCore.QEvent.Type.Wheel and isinstance(event, QtGui.QWheelEvent):
             mods = event.modifiers() | QtWidgets.QApplication.keyboardModifiers()
             if mods & QtCore.Qt.KeyboardModifier.ControlModifier:
-                target = obj.parent() if isinstance(obj, QtWidgets.QWidget) and isinstance(
-                    obj.parent(),
-                    (
-                        QtWidgets.QPlainTextEdit,
-                        QtWidgets.QTextEdit,
-                        QtWidgets.QAbstractItemView,
-                    ),
-                ) else obj
-                if isinstance(target, (QtWidgets.QPlainTextEdit, QtWidgets.QTextEdit, QtWidgets.QAbstractItemView)):
+                target = (
+                    obj.parent()
+                    if isinstance(obj, QtWidgets.QWidget)
+                    and isinstance(
+                        obj.parent(),
+                        (
+                            QtWidgets.QPlainTextEdit,
+                            QtWidgets.QTextEdit,
+                            QtWidgets.QAbstractItemView,
+                        ),
+                    )
+                    else obj
+                )
+                if isinstance(
+                    target,
+                    (QtWidgets.QPlainTextEdit, QtWidgets.QTextEdit, QtWidgets.QAbstractItemView),
+                ):
                     dy = event.angleDelta().y() or event.pixelDelta().y()
                     if dy != 0:
                         delta = 1 if dy > 0 else -1
@@ -239,7 +250,10 @@ class FontScaleEventFilter(QtCore.QObject):
                             target.setProperty("_wheel_zoom_pt", new_pt)
                         event.accept()
                         return True
-                elif isinstance(obj, QtWidgets.QWidget) and obj.metaObject().className() != "MoleculeViewer":
+                elif (
+                    isinstance(obj, QtWidgets.QWidget)
+                    and obj.metaObject().className() != "MoleculeViewer"
+                ):
                     dy = event.angleDelta().y() or event.pixelDelta().y()
                     if dy != 0:
                         delta = 1 if dy > 0 else -1

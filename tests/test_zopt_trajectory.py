@@ -1,6 +1,7 @@
 """Regression: newBRORSEN ZOPT (Z-matrix, energy-only) logs print only the Z-matrix
 variables per energy evaluation; the parser must rebuild real trajectory frames from
 the input's Z-matrix (dropping dummy atoms) instead of interpolating start -> final."""
+
 import numpy as np
 
 from agymolden.qm_log_parser import parse_qm_logfile
@@ -47,9 +48,11 @@ def test_zopt_resume_and_second_stage(tmp_path):
     head = "newBRORSEN v04.10\n  input: zjob.inp\n"
     st1 = "[STAGE 1] EXECUTING: zjob\n" + OUT.split("\n", 2)[2]
     resumed = st1.replace("[computed]", "[cached  ]")  # --resume replays stage 1
-    st2 = ("[STAGE 2] EXECUTING: zjob_s2\n"
-           "  Eval   1 [computed] R1=2.010000  R2=4.490000   E = -1019.8770000000 Ha   (start; 1.0 s)  <- best\n"
-           "  Eval   2 [computed] R1=2.000000  R2=4.600000   E = -1019.8780000000 Ha   (model step; 1.0 s)  <- best\n")
+    st2 = (
+        "[STAGE 2] EXECUTING: zjob_s2\n"
+        "  Eval   1 [computed] R1=2.010000  R2=4.490000   E = -1019.8770000000 Ha   (start; 1.0 s)  <- best\n"
+        "  Eval   2 [computed] R1=2.000000  R2=4.600000   E = -1019.8780000000 Ha   (model step; 1.0 s)  <- best\n"
+    )
     out = tmp_path / "zjob.out"
     out.write_text(head + st1 + resumed + st2)
     res = parse_qm_logfile(str(out))

@@ -19,7 +19,7 @@ import numpy as np
 class SISpecies(NamedTuple):
     name: str
     symbols: List[str]
-    coords: np.ndarray             # (n_atoms, 3) in Angstrom
+    coords: np.ndarray  # (n_atoms, 3) in Angstrom
     electronic_energy_ha: Optional[float] = None
     zpe_ha: Optional[float] = None
     enthalpy_ha: Optional[float] = None
@@ -41,8 +41,14 @@ def generate_computational_methods_paragraph(
     temperature_k: float = 298.15,
 ) -> str:
     """Generates a peer-reviewed, standard publication methods paragraph."""
-    solv_text = f"Solvation effects in {solvent} were accounted for implicitly using the {solvation} model. " if solvation else ""
-    disp_text = f"Empirical dispersion corrections were applied via {dispersion}. " if dispersion else ""
+    solv_text = (
+        f"Solvation effects in {solvent} were accounted for implicitly using the {solvation} model. "
+        if solvation
+        else ""
+    )
+    disp_text = (
+        f"Empirical dispersion corrections were applied via {dispersion}. " if dispersion else ""
+    )
 
     text = (
         f"All density functional theory (DFT) calculations were performed using the {program} quantum chemistry package. "
@@ -115,14 +121,16 @@ def generate_latex_si_document(
         g_str = f"{sp.gibbs_ha:.6f}" if sp.gibbs_ha is not None else "-"
         doc.append(rf"{sp.name} & {e_str} & {z_str} & {h_str} & {g_str} \\")
 
-    doc.extend([
-        r"\bottomrule",
-        r"\end{tabular}",
-        r"\caption{Absolute electronic energies, zero-point energies, enthalpies, and Gibbs free energies at 298.15 K.}",
-        r"\end{table}",
-        "",
-        r"\section{Cartesian Coordinates (XYZ Blocks)}",
-    ])
+    doc.extend(
+        [
+            r"\bottomrule",
+            r"\end{tabular}",
+            r"\caption{Absolute electronic energies, zero-point energies, enthalpies, and Gibbs free energies at 298.15 K.}",
+            r"\end{table}",
+            "",
+            r"\section{Cartesian Coordinates (XYZ Blocks)}",
+        ]
+    )
 
     for sp in species_list:
         doc.append(rf"\subsection*{{{sp.name}}}")

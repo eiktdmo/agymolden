@@ -71,13 +71,15 @@ class NBODonorAcceptorDialog(QtWidgets.QDialog):
 
         f_layout.addWidget(QtWidgets.QLabel("Interaction Type:"))
         self.combo_type = QtWidgets.QComboBox()
-        self.combo_type.addItems([
-            "All Types",
-            "n -> σ* (Anomeric / Non-covalent)",
-            "n -> π* (Resonance / Conjugation)",
-            "σ -> σ* (Hyperconjugation)",
-            "π -> π* (Conjugation)",
-        ])
+        self.combo_type.addItems(
+            [
+                "All Types",
+                "n -> σ* (Anomeric / Non-covalent)",
+                "n -> π* (Resonance / Conjugation)",
+                "σ -> σ* (Hyperconjugation)",
+                "π -> π* (Conjugation)",
+            ]
+        )
         self.combo_type.currentTextChanged.connect(self._apply_filters)
         f_layout.addWidget(self.combo_type)
 
@@ -98,17 +100,23 @@ class NBODonorAcceptorDialog(QtWidgets.QDialog):
         self.table.setAlternatingRowColors(True)
         self.table.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setColumnCount(7)
-        self.table.setHorizontalHeaderLabels([
-            "Donor NBO (i)",
-            "Acceptor NBO (j)",
-            "Type",
-            "E(2) (kcal/mol)",
-            "E(j) - E(i) (a.u.)",
-            "F(i,j) (a.u.)",
-            "Atoms Involved",
-        ])
-        self.table.horizontalHeader().setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeMode.Stretch)
-        self.table.horizontalHeader().setSectionResizeMode(1, QtWidgets.QHeaderView.ResizeMode.Stretch)
+        self.table.setHorizontalHeaderLabels(
+            [
+                "Donor NBO (i)",
+                "Acceptor NBO (j)",
+                "Type",
+                "E(2) (kcal/mol)",
+                "E(j) - E(i) (a.u.)",
+                "F(i,j) (a.u.)",
+                "Atoms Involved",
+            ]
+        )
+        self.table.horizontalHeader().setSectionResizeMode(
+            0, QtWidgets.QHeaderView.ResizeMode.Stretch
+        )
+        self.table.horizontalHeader().setSectionResizeMode(
+            1, QtWidgets.QHeaderView.ResizeMode.Stretch
+        )
         self.table.itemSelectionChanged.connect(self._on_row_selected)
         layout.addWidget(self.table, stretch=1)
 
@@ -124,8 +132,12 @@ class NBODonorAcceptorDialog(QtWidgets.QDialog):
         bot_layout.addWidget(btn_csv)
 
         btn_net = QtWidgets.QPushButton("🕸️ View E(2) Network Graph...")
-        btn_net.setStyleSheet("background-color: #0284c7; color: white; font-weight: bold; padding: 4px 10px;")
-        btn_net.setToolTip("Open interactive topological Chord/Bipartite network diagram of donor-acceptor interactions")
+        btn_net.setStyleSheet(
+            "background-color: #0284c7; color: white; font-weight: bold; padding: 4px 10px;"
+        )
+        btn_net.setToolTip(
+            "Open interactive topological Chord/Bipartite network diagram of donor-acceptor interactions"
+        )
         btn_net.clicked.connect(self._on_view_network_graph)
         bot_layout.addWidget(btn_net)
 
@@ -144,7 +156,9 @@ class NBODonorAcceptorDialog(QtWidgets.QDialog):
         self.all_interactions = parse_nbo_perturbation_table(text)
         self._apply_filters()
         fn_str = f" from {filename}" if filename else ""
-        self.lbl_status.setText(f"Loaded {len(self.all_interactions)} NBO donor-acceptor interactions{fn_str}.")
+        self.lbl_status.setText(
+            f"Loaded {len(self.all_interactions)} NBO donor-acceptor interactions{fn_str}."
+        )
 
     def _apply_filters(self):
         min_e = self.spin_min_e.value()
@@ -159,7 +173,10 @@ class NBODonorAcceptorDialog(QtWidgets.QDialog):
                 continue
             if type_filter.startswith("n -> π*") and item.interaction_type != "n -> π*":
                 continue
-            if type_filter.startswith("σ -> σ*") and "Hyperconjugation" not in item.interaction_type:
+            if (
+                type_filter.startswith("σ -> σ*")
+                and "Hyperconjugation" not in item.interaction_type
+            ):
                 continue
             if type_filter.startswith("π -> π*") and item.interaction_type != "π -> π*":
                 continue
@@ -175,12 +192,18 @@ class NBODonorAcceptorDialog(QtWidgets.QDialog):
     def _populate_table(self):
         self.table.setRowCount(len(self.filtered_interactions))
         for r, item in enumerate(self.filtered_interactions):
-            self.table.setItem(r, 0, QtWidgets.QTableWidgetItem(f"{item.donor_idx}. {item.donor_label}"))
-            self.table.setItem(r, 1, QtWidgets.QTableWidgetItem(f"{item.acceptor_idx}. {item.acceptor_label}"))
+            self.table.setItem(
+                r, 0, QtWidgets.QTableWidgetItem(f"{item.donor_idx}. {item.donor_label}")
+            )
+            self.table.setItem(
+                r, 1, QtWidgets.QTableWidgetItem(f"{item.acceptor_idx}. {item.acceptor_label}")
+            )
             self.table.setItem(r, 2, QtWidgets.QTableWidgetItem(item.interaction_type))
 
             item_e = QtWidgets.QTableWidgetItem(f"{item.energy_kcal:.2f}")
-            item_e.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
+            item_e.setTextAlignment(
+                QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter
+            )
             if item.energy_kcal >= 10.0:
                 item_e.setForeground(QtGui.QColor("#22c55e"))
                 item_e.setFont(QtGui.QFont("", -1, QtGui.QFont.Weight.Bold))
@@ -189,17 +212,23 @@ class NBODonorAcceptorDialog(QtWidgets.QDialog):
             self.table.setItem(r, 3, item_e)
 
             item_diff = QtWidgets.QTableWidgetItem(f"{item.energy_diff_au:.2f}")
-            item_diff.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
+            item_diff.setTextAlignment(
+                QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter
+            )
             self.table.setItem(r, 4, item_diff)
 
             item_fock = QtWidgets.QTableWidgetItem(f"{item.fock_element_au:.3f}")
-            item_fock.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
+            item_fock.setTextAlignment(
+                QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter
+            )
             self.table.setItem(r, 5, item_fock)
 
-            atoms_desc = f"Donor: {list(map(lambda x: x+1, item.donor_atoms))} → Acceptor: {list(map(lambda x: x+1, item.acceptor_atoms))}"
+            atoms_desc = f"Donor: {list(map(lambda x: x + 1, item.donor_atoms))} → Acceptor: {list(map(lambda x: x + 1, item.acceptor_atoms))}"
             self.table.setItem(r, 6, QtWidgets.QTableWidgetItem(atoms_desc))
 
-        self.lbl_status.setText(f"Showing {len(self.filtered_interactions)} of {len(self.all_interactions)} interactions.")
+        self.lbl_status.setText(
+            f"Showing {len(self.filtered_interactions)} of {len(self.all_interactions)} interactions."
+        )
 
     def _on_row_selected(self):
         indexes = self.table.selectedIndexes()
@@ -229,7 +258,9 @@ class NBODonorAcceptorDialog(QtWidgets.QDialog):
             self.load_nbo_text(txt, filename=os.path.basename(path))
 
     def get_csv_string(self) -> str:
-        lines = ["Donor_NBO,Acceptor_NBO,Type,E2_kcal_mol,Delta_E_au,Fock_au,Donor_Atoms,Acceptor_Atoms"]
+        lines = [
+            "Donor_NBO,Acceptor_NBO,Type,E2_kcal_mol,Delta_E_au,Fock_au,Donor_Atoms,Acceptor_Atoms"
+        ]
         for i in self.filtered_interactions:
             d_at = ";".join(str(a + 1) for a in i.donor_atoms)
             a_at = ";".join(str(a + 1) for a in i.acceptor_atoms)
@@ -253,23 +284,32 @@ class NBODonorAcceptorDialog(QtWidgets.QDialog):
         if not self.filtered_interactions:
             return
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Export NBO Interactions to CSV", "nbo_interactions.csv", "CSV Files (*.csv);;All Files (*)"
+            self,
+            "Export NBO Interactions to CSV",
+            "nbo_interactions.csv",
+            "CSV Files (*.csv);;All Files (*)",
         )
         if path:
             with open(path, "w", encoding="utf-8") as f:
                 f.write(self.get_csv_string())
-            QtWidgets.QMessageBox.information(self, "Exported", f"Exported NBO interactions to:\n{path}")
+            QtWidgets.QMessageBox.information(
+                self, "Exported", f"Exported NBO interactions to:\n{path}"
+            )
 
     def _on_copy_markdown(self):
         if not self.filtered_interactions:
             return
         QtWidgets.QApplication.clipboard().setText(self.get_markdown_string())
-        QtWidgets.QMessageBox.information(self, "Copied", "NBO Markdown table copied to clipboard for publication SI!")
+        QtWidgets.QMessageBox.information(
+            self, "Copied", "NBO Markdown table copied to clipboard for publication SI!"
+        )
 
     def _on_view_network_graph(self):
         """Open interactive NBO E(2) network graph dialog."""
         from .dialog_nbo_network import NBONetworkDialog
-        interactions = self.filtered_interactions if self.filtered_interactions else self.all_interactions
+
+        interactions = (
+            self.filtered_interactions if self.filtered_interactions else self.all_interactions
+        )
         dlg = NBONetworkDialog(parent=self, interactions=interactions)
         dlg.exec()
-

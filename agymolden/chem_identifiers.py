@@ -21,12 +21,15 @@ log = logging.getLogger(__name__)
 try:
     from rdkit import Chem
     from rdkit.Chem import rdDetermineBonds
+
     _HAS_RDKIT = True
 except ImportError:
     _HAS_RDKIT = False
 
 
-def format_xyz_string(symbols: List[str], coords: np.ndarray, comment: str = "AgyMol structure") -> str:
+def format_xyz_string(
+    symbols: List[str], coords: np.ndarray, comment: str = "AgyMol structure"
+) -> str:
     """Format molecule into standard Cartesian XYZ text."""
     n = len(symbols)
     lines = [str(n), comment]
@@ -123,11 +126,16 @@ def resolve_chemical_name_to_smiles(name: str, timeout: float = 4.0) -> Optional
         req = urllib.request.Request(url, headers={"User-Agent": "AgyMol/1.0"})
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             import json
+
             data = json.loads(resp.read().decode("utf-8", errors="replace"))
             props = data.get("PropertyTable", {}).get("Properties", [])
             if props:
                 p0 = props[0]
-                smi = p0.get("IsomericSMILES") or p0.get("CanonicalSMILES") or p0.get("ConnectivitySMILES")
+                smi = (
+                    p0.get("IsomericSMILES")
+                    or p0.get("CanonicalSMILES")
+                    or p0.get("ConnectivitySMILES")
+                )
                 if smi:
                     return str(smi).strip()
     except Exception:
@@ -227,7 +235,9 @@ def get_inchi_and_key(
     return inchi, inchi_key
 
 
-def fetch_3d_from_cactus(query: str, timeout: float = 4.0) -> Optional[Tuple[List[str], np.ndarray, List[Tuple[int, int]], Dict[Tuple[int, int], int]]]:
+def fetch_3d_from_cactus(
+    query: str, timeout: float = 4.0
+) -> Optional[Tuple[List[str], np.ndarray, List[Tuple[int, int]], Dict[Tuple[int, int], int]]]:
     """Fetch 3D Cartesian coordinates from NIH Cactus Chemical Identifier Resolver."""
     import urllib.parse
     import urllib.request
@@ -251,9 +261,12 @@ def fetch_3d_from_cactus(query: str, timeout: float = 4.0) -> Optional[Tuple[Lis
     return None
 
 
-def parse_sdf_string(content: str) -> Optional[Tuple[List[str], np.ndarray, List[Tuple[int, int]], Dict[Tuple[int, int], int]]]:
+def parse_sdf_string(
+    content: str,
+) -> Optional[Tuple[List[str], np.ndarray, List[Tuple[int, int]], Dict[Tuple[int, int], int]]]:
     """Parse standard MDL Molfile / SDF V2000 string into (symbols, coords, bonds, bond_orders)."""
     from .elements import normalize_symbol
+
     lines = content.splitlines()
     counts_line_idx = -1
     for idx, l in enumerate(lines[:12]):
@@ -303,10 +316,13 @@ def parse_sdf_string(content: str) -> Optional[Tuple[List[str], np.ndarray, List
     return symbols, np.array(coords, dtype=np.float64), bonds, bo
 
 
-def fetch_3d_from_pubchem_sdf(query: str, timeout: float = 4.0) -> Optional[Tuple[List[str], np.ndarray, List[Tuple[int, int]], Dict[Tuple[int, int], int]]]:
+def fetch_3d_from_pubchem_sdf(
+    query: str, timeout: float = 4.0
+) -> Optional[Tuple[List[str], np.ndarray, List[Tuple[int, int]], Dict[Tuple[int, int], int]]]:
     """Fetch 3D Cartesian coordinates from PubChem PUG REST 3D record."""
     import urllib.parse
     import urllib.request
+
     enc = urllib.parse.quote(query.strip())
     url = f"https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/{enc}/SDF?record_type=3d"
     req = urllib.request.Request(url, headers={"User-Agent": "AgyMol/1.0"})
@@ -321,33 +337,43 @@ def fetch_3d_from_pubchem_sdf(query: str, timeout: float = 4.0) -> Optional[Tupl
     return None
 
 
-_OFFLINE_TEMPLATES_3D: Dict[str, Tuple[List[str], np.ndarray, List[Tuple[int, int]], Dict[Tuple[int, int], int]]] = {
+_OFFLINE_TEMPLATES_3D: Dict[
+    str, Tuple[List[str], np.ndarray, List[Tuple[int, int]], Dict[Tuple[int, int], int]]
+] = {
     "water": (
         ["O", "H", "H"],
-        np.array([[0.0, 0.0, 0.117], [0.0, 0.757, -0.469], [0.0, -0.757, -0.469]], dtype=np.float64),
+        np.array(
+            [[0.0, 0.0, 0.117], [0.0, 0.757, -0.469], [0.0, -0.757, -0.469]], dtype=np.float64
+        ),
         [(0, 1), (0, 2)],
         {(0, 1): 1, (0, 2): 1},
     ),
     "methane": (
         ["C", "H", "H", "H", "H"],
-        np.array([
-            [0.0, 0.0, 0.0],
-            [0.628, 0.628, 0.628],
-            [-0.628, -0.628, 0.628],
-            [-0.628, 0.628, -0.628],
-            [0.628, -0.628, -0.628],
-        ], dtype=np.float64),
+        np.array(
+            [
+                [0.0, 0.0, 0.0],
+                [0.628, 0.628, 0.628],
+                [-0.628, -0.628, 0.628],
+                [-0.628, 0.628, -0.628],
+                [0.628, -0.628, -0.628],
+            ],
+            dtype=np.float64,
+        ),
         [(0, 1), (0, 2), (0, 3), (0, 4)],
         {(0, 1): 1, (0, 2): 1, (0, 3): 1, (0, 4): 1},
     ),
     "ammonia": (
         ["N", "H", "H", "H"],
-        np.array([
-            [0.0, 0.0, 0.113],
-            [0.0, 0.938, -0.264],
-            [0.812, -0.469, -0.264],
-            [-0.812, -0.469, -0.264],
-        ], dtype=np.float64),
+        np.array(
+            [
+                [0.0, 0.0, 0.113],
+                [0.0, 0.938, -0.264],
+                [0.812, -0.469, -0.264],
+                [-0.812, -0.469, -0.264],
+            ],
+            dtype=np.float64,
+        ),
         [(0, 1), (0, 2), (0, 3)],
         {(0, 1): 1, (0, 2): 1, (0, 3): 1},
     ),
@@ -359,35 +385,67 @@ _OFFLINE_TEMPLATES_3D: Dict[str, Tuple[List[str], np.ndarray, List[Tuple[int, in
     ),
     "ethylene": (
         ["C", "C", "H", "H", "H", "H"],
-        np.array([
-            [0.0, 0.0, 0.665],
-            [0.0, 0.0, -0.665],
-            [0.0, 0.923, 1.232],
-            [0.0, -0.923, 1.232],
-            [0.0, 0.923, -1.232],
-            [0.0, -0.923, -1.232],
-        ], dtype=np.float64),
+        np.array(
+            [
+                [0.0, 0.0, 0.665],
+                [0.0, 0.0, -0.665],
+                [0.0, 0.923, 1.232],
+                [0.0, -0.923, 1.232],
+                [0.0, 0.923, -1.232],
+                [0.0, -0.923, -1.232],
+            ],
+            dtype=np.float64,
+        ),
         [(0, 1), (0, 2), (0, 3), (1, 4), (1, 5)],
         {(0, 1): 2, (0, 2): 1, (0, 3): 1, (1, 4): 1, (1, 5): 1},
     ),
     "benzene": (
         ["C", "C", "C", "C", "C", "C", "H", "H", "H", "H", "H", "H"],
-        np.array([
-            [1.397, 0.0, 0.0],
-            [0.6985, 1.2098, 0.0],
-            [-0.6985, 1.2098, 0.0],
-            [-1.397, 0.0, 0.0],
-            [-0.6985, -1.2098, 0.0],
-            [0.6985, -1.2098, 0.0],
-            [2.481, 0.0, 0.0],
-            [1.2405, 2.1486, 0.0],
-            [-1.2405, 2.1486, 0.0],
-            [-2.481, 0.0, 0.0],
-            [-1.2405, -2.1486, 0.0],
-            [1.2405, -2.1486, 0.0],
-        ], dtype=np.float64),
-        [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 0), (0, 6), (1, 7), (2, 8), (3, 9), (4, 10), (5, 11)],
-        {(0, 1): 2, (1, 2): 1, (2, 3): 2, (3, 4): 1, (4, 5): 2, (5, 0): 1, (0, 6): 1, (1, 7): 1, (2, 8): 1, (3, 9): 1, (4, 10): 1, (5, 11): 1},
+        np.array(
+            [
+                [1.397, 0.0, 0.0],
+                [0.6985, 1.2098, 0.0],
+                [-0.6985, 1.2098, 0.0],
+                [-1.397, 0.0, 0.0],
+                [-0.6985, -1.2098, 0.0],
+                [0.6985, -1.2098, 0.0],
+                [2.481, 0.0, 0.0],
+                [1.2405, 2.1486, 0.0],
+                [-1.2405, 2.1486, 0.0],
+                [-2.481, 0.0, 0.0],
+                [-1.2405, -2.1486, 0.0],
+                [1.2405, -2.1486, 0.0],
+            ],
+            dtype=np.float64,
+        ),
+        [
+            (0, 1),
+            (1, 2),
+            (2, 3),
+            (3, 4),
+            (4, 5),
+            (5, 0),
+            (0, 6),
+            (1, 7),
+            (2, 8),
+            (3, 9),
+            (4, 10),
+            (5, 11),
+        ],
+        {
+            (0, 1): 2,
+            (1, 2): 1,
+            (2, 3): 2,
+            (3, 4): 1,
+            (4, 5): 2,
+            (5, 0): 1,
+            (0, 6): 1,
+            (1, 7): 1,
+            (2, 8): 1,
+            (3, 9): 1,
+            (4, 10): 1,
+            (5, 11): 1,
+        },
     ),
 }
 _OFFLINE_TEMPLATES_3D["h2o"] = _OFFLINE_TEMPLATES_3D["water"]
@@ -406,6 +464,7 @@ def _embed_rdkit_mol_to_3d(
         return None
     try:
         from rdkit.Chem import AllChem
+
         if add_hydrogens:
             mol = Chem.AddHs(mol)
         res = AllChem.EmbedMolecule(mol, AllChem.ETKDG())
@@ -552,7 +611,11 @@ def format_supporting_information_entry(
     )
     formula = "".join(f"{e}{counts[e] if counts[e] > 1 else ''}" for e in sorted_elems) or "None"
 
-    meta_items = [f"Formula: {formula}", f"Point Group: {point_group or 'C1'}", f"Atoms: {len(symbols)}"]
+    meta_items = [
+        f"Formula: {formula}",
+        f"Point Group: {point_group or 'C1'}",
+        f"Atoms: {len(symbols)}",
+    ]
     if energy_ha is not None:
         meta_items.append(f"E(tot) = {energy_ha:.8f} Eh")
     if zpe_ha is not None:
@@ -617,13 +680,14 @@ def format_supporting_information_entry(
     ]
     for item in meta_items:
         lines.append(f"  {item}")
-    lines.extend([
-        "-" * 72,
-        "Cartesian Coordinates (Angstroms):",
-        f"{'Atom':<6s} {'X':>14s} {'Y':>14s} {'Z':>14s}",
-    ])
+    lines.extend(
+        [
+            "-" * 72,
+            "Cartesian Coordinates (Angstroms):",
+            f"{'Atom':<6s} {'X':>14s} {'Y':>14s} {'Z':>14s}",
+        ]
+    )
     for s, (x, y, z) in zip(symbols, coords):
         lines.append(f"{s:<6s} {float(x):14.8f} {float(y):14.8f} {float(z):14.8f}")
     lines.append(sep)
     return "\n".join(lines) + "\n"
-

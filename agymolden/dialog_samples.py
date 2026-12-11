@@ -28,7 +28,11 @@ class SampleGalleryDialog(QtWidgets.QDialog):
         # Header Info Banner
         is_white = False
         parent_w = self.parent()
-        if parent_w is not None and hasattr(parent_w, "viewer") and getattr(parent_w.viewer, "bg_color_mode", None) == "white":
+        if (
+            parent_w is not None
+            and hasattr(parent_w, "viewer")
+            and getattr(parent_w.viewer, "bg_color_mode", None) == "white"
+        ):
             is_white = True
         elif self.palette().window().color().lightness() > 128:
             is_white = True
@@ -116,15 +120,21 @@ class SampleGalleryDialog(QtWidgets.QDialog):
         r_layout.setContentsMargins(10, 0, 0, 0)
 
         self.lbl_title = QtWidgets.QLabel("Select a sample...")
-        self.lbl_title.setStyleSheet(f"font-size: 15px; font-weight: bold; color: {'#0f172a' if is_white else '#f8fafc'};")
+        self.lbl_title.setStyleSheet(
+            f"font-size: 15px; font-weight: bold; color: {'#0f172a' if is_white else '#f8fafc'};"
+        )
         r_layout.addWidget(self.lbl_title)
 
         self.lbl_category = QtWidgets.QLabel("")
-        self.lbl_category.setStyleSheet(f"font-size: 11px; color: {'#475569' if is_white else '#94a3b8'};")
+        self.lbl_category.setStyleSheet(
+            f"font-size: 11px; color: {'#475569' if is_white else '#94a3b8'};"
+        )
         r_layout.addWidget(self.lbl_category)
 
         self.lbl_description = QtWidgets.QLabel("")
-        self.lbl_description.setStyleSheet(f"font-size: 12px; color: {'#1e293b' if is_white else '#e2e8f0'}; line-height: 1.4;")
+        self.lbl_description.setStyleSheet(
+            f"font-size: 12px; color: {'#1e293b' if is_white else '#e2e8f0'}; line-height: 1.4;"
+        )
         self.lbl_description.setWordWrap(True)
         r_layout.addWidget(self.lbl_description)
 

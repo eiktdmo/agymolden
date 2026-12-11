@@ -63,8 +63,16 @@ class SIGeneratorDialog(QtWidgets.QDialog):
         h_icon = QtWidgets.QLabel("<span style='font-size: 26px;'>📄</span>")
         h_box.addWidget(h_icon)
         h_text = QtWidgets.QVBoxLayout()
-        h_text.addWidget(QtWidgets.QLabel("<b style='color: #38bdf8; font-size: 13px;'>Publication SI Synthesizer</b>"))
-        h_text.addWidget(QtWidgets.QLabel("<span style='color: #94a3b8; font-size: 11px;'>1-Click LaTeX & Markdown SI with XYZ blocks</span>"))
+        h_text.addWidget(
+            QtWidgets.QLabel(
+                "<b style='color: #38bdf8; font-size: 13px;'>Publication SI Synthesizer</b>"
+            )
+        )
+        h_text.addWidget(
+            QtWidgets.QLabel(
+                "<span style='color: #94a3b8; font-size: 11px;'>1-Click LaTeX & Markdown SI with XYZ blocks</span>"
+            )
+        )
         h_box.addLayout(h_text)
         left_lay.addWidget(hdr_frame)
 
@@ -107,7 +115,9 @@ class SIGeneratorDialog(QtWidgets.QDialog):
 
         btn_row = QtWidgets.QHBoxLayout()
         btn_add_file = QtWidgets.QPushButton("📂 Add QM Log / Molden...")
-        btn_add_file.setStyleSheet("background-color: #0284c7; color: white; font-weight: bold; padding: 4px 8px;")
+        btn_add_file.setStyleSheet(
+            "background-color: #0284c7; color: white; font-weight: bold; padding: 4px 8px;"
+        )
         btn_add_file.clicked.connect(self._on_add_file)
         btn_row.addWidget(btn_add_file)
 
@@ -253,7 +263,9 @@ class SIGeneratorDialog(QtWidgets.QDialog):
         if path:
             with open(path, "w", encoding="utf-8") as f:
                 f.write(self.txt_latex.toPlainText())
-            QtWidgets.QMessageBox.information(self, "Export Complete", f"Saved LaTeX SI to:\n{path}")
+            QtWidgets.QMessageBox.information(
+                self, "Export Complete", f"Saved LaTeX SI to:\n{path}"
+            )
 
     def _on_export_md(self):
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
@@ -265,4 +277,6 @@ class SIGeneratorDialog(QtWidgets.QDialog):
         if path:
             with open(path, "w", encoding="utf-8") as f:
                 f.write(self.txt_md.toPlainText())
-            QtWidgets.QMessageBox.information(self, "Export Complete", f"Saved Markdown SI to:\n{path}")
+            QtWidgets.QMessageBox.information(
+                self, "Export Complete", f"Saved Markdown SI to:\n{path}"
+            )

@@ -28,6 +28,7 @@ class FragmentController:
     def on_fragment_category_changed(self, category: str) -> None:
         """Filter the fragment combo box by the chosen category."""
         from ..fragment_library import get_fragments_by_category
+
         if not hasattr(self.mw, "combo_fragment"):
             return
         names = get_fragments_by_category(category)
@@ -44,6 +45,7 @@ class FragmentController:
     def save_custom_fragment(self) -> None:
         """Save the selected subgraph (or entire molecule) to the persistent Custom User Library."""
         from ..fragment_library import save_custom_fragment
+
         if len(self.mw.zatoms) == 0:
             QtWidgets.QMessageBox.information(
                 self.mw, "Save Custom Fragment", "Please build or load a molecule first."
@@ -58,7 +60,7 @@ class FragmentController:
         name, ok = QtWidgets.QInputDialog.getText(
             self.mw,
             "Save to Custom Fragment Library",
-            f"Enter a name for this fragment ({len(sel)} atoms; Atom #{sel[0]+1} {self.mw.zatoms[sel[0]].symbol} is anchor):",
+            f"Enter a name for this fragment ({len(sel)} atoms; Atom #{sel[0] + 1} {self.mw.zatoms[sel[0]].symbol} is anchor):",
             QtWidgets.QLineEdit.EchoMode.Normal,
             default_name,
         )
@@ -125,6 +127,7 @@ class FragmentController:
     def open_dihedral_scan_dialog(self) -> None:
         """Open interactive 1D Dihedral Rotor Conformer Scan dialog with embedded PES plotter."""
         from ..dialog_conformer_scan import DihedralScanDialog
+
         n = len(self.mw.zatoms)
         if n < 4:
             QtWidgets.QMessageBox.information(
@@ -157,6 +160,7 @@ class FragmentController:
         frozen = set(getattr(self.mw, "frozen_atoms", set()))
 
         self.mw._push_undo_state()
+
         def on_conformer_selected(new_coords):
             self.mw._apply_smartslide_coords(new_coords, [i1, i2, i3, i4])
             self.mw._update_adjust_panel()

@@ -45,8 +45,10 @@ def test_auto_fix_gaussian_and_psi4(tmp_path):
         f.write("#p B3LYP/6-31G* Opt\n\nTitle\n\n0 1\nH 0.0 0.0 0.0\n\n")
 
     diag_g = QMDiagnosticResult(
-        title="Link 502", summary="", remedy="",
-        suggested_keywords={"scf": "scf=(xqc,maxcycle=150)"}
+        title="Link 502",
+        summary="",
+        remedy="",
+        suggested_keywords={"scf": "scf=(xqc,maxcycle=150)"},
     )
     assert patch_input_file_with_remedy(g_file, diag_g, engine="gaussian") is True
     with open(g_file, "r") as f:
@@ -59,8 +61,7 @@ def test_auto_fix_gaussian_and_psi4(tmp_path):
         f.write("molecule {\n0 1\nH 0.0 0.0 0.0\n}\noptimize('hf/cc-pvdz')\n")
 
     diag_p = QMDiagnosticResult(
-        title="Psi4 SCF", summary="", remedy="",
-        suggested_keywords={"scf": "set soscf true"}
+        title="Psi4 SCF", summary="", remedy="", suggested_keywords={"scf": "set soscf true"}
     )
     assert patch_input_file_with_remedy(p_file, diag_p, engine="psi4") is True
     with open(p_file, "r") as f:

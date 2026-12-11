@@ -45,7 +45,7 @@ def kabsch_align(reference: np.ndarray, mobile: np.ndarray) -> np.ndarray:
 def compute_pair_distances(coords: np.ndarray) -> np.ndarray:
     """Compute N x N pairwise Euclidean distance matrix."""
     diff = coords[:, np.newaxis, :] - coords[np.newaxis, :, :]
-    return np.sqrt(np.sum(diff ** 2, axis=-1) + 1e-16)
+    return np.sqrt(np.sum(diff**2, axis=-1) + 1e-16)
 
 
 def interpolate_linear(r_coords: np.ndarray, p_coords: np.ndarray, n_images: int = 7) -> np.ndarray:
@@ -62,18 +62,20 @@ def interpolate_linear(r_coords: np.ndarray, p_coords: np.ndarray, n_images: int
     return path
 
 
-def _idpp_objective_and_grad(coords_flat: np.ndarray, target_dists: np.ndarray, n_atoms: int) -> Tuple[float, np.ndarray]:
+def _idpp_objective_and_grad(
+    coords_flat: np.ndarray, target_dists: np.ndarray, n_atoms: int
+) -> Tuple[float, np.ndarray]:
     """
     Objective and exact analytical gradient for Image-Dependent Pair Potential (IDPP).
     S = sum_{i < j} ((d_{ij} - D_{ij}) / D_{ij}^2)^2
     """
     coords = coords_flat.reshape((n_atoms, 3))
     diff = coords[:, np.newaxis, :] - coords[np.newaxis, :, :]  # (N, N, 3)
-    dists = np.sqrt(np.sum(diff ** 2, axis=-1) + 1e-14)         # (N, N)
+    dists = np.sqrt(np.sum(diff**2, axis=-1) + 1e-14)  # (N, N)
 
     # Avoid self-distance division
     safe_targets = np.where(target_dists > 1e-4, target_dists, 1.0)
-    weights = 1.0 / (safe_targets ** 2)
+    weights = 1.0 / (safe_targets**2)
 
     delta = dists - target_dists
     # Triu mask for i < j
@@ -83,14 +85,16 @@ def _idpp_objective_and_grad(coords_flat: np.ndarray, target_dists: np.ndarray, 
     val = float(np.sum((weights[mask] * delta[mask]) ** 2))
 
     # Gradient: dS/d(coords_i) = 2 * sum_{j != i} (weights_ij^2 * delta_ij * (coords_i - coords_j) / dists_ij)
-    coeff = 2.0 * (weights ** 2) * delta / np.maximum(dists, 1e-8)  # (N, N)
+    coeff = 2.0 * (weights**2) * delta / np.maximum(dists, 1e-8)  # (N, N)
     np.fill_diagonal(coeff, 0.0)
-    grad = np.sum(coeff[:, :, np.newaxis] * diff, axis=1)          # (N, 3)
+    grad = np.sum(coeff[:, :, np.newaxis] * diff, axis=1)  # (N, 3)
 
     return val, grad.ravel()
 
 
-def interpolate_idpp(r_coords: np.ndarray, p_coords: np.ndarray, n_images: int = 7, max_iter: int = 100) -> np.ndarray:
+def interpolate_idpp(
+    r_coords: np.ndarray, p_coords: np.ndarray, n_images: int = 7, max_iter: int = 100
+) -> np.ndarray:
     """
     Image-Dependent Pair Potential (IDPP) interpolation.
     Eliminates atom collisions and produces chemically smooth transition trajectories.
@@ -136,7 +140,9 @@ def interpolate_idpp(r_coords: np.ndarray, p_coords: np.ndarray, n_images: int =
     return path
 
 
-def format_path_xyz(symbols: List[str], path_images: np.ndarray, comment_prefix: str = "Reaction Frame") -> str:
+def format_path_xyz(
+    symbols: List[str], path_images: np.ndarray, comment_prefix: str = "Reaction Frame"
+) -> str:
     """Export multi-frame XYZ string for all images along the reaction path."""
     n_atoms = len(symbols)
     blocks = []

@@ -59,8 +59,12 @@ def test_parse_squeue_empty():
 def test_hpc_queue_widget(qapp):
     widget = HpcQueueWidget()
     fake_jobs = [
-        HpcJobRecord("9901", "opt_job", "andres", "RUNNING", "00:10:00", "24:00:00", "gpu", "node01"),
-        HpcJobRecord("9902", "freq_job", "andres", "PENDING", "00:00:00", "12:00:00", "batch", "Resources"),
+        HpcJobRecord(
+            "9901", "opt_job", "andres", "RUNNING", "00:10:00", "24:00:00", "gpu", "node01"
+        ),
+        HpcJobRecord(
+            "9902", "freq_job", "andres", "PENDING", "00:00:00", "12:00:00", "batch", "Resources"
+        ),
     ]
     widget.jobs = fake_jobs
     widget._populate_table()

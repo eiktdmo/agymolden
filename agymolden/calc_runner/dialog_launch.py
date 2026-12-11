@@ -71,7 +71,9 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
         # 2. Wrapper Script
         wrapper_layout = QtWidgets.QHBoxLayout()
         self.combo_wrapper = QtWidgets.QComboBox()
-        self.combo_wrapper.setToolTip("Select newBRORSEN wrapper script (production: v04.10; builds marked (dev) are unreleased)")
+        self.combo_wrapper.setToolTip(
+            "Select newBRORSEN wrapper script (production: v04.10; builds marked (dev) are unreleased)"
+        )
         self._populate_wrappers()
         wrapper_layout.addWidget(self.combo_wrapper, stretch=1)
 
@@ -108,8 +110,12 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
         vpn_row.addWidget(self.txt_vpn_cmd, stretch=1)
 
         self.btn_launch_vpn = QtWidgets.QPushButton("🚀 Launch VPN Terminal...")
-        self.btn_launch_vpn.setStyleSheet("background-color: #0284c7; color: #fff; font-weight: bold; padding: 4px 8px;")
-        self.btn_launch_vpn.setToolTip("Opens a terminal window running your VPN command to enter sudo and VPN passwords interactively")
+        self.btn_launch_vpn.setStyleSheet(
+            "background-color: #0284c7; color: #fff; font-weight: bold; padding: 4px 8px;"
+        )
+        self.btn_launch_vpn.setToolTip(
+            "Opens a terminal window running your VPN command to enter sudo and VPN passwords interactively"
+        )
         self.btn_launch_vpn.clicked.connect(self._on_launch_vpn_terminal)
         vpn_row.addWidget(self.btn_launch_vpn)
         r_form.addRow("VPN Command:", vpn_row)
@@ -130,7 +136,9 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
         # SSH Key / Identity file
         key_row = QtWidgets.QHBoxLayout()
         self.txt_ssh_key = QtWidgets.QLineEdit("")
-        self.txt_ssh_key.setPlaceholderText("Optional path to private key (e.g. ~/.ssh/id_rsa_totalcmd.pem)")
+        self.txt_ssh_key.setPlaceholderText(
+            "Optional path to private key (e.g. ~/.ssh/id_rsa_totalcmd.pem)"
+        )
         key_row.addWidget(self.txt_ssh_key, stretch=1)
         btn_browse_key = QtWidgets.QPushButton("Browse Key...")
         btn_browse_key.clicked.connect(self._on_browse_ssh_key)
@@ -160,48 +168,72 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
         r_form.addRow("Remote Python:", self.txt_remote_py)
 
         self.txt_remote_wrap = QtWidgets.QLineEdit("newBRORSEN.v04.10.py")
-        self.txt_remote_wrap.setPlaceholderText("e.g. newBRORSEN.v04.10.py or path on remote server")
+        self.txt_remote_wrap.setPlaceholderText(
+            "e.g. newBRORSEN.v04.10.py or path on remote server"
+        )
         r_form.addRow("Remote Wrapper:", self.txt_remote_wrap)
 
         # Buttons to test remote environment & upload local wrapper
         env_actions_row = QtWidgets.QHBoxLayout()
         self.btn_check_remote_env = QtWidgets.QPushButton("🔍 Check Remote Python & pyscf_neo_cc")
-        self.btn_check_remote_env.setStyleSheet("background-color: #0284c7; color: #fff; font-weight: bold; padding: 4px 8px;")
-        self.btn_check_remote_env.setToolTip("Runs remote python to verify if pyscf and pyscf_neo_cc (Kurt Brorsen branch) are installed")
+        self.btn_check_remote_env.setStyleSheet(
+            "background-color: #0284c7; color: #fff; font-weight: bold; padding: 4px 8px;"
+        )
+        self.btn_check_remote_env.setToolTip(
+            "Runs remote python to verify if pyscf and pyscf_neo_cc (Kurt Brorsen branch) are installed"
+        )
         self.btn_check_remote_env.clicked.connect(self._on_check_remote_env)
         env_actions_row.addWidget(self.btn_check_remote_env)
 
         self.btn_check_load = QtWidgets.QPushButton("📊 Server Load & Users")
-        self.btn_check_load.setStyleSheet("background-color: #0891b2; color: #fff; font-weight: bold; padding: 4px 8px;")
-        self.btn_check_load.setToolTip("Inspect remote CPU usage, load average, logged-in users, and active QM processes")
+        self.btn_check_load.setStyleSheet(
+            "background-color: #0891b2; color: #fff; font-weight: bold; padding: 4px 8px;"
+        )
+        self.btn_check_load.setToolTip(
+            "Inspect remote CPU usage, load average, logged-in users, and active QM processes"
+        )
         self.btn_check_load.clicked.connect(self._on_check_remote_load)
         env_actions_row.addWidget(self.btn_check_load)
 
         self.btn_upload_wrapper = QtWidgets.QPushButton("📤 Upload Wrapper")
-        self.btn_upload_wrapper.setStyleSheet("background-color: #0d9488; color: #fff; font-weight: bold; padding: 4px 8px;")
-        self.btn_upload_wrapper.setToolTip("Transfers your local newBRORSEN.v04.10.py directly into the remote workdir via SCP")
+        self.btn_upload_wrapper.setStyleSheet(
+            "background-color: #0d9488; color: #fff; font-weight: bold; padding: 4px 8px;"
+        )
+        self.btn_upload_wrapper.setToolTip(
+            "Transfers your local newBRORSEN.v04.10.py directly into the remote workdir via SCP"
+        )
         self.btn_upload_wrapper.clicked.connect(self._on_upload_wrapper_to_remote)
         env_actions_row.addWidget(self.btn_upload_wrapper)
 
         self.btn_file_manager = QtWidgets.QPushButton("📁 Remote File Transfer (Browse / SCP)")
-        self.btn_file_manager.setStyleSheet("background-color: #7c3aed; color: #fff; font-weight: bold; padding: 4px 8px;")
-        self.btn_file_manager.setToolTip("Open dual-pane graphical file manager to transfer files between local computer and remote server")
+        self.btn_file_manager.setStyleSheet(
+            "background-color: #7c3aed; color: #fff; font-weight: bold; padding: 4px 8px;"
+        )
+        self.btn_file_manager.setToolTip(
+            "Open dual-pane graphical file manager to transfer files between local computer and remote server"
+        )
         self.btn_file_manager.clicked.connect(self._on_open_file_manager)
         env_actions_row.addWidget(self.btn_file_manager)
         r_form.addRow("Remote Actions:", env_actions_row)
 
-        self.lbl_remote_status = QtWidgets.QLabel("<span style='color: #94a3b8;'>Enter connection parameters and click 'Test Connection' below.</span>")
+        self.lbl_remote_status = QtWidgets.QLabel(
+            "<span style='color: #94a3b8;'>Enter connection parameters and click 'Test Connection' below.</span>"
+        )
         self.lbl_remote_status.setWordWrap(True)
         r_form.addRow("Connection Status:", self.lbl_remote_status)
 
         test_row = QtWidgets.QHBoxLayout()
         btn_test_ssh = QtWidgets.QPushButton("🔌 Test Connection (Verify Reachability)")
-        btn_test_ssh.setStyleSheet("background-color: #2563eb; color: #fff; font-weight: bold; padding: 5px;")
+        btn_test_ssh.setStyleSheet(
+            "background-color: #2563eb; color: #fff; font-weight: bold; padding: 5px;"
+        )
         btn_test_ssh.clicked.connect(self._test_remote_ssh)
         test_row.addWidget(btn_test_ssh)
 
         self.btn_save_remote = QtWidgets.QPushButton("💾 Save As Named Profile...")
-        self.btn_save_remote.setStyleSheet("background-color: #059669; color: #fff; font-weight: bold; padding: 5px;")
+        self.btn_save_remote.setStyleSheet(
+            "background-color: #059669; color: #fff; font-weight: bold; padding: 5px;"
+        )
         self.btn_save_remote.clicked.connect(self._save_verified_remote_profile)
         test_row.addWidget(self.btn_save_remote)
 
@@ -217,7 +249,9 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
         self.grp_slurm = QtWidgets.QGroupBox("HPC Batch Queue (SLURM sbatch)")
         self.grp_slurm.setCheckable(True)
         self.grp_slurm.setChecked(False)
-        self.grp_slurm.setToolTip("Enable if the remote cluster uses SLURM workload manager rather than direct execution")
+        self.grp_slurm.setToolTip(
+            "Enable if the remote cluster uses SLURM workload manager rather than direct execution"
+        )
         slurm_layout = QtWidgets.QGridLayout(self.grp_slurm)
         slurm_layout.setContentsMargins(8, 8, 8, 8)
         slurm_layout.setSpacing(6)
@@ -256,9 +290,13 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
         self.chk_live_3d.setChecked(True)
         opt_layout.addWidget(self.chk_live_3d)
 
-        self.chk_decimal_comma = QtWidgets.QCheckBox("--decimal-comma (Comma decimals in report/table files)")
+        self.chk_decimal_comma = QtWidgets.QCheckBox(
+            "--decimal-comma (Comma decimals in report/table files)"
+        )
         self.chk_decimal_comma.setChecked(True)
-        self.chk_decimal_comma.setToolTip("newBRORSEN convention: always launch with --decimal-comma")
+        self.chk_decimal_comma.setToolTip(
+            "newBRORSEN convention: always launch with --decimal-comma"
+        )
         opt_layout.addWidget(self.chk_decimal_comma)
 
         self.chk_resume = QtWidgets.QCheckBox("--resume (Skip finished stages)")
@@ -270,12 +308,16 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
         # nice & nohup options
         self.chk_nice = QtWidgets.QCheckBox("Use nice priority")
         self.chk_nice.setChecked(True)
-        self.chk_nice.setToolTip("Run process with lowered scheduling priority (nice -n 10) so it does not freeze the machine for others")
+        self.chk_nice.setToolTip(
+            "Run process with lowered scheduling priority (nice -n 10) so it does not freeze the machine for others"
+        )
         opt_layout.addWidget(self.chk_nice)
 
         self.chk_nohup = QtWidgets.QCheckBox("Use nohup resilience")
         self.chk_nohup.setChecked(True)
-        self.chk_nohup.setToolTip("Ensures calculation continues running on server even if local VPN or network disconnects")
+        self.chk_nohup.setToolTip(
+            "Ensures calculation continues running on server even if local VPN or network disconnects"
+        )
         opt_layout.addWidget(self.chk_nohup)
 
         layout.addWidget(opt_group)
@@ -289,7 +331,9 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
         btn_box.addWidget(btn_cancel)
 
         self.btn_run = QtWidgets.QPushButton("▶ Launch Calculation")
-        self.btn_run.setStyleSheet("background-color: #059669; color: white; font-weight: bold; padding: 6px 14px;")
+        self.btn_run.setStyleSheet(
+            "background-color: #059669; color: white; font-weight: bold; padding: 6px 14px;"
+        )
         self.btn_run.clicked.connect(self._on_launch)
         btn_box.addWidget(self.btn_run)
 
@@ -310,6 +354,7 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
         self.combo_wrapper.clear()
         wrappers = find_brorsen_wrappers()
         from .brorsen_runner import wrapper_version_info
+
         for w in wrappers:
             dev = "" if wrapper_version_info(w)[1] else " (dev)"
             label = f"{os.path.basename(w)}{dev} ({os.path.dirname(w)})"
@@ -339,37 +384,56 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
         wrapper = self.combo_wrapper.currentData() or ""
 
         if not os.path.isfile(wrapper):
-            self.lbl_env_status.setText("<span style='color: #ef4444;'>Wrapper script not selected or does not exist.</span>")
+            self.lbl_env_status.setText(
+                "<span style='color: #ef4444;'>Wrapper script not selected or does not exist.</span>"
+            )
             return
 
         if not os.path.isfile(py_bin):
-            self.lbl_env_status.setText("<span style='color: #ef4444;'>Python executable not found.</span>")
+            self.lbl_env_status.setText(
+                "<span style='color: #ef4444;'>Python executable not found.</span>"
+            )
             return
 
         import subprocess
+
         try:
             # Fast check: verifies interpreter launches and wrapper exists without loading all quantum chemistry modules
             if fast_only:
                 chk_code = f"import sys, os; sys.exit(0 if os.path.isfile({repr(wrapper)}) else 1)"
-                r = subprocess.run([py_bin, "-c", chk_code], capture_output=True, text=True, timeout=2)
+                r = subprocess.run(
+                    [py_bin, "-c", chk_code], capture_output=True, text=True, timeout=2
+                )
                 if r.returncode == 0:
-                    self.lbl_env_status.setText("<span style='color: #10b981;'><b>✓ Ready:</b> Python interpreter and wrapper script detected. Click 'Test' for deep verification.</span>")
+                    self.lbl_env_status.setText(
+                        "<span style='color: #10b981;'><b>✓ Ready:</b> Python interpreter and wrapper script detected. Click 'Test' for deep verification.</span>"
+                    )
                 else:
-                    self.lbl_env_status.setText("<span style='color: #ef4444;'><b>⚠️ Warning:</b> Failed to execute Python interpreter.</span>")
+                    self.lbl_env_status.setText(
+                        "<span style='color: #ef4444;'><b>⚠️ Warning:</b> Failed to execute Python interpreter.</span>"
+                    )
                 return
 
             # Deep check triggered by user button click
             QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.CursorShape.WaitCursor)
-            self.lbl_env_status.setText("<span style='color: #38bdf8;'>Validating environment and wrapper imports...</span>")
+            self.lbl_env_status.setText(
+                "<span style='color: #38bdf8;'>Validating environment and wrapper imports...</span>"
+            )
             QtWidgets.QApplication.processEvents()
             try:
-                r = subprocess.run([py_bin, wrapper, "--help"], capture_output=True, text=True, timeout=8)
+                r = subprocess.run(
+                    [py_bin, wrapper, "--help"], capture_output=True, text=True, timeout=8
+                )
                 if r.returncode == 0:
-                    self.lbl_env_status.setText("<span style='color: #10b981;'><b>✓ Ready:</b> Python environment and wrapper script validated successfully.</span>")
+                    self.lbl_env_status.setText(
+                        "<span style='color: #10b981;'><b>✓ Ready:</b> Python environment and wrapper script validated successfully.</span>"
+                    )
                 else:
                     err_line = (r.stderr.strip() or r.stdout.strip()).splitlines()
                     first_err = err_line[0] if err_line else f"Exited with code {r.returncode}"
-                    self.lbl_env_status.setText(f"<span style='color: #ef4444;'><b>⚠️ Warning:</b> {first_err}</span>")
+                    self.lbl_env_status.setText(
+                        f"<span style='color: #ef4444;'><b>⚠️ Warning:</b> {first_err}</span>"
+                    )
             finally:
                 QtWidgets.QApplication.restoreOverrideCursor()
         except Exception as e:
@@ -382,7 +446,7 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
             QtWidgets.QMessageBox.information(
                 self,
                 "VPN Command Required",
-                "Please enter your VPN command in the field first (e.g. sudo openconnect --protocol=gp vpnpa.unal.edu.co)."
+                "Please enter your VPN command in the field first (e.g. sudo openconnect --protocol=gp vpnpa.unal.edu.co).",
             )
             return
 
@@ -450,11 +514,16 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
                 "then click 'Test Connection' below once connected.</span>"
             )
         except Exception as e:
-            QtWidgets.QMessageBox.critical(self, "Failed to Launch Terminal", f"Could not open terminal:\n{e}")
+            QtWidgets.QMessageBox.critical(
+                self, "Failed to Launch Terminal", f"Could not open terminal:\n{e}"
+            )
 
     def _on_browse_ssh_key(self):
         path, _ = QtWidgets.QFileDialog.getOpenFileName(
-            self, "Select Private SSH Key", os.path.expanduser("~/.ssh"), "Key Files (*.pem id_* *);;All Files (*)"
+            self,
+            "Select Private SSH Key",
+            os.path.expanduser("~/.ssh"),
+            "Key Files (*.pem id_* *);;All Files (*)",
         )
         if path:
             self.txt_ssh_key.setText(path)
@@ -499,12 +568,22 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
         use_nice = self.chk_nice.isChecked()
         use_nohup = self.chk_nohup.isChecked()
         use_slurm = self.grp_slurm.isChecked() if hasattr(self, "grp_slurm") else False
-        slurm_part = self.txt_slurm_partition.text().strip() if hasattr(self, "txt_slurm_partition") else ""
+        slurm_part = (
+            self.txt_slurm_partition.text().strip() if hasattr(self, "txt_slurm_partition") else ""
+        )
         slurm_cpus = self.spin_slurm_cpus.value() if hasattr(self, "spin_slurm_cpus") else 4
-        slurm_mem = self.txt_slurm_mem.text().strip() or "8GB" if hasattr(self, "txt_slurm_mem") else "8GB"
-        slurm_time = self.txt_slurm_time.text().strip() or "24:00:00" if hasattr(self, "txt_slurm_time") else "24:00:00"
+        slurm_mem = (
+            self.txt_slurm_mem.text().strip() or "8GB" if hasattr(self, "txt_slurm_mem") else "8GB"
+        )
+        slurm_time = (
+            self.txt_slurm_time.text().strip() or "24:00:00"
+            if hasattr(self, "txt_slurm_time")
+            else "24:00:00"
+        )
 
-        if isinstance(data_cfg, RemoteHostConfig) and (data_cfg.hostname in raw_host or data_cfg.alias in raw_host):
+        if isinstance(data_cfg, RemoteHostConfig) and (
+            data_cfg.hostname in raw_host or data_cfg.alias in raw_host
+        ):
             cfg = RemoteHostConfig(
                 alias=data_cfg.alias,
                 hostname=data_cfg.hostname,
@@ -559,7 +638,9 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
         """Upload the local newBRORSEN wrapper script to the remote workdir."""
         host_cfg = self._get_active_remote_config()
         if not host_cfg.hostname:
-            QtWidgets.QMessageBox.warning(self, "Missing Host", "Please enter remote Host or IP first.")
+            QtWidgets.QMessageBox.warning(
+                self, "Missing Host", "Please enter remote Host or IP first."
+            )
             return
 
         # Locate local wrapper
@@ -585,7 +666,15 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
         QtWidgets.QApplication.processEvents()
         # 1. Ensure remote directory exists (resolve tilde safely)
         clean_rem_dir = rem_dir.replace("~/", "") if rem_dir.startswith("~/") else rem_dir
-        mkdir_cmd = ["ssh", "-o", "ConnectTimeout=8", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=2"]
+        mkdir_cmd = [
+            "ssh",
+            "-o",
+            "ConnectTimeout=8",
+            "-o",
+            "ServerAliveInterval=5",
+            "-o",
+            "ServerAliveCountMax=2",
+        ]
         if not host_cfg.password:
             mkdir_cmd.extend(["-o", "BatchMode=yes"])
         else:
@@ -598,7 +687,15 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
         f_mkdir, env_mkdir = _wrap_ssh_command(mkdir_cmd, host_cfg.password)
 
         # 2. Transfer file via scp (use 60s timeout for ~450KB scripts across VPN)
-        scp_cmd = ["scp", "-o", "ConnectTimeout=8", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=2"]
+        scp_cmd = [
+            "scp",
+            "-o",
+            "ConnectTimeout=8",
+            "-o",
+            "ServerAliveInterval=5",
+            "-o",
+            "ServerAliveCountMax=2",
+        ]
         if host_cfg.password:
             scp_cmd.extend(["-o", "StrictHostKeyChecking=accept-new"])
         else:
@@ -625,25 +722,42 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
                     f"<span style='color: #10b981;'><b>✓ Wrapper Uploaded:</b> {filename} successfully transferred to {target}:{rem_dir}</span>"
                 )
                 QtWidgets.QMessageBox.information(
-                    self, "Upload Complete", f"Successfully transferred '{filename}' to:\n{target}:{rem_dir}/{filename}"
+                    self,
+                    "Upload Complete",
+                    f"Successfully transferred '{filename}' to:\n{target}:{rem_dir}/{filename}",
                 )
             else:
                 err = r.stderr.strip() or r.stdout.strip()
-                self.lbl_remote_status.setText(f"<span style='color: #ef4444;'><b>Upload Failed:</b> {err}</span>")
-                QtWidgets.QMessageBox.critical(self, "Upload Failed", f"Failed to transfer wrapper:\n{err}")
+                self.lbl_remote_status.setText(
+                    f"<span style='color: #ef4444;'><b>Upload Failed:</b> {err}</span>"
+                )
+                QtWidgets.QMessageBox.critical(
+                    self, "Upload Failed", f"Failed to transfer wrapper:\n{err}"
+                )
 
         def _on_err(e):
             QtWidgets.QApplication.restoreOverrideCursor()
-            self.lbl_remote_status.setText(f"<span style='color: #ef4444;'><b>Upload Error:</b> {e}</span>")
+            self.lbl_remote_status.setText(
+                f"<span style='color: #ef4444;'><b>Upload Error:</b> {e}</span>"
+            )
             QtWidgets.QMessageBox.critical(self, "Upload Error", str(e))
 
-        run_in_background(self, "Uploading Script", f"Uploading {filename} to {target}...", _worker, _on_done, _on_err)
+        run_in_background(
+            self,
+            "Uploading Script",
+            f"Uploading {filename} to {target}...",
+            _worker,
+            _on_done,
+            _on_err,
+        )
 
     def _on_check_remote_load(self):
         """Query remote machine load average, CPU count, active users, and running QM processes."""
         host_cfg = self._get_active_remote_config()
         if not host_cfg.hostname:
-            QtWidgets.QMessageBox.warning(self, "Missing Host", "Please enter remote Host or IP first.")
+            QtWidgets.QMessageBox.warning(
+                self, "Missing Host", "Please enter remote Host or IP first."
+            )
             return
 
         target = f"{host_cfg.user}@{host_cfg.hostname}" if host_cfg.user else host_cfg.hostname
@@ -661,7 +775,15 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
             "ps -eo user,pid,%cpu,%mem,comm --sort=-%cpu 2>/dev/null | grep -E 'python|pyscf|orca|g16|xtb|gaussian|mpirun' | head -n 12"
         )
 
-        cmd = ["ssh", "-o", "ConnectTimeout=8", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=2"]
+        cmd = [
+            "ssh",
+            "-o",
+            "ConnectTimeout=8",
+            "-o",
+            "ServerAliveInterval=5",
+            "-o",
+            "ServerAliveCountMax=2",
+        ]
         if not host_cfg.password:
             cmd.extend(["-o", "BatchMode=yes"])
         else:
@@ -684,7 +806,9 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
             QtWidgets.QApplication.restoreOverrideCursor()
             if r.returncode != 0:
                 err = r.stderr.strip() or r.stdout.strip()
-                QtWidgets.QMessageBox.warning(self, "Load Check Failed", f"Could not check server load on {target}:\n{err}")
+                QtWidgets.QMessageBox.warning(
+                    self, "Load Check Failed", f"Could not check server load on {target}:\n{err}"
+                )
                 return
 
             out = r.stdout.strip()
@@ -698,9 +822,17 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
             sections = out.split("===")
             for sec in sections:
                 if sec.startswith("UPTIME==="):
-                    uptime_str = sec.replace("UPTIME===", "").strip().splitlines()[0] if sec.replace("UPTIME===", "").strip() else ""
+                    uptime_str = (
+                        sec.replace("UPTIME===", "").strip().splitlines()[0]
+                        if sec.replace("UPTIME===", "").strip()
+                        else ""
+                    )
                 elif sec.startswith("CPUS==="):
-                    cpus_str = sec.replace("CPUS===", "").strip().splitlines()[0] if sec.replace("CPUS===", "").strip() else ""
+                    cpus_str = (
+                        sec.replace("CPUS===", "").strip().splitlines()[0]
+                        if sec.replace("CPUS===", "").strip()
+                        else ""
+                    )
                 elif sec.startswith("USERS==="):
                     raw_u = sec.replace("USERS===", "").strip().splitlines()
                     users_list = [u.strip() for u in raw_u if u.strip()]
@@ -709,8 +841,16 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
                     chem_procs = [p.strip() for p in raw_p if p.strip()]
 
             # Determine load status color
-            load_summary = uptime_str.split("load average:")[-1].strip() if "load average:" in uptime_str else uptime_str
-            active_users_str = f"{len(users_list)} active terminal/SSH login(s)" if users_list else "No other users logged in"
+            load_summary = (
+                uptime_str.split("load average:")[-1].strip()
+                if "load average:" in uptime_str
+                else uptime_str
+            )
+            active_users_str = (
+                f"{len(users_list)} active terminal/SSH login(s)"
+                if users_list
+                else "No other users logged in"
+            )
 
             msg = [
                 f"<h3>Remote Machine Status: <code>{target}</code></h3>",
@@ -722,34 +862,58 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
                 msg.append("<pre style='font-size: 11px;'>" + "\n".join(users_list[:5]) + "</pre>")
 
             if chem_procs:
-                msg.append(f"<b>Active Quantum Chemistry / Python Jobs:</b> ({len(chem_procs)} process(es) running)")
-                msg.append("<pre style='font-size: 11px; color: #b91c1c;'>" + "\n".join(chem_procs) + "</pre>")
-                msg.append("<i>Tip: Consider using the 'Use nice priority' option so your job politely shares CPU resources.</i>")
+                msg.append(
+                    f"<b>Active Quantum Chemistry / Python Jobs:</b> ({len(chem_procs)} process(es) running)"
+                )
+                msg.append(
+                    "<pre style='font-size: 11px; color: #b91c1c;'>"
+                    + "\n".join(chem_procs)
+                    + "</pre>"
+                )
+                msg.append(
+                    "<i>Tip: Consider using the 'Use nice priority' option so your job politely shares CPU resources.</i>"
+                )
             else:
-                msg.append("<b>Active Quantum Chemistry Jobs:</b> <span style='color: #059669;'>None (Server is fully idle for calculations)</span>")
+                msg.append(
+                    "<b>Active Quantum Chemistry Jobs:</b> <span style='color: #059669;'>None (Server is fully idle for calculations)</span>"
+                )
 
             dlg = QtWidgets.QMessageBox(self)
             dlg.setWindowTitle(f"Server Load Report: {target}")
             dlg.setText("<br>".join(msg))
             dlg.setIcon(QtWidgets.QMessageBox.Icon.Information)
             dlg.exec()
-            self.lbl_remote_status.setText(f"<span style='color: #10b981;'>✓ Load verified: {load_summary}</span>")
+            self.lbl_remote_status.setText(
+                f"<span style='color: #10b981;'>✓ Load verified: {load_summary}</span>"
+            )
 
         def _on_err(e):
             QtWidgets.QApplication.restoreOverrideCursor()
-            self.lbl_remote_status.setText(f"<span style='color: #ef4444;'><b>Load Check Error:</b> {e}</span>")
+            self.lbl_remote_status.setText(
+                f"<span style='color: #ef4444;'><b>Load Check Error:</b> {e}</span>"
+            )
             QtWidgets.QMessageBox.critical(self, "Load Check Error", str(e))
 
-        run_in_background(self, "Checking Remote Load", f"Inspecting system load on {target}...", _worker, _on_done, _on_err)
+        run_in_background(
+            self,
+            "Checking Remote Load",
+            f"Inspecting system load on {target}...",
+            _worker,
+            _on_done,
+            _on_err,
+        )
 
     def _on_open_file_manager(self):
         """Open graphical file transfer dialog to transfer files between local and remote server."""
         host_cfg = self._get_active_remote_config()
         if not host_cfg.hostname:
-            QtWidgets.QMessageBox.warning(self, "Missing Host", "Please enter remote Host or IP first.")
+            QtWidgets.QMessageBox.warning(
+                self, "Missing Host", "Please enter remote Host or IP first."
+            )
             return
 
         from .dialog_file_transfer import RemoteFileManagerDialog
+
         dlg = RemoteFileManagerDialog(self, host_cfg)
         dlg.exec()
 
@@ -757,7 +921,9 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
         """Test remote python environment, PySCF, and Kurt Brorsen's pyscf_neo_cc module."""
         host_cfg = self._get_active_remote_config()
         if not host_cfg.hostname:
-            QtWidgets.QMessageBox.warning(self, "Missing Host", "Please enter remote Host or IP first.")
+            QtWidgets.QMessageBox.warning(
+                self, "Missing Host", "Please enter remote Host or IP first."
+            )
             return
 
         target = f"{host_cfg.user}@{host_cfg.hostname}" if host_cfg.user else host_cfg.hostname
@@ -783,12 +949,20 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
             "print(f'NEO_CC={neo_ok}|VER={neo_ver}')"
         )
 
-        remote_bash_cmd = f"cd {rem_dir} 2>/dev/null; {py_bin} -c \"{py_check}\""
+        remote_bash_cmd = f'cd {rem_dir} 2>/dev/null; {py_bin} -c "{py_check}"'
 
         QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.CursorShape.WaitCursor)
         self.lbl_remote_status.setText("Checking remote Python environment & Brorsen packages...")
         QtWidgets.QApplication.processEvents()
-        cmd = ["ssh", "-o", "ConnectTimeout=8", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=2"]
+        cmd = [
+            "ssh",
+            "-o",
+            "ConnectTimeout=8",
+            "-o",
+            "ServerAliveInterval=5",
+            "-o",
+            "ServerAliveCountMax=2",
+        ]
         if not host_cfg.password:
             cmd.extend(["-o", "BatchMode=yes"])
         else:
@@ -836,7 +1010,9 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
                     "<span style='color: #10b981;'><b>✓ Brorsen Environment Ready:</b> "
                     f"Python {py_ver}, PySCF ({pyscf_status}), pyscf_neo_cc ({neo_status}) verified!</span>"
                 )
-                QtWidgets.QMessageBox.information(self, "Remote Environment Verified", "<br>".join(msg))
+                QtWidgets.QMessageBox.information(
+                    self, "Remote Environment Verified", "<br>".join(msg)
+                )
             else:
                 self.lbl_remote_status.setText(
                     f"<span style='color: #f59e0b;'><b>⚠️ Warning:</b> pyscf_neo_cc missing in remote <code>{py_bin}</code></span>"
@@ -846,20 +1022,31 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
                     "Remote Package Missing",
                     "<br>".join(msg) + "<br><br>"
                     "<b>Note:</b> newBRORSEN calculations require the <code>pyscf_neo_cc</code> branch installed in your remote Python virtual environment.<br>"
-                    "Update 'Remote Python' with the full path to that environment's python binary (e.g. <code>~/venvs/brorsen/bin/python</code>)."
+                    "Update 'Remote Python' with the full path to that environment's python binary (e.g. <code>~/venvs/brorsen/bin/python</code>).",
                 )
 
         def _on_err(e):
             QtWidgets.QApplication.restoreOverrideCursor()
-            self.lbl_remote_status.setText(f"<span style='color: #ef4444;'><b>Environment Check Error:</b> {e}</span>")
+            self.lbl_remote_status.setText(
+                f"<span style='color: #ef4444;'><b>Environment Check Error:</b> {e}</span>"
+            )
             QtWidgets.QMessageBox.critical(self, "Check Failed", str(e))
 
-        run_in_background(self, "Checking Brorsen Packages", f"Testing Python & pyscf_neo_cc on {target}...", _worker, _on_done, _on_err)
+        run_in_background(
+            self,
+            "Checking Brorsen Packages",
+            f"Testing Python & pyscf_neo_cc on {target}...",
+            _worker,
+            _on_done,
+            _on_err,
+        )
 
     def _test_remote_ssh(self):
         host_cfg = self._get_active_remote_config()
         if not host_cfg.hostname:
-            self.lbl_remote_status.setText("<span style='color: #ef4444;'>Please enter a remote Host or IP.</span>")
+            self.lbl_remote_status.setText(
+                "<span style='color: #ef4444;'>Please enter a remote Host or IP.</span>"
+            )
             return
 
         QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.CursorShape.WaitCursor)
@@ -882,7 +1069,11 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
                 self.btn_save_remote.setEnabled(True)
             else:
                 vpn_cmd = self.txt_vpn_cmd.text().strip()
-                vpn_hint = f"<br>If your VPN is disconnected, run your VPN command first:<br><code>{vpn_cmd}</code>" if vpn_cmd else "<br>If remote machine requires a VPN, ensure your VPN client is connected."
+                vpn_hint = (
+                    f"<br>If your VPN is disconnected, run your VPN command first:<br><code>{vpn_cmd}</code>"
+                    if vpn_cmd
+                    else "<br>If remote machine requires a VPN, ensure your VPN client is connected."
+                )
                 self.lbl_remote_status.setText(
                     f"<span style='color: #ef4444;'><b>⚠️ Connection Failed:</b> {msg}</span>{vpn_hint}"
                 )
@@ -890,22 +1081,36 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
 
         def _on_err(exc):
             QtWidgets.QApplication.restoreOverrideCursor()
-            self.lbl_remote_status.setText(f"<span style='color: #ef4444;'><b>Connection Error:</b> {exc}</span>")
+            self.lbl_remote_status.setText(
+                f"<span style='color: #ef4444;'><b>Connection Error:</b> {exc}</span>"
+            )
             self.btn_save_remote.setEnabled(False)
 
-        run_in_background(self, "Testing SSH Connection", f"Pinging {host_cfg.hostname} over SSH...", _worker, _on_done, _on_err)
+        run_in_background(
+            self,
+            "Testing SSH Connection",
+            f"Pinging {host_cfg.hostname} over SSH...",
+            _worker,
+            _on_done,
+            _on_err,
+        )
 
     def _save_verified_remote_profile(self):
         """Save remote configuration as a named profile to QSettings so multiple machines can be saved."""
         cfg = self._get_active_remote_config()
         if not cfg.hostname:
-            QtWidgets.QMessageBox.warning(self, "Missing Host", "Please enter a remote Host or IP first.")
+            QtWidgets.QMessageBox.warning(
+                self, "Missing Host", "Please enter a remote Host or IP first."
+            )
             return
 
         default_name = cfg.alias or f"{cfg.user}@{cfg.hostname}"
         profile_name, ok = QtWidgets.QInputDialog.getText(
-            self, "Save Remote Profile", "Enter a friendly name for this remote machine/profile:",
-            QtWidgets.QLineEdit.EchoMode.Normal, default_name
+            self,
+            "Save Remote Profile",
+            "Enter a friendly name for this remote machine/profile:",
+            QtWidgets.QLineEdit.EchoMode.Normal,
+            default_name,
         )
         if not ok or not profile_name.strip():
             return
@@ -916,6 +1121,7 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
         prof_key = f"profile_{safe_key}"
 
         from agymolden.session_state import get_settings
+
         settings = get_settings("RemoteProfiles")
         settings.setValue(f"{prof_key}/alias", profile_name)
         settings.setValue(f"{prof_key}/hostname", cfg.hostname)
@@ -958,13 +1164,16 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
             return
 
         reply = QtWidgets.QMessageBox.question(
-            self, "Delete Profile", f"Are you sure you want to delete profile '{cur_text}'?",
-            QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No
+            self,
+            "Delete Profile",
+            f"Are you sure you want to delete profile '{cur_text}'?",
+            QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No,
         )
         if reply != QtWidgets.QMessageBox.StandardButton.Yes:
             return
 
         from agymolden.session_state import get_settings
+
         settings = get_settings("RemoteProfiles")
         # Find matching group
         for group in settings.childGroups():
@@ -972,12 +1181,16 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
                 continue
             alias = settings.value(f"{group}/alias", "")
             h_name = settings.value(f"{group}/hostname", "")
-            if cur_text in (alias, h_name, f"{alias} ({h_name})") or (isinstance(data_cfg, RemoteHostConfig) and data_cfg.hostname == h_name):
+            if cur_text in (alias, h_name, f"{alias} ({h_name})") or (
+                isinstance(data_cfg, RemoteHostConfig) and data_cfg.hostname == h_name
+            ):
                 settings.remove(group)
                 break
 
         self._populate_remote_profiles()
-        QtWidgets.QMessageBox.information(self, "Profile Deleted", f"Profile '{cur_text}' was removed.")
+        QtWidgets.QMessageBox.information(
+            self, "Profile Deleted", f"Profile '{cur_text}' was removed."
+        )
 
     def _populate_remote_profiles(self):
         """Populate remote host combo box with all saved profiles and known hosts."""
@@ -993,6 +1206,7 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
 
     def _load_saved_settings(self):
         from agymolden.session_state import get_settings
+
         settings = get_settings("JobRunner")
         saved_py = settings.value("python_bin", "")
         saved_wrap = settings.value("brorsen_wrapper", "")
@@ -1021,13 +1235,16 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
         if saved_wrap:
             idx = self.combo_wrapper.findData(saved_wrap)
             if idx < 0 and os.path.isfile(saved_wrap):
-                self.combo_wrapper.addItem(f"{os.path.basename(saved_wrap)} ({saved_wrap})", saved_wrap)
+                self.combo_wrapper.addItem(
+                    f"{os.path.basename(saved_wrap)} ({saved_wrap})", saved_wrap
+                )
                 idx = self.combo_wrapper.count() - 1
             if idx >= 0:
                 self.combo_wrapper.setCurrentIndex(idx)
         else:
             # Default to the newest released wrapper (v04.10 production); never a dev build.
             from .brorsen_runner import wrapper_version_info
+
             for i in range(self.combo_wrapper.count()):
                 path = self.combo_wrapper.itemData(i) or ""
                 if path and wrapper_version_info(path)[1]:
@@ -1036,6 +1253,7 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
 
         # Load last verified remote profile if exists
         from agymolden.session_state import get_settings
+
         rem_settings = get_settings("RemoteProfiles")
         last_prof = rem_settings.value("last_verified_profile", "")
         if last_prof:
@@ -1043,21 +1261,38 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
             if h_name:
                 self.combo_remote_host.setEditText(h_name)
                 self.txt_ssh_key.setText(rem_settings.value(f"{last_prof}/identity_file", ""))
-                self.txt_remote_workdir.setText(rem_settings.value(f"{last_prof}/remote_workdir", "~/agymolden_scratch"))
-                self.txt_remote_py.setText(rem_settings.value(f"{last_prof}/remote_python", "python3"))
-                self.txt_remote_wrap.setText(rem_settings.value(f"{last_prof}/remote_wrapper", "newBRORSEN.v04.10.py"))
+                self.txt_remote_workdir.setText(
+                    rem_settings.value(f"{last_prof}/remote_workdir", "~/agymolden_scratch")
+                )
+                self.txt_remote_py.setText(
+                    rem_settings.value(f"{last_prof}/remote_python", "python3")
+                )
+                self.txt_remote_wrap.setText(
+                    rem_settings.value(f"{last_prof}/remote_wrapper", "newBRORSEN.v04.10.py")
+                )
                 self.txt_vpn_cmd.setText(rem_settings.value(f"{last_prof}/vpn_command", ""))
                 if hasattr(self, "grp_slurm"):
-                    self.grp_slurm.setChecked(str(rem_settings.value(f"{last_prof}/use_slurm", "false")).lower() == "true")
-                    self.txt_slurm_partition.setText(str(rem_settings.value(f"{last_prof}/slurm_partition", "")))
-                    self.spin_slurm_cpus.setValue(int(rem_settings.value(f"{last_prof}/slurm_cpus", 4)))
-                    self.txt_slurm_mem.setText(str(rem_settings.value(f"{last_prof}/slurm_mem", "8GB")))
-                    self.txt_slurm_time.setText(str(rem_settings.value(f"{last_prof}/slurm_time", "24:00:00")))
+                    self.grp_slurm.setChecked(
+                        str(rem_settings.value(f"{last_prof}/use_slurm", "false")).lower() == "true"
+                    )
+                    self.txt_slurm_partition.setText(
+                        str(rem_settings.value(f"{last_prof}/slurm_partition", ""))
+                    )
+                    self.spin_slurm_cpus.setValue(
+                        int(rem_settings.value(f"{last_prof}/slurm_cpus", 4))
+                    )
+                    self.txt_slurm_mem.setText(
+                        str(rem_settings.value(f"{last_prof}/slurm_mem", "8GB"))
+                    )
+                    self.txt_slurm_time.setText(
+                        str(rem_settings.value(f"{last_prof}/slurm_time", "24:00:00"))
+                    )
 
         self._test_compatibility(fast_only=True)
 
     def _save_settings(self):
         from agymolden.session_state import get_settings
+
         settings = get_settings("JobRunner")
         py_bin = self.combo_conda.currentData()
         wrapper = self.combo_wrapper.currentData()
@@ -1068,11 +1303,13 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
         settings.sync()
 
     def _on_launch(self):
-        is_remote = (self.tab_targets.currentIndex() == 1)
+        is_remote = self.tab_targets.currentIndex() == 1
         if is_remote:
             host_cfg = self._get_active_remote_config()
             if not host_cfg.hostname:
-                QtWidgets.QMessageBox.warning(self, "Invalid Remote Host", "Please enter a valid remote Host or IP.")
+                QtWidgets.QMessageBox.warning(
+                    self, "Invalid Remote Host", "Please enter a valid remote Host or IP."
+                )
                 return
             self._save_settings()
             self.accept()
@@ -1082,38 +1319,50 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
         wrapper = self.combo_wrapper.currentData()
 
         if not py_bin or not os.path.isfile(py_bin):
-            QtWidgets.QMessageBox.warning(self, "Invalid Python", "Please select a valid Python interpreter / Conda environment.")
+            QtWidgets.QMessageBox.warning(
+                self,
+                "Invalid Python",
+                "Please select a valid Python interpreter / Conda environment.",
+            )
             return
 
         if not wrapper or not os.path.isfile(wrapper):
-            QtWidgets.QMessageBox.warning(self, "Invalid Wrapper", "Please select a valid newBRORSEN wrapper script.")
+            QtWidgets.QMessageBox.warning(
+                self, "Invalid Wrapper", "Please select a valid newBRORSEN wrapper script."
+            )
             return
 
         # One job per folder: <jobname>_* stage files and the .out log collide between inputs.
         job_dir = os.path.dirname(os.path.abspath(self.input_file))
         me = os.path.basename(self.input_file)
         try:
-            others = sorted(f for f in os.listdir(job_dir) if f.lower().endswith(".inp") and f != me)
+            others = sorted(
+                f for f in os.listdir(job_dir) if f.lower().endswith(".inp") and f != me
+            )
         except OSError:
             others = []
         if others:
             shown = ", ".join(others[:5]) + (" ..." if len(others) > 5 else "")
             ans = QtWidgets.QMessageBox.question(
-                self, "Another job in this folder",
+                self,
+                "Another job in this folder",
                 f"{job_dir}\nalso contains: {shown}\n\nnewBRORSEN jobs should each have their own folder; "
                 "stage files (<jobname>_summary.txt, molden files, ...) from both jobs can overwrite each other.\n\n"
                 "Launch here anyway?",
                 QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No,
-                QtWidgets.QMessageBox.StandardButton.No)
+                QtWidgets.QMessageBox.StandardButton.No,
+            )
             if ans != QtWidgets.QMessageBox.StandardButton.Yes:
                 return
 
         self._save_settings()
         self.accept()
 
-    def get_launch_configuration(self) -> Tuple[str, str, List[str], bool, Optional[RemoteHostConfig]]:
+    def get_launch_configuration(
+        self,
+    ) -> Tuple[str, str, List[str], bool, Optional[RemoteHostConfig]]:
         """Returns (python_bin, wrapper_path, extra_flags, live_3d_update, remote_host_cfg_or_None)."""
-        is_remote = (self.tab_targets.currentIndex() == 1)
+        is_remote = self.tab_targets.currentIndex() == 1
         flags = []
         if self.chk_decimal_comma.isChecked():
             flags.append("--decimal-comma")

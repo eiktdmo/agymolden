@@ -51,7 +51,16 @@ from .zmatrix import (
 )
 
 
-class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderMixin, GeometrySlidersMixin, ThemeAndShortcutsMixin, QtWidgets.QMainWindow):
+class MainWindow(
+    UIMixin,
+    EditingMixin,
+    CalculationsMixin,
+    FileIOMixin,
+    ReorderMixin,
+    GeometrySlidersMixin,
+    ThemeAndShortcutsMixin,
+    QtWidgets.QMainWindow,
+):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("AgyMol - Z-Matrix Molecular Builder")
@@ -98,7 +107,7 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
         self.last_added_element: Optional[str] = None
         self.stored_fragment: Optional[Dict] = None
         self.last_added_fragment: Optional[Dict] = None
-        self.last_item_type: Optional[str] = None # None, "element", or "fragment"
+        self.last_item_type: Optional[str] = None  # None, "element", or "fragment"
         self.pending_add_atom_mode: bool = False
         self._current_sym_res: Optional[PointGroupResult] = None
         self.symmetry_imposed: bool = False
@@ -160,6 +169,7 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
 
         # Start companion IPC server for agemacs <-> AgyMol integration
         from agymolden.companion import start_agymolden_ipc
+
         start_agymolden_ipc(self)
 
     @property
@@ -206,6 +216,7 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
     def event_bus(self):
         try:
             from .events import get_event_bus
+
             return get_event_bus()
         except Exception:
             return None
@@ -215,11 +226,14 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
         if not getattr(self, "zatoms", None):
             return
         try:
-            cache_dir = QtCore.QStandardPaths.writableLocation(QtCore.QStandardPaths.StandardLocation.AppDataLocation)
+            cache_dir = QtCore.QStandardPaths.writableLocation(
+                QtCore.QStandardPaths.StandardLocation.AppDataLocation
+            )
             os.makedirs(cache_dir, exist_ok=True)
             recovery_path = os.path.join(cache_dir, "autosave_recovery.agyproj")
 
             from .project_bundle import save_project_bundle
+
             calc_hist = getattr(self, "calculation_history", [])
             viewer_st = {
                 "theme": getattr(self, "current_theme", "white"),
@@ -241,10 +255,15 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
 
     def _check_and_prompt_crash_recovery(self):
         """Check if an autosaved session exists from an abnormal exit and prompt the user to recover."""
-        if os.environ.get("PYTEST_CURRENT_TEST") or os.environ.get("QT_QPA_PLATFORM") == "offscreen":
+        if (
+            os.environ.get("PYTEST_CURRENT_TEST")
+            or os.environ.get("QT_QPA_PLATFORM") == "offscreen"
+        ):
             return
         try:
-            cache_dir = QtCore.QStandardPaths.writableLocation(QtCore.QStandardPaths.StandardLocation.AppDataLocation)
+            cache_dir = QtCore.QStandardPaths.writableLocation(
+                QtCore.QStandardPaths.StandardLocation.AppDataLocation
+            )
             recovery_path = os.path.join(cache_dir, "autosave_recovery.agyproj")
             legacy_recovery = os.path.join(cache_dir, "autosave_recovery.zmat")
 
@@ -262,12 +281,15 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
                         "🔄 Recover Previous Session?",
                         "AgyMol detected an unsaved session from your previous run.\n\n"
                         "Would you like to restore your full molecular model, Z-matrix, and calculation history?",
-                        QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No,
+                        QtWidgets.QMessageBox.StandardButton.Yes
+                        | QtWidgets.QMessageBox.StandardButton.No,
                         QtWidgets.QMessageBox.StandardButton.Yes,
                     )
                     if reply == QtWidgets.QMessageBox.StandardButton.Yes:
                         self.open_path(target_recovery)
-                        self.statusBar().showMessage("Recovered unsaved session from previous run.", 4000)
+                        self.statusBar().showMessage(
+                            "Recovered unsaved session from previous run.", 4000
+                        )
             settings = self._settings()
             settings.setValue("clean_shutdown", False)
         except Exception as e:
@@ -283,7 +305,9 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
             if screen is not None:
                 avail = screen.availableGeometry()
                 if self.width() > avail.width() or self.height() > avail.height():
-                    self.resize(min(self.width(), avail.width()), min(self.height(), avail.height()))
+                    self.resize(
+                        min(self.width(), avail.width()), min(self.height(), avail.height())
+                    )
         state = settings.value("main_window_state")
         if state:
             self.restoreState(state)
@@ -294,7 +318,9 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
             try:
                 from .session_state import get_settings
 
-                show_right = get_settings("Preferences").value("ui/show_right_pane", False, type=bool)
+                show_right = get_settings("Preferences").value(
+                    "ui/show_right_pane", False, type=bool
+                )
                 self._on_toggle_right_pane(bool(show_right))
             except Exception:
                 pass
@@ -312,7 +338,7 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
             [copy.deepcopy(a) for a in self.zatoms],
             np.copy(self.coords),
             dict(self.variables),
-            self._topology_snapshot()
+            self._topology_snapshot(),
         )
         self.undo_stack.append(state)
         # Limit stack size to 50
@@ -325,7 +351,12 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
         """Return True when the embedded 2D | 3D sketcher pane is active and holds keyboard focus."""
         pane = getattr(self, "sketcher_2d_pane", None)
         split_btn = getattr(self, "btn_2d_3d_split", None)
-        if pane is None or split_btn is None or not split_btn.isChecked() or not pane.isVisibleTo(self):
+        if (
+            pane is None
+            or split_btn is None
+            or not split_btn.isChecked()
+            or not pane.isVisibleTo(self)
+        ):
             return False
         focus_w = QtWidgets.QApplication.focusWidget()
         return bool(focus_w is not None and (focus_w is pane or pane.isAncestorOf(focus_w)))
@@ -344,7 +375,7 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
             [copy.deepcopy(a) for a in self.zatoms],
             np.copy(self.coords),
             dict(self.variables),
-            self._topology_snapshot()
+            self._topology_snapshot(),
         )
         self.redo_stack.append(current_state)
         if len(self.redo_stack) > 50:
@@ -368,7 +399,7 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
             [copy.deepcopy(a) for a in self.zatoms],
             np.copy(self.coords),
             dict(self.variables),
-            self._topology_snapshot()
+            self._topology_snapshot(),
         )
         self.undo_stack.append(current_state)
         if len(self.undo_stack) > 50:
@@ -389,7 +420,9 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
             set(getattr(self, "frozen_atoms", set())),
         )
 
-    def _restore_state(self, zatoms: List[ZAtom], coords: np.ndarray, variables: Dict[str, float], topo=None):
+    def _restore_state(
+        self, zatoms: List[ZAtom], coords: np.ndarray, variables: Dict[str, float], topo=None
+    ):
         if topo is not None:
             self.cross_bonds = set(topo[0])
             self.strict_topology = topo[1]
@@ -430,11 +463,18 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
                 tol = self.spin_sym_tol.value() if hasattr(self, "spin_sym_tol") else 0.15
                 avail = find_available_symmetries(symbols, self.coords, base_tolerance=tol)
                 prev_sym = None
-                if getattr(self, "symmetry_imposed", False) and getattr(self, "imposed_sym_res", None) is not None:
+                if (
+                    getattr(self, "symmetry_imposed", False)
+                    and getattr(self, "imposed_sym_res", None) is not None
+                ):
                     prev_sym = self.imposed_sym_res.symbol
                 elif getattr(self, "_current_sym_res", None) is not None:
                     prev_sym = self._current_sym_res.symbol
-                chosen_entry = next((item for item in avail if item[0] == prev_sym), None) if prev_sym else None
+                chosen_entry = (
+                    next((item for item in avail if item[0] == prev_sym), None)
+                    if prev_sym
+                    else None
+                )
                 if chosen_entry is None:
                     chosen_entry = next((item for item in avail if item[2] == "detected"), avail[0])
                 res, role_tag = chosen_entry[1], chosen_entry[2]
@@ -444,7 +484,9 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
                 if getattr(self, "symmetry_imposed", False):
                     self.imposed_sym_res = res
             except Exception as e:
-                log.warning(f"Failed to auto-detect/refresh symmetry on restore: {e}", exc_info=True)
+                log.warning(
+                    f"Failed to auto-detect/refresh symmetry on restore: {e}", exc_info=True
+                )
         elif len(zatoms) == 0 and getattr(self, "symmetry_imposed", False):
             self.set_impose_symmetry(False)
 
@@ -463,13 +505,13 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
     def _update_undo_redo_actions(self):
         can_undo = len(self.undo_stack) > 0
         can_redo = len(self.redo_stack) > 0
-        if hasattr(self, 'act_undo'):
+        if hasattr(self, "act_undo"):
             self.act_undo.setEnabled(can_undo)
-        if hasattr(self, 'act_redo'):
+        if hasattr(self, "act_redo"):
             self.act_redo.setEnabled(can_redo)
-        if hasattr(self, 'btn_undo'):
+        if hasattr(self, "btn_undo"):
             self.btn_undo.setEnabled(can_undo)
-        if hasattr(self, 'btn_redo'):
+        if hasattr(self, "btn_redo"):
             self.btn_redo.setEnabled(can_redo)
 
     @property
@@ -510,7 +552,7 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
 
         # Extract user bonds from Z-matrix (sanitized: no H-H bonds, no non-bonded distance references)
         user_bonds = []
-        is_pure_h2 = (len(zatoms) == 2 and symbols[0] == "H" and symbols[1] == "H")
+        is_pure_h2 = len(zatoms) == 2 and symbols[0] == "H" and symbols[1] == "H"
         for idx, a in enumerate(zatoms):
             if a.ref1 is not None and a.ref1 < idx:
                 s_ref = symbols[a.ref1]
@@ -519,7 +561,9 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
                     continue
                 if s_ref == "H" and s_cur == "H" and not is_pure_h2:
                     continue
-                if (min(a.ref1, idx), max(a.ref1, idx)) in getattr(self, "_nonbonded_tree_edges", set()):
+                if (min(a.ref1, idx), max(a.ref1, idx)) in getattr(
+                    self, "_nonbonded_tree_edges", set()
+                ):
                     continue
                 if not getattr(self, "strict_topology", False) and len(self.coords) == len(symbols):
                     d = float(np.linalg.norm(self.coords[a.ref1] - self.coords[idx]))
@@ -530,11 +574,11 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
 
         # Include persistent cross_bonds (filtered to valid atom indices)
         n_atoms = len(zatoms)
-        if hasattr(self, 'frozen_atoms'):
+        if hasattr(self, "frozen_atoms"):
             self.frozen_atoms = {i for i in self.frozen_atoms if 0 <= i < n_atoms}
         if hasattr(self, "_update_frozen_buttons_ui"):
             self._update_frozen_buttons_ui()
-        if hasattr(self, 'cross_bonds'):
+        if hasattr(self, "cross_bonds"):
             valid_cross = set()
             for u, v in self.cross_bonds:
                 if 0 <= u < n_atoms and 0 <= v < n_atoms and u != v:
@@ -545,7 +589,7 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
             self.cross_bonds = valid_cross
 
         self.vibrational_analysis = None
-        if hasattr(self, 'table_vibrations'):
+        if hasattr(self, "table_vibrations"):
             self.table_vibrations.setRowCount(0)
             self.btn_play_vibration.setEnabled(False)
             self.btn_stop_vibration.setEnabled(False)
@@ -570,7 +614,7 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
                     self.lbl_mo_gap_badge.setVisible(False)
 
         self.viewer.highlighted_feature_atoms = {}
-        self.viewer.strict_bonds = bool(getattr(self, 'strict_topology', False))
+        self.viewer.strict_bonds = bool(getattr(self, "strict_topology", False))
         self.viewer.set_molecule(symbols, self.coords, user_bonds=user_bonds)
 
         self.table_widget.load_zatoms(zatoms)
@@ -590,11 +634,18 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
                 tol = self.spin_sym_tol.value() if hasattr(self, "spin_sym_tol") else 0.15
                 avail = find_available_symmetries(symbols, self.coords, base_tolerance=tol)
                 prev_sym = None
-                if getattr(self, "symmetry_imposed", False) and getattr(self, "imposed_sym_res", None) is not None:
+                if (
+                    getattr(self, "symmetry_imposed", False)
+                    and getattr(self, "imposed_sym_res", None) is not None
+                ):
                     prev_sym = self.imposed_sym_res.symbol
                 elif getattr(self, "_current_sym_res", None) is not None:
                     prev_sym = self._current_sym_res.symbol
-                chosen_entry = next((item for item in avail if item[0] == prev_sym), None) if prev_sym else None
+                chosen_entry = (
+                    next((item for item in avail if item[0] == prev_sym), None)
+                    if prev_sym
+                    else None
+                )
                 if chosen_entry is None:
                     chosen_entry = next((item for item in avail if item[2] == "detected"), avail[0])
                 res, role_tag = chosen_entry[1], chosen_entry[2]
@@ -604,7 +655,9 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
                 if getattr(self, "symmetry_imposed", False):
                     self.imposed_sym_res = res
             except Exception as e:
-                log.warning(f"Failed to auto-detect/refresh symmetry on restore: {e}", exc_info=True)
+                log.warning(
+                    f"Failed to auto-detect/refresh symmetry on restore: {e}", exc_info=True
+                )
         elif len(zatoms) == 0 and getattr(self, "symmetry_imposed", False):
             self.set_impose_symmetry(False)
 
@@ -629,7 +682,11 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
             self.coords = local_coords
         self.viewer.symbols = [a.symbol for a in self.zatoms]
         user_bonds = []
-        is_pure_h2 = (len(self.zatoms) == 2 and self.viewer.symbols[0] == "H" and self.viewer.symbols[1] == "H")
+        is_pure_h2 = (
+            len(self.zatoms) == 2
+            and self.viewer.symbols[0] == "H"
+            and self.viewer.symbols[1] == "H"
+        )
         for idx, a in enumerate(self.zatoms):
             if a.ref1 is not None and a.ref1 < idx:
                 s_ref = self.viewer.symbols[a.ref1]
@@ -638,7 +695,9 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
                     continue
                 if s_ref == "H" and s_cur == "H" and not is_pure_h2:
                     continue
-                if (min(a.ref1, idx), max(a.ref1, idx)) in getattr(self, "_nonbonded_tree_edges", set()):
+                if (min(a.ref1, idx), max(a.ref1, idx)) in getattr(
+                    self, "_nonbonded_tree_edges", set()
+                ):
                     continue
                 if len(self.coords) == len(self.viewer.symbols):
                     d = float(np.linalg.norm(self.coords[a.ref1] - self.coords[idx]))
@@ -646,7 +705,7 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
                     if d > r_cov_max:
                         continue
                 user_bonds.append((a.ref1, idx))
-        if hasattr(self, 'cross_bonds'):
+        if hasattr(self, "cross_bonds"):
             n_at = len(self.zatoms)
             for u, v in self.cross_bonds:
                 if 0 <= u < n_at and 0 <= v < n_at:
@@ -675,6 +734,7 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
             return
 
         from collections import Counter
+
         counts = Counter(symbols)
         # Hill system: C first, then H, then alphabetical
         hill_order = []
@@ -709,6 +769,7 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
         aro_str = ""
         try:
             from .aromatic import find_aromatic_rings
+
             bonds_list = list(getattr(self.viewer, "bonds", []))
             if not bonds_list:
                 n_b = len(self.zatoms)
@@ -723,10 +784,14 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
                     for j in range(i + 1, min(n_b, len(self.coords))):
                         if (i, j) not in bonds_list and (j, i) not in bonds_list:
                             d = float(np.linalg.norm(self.coords[i] - self.coords[j]))
-                            sum_r = get_cov_radius(self.zatoms[i].symbol) + get_cov_radius(self.zatoms[j].symbol)
+                            sum_r = get_cov_radius(self.zatoms[i].symbol) + get_cov_radius(
+                                self.zatoms[j].symbol
+                            )
                             if d <= sum_r * 1.25:
                                 bonds_list.append((i, j))
-            aro_rings = find_aromatic_rings([a.symbol for a in self.zatoms], self.coords, bonds_list)
+            aro_rings = find_aromatic_rings(
+                [a.symbol for a in self.zatoms], self.coords, bonds_list
+            )
             if aro_rings:
                 r_cnt = len(aro_rings)
                 aro_str = f"  |  <span style='color: #10b981; font-weight: bold;'>🌿 Aromatic ({r_cnt} ring{'s' if r_cnt > 1 else ''})</span>"
@@ -735,36 +800,64 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
 
         # Fast steric clash detection (atoms closer than 58% of covalent radii sum or < 0.70 A)
         from .spatial_index import find_steric_clashes
+
         symbols_all = [a.symbol for a in self.zatoms]
-        active_bonds = set(self._current_explicit_bonds()) if hasattr(self, "_current_explicit_bonds") else None
-        raw_clashes = find_steric_clashes(symbols_all, self.coords, bonds=active_bonds, threshold_ratio=0.58, min_absolute_dist=0.70)
+        active_bonds = (
+            set(self._current_explicit_bonds())
+            if hasattr(self, "_current_explicit_bonds")
+            else None
+        )
+        raw_clashes = find_steric_clashes(
+            symbols_all,
+            self.coords,
+            bonds=active_bonds,
+            threshold_ratio=0.58,
+            min_absolute_dist=0.70,
+        )
         clashes = [(c[0], c[1], c[2], c[3], c[4]) for c in raw_clashes]
 
         clash_str = ""
         if clashes:
             c_lead = clashes[0]
-            clash_str = f"  <span style='color: #ef4444; font-weight: bold;'>⚠️ {len(clashes)} Clash! ({c_lead[2]}{c_lead[0]+1}-{c_lead[3]}{c_lead[1]+1}: {c_lead[4]:.2f}Å)</span>"
+            clash_str = f"  <span style='color: #ef4444; font-weight: bold;'>⚠️ {len(clashes)} Clash! ({c_lead[2]}{c_lead[0] + 1}-{c_lead[3]}{c_lead[1] + 1}: {c_lead[4]:.2f}Å)</span>"
             self.lbl_chem_summary.setToolTip(
                 "Steric clashes detected! Atoms are unphysically close, which may cause QM or force field calculations to fail.\n"
-                + "\n".join(f"  • {c[2]}{c[0]+1} and {c[3]}{c[1]+1}: distance {c[4]:.3f} Å" for c in clashes[:5])
+                + "\n".join(
+                    f"  • {c[2]}{c[0] + 1} and {c[3]}{c[1] + 1}: distance {c[4]:.3f} Å"
+                    for c in clashes[:5]
+                )
             )
             if hasattr(self, "btn_preflight_badge"):
                 self.btn_preflight_badge.setText("⚠️ Clash")
-                self.btn_preflight_badge.setStyleSheet("background-color: #dc2626; color: white; font-size: 11px; font-weight: bold; border-radius: 3px; padding: 2px 4px;")
-                self.btn_preflight_badge.setToolTip(f"Pre-flight Warning: {len(clashes)} severe atomic clash(es) detected (< 0.70 Å). Click to inspect.")
+                self.btn_preflight_badge.setStyleSheet(
+                    "background-color: #dc2626; color: white; font-size: 11px; font-weight: bold; border-radius: 3px; padding: 2px 4px;"
+                )
+                self.btn_preflight_badge.setToolTip(
+                    f"Pre-flight Warning: {len(clashes)} severe atomic clash(es) detected (< 0.70 Å). Click to inspect."
+                )
         else:
-            self.lbl_chem_summary.setToolTip(f"{formula} ({len(symbols)} atoms, {n_electrons} electrons, molecular weight {mw:.3f} g/mol)")
+            self.lbl_chem_summary.setToolTip(
+                f"{formula} ({len(symbols)} atoms, {n_electrons} electrons, molecular weight {mw:.3f} g/mol)"
+            )
             if hasattr(self, "btn_preflight_badge"):
                 if len(symbols) == 0:
                     self.btn_preflight_badge.setText("⚪ Empty")
-                    self.btn_preflight_badge.setStyleSheet("background-color: #0284c7; color: white; font-size: 11px; font-weight: bold; border-radius: 3px; padding: 2px 4px;")
+                    self.btn_preflight_badge.setStyleSheet(
+                        "background-color: #0284c7; color: white; font-size: 11px; font-weight: bold; border-radius: 3px; padding: 2px 4px;"
+                    )
                     self.btn_preflight_badge.setToolTip("Pre-flight: No atoms in molecule.")
                 else:
                     self.btn_preflight_badge.setText("🟢 Ready")
-                    self.btn_preflight_badge.setStyleSheet("background-color: #15803d; color: white; font-size: 11px; font-weight: bold; border-radius: 3px; padding: 2px 4px;")
-                    self.btn_preflight_badge.setToolTip(f"Pre-flight OK: {formula} ready for calculations (No clashes detected).")
+                    self.btn_preflight_badge.setStyleSheet(
+                        "background-color: #15803d; color: white; font-size: 11px; font-weight: bold; border-radius: 3px; padding: 2px 4px;"
+                    )
+                    self.btn_preflight_badge.setToolTip(
+                        f"Pre-flight OK: {formula} ready for calculations (No clashes detected)."
+                    )
 
-        self.lbl_chem_summary.setText(f"{formula}  |  MW: {mw:.2f} g/mol  |  {n_electrons} e⁻  |  {len(symbols)} atoms{aro_str}{clash_str}")
+        self.lbl_chem_summary.setText(
+            f"{formula}  |  MW: {mw:.2f} g/mol  |  {n_electrons} e⁻  |  {len(symbols)} atoms{aro_str}{clash_str}"
+        )
         self._update_env_badge()
 
     def _update_env_badge(self):
@@ -772,6 +865,7 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
         if not hasattr(self, "lbl_active_env"):
             return
         from .qm_detect import detect_qm_executable
+
         orca_info = detect_qm_executable("orca")
         if orca_info.found:
             self.lbl_active_env.setText("⚡ ORCA: Ready")
@@ -779,14 +873,18 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
                 "background-color: #064e3b; color: #34d399; border: 1px solid #059669; "
                 "border-radius: 3px; padding: 1px 6px; font-weight: bold; font-size: 11px; margin-right: 6px;"
             )
-            self.lbl_active_env.setToolTip(f"Active QM: ORCA found at {orca_info.resolved_path}. Click to configure engines.")
+            self.lbl_active_env.setToolTip(
+                f"Active QM: ORCA found at {orca_info.resolved_path}. Click to configure engines."
+            )
         else:
             self.lbl_active_env.setText("⚠️ QM: No Local ORCA")
             self.lbl_active_env.setStyleSheet(
                 "background-color: #451a03; color: #fbbf24; border: 1px solid #d97706; "
                 "border-radius: 3px; padding: 1px 6px; font-weight: bold; font-size: 11px; margin-right: 6px;"
             )
-            self.lbl_active_env.setToolTip("ORCA not found in PATH. Click to select path or configure remote SSH execution.")
+            self.lbl_active_env.setToolTip(
+                "ORCA not found in PATH. Click to select path or configure remote SSH execution."
+            )
 
     def load_preset_molecule(self, name: str):
         if name in SAMPLE_MOLECULES:
@@ -821,8 +919,13 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
             self.text_raw_zmat.setPlainText(txt)
             self.text_raw_zmat.blockSignals(False)
 
-        if hasattr(self, "text_raw_xyz") and len(self.zatoms) > 0 and len(self.coords) == len(self.zatoms):
+        if (
+            hasattr(self, "text_raw_xyz")
+            and len(self.zatoms) > 0
+            and len(self.coords) == len(self.zatoms)
+        ):
             from .chem_identifiers import format_xyz_string
+
             symbols = [a.symbol for a in self.zatoms]
             xyz_txt = format_xyz_string(symbols, self.coords, comment="AgyMol structure")
             self.text_raw_xyz.blockSignals(True)
@@ -857,8 +960,11 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
                     self.variables = sync_variables_from_atoms(self.zatoms, self.variables)
                 mode = self._get_smart_mode()
                 sym_res = self._get_active_imposed_symmetry()
-                if (mode in ("group", "symmetric") or sym_res is not None) and len(self.coords) == len(self.zatoms):
+                if (mode in ("group", "symmetric") or sym_res is not None) and len(
+                    self.coords
+                ) == len(self.zatoms):
                     from .smartslides import modify_angle, modify_dihedral
+
                     symbols = [a.symbol for a in self.zatoms]
                     bonds = self._current_explicit_bonds()
                     new_c = None
@@ -866,9 +972,21 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
                         new_c = self._modify_distance_with_imposed_symmetry(
                             atom.ref1, edited_row, atom.dist, mode=mode
                         )
-                    elif edited_attr == "angle" and edited_row >= 2 and atom.ref1 is not None and atom.ref2 is not None:
+                    elif (
+                        edited_attr == "angle"
+                        and edited_row >= 2
+                        and atom.ref1 is not None
+                        and atom.ref2 is not None
+                    ):
                         new_c = modify_angle(
-                            symbols, self.coords, bonds, atom.ref2, atom.ref1, edited_row, atom.angle, mode=mode
+                            symbols,
+                            self.coords,
+                            bonds,
+                            atom.ref2,
+                            atom.ref1,
+                            edited_row,
+                            atom.angle,
+                            mode=mode,
                         )
                     elif (
                         edited_attr == "dihedral"
@@ -916,7 +1034,9 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
                     "-NO2": "Nitro (-NO2)",
                     "NO2": "Nitro (-NO2)",
                 }
-                shortcut_frag_name = frag_shortcuts.get(raw_sym.strip()) or frag_shortcuts.get(raw_sym.strip().upper() if raw_sym.strip() != "Co" else "")
+                shortcut_frag_name = frag_shortcuts.get(raw_sym.strip()) or frag_shortcuts.get(
+                    raw_sym.strip().upper() if raw_sym.strip() != "Co" else ""
+                )
                 if shortcut_frag_name and shortcut_frag_name in FRAGMENTS and old_sym is not None:
                     # Restore original symbol on edited_row so _attach_fragment_to_atom_or_orbit sees the pre-edit state
                     self.zatoms[edited_row].symbol = old_sym
@@ -932,16 +1052,26 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
                     return
 
                 sym_res = self._get_active_imposed_symmetry()
-                if sym_res is not None and old_sym is not None and len(self.coords) == len(self.zatoms):
+                if (
+                    sym_res is not None
+                    and old_sym is not None
+                    and len(self.coords) == len(self.zatoms)
+                ):
                     new_sym = self.zatoms[edited_row].symbol
                     self.zatoms[edited_row].symbol = old_sym
-                    atom_frag = {"name": new_sym, "symbols": [new_sym], "coords": [(0.0, 0.0, 0.0)], "connect_idx": 0}
+                    atom_frag = {
+                        "name": new_sym,
+                        "symbols": [new_sym],
+                        "coords": [(0.0, 0.0, 0.0)],
+                        "connect_idx": 0,
+                    }
                     n_sites = self._attach_fragment_to_atom_or_orbit(
                         edited_row, atom_frag, conn_idx=0, relax_iters=80
                     )
                     self._update_adjust_panel()
                     self.statusBar().showMessage(
-                        f"Replaced {n_sites} symmetry-equivalent {old_sym} atoms with {new_sym}!", 4500
+                        f"Replaced {n_sites} symmetry-equivalent {old_sym} atoms with {new_sym}!",
+                        4500,
                     )
                     return
 
@@ -964,7 +1094,10 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
             )
             if len(adj_symbols) != len(curr_symbols):
                 new_zatoms = cartesian_to_zmatrix(
-                    adj_symbols, adj_coords, existing_zatoms=self.zatoms, user_bonds=list(self.cross_bonds)
+                    adj_symbols,
+                    adj_coords,
+                    existing_zatoms=self.zatoms,
+                    user_bonds=list(self.cross_bonds),
                 )
                 self.set_molecule_from_zatoms(new_zatoms)
                 return
@@ -986,7 +1119,7 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
 
         atom = self.zatoms[row]
         feature_map = {row: "target"}
-        msg = f"Atom {atom.symbol}{row+1} selected."
+        msg = f"Atom {atom.symbol}{row + 1} selected."
 
         # Col 2 or 3: Bond (Ref 1 or Length)
         if col in (ZMatrixTableWidget.COL_REF1, ZMatrixTableWidget.COL_DIST):
@@ -994,8 +1127,8 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
                 r1 = atom.ref1
                 feature_map[r1] = "bond"
                 d_val = f"{atom.dist:.3f} Å"
-                r1_sym = f"{self.zatoms[r1].symbol}{r1+1}"
-                t_sym = f"{atom.symbol}{row+1}"
+                r1_sym = f"{self.zatoms[r1].symbol}{r1 + 1}"
+                t_sym = f"{atom.symbol}{row + 1}"
                 msg = f"Bond: {t_sym} - {r1_sym} (Length: {d_val})"
 
         # Col 4 or 5: Angle (Ref 2 or Angle deg)
@@ -1006,9 +1139,9 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
                 feature_map[atom.ref2] = "angle"
                 r1 = atom.ref1
                 r2 = atom.ref2
-                r1_sym = f"{self.zatoms[r1].symbol}{r1+1}" if r1 is not None else ""
-                r2_sym = f"{self.zatoms[r2].symbol}{r2+1}"
-                t_sym = f"{atom.symbol}{row+1}"
+                r1_sym = f"{self.zatoms[r1].symbol}{r1 + 1}" if r1 is not None else ""
+                r2_sym = f"{self.zatoms[r2].symbol}{r2 + 1}"
+                t_sym = f"{atom.symbol}{row + 1}"
                 msg = f"Angle: {t_sym} - {r1_sym} - {r2_sym} ({atom.angle:.2f}°)"
 
         # Col 6 or 7: Dihedral (Ref 3 or Dihedral deg)
@@ -1022,10 +1155,10 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
                 r1 = atom.ref1
                 r2 = atom.ref2
                 r3 = atom.ref3
-                r1_sym = f"{self.zatoms[r1].symbol}{r1+1}" if r1 is not None else ""
-                r2_sym = f"{self.zatoms[r2].symbol}{r2+1}" if r2 is not None else ""
-                r3_sym = f"{self.zatoms[r3].symbol}{r3+1}"
-                t_sym = f"{atom.symbol}{row+1}"
+                r1_sym = f"{self.zatoms[r1].symbol}{r1 + 1}" if r1 is not None else ""
+                r2_sym = f"{self.zatoms[r2].symbol}{r2 + 1}" if r2 is not None else ""
+                r3_sym = f"{self.zatoms[r3].symbol}{r3 + 1}"
+                t_sym = f"{atom.symbol}{row + 1}"
                 msg = f"Dihedral: {t_sym} - {r1_sym} - {r2_sym} - {r3_sym} ({atom.dihedral:.2f}°)"
 
         self.viewer.highlighted_feature_atoms = feature_map
@@ -1058,11 +1191,15 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
             if mode == "inspect":
                 self.btn_mode_toggle.setChecked(True)
                 self.btn_mode_toggle.setText("🔍 Inspect")
-                self.btn_mode_toggle.setStyleSheet("background-color: #2563eb; color: white; font-weight: bold; padding: 2px 8px;")
+                self.btn_mode_toggle.setStyleSheet(
+                    "background-color: #2563eb; color: white; font-weight: bold; padding: 2px 8px;"
+                )
             else:
                 self.btn_mode_toggle.setChecked(False)
                 self.btn_mode_toggle.setText("✏️ Build")
-                self.btn_mode_toggle.setStyleSheet("background-color: #059669; color: white; font-weight: bold; padding: 2px 8px;")
+                self.btn_mode_toggle.setStyleSheet(
+                    "background-color: #059669; color: white; font-weight: bold; padding: 2px 8px;"
+                )
             self.btn_mode_toggle.blockSignals(False)
         self.statusBar().showMessage(
             "🔍 Inspect / Measure Mode: Clicking atoms selects/measures; dragging orbits the camera."
@@ -1100,7 +1237,9 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
             self.lbl_live_geom.setVisible(True)
             self.spin_live_geom.setVisible(True)
         elif k == 4:
-            dih_val = calculate_dihedral(self.coords[sel[0]], self.coords[sel[1]], self.coords[sel[2]], self.coords[sel[3]])
+            dih_val = calculate_dihedral(
+                self.coords[sel[0]], self.coords[sel[1]], self.coords[sel[2]], self.coords[sel[3]]
+            )
             self.lbl_live_geom.setText("Set φ:")
             self.spin_live_geom.setRange(-180.0, 180.0)
             self.spin_live_geom.setSingleStep(2.0)
@@ -1120,7 +1259,9 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
             if k in (2, 3, 4):
                 lo, hi = self.spin_live_geom.minimum(), self.spin_live_geom.maximum()
                 if hi > lo:
-                    self.slider_live_geom.setValue(int(round(1000.0 * (self.spin_live_geom.value() - lo) / (hi - lo))))
+                    self.slider_live_geom.setValue(
+                        int(round(1000.0 * (self.spin_live_geom.value() - lo) / (hi - lo)))
+                    )
             self.slider_live_geom.blockSignals(False)
         self.spin_live_geom.blockSignals(False)
 
@@ -1165,10 +1306,14 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
             freqs = res.vibrational_analysis.frequencies
             imag = [f for f in freqs if f < 0.0]
             if imag:
-                parts_html.append(f"<span style='color:#f87171;'><b>⚠️ {len(imag)} Imaginary ({imag[0]:.1f} cm⁻¹)</b></span>")
+                parts_html.append(
+                    f"<span style='color:#f87171;'><b>⚠️ {len(imag)} Imaginary ({imag[0]:.1f} cm⁻¹)</b></span>"
+                )
                 parts_tsv.append(f"Imaginary_Modes={len(imag)} ({imag[0]:.2f} cm-1)")
             else:
-                parts_html.append(f"<span style='color:#4ade80;'><b>✅ 0 Imaginary ({len(freqs)} modes)</b></span>")
+                parts_html.append(
+                    f"<span style='color:#4ade80;'><b>✅ 0 Imaginary ({len(freqs)} modes)</b></span>"
+                )
                 parts_tsv.append("Imaginary_Modes=0")
 
         thermo_bits = []
@@ -1188,4 +1333,3 @@ class MainWindow(UIMixin, EditingMixin, CalculationsMixin, FileIOMixin, ReorderM
         txt = getattr(self, "_last_qm_summary_tsv", "") or self.lbl_qm_summary.text()
         QtWidgets.QApplication.clipboard().setText(txt)
         self.statusBar().showMessage("Copied QM Calculation Summary to clipboard!", 3500)
-

@@ -45,7 +45,7 @@ MO #1 Orbital
 
     # Format 6 numbers per line
     for i in range(0, len(grid_vals), 6):
-        cube_content += " ".join(grid_vals[i:i+6]) + "\n"
+        cube_content += " ".join(grid_vals[i : i + 6]) + "\n"
 
     with tempfile.NamedTemporaryFile("w", suffix=".cube", delete=False) as f:
         f.write(cube_content)
@@ -118,7 +118,12 @@ def test_evaluate_molden_orbital_grid_symmetry():
 
     from agymolden.volumetric import evaluate_molden_orbital_grid
 
-    sample_molden = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "examples", "C6H6_OPT_HF_cc-pvdz_hf_electrons.molden")
+    sample_molden = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)),
+        "..",
+        "examples",
+        "C6H6_OPT_HF_cc-pvdz_hf_electrons.molden",
+    )
     if not os.path.exists(sample_molden):
         pytest.skip(f"{sample_molden} not found")
 
@@ -154,12 +159,19 @@ def test_advanced_wavefunction_analyses():
         compute_molden_orbital_decomposition,
     )
 
-    sample = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "examples", "C2H6O_OPT_HF_cc-pvdz_hf_electrons.molden")
+    sample = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)),
+        "..",
+        "examples",
+        "C2H6O_OPT_HF_cc-pvdz_hf_electrons.molden",
+    )
     if not os.path.exists(sample):
         pytest.skip(f"{sample} not found")
 
     # 1. ESP Mapped Density & Extrema
-    esp = compute_molden_esp_mapped_density(sample, nx=20, ny=20, nz=20, colormap_name="coolwarm", find_extrema=True)
+    esp = compute_molden_esp_mapped_density(
+        sample, nx=20, ny=20, nz=20, colormap_name="coolwarm", find_extrema=True
+    )
     assert esp is not None
     assert len(esp.vertices) > 0
     assert esp.vertex_colors is not None
@@ -314,12 +326,14 @@ C 1 6 0.0 0.0 0.0
 
     # Every orbital (s, p, 6D xx/xy, 10F xxx/xyz) must integrate to 1.0
     for idx in range(6):
-        vol = evaluate_molden_orbital_grid(str(m_path), orbital_index=idx, nx=35, ny=35, nz=35, margin_bohr=6.0)
+        vol = evaluate_molden_orbital_grid(
+            str(m_path), orbital_index=idx, nx=35, ny=35, nz=35, margin_bohr=6.0
+        )
         assert vol is not None
         dx = float(np.linalg.norm(vol.step_x)) / BOHR_TO_ANGSTROM
         dy = float(np.linalg.norm(vol.step_y)) / BOHR_TO_ANGSTROM
         dz = float(np.linalg.norm(vol.step_z)) / BOHR_TO_ANGSTROM
-        norm = float(np.sum(vol.grid_data ** 2)) * dx * dy * dz
+        norm = float(np.sum(vol.grid_data**2)) * dx * dy * dz
         assert norm == pytest.approx(1.0, abs=0.02)
 
     # Total electron density from 2 doubly-occupied MOs must integrate to ~4.0 electrons
@@ -347,7 +361,10 @@ def test_default_margin_prevents_lumo_clipping():
     from agymolden.volumetric import evaluate_molden_orbital_grid
 
     sample_molden = os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "..", "examples", "C6H6_OPT_HF_cc-pvdz_hf_electrons.molden"
+        os.path.dirname(os.path.abspath(__file__)),
+        "..",
+        "examples",
+        "C6H6_OPT_HF_cc-pvdz_hf_electrons.molden",
     )
     if not os.path.exists(sample_molden):
         pytest.skip(f"{sample_molden} not found")
@@ -355,11 +372,16 @@ def test_default_margin_prevents_lumo_clipping():
     vol = evaluate_molden_orbital_grid(sample_molden, orbital_index=21, nx=32, ny=32, nz=32)
     assert vol is not None
     g = vol.grid_data
-    boundary_max = float(max(
-        np.max(np.abs(g[0, :, :])), np.max(np.abs(g[-1, :, :])),
-        np.max(np.abs(g[:, 0, :])), np.max(np.abs(g[:, -1, :])),
-        np.max(np.abs(g[:, :, 0])), np.max(np.abs(g[:, :, -1])),
-    ))
+    boundary_max = float(
+        max(
+            np.max(np.abs(g[0, :, :])),
+            np.max(np.abs(g[-1, :, :])),
+            np.max(np.abs(g[:, 0, :])),
+            np.max(np.abs(g[:, -1, :])),
+            np.max(np.abs(g[:, :, 0])),
+            np.max(np.abs(g[:, :, -1])),
+        )
+    )
     assert boundary_max < 0.01
 
 
@@ -372,7 +394,7 @@ def test_build_density_colormap_slice_mesh():
     ys = np.linspace(-3.0, 3.0, ny)
     zs = np.linspace(-3.0, 3.0, nz)
     X, Y, Z = np.meshgrid(xs, ys, zs, indexing="ij")
-    grid = np.exp(-(X ** 2 + Y ** 2 + Z ** 2))
+    grid = np.exp(-(X**2 + Y**2 + Z**2))
     step = 6.0 / (nx - 1)
     vol = VolumetricData(
         title="Synthetic Density",
@@ -391,26 +413,35 @@ def test_build_density_colormap_slice_mesh():
     )
 
     for plane in ("AUTO", "XY", "XZ", "YZ"):
-        mesh_log = build_density_colormap_slice_mesh(vol, plane=plane, colormap_name="viridis", log_scale=True, resolution=24)
+        mesh_log = build_density_colormap_slice_mesh(
+            vol, plane=plane, colormap_name="viridis", log_scale=True, resolution=24
+        )
         assert len(mesh_log.vertices) == 24 * 24
         assert len(mesh_log.faces) == 2 * 23 * 23
         assert mesh_log.vertex_colors is not None and mesh_log.vertex_colors.shape == (24 * 24, 3)
-        assert float(np.min(mesh_log.vertex_colors)) >= 0.0 and float(np.max(mesh_log.vertex_colors)) <= 1.0
+        assert (
+            float(np.min(mesh_log.vertex_colors)) >= 0.0
+            and float(np.max(mesh_log.vertex_colors)) <= 1.0
+        )
         assert mesh_log.esp_range is not None and mesh_log.esp_range[0] < mesh_log.esp_range[1]
         assert "log10" in mesh_log.colorbar_title
 
-    mesh_lin = build_density_colormap_slice_mesh(vol, plane="XY", colormap_name="plasma", log_scale=False, resolution=20)
+    mesh_lin = build_density_colormap_slice_mesh(
+        vol, plane="XY", colormap_name="plasma", log_scale=False, resolution=20
+    )
     assert mesh_lin.esp_range is not None and mesh_lin.esp_range[1] > 0.5
     assert "Density" in mesh_lin.colorbar_title
 
     if _HAS_MARCHING_CUBES:
         from agymolden.volumetric import build_density_mapped_vdw_mesh
-        vdw_mesh = build_density_mapped_vdw_mesh(vol, vdw_scale=0.85, colormap_name="viridis", log_scale=False, grid_n=28)
+
+        vdw_mesh = build_density_mapped_vdw_mesh(
+            vol, vdw_scale=0.85, colormap_name="viridis", log_scale=False, grid_n=28
+        )
         assert vdw_mesh is not None
         assert len(vdw_mesh.vertices) > 50 and len(vdw_mesh.faces) > 50
         assert vdw_mesh.vertex_colors is not None
         assert vdw_mesh.esp_range is not None and vdw_mesh.esp_range[0] < vdw_mesh.esp_range[1]
-
 
 
 def test_elf_far_field_decay_uhf_and_nci_bgr(tmp_path):
@@ -421,7 +452,10 @@ def test_elf_far_field_decay_uhf_and_nci_bgr(tmp_path):
     from agymolden.volumetric import compute_molden_elf_grid, compute_molden_nci_rdg
 
     sample = os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "..", "examples", "C2H6O_OPT_HF_cc-pvdz_hf_electrons.molden"
+        os.path.dirname(os.path.abspath(__file__)),
+        "..",
+        "examples",
+        "C2H6O_OPT_HF_cc-pvdz_hf_electrons.molden",
     )
     if not os.path.exists(sample):
         pytest.skip(f"{sample} not found")
@@ -554,7 +588,10 @@ def test_chunked_mo_and_density_matches_cached_when_over_memory_budget(monkeypat
     import agymolden.volumetric as vol
 
     sample = os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "..", "examples", "C2H6O_OPT_HF_cc-pvdz_hf_electrons.molden"
+        os.path.dirname(os.path.abspath(__file__)),
+        "..",
+        "examples",
+        "C2H6O_OPT_HF_cc-pvdz_hf_electrons.molden",
     )
     if not os.path.exists(sample):
         pytest.skip(f"{sample} not found")
@@ -575,8 +612,146 @@ def test_chunked_mo_and_density_matches_cached_when_over_memory_budget(monkeypat
     assert np.allclose(dens_chunked.grid_data, dens_cached.grid_data, atol=1e-6)
 
 
+def test_chelpg_charged_molecules_anion_and_cation():
+    """CHELPG must constrain sum(q) to net molecular charge from mo_occ (not mol.nelectron=sum(Z))."""
+    pyscf = pytest.importorskip("pyscf")
+    from pyscf import gto, scf
+    from pyscf.tools import molden as pyscf_molden
+
+    from agymolden.volumetric import compute_molden_chelpg_charges
+
+    for atom_spec, charge, expected_o_sign in [
+        ("O 0 0 0; H 0 0 0.96", -1, -1),
+        ("N 0 0 0; H 0 0 1.02; H 0.96 0 -0.34; H -0.48 0.83 -0.34; H -0.48 -0.83 -0.34", 1, -1),
+    ]:
+        mol = gto.M(atom=atom_spec, basis="sto-3g", charge=charge, verbose=0)
+        mf = scf.RHF(mol).run()
+        with tempfile.NamedTemporaryFile("w", suffix=".molden", delete=False) as fh:
+            molden_path = fh.name
+        try:
+            pyscf_molden.from_scf(mf, molden_path)
+            charges, rmse = compute_molden_chelpg_charges(molden_path)
+            assert charges is not None
+            assert len(charges) == mol.natm
+            assert abs(float(charges.sum()) - float(charge)) < 1e-4
+            assert rmse < 0.01
+            assert np.sign(charges[0]) == expected_o_sign
+        finally:
+            import os
+
+            if os.path.exists(molden_path):
+                os.unlink(molden_path)
 
 
+def test_load_pyscf_molden_fixes_orca_spherical_f_signs():
+    """_load_pyscf_molden must detect and flip ORCA orca_2mkl f-3/f+3 sign convention."""
+    pytest.importorskip("pyscf")
+    from pyscf import gto, scf
+    from pyscf.tools import molden as pyscf_molden
+
+    from agymolden.volumetric import _load_pyscf_molden
+
+    mol = gto.M(atom="O 0 0 0; H 0 0.76 0.59; H 0 -0.76 0.59", basis="cc-pvtz", verbose=0)
+    mf = scf.RHF(mol).run()
+    with tempfile.NamedTemporaryFile("w", suffix=".molden", delete=False) as fh:
+        molden_path = fh.name
+    try:
+        pyscf_molden.from_scf(mf, molden_path)
+        # Flip f-3 / f+3 coefficients in the Molden file to simulate orca_2mkl
+        # (pyscf_molden.from_scf reorders AOs using molden.order_ao_index)
+        labels = mol.ao_labels()
+        ao_order = pyscf_molden.order_ao_index(mol)
+        f3_indices = {
+            molden_idx + 1
+            for molden_idx, pyscf_idx in enumerate(ao_order)
+            if labels[pyscf_idx].strip().split()[-1].endswith(("f-3", "f+3"))
+        }
+        assert f3_indices, "Expected f-3/f+3 functions in cc-pvtz"
+        with open(molden_path, "r", encoding="utf-8") as fh:
+            lines = fh.readlines()
+        out_lines = []
+        in_mo = False
+        for line in lines:
+            if line.strip().startswith("[MO]"):
+                in_mo = True
+                out_lines.append(line)
+                continue
+            if in_mo:
+                parts = line.split()
+                if len(parts) == 2 and parts[0].isdigit() and int(parts[0]) in f3_indices:
+                    val = -float(parts[1])
+                    out_lines.append(f" {parts[0]}  {val:.10E}\n")
+                    continue
+            out_lines.append(line)
+        with open(molden_path, "w", encoding="utf-8") as fh:
+            fh.writelines(out_lines)
+
+        res = _load_pyscf_molden(molden_path)
+        assert res is not None
+        mol_loaded, _, c_loaded, occ_loaded = res[:4]
+        s = mol_loaded.intor("int1e_ovlp")
+        c_arr = np.asarray(c_loaded)
+        norms = np.einsum("pi,pq,qi->i", c_arr, s, c_arr)
+        assert np.max(np.abs(norms - 1.0)) < 1e-6
+        dm = c_arr @ np.diag(np.asarray(occ_loaded)) @ c_arr.T
+        assert abs(float(np.einsum("ij,ji->", dm, s)) - float(np.sum(occ_loaded))) < 1e-5
+    finally:
+        import os
+
+        if os.path.exists(molden_path):
+            os.unlink(molden_path)
 
 
+def test_chelpg_invalid_molden_returns_none_gracefully():
+    """compute_molden_chelpg_charges must return (None, 0.0) on empty/invalid Molden files."""
+    from agymolden.volumetric import compute_molden_chelpg_charges
 
+    with tempfile.NamedTemporaryFile("w", suffix=".molden", delete=False) as fh:
+        fh.write("[Molden Format]\n[Atoms] Angs\nH 1 1 0.0 0.0 0.0\n")
+        bad_path = fh.name
+    try:
+        q, rmse = compute_molden_chelpg_charges(bad_path)
+        assert q is None
+        assert rmse == 0.0
+    finally:
+        import os
+
+        if os.path.exists(bad_path):
+            os.unlink(bad_path)
+
+
+def test_fallback_mol_atomic_numbers_and_global_normalization():
+    """_FallbackMol must assign true atomic numbers (not default to 6)."""
+    from agymolden.volumetric_fallback import _FallbackMol
+
+    mol = _FallbackMol(["H", "C", "O", "V"], np.zeros((4, 3)), [])
+    assert list(mol.atom_charges()) == [1, 6, 8, 23]
+
+
+def test_chelpg_pure_numpy_fallback_matches_pyscf(monkeypatch):
+    """Pure-NumPy Becke CHELPG fallback must work without PySCF and match exact PySCF charges."""
+    pytest.importorskip("pyscf")
+    from pyscf import gto, scf
+    from pyscf.tools import molden as pyscf_molden
+
+    import agymolden.volumetric as vol
+    from agymolden.volumetric_fallback import _load_fallback_molden
+
+    mol = gto.M(atom="O 0 0 0; H 0 0 0.96", basis="sto-3g", charge=-1, verbose=0)
+    mf = scf.RHF(mol).run()
+    with tempfile.NamedTemporaryFile("w", suffix=".molden", delete=False) as fh:
+        molden_path = fh.name
+    try:
+        pyscf_molden.from_scf(mf, molden_path)
+        q_pyscf, rmse_pyscf = vol.compute_molden_chelpg_charges(molden_path)
+        monkeypatch.setattr(vol, "_load_pyscf_molden", _load_fallback_molden)
+        q_fb, rmse_fb = vol.compute_molden_chelpg_charges(molden_path)
+        assert q_fb is not None
+        assert abs(float(q_fb.sum()) - (-1.0)) < 1e-4
+        assert rmse_fb < 0.01
+        assert np.max(np.abs(q_fb - q_pyscf)) < 0.05
+    finally:
+        import os
+
+        if os.path.exists(molden_path):
+            os.unlink(molden_path)

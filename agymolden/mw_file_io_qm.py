@@ -31,6 +31,7 @@ class FileIOQMAndTrajectoryMixin:
     def _extract_scan_atoms_from_file(path: str, n_atoms: int) -> List[int]:
         """Extract 0-based scan atom indices from an ORCA or Gaussian .out/.log/.inp file."""
         import re
+
         try:
             with open(path, "r", encoding="utf-8", errors="ignore") as f:
                 text = f.read(512_000)
@@ -54,7 +55,9 @@ class FileIOQMAndTrajectoryMixin:
         """Open the multi-package QM calculation setup dialog (Gaussian, ORCA, PySCF, openLOWDIN, xTB)."""
         if len(self.zatoms) == 0:
             QtWidgets.QMessageBox.information(
-                self, "QM Calculation Setup", "Please build or load a molecule before setting up a QM calculation."
+                self,
+                "QM Calculation Setup",
+                "Please build or load a molecule before setting up a QM calculation.",
             )
             return
 
@@ -65,7 +68,9 @@ class FileIOQMAndTrajectoryMixin:
             qm_res = getattr(self, "_last_qm_res", None)
             cached_scan = getattr(qm_res, "scan_atoms", None) if qm_res is not None else None
             if not cached_scan:
-                last_path = getattr(self, "_last_opened_file_path", None) or getattr(qm_res, "source_path", None)
+                last_path = getattr(self, "_last_opened_file_path", None) or getattr(
+                    qm_res, "source_path", None
+                )
                 if last_path and os.path.isfile(last_path):
                     cached_scan = self._extract_scan_atoms_from_file(last_path, len(symbols))
             if cached_scan:
@@ -98,7 +103,9 @@ class FileIOQMAndTrajectoryMixin:
         """Open the newBRORSEN Input Builder dialog (Positrons, NEO, and CCSD(T))."""
         if len(self.zatoms) == 0:
             QtWidgets.QMessageBox.information(
-                self, "newBRORSEN Input Builder", "Please build or load a molecule before setting up a newBRORSEN calculation."
+                self,
+                "newBRORSEN Input Builder",
+                "Please build or load a molecule before setting up a newBRORSEN calculation.",
             )
             return
 
@@ -117,7 +124,9 @@ class FileIOQMAndTrajectoryMixin:
         dlg.raise_()
         dlg.activateWindow()
 
-    def _apply_imported_cartesian_molecule(self, syms: List[str], crds: np.ndarray, path: str, label: str = "Input"):
+    def _apply_imported_cartesian_molecule(
+        self, syms: List[str], crds: np.ndarray, path: str, label: str = "Input"
+    ):
         """Helper to commit imported Cartesian coordinates into the active viewer and Z-matrix."""
         if not syms or len(crds) != len(syms):
             return
@@ -132,7 +141,9 @@ class FileIOQMAndTrajectoryMixin:
         self.viewer.bond_orders = bo
         self.viewer.update()
         self._remember_file(path)
-        self.statusBar().showMessage(f"Loaded {label} geometry ({len(syms)} atoms) from {os.path.basename(path)}", 4500)
+        self.statusBar().showMessage(
+            f"Loaded {label} geometry ({len(syms)} atoms) from {os.path.basename(path)}", 4500
+        )
 
     def _load_gaussian_input_path(self, path: str):
         """Parse a Gaussian (.gjf / .com) input deck and load its geometry (Cartesian or Z-matrix)."""
@@ -151,7 +162,9 @@ class FileIOQMAndTrajectoryMixin:
             lines = content.splitlines()
             idx = 0
             # Skip Link 0 (%) and comments
-            while idx < len(lines) and (not lines[idx].strip() or lines[idx].strip().startswith("%")):
+            while idx < len(lines) and (
+                not lines[idx].strip() or lines[idx].strip().startswith("%")
+            ):
                 idx += 1
             # Skip Route (#) block until blank line
             if idx < len(lines) and lines[idx].strip().startswith("#"):
@@ -178,7 +191,9 @@ class FileIOQMAndTrajectoryMixin:
                 if not s:
                     # Check if followed by Variables: block for Z-matrix
                     rem = "\n".join(lines[idx + 1 :])
-                    if "variables:" in rem.lower() or any("=" in l for l in lines[idx + 1 : idx + 15]):
+                    if "variables:" in rem.lower() or any(
+                        "=" in l for l in lines[idx + 1 : idx + 15]
+                    ):
                         geom_lines.append("")
                         geom_lines.extend(lines[idx + 1 :])
                     break
@@ -192,7 +207,9 @@ class FileIOQMAndTrajectoryMixin:
                 p0 = first_geom[0].split()
                 if len(p0) == 4:
                     try:
-                        float(p0[1]); float(p0[2]); float(p0[3])
+                        float(p0[1])
+                        float(p0[2])
+                        float(p0[3])
                         is_cart = True
                     except ValueError:
                         is_cart = False
@@ -208,7 +225,9 @@ class FileIOQMAndTrajectoryMixin:
                         except ValueError:
                             break
                 if syms:
-                    self._apply_imported_cartesian_molecule(syms, np.array(crds, dtype=np.float64), path, label="Gaussian")
+                    self._apply_imported_cartesian_molecule(
+                        syms, np.array(crds, dtype=np.float64), path, label="Gaussian"
+                    )
                     return
 
             # Fallback to Z-Matrix parser
@@ -220,7 +239,10 @@ class FileIOQMAndTrajectoryMixin:
                 self.variables = vars_dict
                 self.set_molecule_from_zatoms(zatoms)
                 self._remember_file(path)
-                self.statusBar().showMessage(f"Loaded Gaussian Z-Matrix ({len(zatoms)} atoms) from {os.path.basename(path)}", 4500)
+                self.statusBar().showMessage(
+                    f"Loaded Gaussian Z-Matrix ({len(zatoms)} atoms) from {os.path.basename(path)}",
+                    4500,
+                )
         except Exception as e:
             dialog_service.error(self, "Error Opening Gaussian Input", str(e), exc=e)
 
@@ -228,26 +250,32 @@ class FileIOQMAndTrajectoryMixin:
         """Parse an openLOWDIN (.lowdin) input file and load its molecular geometry."""
         try:
             import re
+
             with open(path, "r", encoding="utf-8", errors="replace") as f:
                 text = f.read()
 
             dirac_matches = re.findall(
-                r'^\s*([A-Z][a-z]?)\s+dirac\s+([-+]?\d+\.\d+)\s+([-+]?\d+\.\d+)\s+([-+]?\d+\.\d+)',
+                r"^\s*([A-Z][a-z]?)\s+dirac\s+([-+]?\d+\.\d+)\s+([-+]?\d+\.\d+)\s+([-+]?\d+\.\d+)",
                 text,
                 re.MULTILINE,
             )
             if not dirac_matches:
                 dirac_matches = re.findall(
-                    r'^\s*e-\(([A-Za-z]+)\)\s+\S+\s+([-+]?\d+\.\d+)\s+([-+]?\d+\.\d+)\s+([-+]?\d+\.\d+)',
+                    r"^\s*e-\(([A-Za-z]+)\)\s+\S+\s+([-+]?\d+\.\d+)\s+([-+]?\d+\.\d+)\s+([-+]?\d+\.\d+)",
                     text,
                     re.MULTILINE,
                 )
             if dirac_matches:
                 syms = [normalize_symbol(m[0]) for m in dirac_matches]
-                crds = np.array([[float(m[1]), float(m[2]), float(m[3])] for m in dirac_matches], dtype=np.float64)
+                crds = np.array(
+                    [[float(m[1]), float(m[2]), float(m[3])] for m in dirac_matches],
+                    dtype=np.float64,
+                )
                 self._apply_imported_cartesian_molecule(syms, crds, path, label="openLOWDIN")
             else:
-                raise ValueError(f"No GEOMETRY coordinates found in openLOWDIN file: {os.path.basename(path)}")
+                raise ValueError(
+                    f"No GEOMETRY coordinates found in openLOWDIN file: {os.path.basename(path)}"
+                )
         except Exception as e:
             dialog_service.error(self, "Error Opening openLOWDIN File", str(e), exc=e)
 
@@ -255,12 +283,15 @@ class FileIOQMAndTrajectoryMixin:
         """Extract molecular geometry from a PySCF Python script (.py) and load it into the viewer."""
         try:
             import re
+
             with open(path, "r", encoding="utf-8", errors="replace") as f:
                 text = f.read()
 
             m_at = re.search(r'mol\.atom\s*=\s*(?:"""(.*?)"""|\'\'\'(.*?)\'\'\')', text, re.DOTALL)
             if not m_at:
-                raise ValueError(f"Could not find 'mol.atom = \"\"\"...\"\"\"' geometry block in {os.path.basename(path)}")
+                raise ValueError(
+                    f'Could not find \'mol.atom = """..."""\' geometry block in {os.path.basename(path)}'
+                )
             blk = m_at.group(1) or m_at.group(2) or ""
             syms, crds = [], []
             for l in blk.replace(";", "\n").replace("'", "").replace('"', "").splitlines():
@@ -273,7 +304,9 @@ class FileIOQMAndTrajectoryMixin:
                         pass
             if not syms:
                 raise ValueError(f"No valid atomic coordinates found in {os.path.basename(path)}")
-            self._apply_imported_cartesian_molecule(syms, np.array(crds, dtype=np.float64), path, label="PySCF")
+            self._apply_imported_cartesian_molecule(
+                syms, np.array(crds, dtype=np.float64), path, label="PySCF"
+            )
         except Exception as e:
             dialog_service.error(self, "Error Opening PySCF Script", str(e), exc=e)
 
@@ -283,12 +316,17 @@ class FileIOQMAndTrajectoryMixin:
             import re
 
             from .brorsen_builder.generator import BrorsenInputGenerator
+
             with open(path, "r", encoding="utf-8", errors="replace") as f:
                 content = f.read()
 
             # 1. Check if this is a Q-Chem input file ($molecule ... $end)
             if "$molecule" in content.lower() and "$rem" in content.lower():
-                m_mol = re.search(r'\$molecule\s*\n\s*[-+]?\d+\s+\d+\s*\n(.*?)\$end', content, re.DOTALL | re.IGNORECASE)
+                m_mol = re.search(
+                    r"\$molecule\s*\n\s*[-+]?\d+\s+\d+\s*\n(.*?)\$end",
+                    content,
+                    re.DOTALL | re.IGNORECASE,
+                )
                 if m_mol:
                     syms, crds = [], []
                     for l in m_mol.group(1).strip().splitlines():
@@ -297,14 +335,24 @@ class FileIOQMAndTrajectoryMixin:
                             syms.append(normalize_symbol(p[0]))
                             crds.append([float(p[1]), float(p[2]), float(p[3])])
                     if syms:
-                        self._apply_imported_cartesian_molecule(syms, np.array(crds, dtype=np.float64), path, label="Q-Chem")
+                        self._apply_imported_cartesian_molecule(
+                            syms, np.array(crds, dtype=np.float64), path, label="Q-Chem"
+                        )
                         return
 
             # 2. Distinguish newBRORSEN vs ORCA .inp files:
             # newBRORSEN bang lines contain sector keywords (ELECTRONIC, POSITRON, PROTON) or %jobname / %pos_basis
             is_brorsen = bool(
-                re.search(r'^\s*!.*\b(?:ELECTRONIC|POSITRON|PROTON|SP_ENERGY)\b', content, re.MULTILINE | re.IGNORECASE)
-                or re.search(r'^\s*%(?:jobname|n_pos|pos_basis|nuc_basis|next)\b', content, re.MULTILINE | re.IGNORECASE)
+                re.search(
+                    r"^\s*!.*\b(?:ELECTRONIC|POSITRON|PROTON|SP_ENERGY)\b",
+                    content,
+                    re.MULTILINE | re.IGNORECASE,
+                )
+                or re.search(
+                    r"^\s*%(?:jobname|n_pos|pos_basis|nuc_basis|next)\b",
+                    content,
+                    re.MULTILINE | re.IGNORECASE,
+                )
             )
 
             gen = BrorsenInputGenerator()
@@ -316,6 +364,7 @@ class FileIOQMAndTrajectoryMixin:
                 fmt = geom_info.get("format", "xyz")
                 if fmt == "zmat":
                     from .zmatrix import parse_zmatrix_text
+
                     zatoms, vars_dict = parse_zmatrix_text("\n".join(lines))
                     if zatoms:
                         self._push_undo_state()
@@ -325,6 +374,7 @@ class FileIOQMAndTrajectoryMixin:
                         self.set_molecule_from_zatoms(zatoms)
                 else:
                     from .zmatrix import cartesian_to_zmatrix, parse_xyz
+
                     xyz_txt = f"{len(lines)}\nfrom inp\n" + "\n".join(lines)
                     syms, crds = parse_xyz(xyz_txt, is_path=False)
                     if syms and len(crds) == len(syms):
@@ -334,7 +384,9 @@ class FileIOQMAndTrajectoryMixin:
                         self.strict_topology = False
                         bonds = detect_connectivity(syms, crds)
                         bo = detect_bond_orders(syms, crds, bonds)
-                        zatoms = cartesian_to_zmatrix(syms, crds, user_bonds=bonds, strict_bonds=True)
+                        zatoms = cartesian_to_zmatrix(
+                            syms, crds, user_bonds=bonds, strict_bonds=True
+                        )
                         self.set_molecule_from_zatoms(zatoms, exact_coords=crds)
                         self.viewer.bond_orders = bo
                         self.viewer.update()
@@ -344,7 +396,9 @@ class FileIOQMAndTrajectoryMixin:
                 # Launch the newBRORSEN input builder dialog
                 self._on_open_brorsen_input_file_direct(path)
             else:
-                self.statusBar().showMessage(f"Loaded ORCA input geometry from {os.path.basename(path)}", 4500)
+                self.statusBar().showMessage(
+                    f"Loaded ORCA input geometry from {os.path.basename(path)}", 4500
+                )
         except Exception as e:
             dialog_service.error(self, "Error Opening Input File", str(e), exc=e)
 
@@ -404,10 +458,12 @@ class FileIOQMAndTrajectoryMixin:
     def _on_import_qm_log(self):
         """Import quantum chemistry output file (.log, .out) from Gaussian, ORCA, Q-Chem, or xTB."""
         from .controllers import ImportController
+
         ImportController(self).import_qm_log()
 
     def _load_qm_log_path(self, path: str):
         from .controllers import ImportController
+
         ImportController(self).load_qm_log_path(path)
         # Auto-link sibling wavefunction (.molden.input / .molden) for instant MO access
         if path and os.path.isfile(path) and path.lower().endswith((".out", ".log")):
@@ -418,7 +474,9 @@ class FileIOQMAndTrajectoryMixin:
                     try:
                         self.load_orbitals_from_molden(cand, auto_render=False)
                     except Exception:
-                        log.debug("Ignored exception auto-linking sibling Molden file", exc_info=True)
+                        log.debug(
+                            "Ignored exception auto-linking sibling Molden file", exc_info=True
+                        )
                     break
 
     def _on_view_qm_output_file(self):
@@ -441,7 +499,7 @@ class FileIOQMAndTrajectoryMixin:
             stem = cur
             for sfx in (".molden.input", ".molden", ".xyz", ".inp", ".gjf", ".com", ".zmat"):
                 if stem.lower().endswith(sfx):
-                    stem = stem[:-len(sfx)]
+                    stem = stem[: -len(sfx)]
                     break
             else:
                 stem = os.path.splitext(cur)[0]
@@ -454,7 +512,9 @@ class FileIOQMAndTrajectoryMixin:
         # 4. Active calculation runner (from dock or standalone job monitor)
         if not path or not os.path.isfile(path):
             monitors = []
-            if hasattr(self, "dock_manager") and "job_monitor" in getattr(self.dock_manager, "docks", {}):
+            if hasattr(self, "dock_manager") and "job_monitor" in getattr(
+                self.dock_manager, "docks", {}
+            ):
                 monitors.append(self.dock_manager.docks["job_monitor"].monitor)
             if getattr(self, "_job_monitor_dlg", None) is not None:
                 monitors.append(self._job_monitor_dlg)
@@ -467,7 +527,10 @@ class FileIOQMAndTrajectoryMixin:
                     break
                 if getattr(runner, "input_file", None):
                     base_no_ext = os.path.splitext(runner.input_file)[0]
-                    for d in filter(None, [getattr(runner, "work_dir", None), os.path.dirname(runner.input_file)]):
+                    for d in filter(
+                        None,
+                        [getattr(runner, "work_dir", None), os.path.dirname(runner.input_file)],
+                    ):
                         for ext in (".out", ".log"):
                             cand = os.path.join(d, os.path.basename(base_no_ext) + ext)
                             if os.path.isfile(cand):
@@ -545,18 +608,25 @@ class FileIOQMAndTrajectoryMixin:
         if base_file_path.lower().endswith((".out", ".log")) and os.path.isfile(base_file_path):
             try:
                 import re
+
                 with open(base_file_path, "r", encoding="utf-8", errors="ignore") as f_log:
                     log_txt = f_log.read()
-                for m_art in re.finditer(r"\[Artifact Generated\]\s+([^\s]+\.molden(?:\.input)?)", log_txt):
+                for m_art in re.finditer(
+                    r"\[Artifact Generated\]\s+([^\s]+\.molden(?:\.input)?)", log_txt
+                ):
                     art_file = m_art.group(1).strip()
-                    art_full = art_file if os.path.isabs(art_file) else os.path.join(directory, art_file)
+                    art_full = (
+                        art_file if os.path.isabs(art_file) else os.path.join(directory, art_file)
+                    )
                     if os.path.isfile(art_full) and art_full not in artifact_moldens:
                         artifact_moldens.append(art_full)
             except Exception:
                 log.debug("Ignored non-fatal exception", exc_info=True)
         if artifact_moldens:
             self._related_molden_files = list(artifact_moldens)
-            elec_arts = [p for p in artifact_moldens if "positron" not in os.path.basename(p).lower()]
+            elec_arts = [
+                p for p in artifact_moldens if "positron" not in os.path.basename(p).lower()
+            ]
             pos_arts = [p for p in artifact_moldens if "positron" in os.path.basename(p).lower()]
             if elec_arts:
                 cand_molden_elec = elec_arts[-1]
@@ -567,7 +637,11 @@ class FileIOQMAndTrajectoryMixin:
             companions["Electron Density Cube"] = cand_cube_elec
         if os.path.isfile(cand_cube_pos):
             companions["Positron Density Cube"] = cand_cube_pos
-        active_m = os.path.realpath(str(getattr(self, "_active_molden_path", ""))) if getattr(self, "_active_molden_path", None) else ""
+        active_m = (
+            os.path.realpath(str(getattr(self, "_active_molden_path", "")))
+            if getattr(self, "_active_molden_path", None)
+            else ""
+        )
         if not active_m:
             if os.path.isfile(cand_molden_elec):
                 companions["Electronic Wavefunction (Molden)"] = cand_molden_elec
@@ -575,7 +649,11 @@ class FileIOQMAndTrajectoryMixin:
                 companions["ORCA Wavefunction (.molden.input)"] = cand_molden_orca
             elif os.path.isfile(cand_molden_std):
                 companions["Electronic Wavefunction (.molden)"] = cand_molden_std
-        active_pos = os.path.realpath(str(getattr(self, "_companion_positron_molden_path", ""))) if getattr(self, "_companion_positron_molden_path", None) else ""
+        active_pos = (
+            os.path.realpath(str(getattr(self, "_companion_positron_molden_path", "")))
+            if getattr(self, "_companion_positron_molden_path", None)
+            else ""
+        )
         if not active_pos:
             if os.path.isfile(cand_molden_pos):
                 companions["Positron Wavefunction (Molden)"] = cand_molden_pos
@@ -629,7 +707,11 @@ class FileIOQMAndTrajectoryMixin:
 
         coords = self.trajectory_coords[step]
         if len(coords) != len(self.zatoms):
-            if hasattr(self, "_traj_timer") and self._traj_timer is not None and self._traj_timer.isActive():
+            if (
+                hasattr(self, "_traj_timer")
+                and self._traj_timer is not None
+                and self._traj_timer.isActive()
+            ):
                 self._traj_timer.stop()
             if hasattr(self, "btn_traj_play") and self.btn_traj_play:
                 self.btn_traj_play.setText("▶ Play")
@@ -643,7 +725,9 @@ class FileIOQMAndTrajectoryMixin:
                 e_val = self.trajectory_energies[step]
                 e_ha = e_val / 27.211386245988
                 e_diff_kcal = (e_val - self.trajectory_energies[0]) * 23.0605  # eV to kcal/mol
-                self.lbl_trajectory_energy.setText(f"E = {e_ha:.6f} Ha (ΔE: {e_diff_kcal:+.2f} kcal/mol)")
+                self.lbl_trajectory_energy.setText(
+                    f"E = {e_ha:.6f} Ha (ΔE: {e_diff_kcal:+.2f} kcal/mol)"
+                )
 
         if hasattr(self, "sparkline_trajectory"):
             self.sparkline_trajectory.set_active_step(step)
@@ -663,9 +747,12 @@ class FileIOQMAndTrajectoryMixin:
     def _on_open_pes_plot(self):
         """Open interactive PES Scan & Morse Fit Curve Viewer."""
         from .dialog_pes_scan import PESScanDialog
+
         dlg = getattr(self, "_pes_dlg", None)
         if dlg is None:
-            dlg = PESScanDialog(self, viewer=self.viewer, trajectory_coords=getattr(self, "trajectory_coords", []))
+            dlg = PESScanDialog(
+                self, viewer=self.viewer, trajectory_coords=getattr(self, "trajectory_coords", [])
+            )
             self._pes_dlg = dlg
 
             def on_point_selected(step):
@@ -728,13 +815,21 @@ class FileIOQMAndTrajectoryMixin:
         detected_bonds = detect_connectivity(symbols, frame_coords, strict=False)
         detected_bo = detect_bond_orders(symbols, frame_coords, detected_bonds)
         zatoms = cartesian_to_zmatrix(
-            symbols, frame_coords, existing_zatoms=self.zatoms, user_bonds=detected_bonds, strict_bonds=True
+            symbols,
+            frame_coords,
+            existing_zatoms=self.zatoms,
+            user_bonds=detected_bonds,
+            strict_bonds=True,
         )
         tree = {norm_bond(a.ref1, i) for i, a in enumerate(zatoms) if a.ref1 is not None}
-        self.cross_bonds = {norm_bond(u, v) for u, v in detected_bonds if norm_bond(u, v) not in tree}
+        self.cross_bonds = {
+            norm_bond(u, v) for u, v in detected_bonds if norm_bond(u, v) not in tree
+        }
         self.strict_topology = True
         self.set_molecule_from_zatoms(zatoms, exact_coords=frame_coords)
-        self.viewer.bond_orders = {norm_bond(u, v): o for (u, v), o in detected_bo.items() if o != 1}
+        self.viewer.bond_orders = {
+            norm_bond(u, v): o for (u, v), o in detected_bo.items() if o != 1
+        }
         self.viewer.update()
         self.statusBar().showMessage(
             f"📌 Adopted trajectory frame {step + 1}/{len(self.trajectory_coords)} into active Z-Matrix (Ctrl+Z to undo).",
@@ -767,7 +862,9 @@ class FileIOQMAndTrajectoryMixin:
         """Toggle animated playback of the trajectory (optimization / IRC pathway)."""
         if not hasattr(self, "_traj_timer"):
             self._traj_timer = QtCore.QTimer(self)
-            interval = self.combo_traj_speed.currentData() if hasattr(self, "combo_traj_speed") else 120
+            interval = (
+                self.combo_traj_speed.currentData() if hasattr(self, "combo_traj_speed") else 120
+            )
             self._traj_timer.setInterval(int(interval or 120))
             self._traj_timer.timeout.connect(self._on_traj_timer_tick)
             self._traj_direction = 1
@@ -779,7 +876,10 @@ class FileIOQMAndTrajectoryMixin:
         else:
             self._traj_direction = 1
             # If already at end, restart from beginning
-            if hasattr(self, "slider_trajectory") and self.slider_trajectory.value() >= self.slider_trajectory.maximum():
+            if (
+                hasattr(self, "slider_trajectory")
+                and self.slider_trajectory.value() >= self.slider_trajectory.maximum()
+            ):
                 self.slider_trajectory.setValue(0)
             self._traj_timer.start()
             if hasattr(self, "btn_traj_play"):
@@ -793,7 +893,9 @@ class FileIOQMAndTrajectoryMixin:
         if max_val <= 0:
             return
 
-        mode_text = self.combo_traj_mode.currentText() if hasattr(self, "combo_traj_mode") else "Loop"
+        mode_text = (
+            self.combo_traj_mode.currentText() if hasattr(self, "combo_traj_mode") else "Loop"
+        )
         direction = getattr(self, "_traj_direction", 1)
 
         if "Bounce" in mode_text:
@@ -820,7 +922,9 @@ class FileIOQMAndTrajectoryMixin:
         """Export optimization or MD trajectory steps as animated GIF or MP4/WebM movie."""
         if not hasattr(self, "trajectory_coords") or len(self.trajectory_coords) < 2:
             QtWidgets.QMessageBox.information(
-                self, "Export Trajectory Movie", "Please load a calculation with multiple trajectory steps first."
+                self,
+                "Export Trajectory Movie",
+                "Please load a calculation with multiple trajectory steps first.",
             )
             return
 
@@ -828,7 +932,7 @@ class FileIOQMAndTrajectoryMixin:
             self,
             "Export Trajectory Movie",
             "trajectory_movie.gif",
-            "Animated GIF (*.gif);;MP4 Video (*.mp4);;WebM Video (*.webm);;All Files (*)"
+            "Animated GIF (*.gif);;MP4 Video (*.mp4);;WebM Video (*.webm);;All Files (*)",
         )
         if not path:
             return
@@ -844,7 +948,9 @@ class FileIOQMAndTrajectoryMixin:
             self._traj_timer.stop()
 
         current_step = self.slider_trajectory.value()
-        progress = QtWidgets.QProgressDialog("Rendering trajectory movie frames...", "Cancel", 0, len(self.trajectory_coords), self)
+        progress = QtWidgets.QProgressDialog(
+            "Rendering trajectory movie frames...", "Cancel", 0, len(self.trajectory_coords), self
+        )
         progress.setWindowModality(QtCore.Qt.WindowModality.NonModal)
 
         frames_rgb = []
@@ -859,7 +965,9 @@ class FileIOQMAndTrajectoryMixin:
                 QtWidgets.QApplication.processEvents()
 
                 if self.viewer.isValid() and self.viewer.context() is not None:
-                    qimg = self.viewer.grabFramebuffer().convertToFormat(QtGui.QImage.Format.Format_RGBA8888)
+                    qimg = self.viewer.grabFramebuffer().convertToFormat(
+                        QtGui.QImage.Format.Format_RGBA8888
+                    )
                 else:
                     w = max(400, self.viewer.width())
                     h = max(300, self.viewer.height())
@@ -878,6 +986,7 @@ class FileIOQMAndTrajectoryMixin:
             if ext in (".mp4", ".webm"):
                 try:
                     import imageio
+
                     writer = imageio.get_writer(path, fps=10)
                     for f in frames_rgb:
                         writer.append_data(f)
@@ -886,26 +995,36 @@ class FileIOQMAndTrajectoryMixin:
                     # Fallback to Pillow GIF if video codec/FFmpeg is unavailable
                     gif_path = os.path.splitext(path)[0] + ".gif"
                     from PIL import Image
+
                     imgs = [Image.fromarray(f) for f in frames_rgb]
-                    imgs[0].save(gif_path, save_all=True, append_images=imgs[1:], duration=100, loop=0)
+                    imgs[0].save(
+                        gif_path, save_all=True, append_images=imgs[1:], duration=100, loop=0
+                    )
                     QtWidgets.QMessageBox.warning(
-                        self, "Video Codec Notice",
+                        self,
+                        "Video Codec Notice",
                         f"Direct MP4/WebM encoding encountered: {vid_err}\n"
-                        f"Successfully fell back to high-resolution GIF at:\n{gif_path}"
+                        f"Successfully fell back to high-resolution GIF at:\n{gif_path}",
                     )
                     return
             else:
                 from PIL import Image
+
                 imgs = [Image.fromarray(f) for f in frames_rgb]
                 imgs[0].save(path, save_all=True, append_images=imgs[1:], duration=100, loop=0)
 
-            self.statusBar().showMessage(f"Exported trajectory movie to {os.path.basename(path)}", 5000)
-            QtWidgets.QMessageBox.information(self, "Export Complete", f"Trajectory movie exported successfully to:\n{path}")
+            self.statusBar().showMessage(
+                f"Exported trajectory movie to {os.path.basename(path)}", 5000
+            )
+            QtWidgets.QMessageBox.information(
+                self, "Export Complete", f"Trajectory movie exported successfully to:\n{path}"
+            )
         except Exception as e:
-            QtWidgets.QMessageBox.critical(self, "Export Error", f"Failed to export trajectory movie:\n{e}")
+            QtWidgets.QMessageBox.critical(
+                self, "Export Error", f"Failed to export trajectory movie:\n{e}"
+            )
         finally:
             progress.close()
             self.slider_trajectory.setValue(current_step)
             if was_playing:
                 self._traj_timer.start()
-

@@ -1,4 +1,5 @@
 """Aromaticity / resonance detection (Hückel 4n+2, nitro, carboxylate)."""
+
 import math
 import os
 
@@ -94,14 +95,19 @@ def test_cyclooctatetraene_like_ring_not_aromatic():
 def test_exocyclic_carbonyl_breaks_aromaticity():
     s, x, b = _ring(["C"] * 6, 1.40)
     _add_h(s, x, b, range(1, 6), 2.48)
-    s.append("O"); x.append([2.6, 0.0, 0.0]); b.append((0, 6 + 5))
+    s.append("O")
+    x.append([2.6, 0.0, 0.0])
+    b.append((0, 6 + 5))
     assert find_aromatic_rings(s, np.array(x), b, {(0, 11): 2}) == []
 
 
 def test_naphthalene_both_rings():
     h = 1.40
     dx = h * math.sqrt(3)  # two fused hexagons sharing an edge
-    left = [(h * math.cos(math.radians(60 * k + 30)), h * math.sin(math.radians(60 * k + 30))) for k in range(6)]
+    left = [
+        (h * math.cos(math.radians(60 * k + 30)), h * math.sin(math.radians(60 * k + 30)))
+        for k in range(6)
+    ]
     right = [(p[0] + dx, p[1]) for p in left]
     xs, bonds, syms, index = [], [], [], {}
 
@@ -164,6 +170,7 @@ def test_viewer_reports_aromatic_bond_name():
     from agymolden.forcefield import detect_connectivity
     from agymolden.viewer import MoleculeViewer
     from agymolden.zmatrix import parse_zmatrix_text, zmatrix_to_cartesian
+
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
     with open(os.path.join(EXAMPLES, "toluene.zmat")) as f:
         zat, _ = parse_zmatrix_text(f.read())
