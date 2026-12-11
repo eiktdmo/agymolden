@@ -18,19 +18,24 @@ from agymolden.zmatrix import ZAtom
 from .dialog_basis import SmartBasisDialog
 from .generator import BrorsenInputGenerator, BrorsenStage
 from .schema import (
+    CHOLESKY_THRESHOLDS,
     COORD_UNITS,
     DFT_FUNCTIONALS,
     ELECTRONIC_BASES,
     EPC_FUNCTIONALS,
+    HF_REFERENCES,
     INTEGRAL_MODES,
     METHODS,
     OPT_ENGINES,
+    OPT_HESSIAN_MODES,
     PARTICLE_MASSES,
     POSITRON_BASES,
     PROTON_BASES,
     RUN_TYPES,
     SECTORS,
     TS_MODES,
+    ZOPT_CURVATURE_MODES,
+    ZOPT_FALLBACK_MODES,
 )
 
 
@@ -1004,6 +1009,16 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         self.combo_integrals.currentIndexChanged.connect(self._on_bang_changed)
         form.addRow("Integral Engine (!):", self.combo_integrals)
 
+        self.combo_reference = QtWidgets.QComboBox()
+        for code, desc in HF_REFERENCES:
+            self.combo_reference.addItem(f"{code} — {desc}", code)
+        self.combo_reference.setToolTip(
+            "HF reference for ELECTRONIC stages (! RHF / ! UHF).\n"
+            "UHF on a singlet runs broken-symmetry UHF (45° HOMO/LUMO mix + stability)."
+        )
+        self.combo_reference.currentIndexChanged.connect(self._on_bang_changed)
+        form.addRow("HF Reference (!):", self.combo_reference)
+
         self.combo_coords_unit = QtWidgets.QComboBox()
         for code, desc in COORD_UNITS:
             self.combo_coords_unit.addItem(f"{code} — {desc}", code)
@@ -1434,6 +1449,16 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         self.combo_aux_conditioning.currentTextChanged.connect(self._on_field_changed)
         form.addRow("Aux Conditioning (%aux_conditioning):", self.combo_aux_conditioning)
 
+        self.combo_cholesky = QtWidgets.QComboBox()
+        self.combo_cholesky.setEditable(True)
+        self.combo_cholesky.addItems(CHOLESKY_THRESHOLDS)
+        self.combo_cholesky.setToolTip(
+            "v04.11+: Pivoted Cholesky threshold in Ha (0, 1e-3] or 'off'.\n"
+            "Two-positron CONV CCSD/CCSD(T) SP_ENERGY or %conv_check."
+        )
+        self.combo_cholesky.currentTextChanged.connect(self._on_field_changed)
+        form.addRow("Cholesky (%cholesky):", self.combo_cholesky)
+
         self.txt_df_mem_cap = QtWidgets.QLineEdit()
         self.txt_df_mem_cap.setPlaceholderText(
             "e.g. 70 (GB; default 32, recommended 70 for triplet-pair)"
@@ -1518,6 +1543,15 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         self.spin_max_cycles.valueChanged.connect(self._on_field_changed)
         form.addRow("Max Cycles (%opt_max_cycles):", self.spin_max_cycles)
 
+        self.combo_opt_hessian = QtWidgets.QComboBox()
+        self.combo_opt_hessian.setEditable(True)
+        self.combo_opt_hessian.addItems(OPT_HESSIAN_MODES)
+        self.combo_opt_hessian.setToolTip(
+            "v04.11+: Starting Hessian for geomeTRIC OPT (never, first, each, previous, stride:N, file:path)."
+        )
+        self.combo_opt_hessian.currentTextChanged.connect(self._on_field_changed)
+        form.addRow("Start Hessian (%opt_hessian):", self.combo_opt_hessian)
+
         self.combo_ts_mode = QtWidgets.QComboBox()
         for mode, desc in TS_MODES:
             self.combo_ts_mode.addItem(f"{mode} — {desc}", mode)
@@ -1543,6 +1577,28 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         self.txt_zopt_etol = QtWidgets.QLineEdit("1e-6")
         self.txt_zopt_etol.textChanged.connect(self._on_field_changed)
         zlayout.addRow("Energy Tol (Ha):", self.txt_zopt_etol)
+
+        self.combo_zopt_curvature = QtWidgets.QComboBox()
+        self.combo_zopt_curvature.setEditable(True)
+        self.combo_zopt_curvature.addItems(ZOPT_CURVATURE_MODES)
+        self.combo_zopt_curvature.setToolTip(
+            "v04.11+: Seed first ZOPT model with curvature from 'previous' ZOPT stage or 'file:<path>'."
+        )
+        self.combo_zopt_curvature.currentTextChanged.connect(self._on_field_changed)
+        zlayout.addRow("Curvature Seed (%zopt_curvature):", self.combo_zopt_curvature)
+
+        self.chk_zopt_watch = QtWidgets.QCheckBox("Watch for stuck / structure-changing branch (%zopt_watch)")
+        self.chk_zopt_watch.setChecked(True)
+        self.chk_zopt_watch.toggled.connect(self._on_field_changed)
+        zlayout.addRow("", self.chk_zopt_watch)
+
+        self.combo_zopt_fallback = QtWidgets.QComboBox()
+        self.combo_zopt_fallback.addItems(ZOPT_FALLBACK_MODES)
+        self.combo_zopt_fallback.setToolTip(
+            "v04.11+: Fallback if ZOPT detects a structure change (none | geometric)."
+        )
+        self.combo_zopt_fallback.currentIndexChanged.connect(self._on_field_changed)
+        zlayout.addRow("Fallback (%zopt_fallback):", self.combo_zopt_fallback)
 
         form.addRow(self.grp_zopt)
 
@@ -1712,6 +1768,7 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         self._set_combo_by_data(self.combo_method, st.method)
         self._set_combo_by_data(self.combo_sector, st.sector)
         self._set_combo_by_data(self.combo_integrals, st.integrals)
+        self._set_combo_by_data(self.combo_reference, getattr(st, "reference", "auto"))
         self._set_combo_by_data(self.combo_coords_unit, st.coords_unit)
 
         self.spin_charge.setValue(st.charge)
@@ -1738,6 +1795,7 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         self.spin_npos.setValue(st.n_pos)
         self.combo_pos_basis.setEditText(st.pos_basis)
         self.combo_aux_conditioning.setEditText(getattr(st, "aux_conditioning", ""))
+        self.combo_cholesky.setEditText(getattr(st, "cholesky", "off"))
         self.txt_df_mem_cap.setText(getattr(st, "df_mem_cap", ""))
         self.txt_psx_set.setText(st.psx_set)
         self.txt_pos_atom.setText(st.pos_atom)
@@ -1755,10 +1813,14 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         # Opt & TS
         self._set_combo_by_data(self.combo_opt_engine, st.opt_engine)
         self.spin_max_cycles.setValue(st.opt_max_cycles)
+        self.combo_opt_hessian.setEditText(getattr(st, "opt_hessian", "never"))
         self._set_combo_by_data(self.combo_ts_mode, st.ts_mode)
         self.combo_irc_dir.setCurrentText(st.irc_direction)
         self.spin_zopt_evals.setValue(st.zopt_max_evals)
         self.txt_zopt_etol.setText(str(st.zopt_etol))
+        self.combo_zopt_curvature.setEditText(getattr(st, "zopt_curvature", "none"))
+        self.chk_zopt_watch.setChecked(getattr(st, "zopt_watch", True))
+        self.combo_zopt_fallback.setCurrentText(getattr(st, "zopt_fallback", "none"))
 
         # Constraints, Pinnings & Equivalences
         pin_vals = getattr(st, "pinnings", []) or []
@@ -1789,6 +1851,7 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         st.method = self.combo_method.currentData() or "HF"
         st.sector = self.combo_sector.currentData() or "ELECTRONIC"
         st.integrals = self.combo_integrals.currentData() or "DF"
+        st.reference = self.combo_reference.currentData() or "auto"
         st.coords_unit = self.combo_coords_unit.currentData() or "Angs"
 
         st.charge = self.spin_charge.value()
@@ -1818,6 +1881,7 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         st.n_pos = self.spin_npos.value()
         st.pos_basis = self.combo_pos_basis.currentText().strip()
         st.aux_conditioning = self.combo_aux_conditioning.currentText().strip()
+        st.cholesky = self.combo_cholesky.currentText().strip() or "off"
         st.df_mem_cap = self.txt_df_mem_cap.text().strip()
         st.psx_set = self.txt_psx_set.text().strip()
         st.pos_atom = self.txt_pos_atom.text().strip()
@@ -1837,9 +1901,13 @@ class BrorsenInputBuilderDialog(QtWidgets.QDialog):
         # Opt & TS
         st.opt_engine = self.combo_opt_engine.currentData() or "GEOMETRIC"
         st.opt_max_cycles = self.spin_max_cycles.value()
+        st.opt_hessian = self.combo_opt_hessian.currentText().strip() or "never"
         st.ts_mode = self.combo_ts_mode.currentData() or "ts"
         st.irc_direction = self.combo_irc_dir.currentText()
         st.zopt_max_evals = self.spin_zopt_evals.value()
+        st.zopt_curvature = self.combo_zopt_curvature.currentText().strip() or "none"
+        st.zopt_watch = self.chk_zopt_watch.isChecked()
+        st.zopt_fallback = self.combo_zopt_fallback.currentText().strip() or "none"
         try:
             st.zopt_etol = float(self.txt_zopt_etol.text())
         except ValueError:

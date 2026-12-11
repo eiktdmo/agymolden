@@ -193,7 +193,10 @@ class QMCalculationDialog(QtWidgets.QDialog):
             )
         self._restore_last_calc_settings()
         self._update_route_ui()
-        self._update_preview()
+        if getattr(self, "_loaded_input_text", None) and self.combo_qm_code.currentText() == getattr(self, "_loaded_input_code", None):
+            self.text_preview.setPlainText(self._loaded_input_text)
+        else:
+            self._update_preview()
 
     def minimumSizeHint(self) -> QtCore.QSize:
         s = super().minimumSizeHint()
@@ -281,7 +284,7 @@ class QMCalculationDialog(QtWidgets.QDialog):
 
         self.combo_dispersion = QtWidgets.QComboBox()
         self.combo_dispersion.addItems(["None", "D3Zero", "D3BJ", "D4"])
-        self.combo_dispersion.setCurrentText("D3BJ")
+        self.combo_dispersion.setCurrentText("None")
         self.combo_dispersion.currentTextChanged.connect(self._update_preview)
         t1_layout.addRow("Empirical Dispersion:", self.combo_dispersion)
 
@@ -551,6 +554,14 @@ class QMCalculationDialog(QtWidgets.QDialog):
         btn_copy.clicked.connect(self._on_copy_clipboard)
         btn_row1.addWidget(btn_copy)
 
+        self.btn_load_input = QtWidgets.QPushButton("📂 Load Input...")
+        self.btn_load_input.setMinimumHeight(28)
+        self.btn_load_input.setToolTip(
+            "Load an existing QM input file into the Generated Input File Preview to edit or run"
+        )
+        self.btn_load_input.clicked.connect(self._on_load_input_file)
+        btn_row1.addWidget(self.btn_load_input)
+
         btn_save = QtWidgets.QPushButton("💾 Save Input File...")
         btn_save.setMinimumHeight(28)
         btn_save.setStyleSheet(
@@ -790,7 +801,10 @@ class QMCalculationDialog(QtWidgets.QDialog):
             if hasattr(self, "spin_mem") and self.spin_mem.value() < 2:
                 self.spin_mem.setValue(2)
         self._update_route_ui()
-        self._update_preview()
+        if getattr(self, "_loaded_input_text", None) and self.combo_qm_code.currentText() == getattr(self, "_loaded_input_code", None):
+            self.text_preview.setPlainText(self._loaded_input_text)
+        else:
+            self._update_preview()
 
     def _on_browse_basis(self):
         from .brorsen_builder.dialog_basis import SmartBasisDialog
@@ -1069,6 +1083,10 @@ class QMCalculationDialog(QtWidgets.QDialog):
             content = generator.generate_input(
                 self.symbols, self.coords, params, self.zatoms, self.variables
             )
+            comment_prefix = "!" if "gaussian" in qm_name.lower() else "#"
+            marker = f"{comment_prefix} agymol-qm-code: {qm_name}\n"
+            if not content.lstrip().startswith(marker.strip()):
+                content = marker + content
             if "orca" in qm_name.lower() and hasattr(self, "chk_orca_mo_cubes"):
                 plot_lines = []
                 if self.chk_orca_mo_cubes.isChecked():
@@ -1192,6 +1210,242 @@ class QMCalculationDialog(QtWidgets.QDialog):
                 s.endGroup()
         except Exception:
             pass
+
+    @staticmethod
+    def _detect_qm_input_metadata(content: str, path: str = "") -> Dict[str, object]:
+        """Auto-detect QM package and key variables from a loaded input file."""
+        import re
+
+        meta: Dict[str, object] = {}
+        low = content.lower()
+        ext = os.path.splitext(path)[1].lower() if path else ""
+
+        # 1. Detect QM code (check explicit agymol marker first)
+        m_tag = re.search(r"^\s*[#!]\s*agymol-qm-code:\s*(.+)$", content, re.I | re.M)
+        if m_tag:
+            meta["code"] = m_tag.group(1).strip()
+        elif any(
+            kw in low
+            for kw in (
+                "%n_pos",
+                "%pos_basis",
+                "%pos_mult",
+                "%opt_engine",
+                "%zopt_",
+                "%cholesky",
+                "%conv_check",
+                "%aux_conditioning",
+            )
+        ) or re.search(r"^\s*!.*\b(positron|proton|electronic)\b", content, re.I | re.M):
+            meta["code"] = "newBRORSEN (Positron / NEO)"
+        elif ext == ".py" or "from pyscf import" in low or "gto.m(" in low:
+            meta["code"] = "PySCF (Python Script)"
+        elif "$molecule" in low and "$rem" in low:
+            meta["code"] = "Q-Chem"
+        elif "molecule {" in low and "set {" in low:
+            meta["code"] = "Psi4"
+        elif "system_description" in low or ("tasks" in low and "geometry" in low):
+            meta["code"] = "openLOWDIN (APMO)"
+        elif "$gfn" in low or "$chrg" in low or ext == ".xtb":
+            meta["code"] = "xTB (Tight-Binding)"
+        elif "* xyz" in low or "* int" in low or "%pal" in low or "%maxcore" in low or re.search(
+            r"^\s*!", content, re.M
+        ):
+            meta["code"] = "ORCA (5.x/6.x)"
+        elif re.search(r"^\s*%(nprocshared|mem=|chk=)", content, re.I | re.M) or re.search(
+            r"^\s*#p?\s+\S+/\S+", content, re.I | re.M
+        ):
+            meta["code"] = "Gaussian (09/16)"
+
+        # 2. Extract common variables
+        if meta.get("code") == "newBRORSEN (Positron / NEO)":
+            m_chg = re.search(r"^\s*%charge\s+(-?\d+)", content, re.I | re.M)
+            if m_chg:
+                meta["charge"] = int(m_chg.group(1))
+            m_mult = re.search(r"^\s*%mult\s+(\d+)", content, re.I | re.M)
+            if m_mult:
+                meta["mult"] = int(m_mult.group(1))
+            m_np = re.search(r"^\s*%nprocs\s+(\d+)", content, re.I | re.M)
+            if m_np:
+                meta["nprocs"] = int(m_np.group(1))
+            m_mem = re.search(r"^\s*%memory\s+(\d+)\s*(gb|mb)?", content, re.I | re.M)
+            if m_mem:
+                val = int(m_mem.group(1))
+                unit = (m_mem.group(2) or "mb").lower()
+                meta["memory_gb"] = val if unit == "gb" else max(1, val // 1000)
+            m_bas = re.search(r"^\s*%basis\s+(\S+)", content, re.I | re.M)
+            if m_bas:
+                meta["basis"] = m_bas.group(1)
+            m_xc = re.search(r"^\s*%xc\s+(\S+)", content, re.I | re.M)
+            m_bang = re.search(r"^\s*!(.+)$", content, re.M)
+            if m_bang:
+                b_up = m_bang.group(1).upper()
+                if "OPT" in b_up:
+                    meta["job_type"] = "Optimization (Opt)"
+                elif "FREQ" in b_up:
+                    meta["job_type"] = "Frequencies (Freq)"
+                elif "TS" in b_up:
+                    meta["job_type"] = "Transition State (TS)"
+                elif "SP_ENERGY" in b_up:
+                    meta["job_type"] = "Single Point Energy (SP)"
+                for meth in ("CCSD(T)", "CCSD", "MP2", "UHF", "RHF", "HF"):
+                    if re.search(rf"(?<!\w){re.escape(meth)}(?!\w)", b_up):
+                        meta["method"] = meth
+                        break
+            if m_xc:
+                meta["method"] = m_xc.group(1).upper()
+        elif meta.get("code") == "ORCA (5.x/6.x)":
+            m_xyz = re.search(r"^\s*\*\s*(?:xyz|int)\s+(-?\d+)\s+(\d+)", content, re.I | re.M)
+            if m_xyz:
+                meta["charge"] = int(m_xyz.group(1))
+                meta["mult"] = int(m_xyz.group(2))
+            m_np = re.search(r"nprocs\s+(\d+)", content, re.I)
+            if m_np:
+                meta["nprocs"] = int(m_np.group(1))
+            m_mem = re.search(r"^\s*%maxcore\s+(\d+)", content, re.I | re.M)
+            if m_mem:
+                meta["memory_gb"] = max(1, int(m_mem.group(1)) // 1000)
+            m_bang = re.search(r"^\s*!(.+)$", content, re.M)
+            if m_bang:
+                b_str = m_bang.group(1)
+                b_up = b_str.upper()
+                if "OPT" in b_up and "FREQ" in b_up:
+                    meta["job_type"] = "Opt + Freq"
+                elif "OPT" in b_up:
+                    meta["job_type"] = "Optimization (Opt)"
+                elif "FREQ" in b_up or "NUMFREQ" in b_up:
+                    meta["job_type"] = "Frequencies (Freq)"
+                elif "SP" in b_up.split():
+                    meta["job_type"] = "Single Point Energy (SP)"
+                if "D3BJ" in b_up:
+                    meta["dispersion"] = "D3BJ"
+                elif "D3ZERO" in b_up:
+                    meta["dispersion"] = "D3Zero"
+                elif "D4" in b_up:
+                    meta["dispersion"] = "D4"
+                for meth in ("CCSD(T)", "CCSD", "MP2", "B3LYP", "PBE0", "PBE", "TPSS", "M06-2X", "M062X", "WB97X-D3", "WB97X-D", "CAM-B3LYP", "HF"):
+                    if re.search(rf"(?<!\w){re.escape(meth)}(?!\w)", b_up):
+                        meta["method"] = meth
+                        break
+                for bas in ("def2-QZVP", "def2-TZVPP", "def2-TZVP", "def2-SVP", "aug-cc-pVTZ", "aug-cc-pVDZ", "cc-pVTZ", "cc-pVDZ", "6-311++G**", "6-311G*", "6-31G**", "6-31G*", "6-31G", "3-21G", "STO-3G"):
+                    if re.search(rf"\b{re.escape(bas)}\b", b_str, re.I):
+                        meta["basis"] = bas
+                        break
+        elif meta.get("code") == "Gaussian (09/16)":
+            m_np = re.search(r"^\s*%nprocshared\s*=\s*(\d+)", content, re.I | re.M)
+            if m_np:
+                meta["nprocs"] = int(m_np.group(1))
+            m_mem = re.search(r"^\s*%mem\s*=\s*(\d+)\s*(gb|mb)", content, re.I | re.M)
+            if m_mem:
+                val = int(m_mem.group(1))
+                meta["memory_gb"] = val if m_mem.group(2).lower() == "gb" else max(1, val // 1000)
+            m_route = re.search(r"^\s*#p?\s+(.+)$", content, re.I | re.M)
+            if m_route:
+                r_str = m_route.group(1)
+                r_up = r_str.upper()
+                if "OPT" in r_up and "FREQ" in r_up:
+                    meta["job_type"] = "Opt + Freq"
+                elif "OPT" in r_up:
+                    meta["job_type"] = "Optimization (Opt)"
+                elif "FREQ" in r_up:
+                    meta["job_type"] = "Frequencies (Freq)"
+                if "GD3BJ" in r_up:
+                    meta["dispersion"] = "D3BJ"
+                elif "GD3" in r_up:
+                    meta["dispersion"] = "D3Zero"
+                m_mb = re.search(r"\b([A-Za-z0-9\-]+)\s*/\s*([A-Za-z0-9\-\+\*\(\)]+)", r_str)
+                if m_mb:
+                    meta["method"] = m_mb.group(1)
+                    meta["basis"] = m_mb.group(2)
+            m_cm = re.search(r"\n\s*\n[^\n]*\n\s*\n\s*(-?\d+)\s+(\d+)\s*\n", content)
+            if m_cm:
+                meta["charge"] = int(m_cm.group(1))
+                meta["mult"] = int(m_cm.group(2))
+
+        return meta
+
+    def _on_load_input_file(self):
+        """Load an existing QM input file into the Generated Input File Preview for editing or running."""
+        start_dir = os.path.dirname(getattr(self, "_loaded_input_path", "") or "") or os.getcwd()
+        path, _ = QtWidgets.QFileDialog.getOpenFileName(
+            self,
+            "Load QM Input File",
+            start_dir,
+            "QM Input Files (*.inp *.com *.gjf *.in *.qcin *.py *.txt);;All Files (*)",
+        )
+        if not path:
+            return
+        try:
+            with open(path, "r", encoding="utf-8", errors="replace") as f:
+                content = f.read()
+        except OSError as exc:
+            QtWidgets.QMessageBox.critical(self, "Load Error", f"Could not read {path}:\n{exc}")
+            return
+        self._loaded_input_path = path
+        self._loaded_input_text = content
+
+        # Extract Cartesian coordinates from loaded input so switching QM packages keeps the geometry
+        import re
+        m_xyz_blk = re.search(r"^\s*\*\s*xyz\s+-?\d+\s+\d+\s*\n(.*?)^\s*\*", content, re.I | re.M | re.S)
+        if m_xyz_blk:
+            syms, crds = [], []
+            for line in m_xyz_blk.group(1).splitlines():
+                parts = line.split()
+                if len(parts) >= 4:
+                    try:
+                        crds.append([float(parts[1]), float(parts[2]), float(parts[3])])
+                        syms.append(parts[0])
+                    except ValueError:
+                        pass
+            if syms:
+                self.symbols = syms
+                self.coords = np.array(crds, dtype=float)
+
+        meta = self._detect_qm_input_metadata(content, path)
+        self._loaded_input_code = meta.get("code")
+        if "code" in meta:
+            idx = self.combo_qm_code.findText(meta["code"])
+            if idx >= 0:
+                self.combo_qm_code.setCurrentIndex(idx)
+
+        widgets_to_block = [
+            self.combo_job_type,
+            self.combo_method,
+            self.combo_basis,
+            self.combo_dispersion,
+            self.spin_charge,
+            self.spin_mult,
+            self.spin_procs,
+            self.spin_mem,
+        ]
+        for w in widgets_to_block:
+            w.blockSignals(True)
+        try:
+            if "job_type" in meta:
+                idx = self.combo_job_type.findText(meta["job_type"], QtCore.Qt.MatchFlag.MatchContains)
+                if idx >= 0:
+                    self.combo_job_type.setCurrentIndex(idx)
+            if "method" in meta:
+                self.combo_method.setCurrentText(meta["method"])
+            if "basis" in meta:
+                self.combo_basis.setCurrentText(meta["basis"])
+            if "dispersion" in meta:
+                self.combo_dispersion.setCurrentText(meta["dispersion"])
+            else:
+                self.combo_dispersion.setCurrentText("None")
+            if "charge" in meta:
+                self.spin_charge.setValue(meta["charge"])
+            if "mult" in meta:
+                self.spin_mult.setValue(meta["mult"])
+            if "nprocs" in meta:
+                self.spin_procs.setValue(meta["nprocs"])
+            if "memory_gb" in meta:
+                self.spin_mem.setValue(meta["memory_gb"])
+        finally:
+            for w in widgets_to_block:
+                w.blockSignals(False)
+
+        self.text_preview.setPlainText(content)
 
     def _on_save_file(self):
         qm_name = self.combo_qm_code.currentText()

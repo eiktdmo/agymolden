@@ -64,6 +64,7 @@ class BrorsenStage:
         # Optimization & TS options
         self.opt_engine: str = "GEOMETRIC"
         self.opt_max_cycles: int = 50
+        self.opt_hessian: str = "never"
         self.ts_mode: str = "ts"
         self.irc_direction: str = "both"
         self.neb_product: str = ""
@@ -80,6 +81,13 @@ class BrorsenStage:
         self.zopt_gradient_every: int = 0
         self.zopt_final_gradient: bool = False
         self.zopt_restart: bool = True
+        self.zopt_curvature: str = "none"
+        self.zopt_watch: bool = True
+        self.zopt_fallback: str = "none"
+
+        # v04.11+ HF reference & Cholesky
+        self.reference: str = "auto"
+        self.cholesky: str = "off"
 
         # Properties / Output
         self.cube: bool = False
@@ -126,6 +134,8 @@ class BrorsenStage:
     def build_bang_line(self) -> str:
         """Construct the '! ...' line following newBRORSEN order."""
         tokens = [self.run_type, self.method, self.sector, self.integrals, self.coords_unit]
+        if self.sector == "ELECTRONIC" and getattr(self, "reference", "auto").upper() in ("RHF", "UHF"):
+            tokens.append(self.reference.upper())
         return "! " + " ".join(tokens)
 
     def generate_directives(self, final_opt: bool = False) -> List[str]:
@@ -163,6 +173,9 @@ class BrorsenStage:
                 lines.append(f"%pos_mass {self.pos_mass}")
             if self.quantum_site:
                 lines.append(f"%quantum_site {self.quantum_site}")
+            cholesky = getattr(self, "cholesky", "off").strip()
+            if cholesky and cholesky.lower() != "off":
+                lines.append(f"%cholesky {cholesky}")
         elif self.sector == "PROTON":
             lines.append(f"%basis {self.basis}")
             lines.append(f"%nuc_basis {self.nuc_basis}")
@@ -180,6 +193,9 @@ class BrorsenStage:
         if self.run_type == "OPT":
             lines.append(f"%opt_engine {self.opt_engine.lower()}")
             lines.append(f"%opt_max_cycles {self.opt_max_cycles}")
+            opt_hess = getattr(self, "opt_hessian", "never").strip()
+            if opt_hess and opt_hess.lower() != "never" and self.opt_engine.upper() == "GEOMETRIC":
+                lines.append(f"%opt_hessian {opt_hess}")
             if final_opt and self.conv_check:
                 lines.append("%conv_check true")
             if self.opt_engine.upper() == "ZOPT":
@@ -187,6 +203,14 @@ class BrorsenStage:
                 lines.append(f"%zopt_etol {self.zopt_etol}")
                 lines.append(f"%zopt_step_bond {self.zopt_step_bond}")
                 lines.append(f"%zopt_step_angle {self.zopt_step_angle}")
+                zcurv = getattr(self, "zopt_curvature", "none").strip()
+                if zcurv and zcurv.lower() != "none":
+                    lines.append(f"%zopt_curvature {zcurv}")
+                if not getattr(self, "zopt_watch", True):
+                    lines.append("%zopt_watch false")
+                zfb = getattr(self, "zopt_fallback", "none").strip()
+                if zfb and zfb.lower() != "none":
+                    lines.append(f"%zopt_fallback {zfb}")
 
             # Optimization Constraints, Pinnings & Equivalences
             if self.pinnings:
@@ -415,6 +439,8 @@ class BrorsenInputGenerator:
                                 if c.upper() == up:
                                     st.coords_unit = c
                                     break
+                        elif up in ("RHF", "UHF"):
+                            st.reference = up
                         else:
                             for m in method_codes:
                                 if m.upper() == up or m.replace("(T)", "(t)").upper() == up:
@@ -488,6 +514,18 @@ class BrorsenInputGenerator:
                         st.epc = v
                     elif k == "opt_engine":
                         st.opt_engine = v.upper()
+                    elif k == "opt_hessian":
+                        st.opt_hessian = v
+                    elif k == "zopt_curvature":
+                        st.zopt_curvature = v
+                    elif k == "zopt_watch":
+                        st.zopt_watch = v.lower() in ("true", "1", "yes", "on")
+                    elif k == "zopt_fallback":
+                        st.zopt_fallback = v.lower()
+                    elif k == "reference":
+                        st.reference = v.upper() if v.upper() in ("RHF", "UHF") else "auto"
+                    elif k == "cholesky":
+                        st.cholesky = v
                     elif k == "opt_max_cycles":
                         try:
                             st.opt_max_cycles = int(v)

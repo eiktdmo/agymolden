@@ -108,6 +108,39 @@ EPC_FUNCTIONALS = ["none", "17-1", "17-2", "18-1", "18-2"]
 
 PARTICLE_MASSES = ["positron", "antimuon", "proton", "deuteron", "triton", "muonic_helium"]
 
+HF_REFERENCES = [
+    ("auto", "Auto (RHF for singlet, UHF otherwise)"),
+    ("RHF", "RHF (Restricted Hartree-Fock)"),
+    ("UHF", "UHF (Unrestricted / Broken-Symmetry for singlet)"),
+]
+
+OPT_HESSIAN_MODES = [
+    "never",
+    "first",
+    "each",
+    "previous",
+    "stride:5",
+    "file:",
+]
+
+ZOPT_CURVATURE_MODES = [
+    "none",
+    "previous",
+    "file:",
+]
+
+ZOPT_FALLBACK_MODES = [
+    "none",
+    "geometric",
+]
+
+CHOLESKY_THRESHOLDS = [
+    "off",
+    "1e-6",
+    "1e-8",
+    "1e-10",
+]
+
 # Dependency graph: child_option -> (parent_option, set_of_allowed_values_or_None_for_any_set)
 OPTION_DEPENDENCIES: Dict[str, Tuple[str, Optional[Set[str]]]] = {
     "irc_direction": ("ts_mode", {"irc"}),
@@ -123,6 +156,9 @@ OPTION_DEPENDENCIES: Dict[str, Tuple[str, Optional[Set[str]]]] = {
     "zopt_gradient_every": ("opt_engine", {"zopt", "ZOPT"}),
     "zopt_final_gradient": ("opt_engine", {"zopt", "ZOPT"}),
     "zopt_restart": ("opt_engine", {"zopt", "ZOPT"}),
+    "zopt_curvature": ("opt_engine", {"zopt", "ZOPT"}),
+    "zopt_watch": ("opt_engine", {"zopt", "ZOPT"}),
+    "zopt_fallback": ("opt_engine", {"zopt", "ZOPT"}),
     "scan_fit": ("scan", None),
     "scan_print": ("scan", None),
     "cube_points": ("cube", {"true", "True", True}),

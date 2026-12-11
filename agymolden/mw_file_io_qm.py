@@ -53,15 +53,8 @@ class FileIOQMAndTrajectoryMixin:
 
     def _on_open_qm_dialog(self, auto_enable_scan: bool = False, target_code: Optional[str] = None):
         """Open the multi-package QM calculation setup dialog (Gaussian, ORCA, PySCF, openLOWDIN, xTB)."""
-        if len(self.zatoms) == 0:
-            QtWidgets.QMessageBox.information(
-                self,
-                "QM Calculation Setup",
-                "Please build or load a molecule before setting up a QM calculation.",
-            )
-            return
-
         symbols = [a.symbol for a in self.zatoms]
+        coords = self.coords if len(symbols) > 0 else np.zeros((0, 3))
         frozen = sorted(list(getattr(self, "frozen_atoms", set())))
         sel = [i for i in getattr(self.viewer, "multi_selected", []) if 0 <= i < len(symbols)]
         if not sel:
@@ -79,13 +72,25 @@ class FileIOQMAndTrajectoryMixin:
         dlg = QMCalculationDialog(
             self,
             symbols=symbols,
-            coords=self.coords,
+            coords=coords,
             zatoms=self.zatoms,
             variables=self.variables,
             frozen_atoms=frozen,
             selected_atoms=sel,
             auto_enable_scan=bool(auto_enable_scan),
         )
+        last_input = getattr(self, "_last_opened_file_path", None)
+        if (
+            last_input
+            and os.path.isfile(last_input)
+            and last_input.lower().endswith((".inp", ".in", ".gjf", ".com", ".lowdin", ".py"))
+        ):
+            try:
+                with open(last_input, "r", encoding="utf-8", errors="replace") as f:
+                    dlg.text_preview.setPlainText(f.read())
+                dlg._loaded_input_path = last_input
+            except OSError:
+                pass
         if target_code:
             for i in range(dlg.combo_qm_code.count()):
                 if target_code.lower() in dlg.combo_qm_code.itemText(i).lower():
@@ -101,21 +106,14 @@ class FileIOQMAndTrajectoryMixin:
 
     def _on_open_brorsen_dialog(self):
         """Open the newBRORSEN Input Builder dialog (Positrons, NEO, and CCSD(T))."""
-        if len(self.zatoms) == 0:
-            QtWidgets.QMessageBox.information(
-                self,
-                "newBRORSEN Input Builder",
-                "Please build or load a molecule before setting up a newBRORSEN calculation.",
-            )
-            return
-
-        symbols = [a.symbol for a in self.zatoms]
+        symbols = [a.symbol for a in self.zatoms] if self.zatoms else []
+        coords = self.coords if self.zatoms else np.zeros((0, 3), dtype=float)
         dlg = BrorsenInputBuilderDialog(
             self,
             symbols=symbols,
-            coords=self.coords,
-            zatoms=self.zatoms,
-            variables=self.variables,
+            coords=coords,
+            zatoms=self.zatoms or [],
+            variables=self.variables or {},
         )
         dlg.setModal(False)
         dlg.setAttribute(QtCore.Qt.WidgetAttribute.WA_DeleteOnClose, True)
