@@ -7,11 +7,7 @@ Interactive identification of Hydrogen bonding, van der Waals interactions, and 
 import os
 from typing import Optional
 
-import matplotlib
 import numpy as np
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
-from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as NavigationToolbar
-from matplotlib.figure import Figure
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .workers import run_in_background
@@ -64,6 +60,10 @@ class NCIRdgPlotDialog(QtWidgets.QDialog):
         layout.addLayout(ctrl_row)
 
         # Matplotlib Canvas
+        from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
+        from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as NavigationToolbar
+        from matplotlib.figure import Figure
+
         self.figure = Figure(figsize=(7, 5), dpi=100)
         self.canvas = FigureCanvas(self.figure)
         self.toolbar = NavigationToolbar(self.canvas, self)
@@ -213,6 +213,8 @@ class NCIRdgPlotDialog(QtWidgets.QDialog):
         y = rdg[mask]
 
         # Color mapping: Blue (attractive H-bonds) -> Green (vdW) -> Red (steric strain)
+        import matplotlib
+
         norm_val = np.clip((x - (-0.03)) / 0.06, 0.0, 1.0)
         cmap = matplotlib.colormaps.get("bwr_r", matplotlib.colormaps["coolwarm"])
         colors = cmap(norm_val)

@@ -16,11 +16,7 @@ import logging
 import os
 from typing import Dict, List, Optional
 
-import matplotlib
 import numpy as np
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
-from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as NavigationToolbar
-from matplotlib.figure import Figure
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .nmr_engine import (
@@ -58,14 +54,28 @@ class NMRDialog(QtWidgets.QDialog):
             self._load_from_log_path(self.log_path)
 
         self._init_ui()
+        self._auto_select_nucleus_from_shieldings()
         self._populate_standards()
         self._update_all()
 
+    def _auto_select_nucleus_from_shieldings(self):
+        if not self.shieldings:
+            return
+        present = {str(s.get("symbol", "")).strip() for s in self.shieldings}
+        for sym, nuc in (("H", "1H"), ("C", "13C"), ("F", "19F"), ("P", "31P")):
+            if sym in present:
+                idx = self.cbo_nucleus.findText(nuc)
+                if idx >= 0:
+                    self.cbo_nucleus.blockSignals(True)
+                    self.cbo_nucleus.setCurrentIndex(idx)
+                    self.cbo_nucleus.blockSignals(False)
+                break
+
     def _load_from_log_path(self, path: str):
         try:
-            from .qm_log_parser import parse_qm_log
+            from .qm_log_parser import parse_qm_logfile
 
-            res = parse_qm_log(path)
+            res = parse_qm_logfile(path)
             if res.nmr_shieldings:
                 self.shieldings = res.nmr_shieldings
         except Exception:
@@ -104,7 +114,9 @@ class NMRDialog(QtWidgets.QDialog):
         left_layout.addWidget(hdr_frame)
 
         # File load button
-        btn_load = QtWidgets.QPushButton("📂 Load QM Log (ORCA / Gaussian)...")
+        btn_load = QtWidgets.QPushButton(
+            "📂 Load QM Log (ORCA / Gaussian / Q-Chem / NWChem / QE / VASP / ADF)..."
+        )
         btn_load.setStyleSheet(
             "background-color: #0284c7; color: white; font-weight: bold; padding: 5px;"
         )
@@ -173,6 +185,10 @@ class NMRDialog(QtWidgets.QDialog):
         right_panel = QtWidgets.QWidget()
         right_layout = QtWidgets.QVBoxLayout(right_panel)
         right_layout.setContentsMargins(0, 0, 0, 0)
+
+        from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
+        from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as NavigationToolbar
+        from matplotlib.figure import Figure
 
         self.fig = Figure(facecolor="#18181b", tight_layout=True)
         self.canvas = FigureCanvas(self.fig)
@@ -247,19 +263,21 @@ class NMRDialog(QtWidgets.QDialog):
             "QM Output (*.log *.out *.txt);;All Files (*)",
         )
         if path:
-            from .qm_log_parser import parse_qm_log
+            from .qm_log_parser import parse_qm_logfile
 
-            res = parse_qm_log(path)
+            res = parse_qm_logfile(path)
             if not res.nmr_shieldings:
                 QtWidgets.QMessageBox.warning(
                     self,
                     "No NMR Shieldings Found",
                     f"No isotropic shieldings could be parsed from:\n{path}\n"
-                    "Ensure this log was generated from an ORCA EPRNMR / NMR or Gaussian NMR calculation.",
+                    "Ensure this log was generated from ORCA, Gaussian, Q-Chem, NWChem, QE, VASP, or ADF.",
                 )
                 return
             self.shieldings = res.nmr_shieldings
             self.log_path = path
+            self._auto_select_nucleus_from_shieldings()
+            self._populate_standards()
             self._update_all()
 
     def _update_all(self):

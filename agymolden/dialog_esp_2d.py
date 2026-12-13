@@ -12,11 +12,7 @@ import math
 import os
 from typing import List, Optional, Tuple
 
-import matplotlib
 import numpy as np
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
-from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as NavigationToolbar
-from matplotlib.figure import Figure
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .volumetric import ANGSTROM_TO_BOHR, BOHR_TO_ANGSTROM, VolumetricData
@@ -301,6 +297,10 @@ class ESP2DContourDialog(QtWidgets.QDialog):
         plot_widget = QtWidgets.QWidget()
         plot_layout = QtWidgets.QVBoxLayout(plot_widget)
         plot_layout.setContentsMargins(0, 0, 0, 0)
+
+        from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
+        from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as NavigationToolbar
+        from matplotlib.figure import Figure
 
         self.figure = Figure(figsize=(7, 6), dpi=100)
         is_white = (

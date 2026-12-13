@@ -10,6 +10,7 @@ from .coordination import (
     compute_coordination_geometry_indices,
     compute_sterimol_and_cone_angle,
 )
+from .sterics import build_steric_overlay_data
 
 
 class StericDescriptorsDialog(QtWidgets.QDialog):
@@ -22,6 +23,7 @@ class StericDescriptorsDialog(QtWidgets.QDialog):
         coords: Optional[np.ndarray] = None,
         center_idx: int = 0,
         attached_idx: int = 1,
+        viewer=None,
     ):
         super().__init__(parent)
         self.setWindowTitle(
@@ -33,6 +35,7 @@ class StericDescriptorsDialog(QtWidgets.QDialog):
         self.coords = coords if coords is not None else np.empty((0, 3))
         self.center_idx = center_idx
         self.attached_idx = attached_idx
+        self.viewer = viewer if viewer is not None else getattr(parent, "viewer", None)
 
         self._init_ui()
         self._recalc()
@@ -72,7 +75,17 @@ class StericDescriptorsDialog(QtWidgets.QDialog):
         self.chk_h = QtWidgets.QCheckBox("Include Hydrogens in %V_bur")
         self.chk_h.setChecked(True)
         self.chk_h.toggled.connect(self._recalc)
-        ctrl.addWidget(self.chk_h, 1, 2, 1, 2)
+        ctrl.addWidget(self.chk_h, 1, 2)
+
+        self.chk_3d_overlay = QtWidgets.QCheckBox("🌐 3D Steric Map Overlay")
+        self.chk_3d_overlay.setChecked(
+            bool(getattr(self.viewer, "show_steric_overlay", False)) if self.viewer else False
+        )
+        self.chk_3d_overlay.setToolTip(
+            "Display %V_bur sphere wireframe, quadrant sectors, and Tolman cone in the 3D viewport"
+        )
+        self.chk_3d_overlay.toggled.connect(self._on_toggle_3d_overlay)
+        ctrl.addWidget(self.chk_3d_overlay, 1, 3)
         layout.addLayout(ctrl)
 
         self.txt_out = QtWidgets.QTextEdit()
@@ -181,6 +194,26 @@ class StericDescriptorsDialog(QtWidgets.QDialog):
             lines.append("")
 
         self.txt_out.setPlainText("\n".join(lines))
+
+        self._last_overlay_data = build_steric_overlay_data(
+            self.symbols,
+            self.coords,
+            center_idx=c_i,
+            sphere_radius=radius,
+            attached_idx=a_i if (a_i is not None and a_i != c_i) else None,
+            include_hydrogens=inc_h,
+            cone_angle_deg=float(res_sterimol.get("cone_angle_deg", 0.0)) if res_sterimol else 0.0,
+        )
+        if self.viewer is not None and hasattr(self, "chk_3d_overlay") and self.chk_3d_overlay.isChecked():
+            self.viewer.set_steric_overlay(self._last_overlay_data, show=True)
+
+    def _on_toggle_3d_overlay(self, checked: bool):
+        if self.viewer is None:
+            return
+        if checked:
+            self.viewer.set_steric_overlay(getattr(self, "_last_overlay_data", None), show=True)
+        else:
+            self.viewer.set_steric_overlay(None, show=False)
 
     def _copy_results(self):
         QtWidgets.QApplication.clipboard().setText(self.txt_out.toPlainText())

@@ -15,11 +15,7 @@ from __future__ import annotations
 import os
 from typing import Dict, List, Optional
 
-import matplotlib
 import numpy as np
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
-from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as NavigationToolbar
-from matplotlib.figure import Figure
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .microkinetics import (
@@ -186,6 +182,10 @@ class MicrokineticsDialog(QtWidgets.QDialog):
         right_layout.addWidget(self.metrics_banner)
 
         # Canvas & Toolbar
+        from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
+        from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as NavigationToolbar
+        from matplotlib.figure import Figure
+
         self.fig = Figure(facecolor="#18181b", tight_layout=True)
         self.canvas = FigureCanvas(self.fig)
         self.toolbar = NavigationToolbar(self.canvas, right_panel)

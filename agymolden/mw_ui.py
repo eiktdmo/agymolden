@@ -210,6 +210,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
         self.viewer.atom_drag_finished.connect(self._on_atom_drag_finished)
         self.viewer.region_rotation_finished.connect(self._on_region_rotation_finished)
         self.viewer.atom_double_clicked.connect(self._on_atom_double_clicked)
+        self.viewer.atom_middle_clicked.connect(
+            lambda idx: self._delete_atom_or_orbit(idx, "Middle-click deleted")
+        )
         self.viewer.bond_double_clicked.connect(self._on_bond_double_clicked)
         self.viewer.bond_torsion_dragged.connect(self._on_bond_torsion_dragged)
         self.viewer.canvas_double_clicked.connect(self._on_canvas_double_clicked)

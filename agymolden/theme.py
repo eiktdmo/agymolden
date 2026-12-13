@@ -15,6 +15,19 @@ SPIN_DOWN_LIGHT_PATH = os.path.join(RESOURCES_DIR, "spin_down_light.svg").replac
 SPIN_UP_DARK_PATH = os.path.join(RESOURCES_DIR, "spin_up_dark.svg").replace("\\", "/")
 SPIN_DOWN_DARK_PATH = os.path.join(RESOURCES_DIR, "spin_down_dark.svg").replace("\\", "/")
 
+NATIVE_BREEZE_MINIMAL_QSS = """
+QLabel[agyVariant="muted"] {
+    color: palette(placeholder-text);
+    font-size: 11px;
+}
+QSpinBox QLineEdit, QDoubleSpinBox QLineEdit, QComboBox QLineEdit {
+    min-height: 0px;
+}
+QSplitter::handle {
+    background-color: palette(mid);
+}
+"""
+
 DARK_THEME_QSS = (
     """
 QMainWindow, QDialog {
@@ -161,19 +174,28 @@ QGroupBox::title {
     padding: 0 5px;
 }
 QPushButton {
-    background-color: #3b82f6;
-    color: white;
-    border: none;
+    background-color: #292c30;
+    color: #fcfcfc;
+    border: 1px solid #3b4045;
     border-radius: 4px;
-    padding: 6px 10px;
-    font-weight: 600;
+    padding: 5px 10px;
     font-size: 12px;
 }
 QPushButton:hover {
-    background-color: #2563eb;
+    background-color: #31363b;
+    border-color: #3daee9;
 }
 QPushButton:pressed {
-    background-color: #1d4ed8;
+    background-color: #1f2326;
+}
+QPushButton#primaryButton, QPushButton[primary="true"] {
+    background-color: #3daee9;
+    color: #ffffff;
+    border: 1px solid #3daee9;
+    font-weight: 600;
+}
+QPushButton#primaryButton:hover, QPushButton[primary="true"]:hover {
+    background-color: #2980b9;
 }
 QPushButton:disabled {
     background-color: #374151;
@@ -400,6 +422,7 @@ QMenu::item:selected {
 }
 QToolBar {
     background-color: #f1f5f9;
+    color: #1e293b;
     border-bottom: 1px solid #cbd5e1;
     spacing: 6px;
     padding: 4px;
@@ -483,19 +506,28 @@ QGroupBox::title {
     padding: 0 5px;
 }
 QPushButton {
-    background-color: #2563eb;
-    color: white;
-    border: none;
+    background-color: #fcfcfc;
+    color: #232629;
+    border: 1px solid #bdc3c7;
     border-radius: 4px;
-    padding: 6px 10px;
-    font-weight: 600;
+    padding: 5px 10px;
     font-size: 12px;
 }
 QPushButton:hover {
-    background-color: #1d4ed8;
+    background-color: #eff0f1;
+    border-color: #3daee9;
 }
 QPushButton:pressed {
-    background-color: #1e40af;
+    background-color: #e3e5e7;
+}
+QPushButton#primaryButton, QPushButton[primary="true"] {
+    background-color: #3daee9;
+    color: #ffffff;
+    border: 1px solid #3daee9;
+    font-weight: 600;
+}
+QPushButton#primaryButton:hover, QPushButton[primary="true"]:hover {
+    background-color: #2980b9;
 }
 QPushButton:disabled {
     background-color: #e2e8f0;

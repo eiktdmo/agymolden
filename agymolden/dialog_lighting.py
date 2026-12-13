@@ -27,6 +27,20 @@ class LightingStudioDialog(QtWidgets.QDialog):
         group_shading = QtWidgets.QGroupBox("Shading & Silhouette Effects")
         lay_shading = QtWidgets.QVBoxLayout(group_shading)
 
+        self.chk_impostors = QtWidgets.QCheckBox(
+            "⚡ OpenGL 3.3+ Billboard Impostor Spheres & Cylinders (10,000+ atoms)"
+        )
+        self.chk_impostors.setChecked(getattr(self.viewer, "enable_impostors", True))
+        self.chk_impostors.toggled.connect(self._on_impostors_toggled)
+        lay_shading.addWidget(self.chk_impostors)
+
+        self.chk_ssao = QtWidgets.QCheckBox(
+            "🌑 Screen-Space Ambient Occlusion (SSAO Cavity Shading)"
+        )
+        self.chk_ssao.setChecked(getattr(self.viewer, "enable_ssao", True))
+        self.chk_ssao.toggled.connect(self._on_ssao_toggled)
+        lay_shading.addWidget(self.chk_ssao)
+
         self.chk_modern = QtWidgets.QCheckBox("✨ ChimeraX / Avogadro 2 Modern Glossy Shading")
         self.chk_modern.setChecked(getattr(self.viewer, "use_modern_shaders", False))
         self.chk_modern.toggled.connect(self._on_modern_toggled)
@@ -84,6 +98,16 @@ class LightingStudioDialog(QtWidgets.QDialog):
         btn_close.clicked.connect(self.accept)
         btn_box.addWidget(btn_close)
         layout.addLayout(btn_box)
+
+    def _on_impostors_toggled(self, checked: bool):
+        self.viewer.enable_impostors = bool(checked)
+        self.viewer.update()
+        self.settings_changed.emit()
+
+    def _on_ssao_toggled(self, checked: bool):
+        self.viewer.enable_ssao = bool(checked)
+        self.viewer.update()
+        self.settings_changed.emit()
 
     def _on_modern_toggled(self, checked: bool):
         self.viewer.use_modern_shaders = checked

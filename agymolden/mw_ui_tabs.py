@@ -1072,6 +1072,7 @@ class UIInspectorTabsMixin:
         if src is not None and hasattr(dlg, "_pop_ladder"):
             pl = dlg._pop_ladder
             pl._orbitals = list(getattr(src, "_orbitals", []))
+            pl._spin_labels = dict(getattr(src, "_spin_labels", {}))
             pl._homo_idx = getattr(src, "_homo_idx", None)
             pl._selected_idx = getattr(src, "_selected_idx", None)
             pl._show_all = getattr(src, "_show_all", False)

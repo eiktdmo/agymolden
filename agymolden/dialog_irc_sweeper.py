@@ -21,13 +21,6 @@ from PyQt6 import QtCore, QtGui, QtWidgets
 
 log = logging.getLogger(__name__)
 
-import matplotlib
-
-matplotlib.use("QtAgg")
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
-from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as NavigationToolbar
-from matplotlib.figure import Figure
-
 from .irc_sweeper import (
     HARTREE_TO_EV,
     HARTREE_TO_KCAL,
@@ -121,6 +114,13 @@ class IRCReactionSweeperDialog(QtWidgets.QDialog):
             if self.viewer and getattr(self.viewer, "bg_color_mode", "") == "white"
             else "#18181b"
         )
+        import matplotlib
+
+        matplotlib.use("QtAgg")
+        from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
+        from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as NavigationToolbar
+        from matplotlib.figure import Figure
+
         self.fig = Figure(figsize=(8, 4), dpi=100, facecolor=face)
         self.canvas = FigureCanvas(self.fig)
         self.toolbar = NavigationToolbar(self.canvas, self)

@@ -4,13 +4,8 @@ from __future__ import annotations
 
 from typing import List, Optional
 
-import matplotlib
 import numpy as np
 from PyQt6 import QtCore, QtGui, QtWidgets
-
-matplotlib.use("QtAgg")
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
-from matplotlib.figure import Figure
 
 from .mecp_tools import generate_orca_mecp_input, interpolate_mecp_seam
 
@@ -100,6 +95,12 @@ class MECPExplorerDialog(QtWidgets.QDialog):
         layout.addWidget(ctrl_box)
 
         # Plot Canvas
+        import matplotlib
+
+        matplotlib.use("QtAgg")
+        from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
+        from matplotlib.figure import Figure
+
         self.fig = Figure(facecolor="#0f172a")
         self.canvas = FigureCanvas(self.fig)
         self.canvas.setSizePolicy(

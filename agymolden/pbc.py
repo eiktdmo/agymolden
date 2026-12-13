@@ -17,7 +17,6 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
-from scipy.spatial import cKDTree
 
 
 @dataclass
@@ -271,6 +270,8 @@ def replicate_supercell(
     all_coords = np.vstack(rep_coords_list)
 
     if remove_duplicates and len(all_coords) > 1:
+        from scipy.spatial import cKDTree
+
         tree = cKDTree(all_coords)
         pairs = tree.query_pairs(r=duplicate_tol)
         if pairs:

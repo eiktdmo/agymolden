@@ -9,7 +9,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 import numpy as np
 
 _CKDTREE_CLS = None
-_HAS_CKDTREE = importlib.util.find_spec("scipy.spatial") is not None
+_HAS_CKDTREE = importlib.util.find_spec("scipy") is not None
 
 
 def _get_ckdtree():
@@ -210,8 +210,14 @@ def detect_connectivity(
     cov_radii = [get_cov_radius(s) for s in symbols]
 
     if n >= 40:
-        # High-performance spatial indexing (cKDTree or O(N) uniform spatial hash partitioning)
-        ckdtree_cls = _get_ckdtree() if _HAS_CKDTREE else None
+        import sys
+
+        # High-performance spatial indexing (reuse cKDTree if already loaded or n >= 1500; else O(N) hash avoids scipy startup import penalty)
+        ckdtree_cls = (
+            _get_ckdtree()
+            if (_HAS_CKDTREE and ("scipy.spatial" in sys.modules or n >= 1500))
+            else None
+        )
         if ckdtree_cls is not None:
             tree = ckdtree_cls(coords)
             candidate_pairs = tree.query_pairs(r=4.8)
@@ -432,6 +438,7 @@ def add_hydrogens_to_valence(
     user_bonds: Optional[List[Tuple[int, int]]] = None,
     target_atom_indices: Optional[List[int]] = None,
     user_bond_orders: Optional[Dict[Tuple[int, int], int]] = None,
+    strict: bool = False,
 ) -> Tuple[List[str], np.ndarray, int]:
     """
     Complete standard chemical valence by adding hydrogens.
@@ -448,7 +455,7 @@ def add_hydrogens_to_valence(
     if n == 0 or len(coords) != n:
         return symbols, coords, 0
 
-    bonds = detect_connectivity(symbols, coords, user_bonds=user_bonds)
+    bonds = detect_connectivity(symbols, coords, user_bonds=user_bonds, strict=strict)
     adj: Dict[int, List[int]] = {i: [] for i in range(n)}
     for i, j in bonds:
         adj[i].append(j)
@@ -609,7 +616,7 @@ def adjust_hydrogens_to_valence(
     if n == 0 or len(coords) != n:
         return symbols, coords
 
-    bonds = detect_connectivity(symbols, coords, user_bonds=user_bonds)
+    bonds = detect_connectivity(symbols, coords, user_bonds=user_bonds, strict=strict)
     adj: Dict[int, List[int]] = {i: [] for i in range(n)}
     for i, j in bonds:
         adj[i].append(j)

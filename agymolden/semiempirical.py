@@ -12,8 +12,6 @@ import math
 from typing import Dict, List, Optional, Tuple
 
 import numpy as np
-from scipy.linalg import eigh
-from scipy.optimize import minimize
 
 from .elements import ELEMENT_DATA, estimate_bond_length, get_cov_radius, get_vdw_radius
 
@@ -364,6 +362,8 @@ def compute_semiempirical_properties(
                     H0[nu, mu] = h_val
 
     # Regularize overlap matrix S to ensure strict positive definiteness for short distances
+    from scipy.linalg import eigh
+
     s_vals, s_vecs = eigh(S)
     s_vals_clipped = np.maximum(s_vals, 0.08)
     S_reg = (s_vecs * s_vals_clipped) @ s_vecs.T

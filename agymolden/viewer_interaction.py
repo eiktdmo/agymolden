@@ -20,6 +20,9 @@ class ViewerInteractionMixin:
             self.torsion_drag_active = False
             self.band_active = False
 
+        if event.button() == QtCore.Qt.MouseButton.MiddleButton:
+            self._mid_press_pos = event.pos()
+
         # Right-Click: Can be atom deletion (click on atom) or camera pan (drag on canvas)
         if event.button() == QtCore.Qt.MouseButton.RightButton:
             clicked_atom = self._pick_atom(event.pos(), tolerance_px=32.0)
@@ -700,6 +703,19 @@ class ViewerInteractionMixin:
                     else:
                         self.canvas_right_clicked.emit(global_pos)
                 return
+
+        if event.button() == QtCore.Qt.MouseButton.MiddleButton:
+            mid_pos = getattr(self, "_mid_press_pos", None)
+            self._mid_press_pos = None
+            if (
+                mid_pos is not None
+                and (event.pos() - mid_pos).manhattanLength() <= 6
+                and getattr(self, "interaction_mode", "build") != "inspect"
+            ):
+                clicked_atom = self._pick_atom(event.pos(), tolerance_px=24.0)
+                if clicked_atom is not None:
+                    self.atom_middle_clicked.emit(clicked_atom)
+                    return
 
         super().mouseReleaseEvent(event)
 

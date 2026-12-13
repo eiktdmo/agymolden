@@ -56,3 +56,10 @@ li2orca_calc*
 *.tmp
 *.opt
 legacy_dist_archive/
+
+# Root-level scratch images, docs, and test inputs (preserve assets/ & examples/)
+/*.png
+/*.docx
+/*.prop
+/*.molden.input
+/*.zmat

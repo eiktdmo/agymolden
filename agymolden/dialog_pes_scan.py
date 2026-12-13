@@ -10,14 +10,8 @@ Allows users to:
 import os
 from typing import List, Optional, Tuple
 
-import matplotlib
 import numpy as np
 from PyQt6 import QtCore, QtWidgets
-
-matplotlib.use("QtAgg")
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
-from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as NavigationToolbar
-from matplotlib.figure import Figure
 
 
 class PESScanDialog(QtWidgets.QDialog):
@@ -98,6 +92,13 @@ class PESScanDialog(QtWidgets.QDialog):
             and getattr(self.parent().viewer, "bg_color_mode", "") == "white"
             else "#1e1e24"
         )
+        import matplotlib
+
+        matplotlib.use("QtAgg")
+        from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
+        from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as NavigationToolbar
+        from matplotlib.figure import Figure
+
         self.fig = Figure(figsize=(6, 4), dpi=100, facecolor=face)
         self.canvas = FigureCanvas(self.fig)
         self.toolbar = NavigationToolbar(self.canvas, self)

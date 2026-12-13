@@ -7,6 +7,21 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 PROJECT_DIR="$(pwd)"
 
+if [ "${1:-}" = "--uninstall" ]; then
+    DESKTOP_DIR="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"
+    rm -f "$HOME/.local/bin/agymolden" \
+          "${XDG_DATA_HOME:-$HOME/.local/share}/applications/agymolden.desktop" \
+          "${XDG_DATA_HOME:-$HOME/.local/share}/applications/org.agymolden.AgyMolden.desktop" \
+          "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/256x256/apps/agymolden.png" \
+          "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/256x256/apps/org.agymolden.AgyMolden.png" \
+          "$DESKTOP_DIR/AgyMolden.desktop"
+    command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "${XDG_DATA_HOME:-$HOME/.local/share}/applications" >/dev/null 2>&1 || true
+    command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -f -t "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor" >/dev/null 2>&1 || true
+    command -v kbuildsycoca6 >/dev/null 2>&1 && kbuildsycoca6 >/dev/null 2>&1 || true
+    echo "✔ Uninstalled AgyMolden launchers."
+    exit 0
+fi
+
 # Keep installation completely isolated from any active conda / venv session
 unset CONDA_PREFIX CONDA_DEFAULT_ENV CONDA_EXE VIRTUAL_ENV PYTHONHOME PYTHONPATH || true
 

@@ -8,10 +8,7 @@ from __future__ import annotations
 
 from typing import Dict, List, Optional, Set, Tuple
 
-import matplotlib
 import numpy as np
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
-from matplotlib.figure import Figure
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .forcefield import optimize_geometry_force_field
@@ -86,6 +83,9 @@ class Ramachandran2DScanDialog(QtWidgets.QDialog):
         layout.addWidget(ctrl_box)
 
         # Matplotlib 2D Heatmap & Contour Canvas
+        from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
+        from matplotlib.figure import Figure
+
         self.fig = Figure(figsize=(7.0, 4.8), dpi=100, facecolor="#1e293b")
         self.canvas = FigureCanvas(self.fig)
         layout.addWidget(self.canvas, 1)

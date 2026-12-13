@@ -243,6 +243,13 @@ class SymmetryController:
         self.update_sym_step_buttons()
         if hasattr(self.mw, "_update_orbital_symmetries"):
             self.mw._update_orbital_symmetries(res)
+        viewer = getattr(self.mw, "viewer", None)
+        if (
+            viewer is not None
+            and getattr(viewer, "show_symmetry_elements", False)
+            and hasattr(viewer, "set_symmetry_overlay")
+        ):
+            viewer.set_symmetry_overlay(res, show=True)
 
     def detect_symmetry(
         self,

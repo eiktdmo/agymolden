@@ -2413,3 +2413,135 @@ def determine_electronic_term_symbol(
         state_sym = " ⊕ ".join(decomposed)
         return f"{mult_str}{state_sym}"
     return f"{mult_str}{tot_sym}"
+
+
+def extract_symmetry_elements_3d(
+    symbols: List[str],
+    coords: np.ndarray,
+    sym_res: Optional[PointGroupResult] = None,
+    tolerance: float = 0.15,
+) -> Dict[str, object]:
+    """Extract geometric 3D descriptors for C_n axes, sigma mirror planes, and inversion center i."""
+    coords_arr = np.asarray(coords, dtype=np.float64)
+    if len(symbols) == 0 or len(coords_arr) == 0:
+        return {
+            "point_group": "C1",
+            "origin": [0.0, 0.0, 0.0],
+            "extent": 2.5,
+            "cn_axes": [],
+            "sigma_planes": [],
+            "inversion_center": {"present": False, "position": [0.0, 0.0, 0.0], "label": "i"},
+        }
+
+    _, com = _center_molecule(symbols, coords_arr)
+    dists = np.linalg.norm(coords_arr - com, axis=1)
+    extent = float(max(2.2, float(np.max(dists)) + 0.9))
+
+    if sym_res is None:
+        sym_res = find_symmetry_operations(symbols, coords_arr, tolerance=tolerance)
+
+    # 1. Deduplicate rotational axes C_n (highest order per unique axis direction)
+    cn_entries: List[Dict[str, object]] = []
+    for op in getattr(sym_res, "operations", []):
+        if op.op_type == "Cn" and op.axis is not None and op.order >= 2:
+            ax = np.asarray(op.axis, dtype=np.float64)
+            nrm = float(np.linalg.norm(ax))
+            if nrm < 1e-6:
+                continue
+            ax = ax / nrm
+            matched = None
+            for entry in cn_entries:
+                if _are_axes_parallel(ax, np.asarray(entry["direction"]), tol_deg=3.0):
+                    matched = entry
+                    break
+            if matched is not None:
+                if int(op.order) > int(matched["order"]):
+                    matched["order"] = int(op.order)
+                    matched["label"] = f"C{int(op.order)}"
+            else:
+                is_prin = sym_res.principal_axis is not None and _are_axes_parallel(
+                    ax, np.asarray(sym_res.principal_axis), tol_deg=3.0
+                )
+                lbl = f"C{int(op.order)}"
+                if "'" in str(op.label) and int(op.order) == 2 and not is_prin:
+                    lbl = "C2'"
+                cn_entries.append(
+                    {
+                        "origin": com.tolist(),
+                        "direction": ax.tolist(),
+                        "order": int(op.order),
+                        "label": lbl,
+                        "is_principal": bool(is_prin),
+                        "extent": extent,
+                    }
+                )
+
+    if (
+        not cn_entries
+        and getattr(sym_res, "principal_axis", None) is not None
+        and sym_res.symbol not in ("C1", "Cs", "Ci", "Kh")
+    ):
+        ax = np.asarray(sym_res.principal_axis, dtype=np.float64)
+        nrm = float(np.linalg.norm(ax))
+        if nrm > 1e-6:
+            ax = ax / nrm
+            cn_entries.append(
+                {
+                    "origin": com.tolist(),
+                    "direction": ax.tolist(),
+                    "order": 2,
+                    "label": "C* " if "*" in sym_res.symbol else "Cn",
+                    "is_principal": True,
+                    "extent": extent,
+                }
+            )
+
+    # 2. Deduplicate mirror planes sigma
+    sigma_entries: List[Dict[str, object]] = []
+
+    def _add_plane(normal_vec: np.ndarray, label_txt: str):
+        nv = np.asarray(normal_vec, dtype=np.float64)
+        nrm = float(np.linalg.norm(nv))
+        if nrm < 1e-6:
+            return
+        nv = nv / nrm
+        for ex in sigma_entries:
+            if _are_axes_parallel(nv, np.asarray(ex["normal"]), tol_deg=3.0):
+                return
+        cand = np.array([1.0, 0.0, 0.0]) if abs(nv[0]) < 0.85 else np.array([0.0, 1.0, 0.0])
+        t1 = np.cross(nv, cand)
+        t1 /= max(float(np.linalg.norm(t1)), 1e-8)
+        t2 = np.cross(nv, t1)
+        t2 /= max(float(np.linalg.norm(t2)), 1e-8)
+        sigma_entries.append(
+            {
+                "center": com.tolist(),
+                "normal": nv.tolist(),
+                "tangent1": t1.tolist(),
+                "tangent2": t2.tolist(),
+                "label": label_txt,
+                "extent": float(extent * 0.85),
+            }
+        )
+
+    for op in getattr(sym_res, "operations", []):
+        if op.op_type == "sigma" and op.axis is not None:
+            _add_plane(np.asarray(op.axis), str(op.label or "σ").replace("sigma", "σ"))
+
+    if getattr(sym_res, "horizontal_plane", None) is not None:
+        _add_plane(np.asarray(sym_res.horizontal_plane), "σ_h")
+    for vp in getattr(sym_res, "vertical_planes", []) or []:
+        _add_plane(np.asarray(vp), "σ_v")
+
+    return {
+        "point_group": str(getattr(sym_res, "symbol", "C1")),
+        "origin": com.tolist(),
+        "extent": extent,
+        "cn_axes": cn_entries,
+        "sigma_planes": sigma_entries,
+        "inversion_center": {
+            "present": bool(getattr(sym_res, "has_inversion", False)),
+            "position": com.tolist(),
+            "label": "i",
+        },
+    }

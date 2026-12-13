@@ -6,15 +6,20 @@ see stick spectrum lines, and click on any peak to jump to and animate
 that vibrational mode in the 3D viewport.
 """
 
-from typing import Callable, List, Optional, Tuple
+from typing import Any, Callable, List, Optional, Tuple
 
-import matplotlib
 import numpy as np
 from PyQt6 import QtCore, QtWidgets
 
-matplotlib.use("QtAgg")
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
-from matplotlib.figure import Figure
+
+def _lazy_matplotlib():
+    import matplotlib
+
+    matplotlib.use("QtAgg")
+    from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
+    from matplotlib.figure import Figure
+
+    return Figure, FigureCanvas
 
 
 def calculate_broadened_spectrum(
@@ -57,7 +62,7 @@ def calculate_broadened_spectrum(
 
 
 def export_spectrum_figure_dialog(
-    parent: QtWidgets.QWidget, fig: Figure, default_stem: str = "spectrum"
+    parent: QtWidgets.QWidget, fig: Any, default_stem: str = "spectrum"
 ) -> Optional[str]:
     """Export Matplotlib spectrum figure to publication-quality vector (PDF, SVG, EPS) or high-DPI raster (PNG)."""
     filter_str = (
@@ -266,16 +271,34 @@ class IRSpectrumWidget(QtWidgets.QWidget):
         self.lbl_scale_info.setVisible(False)
         layout.addWidget(self.lbl_scale_info)
 
-        # Matplotlib Figure & Canvas
+        # Matplotlib Figure & Canvas (lazily created so startup skips heavy matplotlib import)
+        self.fig = None
+        self.canvas = None
+        self.ax = None
+        self._plot_host = QtWidgets.QWidget()
+        self._plot_host_layout = QtWidgets.QVBoxLayout(self._plot_host)
+        self._plot_host_layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(self._plot_host, stretch=1)
+
+    def _ensure_plot(self):
+        if self.canvas is not None:
+            return
+        Figure, FigureCanvas = _lazy_matplotlib()
         self.fig = Figure(figsize=(5, 3), dpi=90, facecolor="#1e1e24")
         self.canvas = FigureCanvas(self.fig)
         self.ax = self.fig.add_subplot(111)
         self._style_axes()
         self.canvas.mpl_connect("button_press_event", self._on_canvas_click)
+        self._plot_host_layout.addWidget(self.canvas)
 
-        layout.addWidget(self.canvas, stretch=1)
+    def showEvent(self, event):
+        super().showEvent(event)
+        if self.canvas is None:
+            self._replot()
 
     def _style_axes(self):
+        if self.ax is None:
+            return
         is_white = False
         p = self.parent()
         while p is not None:
@@ -434,6 +457,9 @@ class IRSpectrumWidget(QtWidgets.QWidget):
         return [f * self.scale_factor for f in self.frequencies]
 
     def _replot(self):
+        if self.canvas is None and not self.frequencies and not self.isVisible():
+            return
+        self._ensure_plot()
         self.ax.clear()
         self._style_axes()
 
@@ -554,6 +580,9 @@ class IRSpectrumWidget(QtWidgets.QWidget):
                 f.write(self.get_csv_string())
 
     def _on_export_plot_clicked(self):
+        self._ensure_plot()
+        if not self.frequencies:
+            self._replot()
         export_spectrum_figure_dialog(self, self.fig, f"{self.plot_mode.lower()}_spectrum")
 
 
@@ -712,13 +741,14 @@ class UVVisSpectrumWidget(QtWidgets.QWidget):
         ctrl_row3.addStretch()
         layout.addLayout(ctrl_row3)
 
-        # Matplotlib Figure & Canvas
-        self.fig = Figure(figsize=(5, 3), dpi=90, facecolor="#1e1e24")
-        self.canvas = FigureCanvas(self.fig)
-        self.ax = self.fig.add_subplot(111)
-        self._style_axes()
-        self.canvas.mpl_connect("button_press_event", self._on_canvas_click)
-        layout.addWidget(self.canvas, stretch=1)
+        # Matplotlib Figure & Canvas (lazy creation)
+        self.fig = None
+        self.canvas = None
+        self.ax = None
+        self._plot_host = QtWidgets.QWidget()
+        self._plot_host_layout = QtWidgets.QVBoxLayout(self._plot_host)
+        self._plot_host_layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(self._plot_host, stretch=1)
 
         # Bottom Readout Label
         self.lbl_info = QtWidgets.QLabel(
@@ -740,7 +770,25 @@ class UVVisSpectrumWidget(QtWidgets.QWidget):
         self.table_states.cellClicked.connect(self._on_table_row_clicked)
         layout.addWidget(self.table_states)
 
+    def _ensure_plot(self):
+        if self.canvas is not None:
+            return
+        Figure, FigureCanvas = _lazy_matplotlib()
+        self.fig = Figure(figsize=(5, 3), dpi=90, facecolor="#1e1e24")
+        self.canvas = FigureCanvas(self.fig)
+        self.ax = self.fig.add_subplot(111)
+        self._style_axes()
+        self.canvas.mpl_connect("button_press_event", self._on_canvas_click)
+        self._plot_host_layout.addWidget(self.canvas)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if self.canvas is None:
+            self._replot()
+
     def _style_axes(self):
+        if self.ax is None:
+            return
         is_white = False
         p = self.parent()
         while p is not None:
@@ -853,6 +901,9 @@ class UVVisSpectrumWidget(QtWidgets.QWidget):
         self._replot()
 
     def _replot(self):
+        if self.canvas is None and not self.wavelengths and not self.isVisible():
+            return
+        self._ensure_plot()
         self.ax.clear()
         self._style_axes()
 
@@ -981,6 +1032,9 @@ class UVVisSpectrumWidget(QtWidgets.QWidget):
                 f.write(self.get_csv_string())
 
     def _on_export_plot_clicked(self):
+        self._ensure_plot()
+        if not self.wavelengths:
+            self._replot()
         export_spectrum_figure_dialog(self, self.fig, "uv_vis_spectrum")
 
 
@@ -1071,13 +1125,29 @@ class NMRSpectrumWidget(QtWidgets.QWidget):
         ctrl_row2.addStretch()
         layout.addLayout(ctrl_row2)
 
+        self.fig = None
+        self.canvas = None
+        self.ax = None
+        self._plot_host = QtWidgets.QWidget()
+        self._plot_host_layout = QtWidgets.QVBoxLayout(self._plot_host)
+        self._plot_host_layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(self._plot_host, stretch=1)
+
+    def _ensure_plot(self):
+        if self.canvas is not None:
+            return
+        Figure, FigureCanvas = _lazy_matplotlib()
         self.fig = Figure(figsize=(5, 3), dpi=90, facecolor="#1e1e24")
         self.canvas = FigureCanvas(self.fig)
         self.ax = self.fig.add_subplot(111)
         self._style_axes()
         self.canvas.mpl_connect("button_press_event", self._on_canvas_click)
+        self._plot_host_layout.addWidget(self.canvas)
 
-        layout.addWidget(self.canvas, stretch=1)
+    def showEvent(self, event):
+        super().showEvent(event)
+        if self.canvas is None:
+            self._replot()
 
     def _active_element(self) -> str:
         txt = self.combo_nucleus.currentText()
@@ -1126,6 +1196,8 @@ class NMRSpectrumWidget(QtWidgets.QWidget):
             self._replot()
 
     def _style_axes(self):
+        if self.ax is None:
+            return
         is_white = False
         p = self.parent()
         while p is not None:
@@ -1164,6 +1236,9 @@ class NMRSpectrumWidget(QtWidgets.QWidget):
         return peaks
 
     def _replot(self):
+        if self.canvas is None and not self.nmr_shieldings and not self.isVisible():
+            return
+        self._ensure_plot()
         self.ax.clear()
         self._style_axes()
 
@@ -1265,6 +1340,9 @@ class NMRSpectrumWidget(QtWidgets.QWidget):
                 f.write(self.get_csv_string())
 
     def _on_export_plot_clicked(self):
+        self._ensure_plot()
+        if not self.nmr_shieldings:
+            self._replot()
         export_spectrum_figure_dialog(self, self.fig, f"nmr_{self._active_element()}_spectrum")
 
 
@@ -1330,13 +1408,29 @@ class DOSSpectrumWidget(QtWidgets.QWidget):
         ctrl_row1.addStretch()
         layout.addLayout(ctrl_row1)
 
+        self.fig = None
+        self.canvas = None
+        self.ax = None
+        self._plot_host = QtWidgets.QWidget()
+        self._plot_host_layout = QtWidgets.QVBoxLayout(self._plot_host)
+        self._plot_host_layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(self._plot_host, stretch=1)
+
+    def _ensure_plot(self):
+        if self.canvas is not None:
+            return
+        Figure, FigureCanvas = _lazy_matplotlib()
         self.fig = Figure(figsize=(5, 3), dpi=90, facecolor="#1e1e24")
         self.canvas = FigureCanvas(self.fig)
         self.ax = self.fig.add_subplot(111)
         self._style_axes()
         self.canvas.mpl_connect("button_press_event", self._on_canvas_click)
+        self._plot_host_layout.addWidget(self.canvas)
 
-        layout.addWidget(self.canvas, stretch=1)
+    def showEvent(self, event):
+        super().showEvent(event)
+        if self.canvas is None:
+            self._replot()
 
     def _on_fwhm_changed(self, val: float):
         self.fwhm_ev = float(val)
@@ -1352,6 +1446,8 @@ class DOSSpectrumWidget(QtWidgets.QWidget):
         self._replot()
 
     def _style_axes(self):
+        if self.ax is None:
+            return
         is_white = False
         p = self.parent()
         while p is not None:
@@ -1408,6 +1504,9 @@ class DOSSpectrumWidget(QtWidgets.QWidget):
         return grid, tot_dos, occ_dos, virt_dos
 
     def _replot(self):
+        if self.canvas is None and not self.energies_ev and not self.isVisible():
+            return
+        self._ensure_plot()
         self.ax.clear()
         self._style_axes()
 
@@ -1485,4 +1584,7 @@ class DOSSpectrumWidget(QtWidgets.QWidget):
                 f.write(self.get_csv_string())
 
     def _on_export_plot_clicked(self):
+        self._ensure_plot()
+        if not self.energies_ev:
+            self._replot()
         export_spectrum_figure_dialog(self, self.fig, "dos_spectrum")

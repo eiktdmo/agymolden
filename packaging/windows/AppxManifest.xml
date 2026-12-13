@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/uap"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+
+  <Identity
+    Name="AgyApps.AgyMolden"
+    Publisher="CN=AgyApps"
+    Version="1.2.2.0"
+    ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>AgyMolden</DisplayName>
+    <PublisherDisplayName>Prof. Andres Reyes (AgyApps)</PublisherDisplayName>
+    <Logo>assets\icon-256.png</Logo>
+    <Description>Molden-inspired 3D Z-Matrix molecular builder, OpenGL 3.3+ impostor/SSAO viewer, SEQCROW steric analyzer, and multi-engine quantum chemistry suite.</Description>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.22621.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+
+  <Applications>
+    <Application
+      Id="AgyMolden"
+      Executable="agymolden.exe"
+      EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="AgyMolden"
+        Description="3D Z-Matrix molecular builder &amp; quantum chemistry workbench"
+        BackgroundColor="#202326"
+        Square150x150Logo="assets\icon-256.png"
+        Square44x44Logo="assets\icon-256.png" />
+      <Extensions>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="molecular-document">
+            <uap:DisplayName>Molecular &amp; Quantum Chemistry Document</uap:DisplayName>
+            <uap:SupportedFileTypes>
+              <uap:FileType>.xyz</uap:FileType>
+              <uap:FileType>.pdb</uap:FileType>
+              <uap:FileType>.mol2</uap:FileType>
+              <uap:FileType>.cif</uap:FileType>
+              <uap:FileType>.zmat</uap:FileType>
+              <uap:FileType>.molden</uap:FileType>
+              <uap:FileType>.cube</uap:FileType>
+              <uap:FileType>.fchk</uap:FileType>
+              <uap:FileType>.agyproj</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+        <uap:Extension Category="windows.appExecutionAlias">
+          <uap:AppExecutionAlias>
+            <uap:ExecutionAlias Alias="agymolden.exe" />
+          </uap:AppExecutionAlias>
+        </uap:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

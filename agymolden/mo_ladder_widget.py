@@ -32,6 +32,7 @@ class MOEnergyLadderWidget(QtWidgets.QWidget):
 
         # List of (mo_idx, energy_ev, occupancy, label_sym, is_core)
         self._orbitals: List[Tuple[int, float, float, str, bool]] = []
+        self._spin_labels: dict[int, str] = {}
         self._homo_idx: Optional[int] = None
         self._selected_idx: Optional[int] = None
         self._show_all: bool = (

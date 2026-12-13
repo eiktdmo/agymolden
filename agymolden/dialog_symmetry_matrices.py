@@ -49,6 +49,16 @@ class SymmetryMatricesDialog(QtWidgets.QDialog):
         )
         d_layout.addWidget(hdr)
 
+        viewer = getattr(parent, "viewer", None)
+        self.chk_3d_sym = QtWidgets.QCheckBox(
+            "Show 3D Symmetry Elements (C_n axes, σ planes, i) in Viewport"
+        )
+        self.chk_3d_sym.setChecked(
+            bool(getattr(viewer, "show_symmetry_elements", False)) if viewer is not None else False
+        )
+        self.chk_3d_sym.toggled.connect(self._on_toggle_3d_sym)
+        d_layout.addWidget(self.chk_3d_sym)
+
         # Combo selector for operations + Show All option
         sel_row = QtWidgets.QHBoxLayout()
         sel_row.addWidget(QtWidgets.QLabel("Select Operation:"))
@@ -86,6 +96,15 @@ class SymmetryMatricesDialog(QtWidgets.QDialog):
         btn_box = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.StandardButton.Close)
         btn_box.rejected.connect(self.close)
         d_layout.addWidget(btn_box)
+
+    def _on_toggle_3d_sym(self, checked: bool) -> None:
+        viewer = getattr(self.parent(), "viewer", None)
+        if viewer is None or not hasattr(viewer, "set_symmetry_overlay"):
+            return
+        if not checked:
+            viewer.set_symmetry_overlay(None, show=False)
+            return
+        viewer.set_symmetry_overlay(self.sym_res, show=True)
 
     def _format_matrix_html(self, idx: int, op) -> str:
         M = op.matrix

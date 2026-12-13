@@ -20,7 +20,6 @@ import math
 from typing import Dict, List, NamedTuple, Optional, Tuple
 
 import numpy as np
-from scipy.integrate import solve_ivp
 
 # Physical Constants
 KB = 1.380649e-23  # J / K
@@ -143,6 +142,8 @@ def solve_microkinetics(
         return dydt
 
     # 5. Integrate using solve_ivp
+    from scipy.integrate import solve_ivp
+
     t_eval = np.linspace(time_span[0], time_span[1], num_points)
     sol = solve_ivp(
         ode_system,

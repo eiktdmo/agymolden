@@ -426,6 +426,7 @@ class EditingClipboardToolsMixin:
             coords=coords,
             center_idx=center_idx,
             attached_idx=attached_idx,
+            viewer=getattr(self, "viewer", None),
         )
         dlg.exec()
 

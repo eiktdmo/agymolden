@@ -11,10 +11,7 @@ from __future__ import annotations
 import math
 from typing import Dict, List, Optional, Tuple
 
-import matplotlib
 import numpy as np
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
-from matplotlib.figure import Figure
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .nbo_analyzer import NBOPerturbation
@@ -85,6 +82,9 @@ class NBONetworkDialog(QtWidgets.QDialog):
         layout.addLayout(f_box)
 
         # Matplotlib Graph Canvas
+        from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
+        from matplotlib.figure import Figure
+
         self.fig = Figure(figsize=(7.5, 4.8), dpi=100, facecolor="#1e293b")
         self.canvas = FigureCanvas(self.fig)
         layout.addWidget(self.canvas, 1)

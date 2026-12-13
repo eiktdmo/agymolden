@@ -5,6 +5,9 @@
   <project_license>MIT</project_license>
   <name>AgyMolden</name>
   <summary>Molden-inspired 3D Z-matrix molecular builder &amp; quantum chemistry workflow cockpit</summary>
+  <developer id="org.agymolden">
+    <name>Prof. Andres Reyes (Universidad Nacional de Colombia)</name>
+  </developer>
   <description>
     <p>
       AgyMolden is a high-performance, modern native Linux molecular modeling suite and quantum chemistry workbench.
@@ -12,23 +15,34 @@
     </p>
     <p>Key Capabilities:</p>
     <ul>
-      <li>Interactive 3D OpenGL Viewport with real-time Z-Matrix synchronization and elastic bond dragging.</li>
-      <li>Universal multi-engine quantum chemistry execution: ORCA, Gaussian, Psi4, PySCF, and xTB.</li>
-      <li>QC Doctor™ Automated Error Diagnostics: Instant pattern matching and 1-click automatic remediation for SCF convergence and trust-radius collapses.</li>
-      <li>Real-Space Wavefunction &amp; Surface Analysis: 3D MOs, Electrostatic Potential (ESP), NCI/RDG, ELF, and 2D planar contour slices.</li>
-      <li>Multi-format interoperability: XYZ, PDB, SDF/MOL, Tripos Mol2, CIF, Gaussian .fchk/.cube, Molden, and compressed .agyproj session bundles.</li>
-      <li>Publication Supporting Information (SI) Generator: 1-click LaTeX table and coordinate export.</li>
+      <li>OpenGL 3.3+ Billboard Impostor-Sphere &amp; Cylinder renderer with SSAO &amp; depth fog for 10,000+ atom structures.</li>
+      <li>SEQCROW-style catalysis &amp; steric descriptors (%V_bur, Sterimol L/B1/B5, Tolman Cone Angles) with 3D steric map overlay.</li>
+      <li>Multi-engine quantum chemistry parsing and execution: ORCA, Gaussian, Q-Chem, NWChem, Quantum ESPRESSO, VASP, ADF/AMS, Psi4, PySCF, and xTB, plus NMR spectrum plotting.</li>
+      <li>Live 3D molecular symmetry element overlay (C_n axes, mirror planes, inversion centers).</li>
+      <li>QC Doctor™ Automated Error Diagnostics and Real-Space Wavefunction &amp; Surface Analysis (MOs, ESP, NCI/RDG, ELF).</li>
+      <li>Multi-format interoperability: XYZ, PDB, SDF/MOL, Tripos Mol2, CIF, Gaussian .fchk/.cube, Molden, POSCAR/OUTCAR, and .agyproj session bundles.</li>
     </ul>
   </description>
   <launchable type="desktop-id">org.agymolden.AgyMolden.desktop</launchable>
-  <url type="homepage">https://github.com/eiktdmo/newagy</url>
-  <url type="bugtracker">https://github.com/eiktdmo/newagy/issues</url>
-  <url type="help">https://github.com/eiktdmo/newagy/blob/main/docs/USER_MANUAL.md</url>
+  <url type="homepage">https://github.com/eiktdmo/agymolden</url>
+  <url type="bugtracker">https://github.com/eiktdmo/agymolden/issues</url>
+  <url type="help">https://github.com/eiktdmo/agymolden/blob/main/docs/USER_MANUAL.md</url>
   <provides>
     <binary>agymolden</binary>
   </provides>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="1.2.2" date="2026-12-12">
+      <description>
+        <p>AgyMolden v1.2.2 release introduces:</p>
+        <ul>
+          <li>OpenGL 3.3+ billboard impostor spheres/cylinders and SSAO/depth fog for 10,000+ atoms.</li>
+          <li>SEQCROW-style %V_bur, Sterimol (L, B1, B5), and Tolman Cone Angle catalysis descriptors with 3D steric overlay.</li>
+          <li>Native log parsing for Q-Chem, NWChem, Quantum ESPRESSO, VASP POSCAR/OUTCAR, and ADF/AMS with 1-click NMR spectrum plotting.</li>
+          <li>Live 3D symmetry element overlay (C_n axes, sigma planes, inversion center) and faster lazy-loaded startup.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.1.0" date="2026-11-06">
       <description>
         <p>AgyMolden v1.1.0 release introduces:</p>

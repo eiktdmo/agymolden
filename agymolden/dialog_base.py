@@ -47,8 +47,8 @@ class BaseToolDialog(QtWidgets.QDialog):
         self.resize(width, height)
 
         self.main_layout = QtWidgets.QVBoxLayout(self)
-        self.main_layout.setContentsMargins(12, 12, 12, 12)
-        self.main_layout.setSpacing(10)
+        self.main_layout.setContentsMargins(11, 11, 11, 11)
+        self.main_layout.setSpacing(6)
 
         if subtitle:
             lbl = QtWidgets.QLabel(subtitle)

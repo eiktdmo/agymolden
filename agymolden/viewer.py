@@ -7,82 +7,6 @@ import os
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 import numpy as np
-from OpenGL.GL import (
-    GL_ARRAY_BUFFER,
-    GL_BACK,
-    GL_BLEND,
-    GL_COLOR_BUFFER_BIT,
-    GL_COMPILE_STATUS,
-    GL_CULL_FACE,
-    GL_DEPTH_BUFFER_BIT,
-    GL_DEPTH_TEST,
-    GL_DYNAMIC_DRAW,
-    GL_ELEMENT_ARRAY_BUFFER,
-    GL_FALSE,
-    GL_FILL,
-    GL_FLOAT,
-    GL_FRAGMENT_SHADER,
-    GL_FRONT,
-    GL_FRONT_AND_BACK,
-    GL_LESS,
-    GL_LINE,
-    GL_LINK_STATUS,
-    GL_MULTISAMPLE,
-    GL_ONE,
-    GL_ONE_MINUS_SRC_ALPHA,
-    GL_RENDERER,
-    GL_SCISSOR_TEST,
-    GL_SRC_ALPHA,
-    GL_STATIC_DRAW,
-    GL_STENCIL_TEST,
-    GL_TRIANGLES,
-    GL_TRUE,
-    GL_UNSIGNED_INT,
-    GL_VERTEX_SHADER,
-    GL_ZERO,
-    glAttachShader,
-    glBindBuffer,
-    glBindVertexArray,
-    glBlendFunc,
-    glBlendFuncSeparate,
-    glBufferData,
-    glClear,
-    glClearColor,
-    glCompileShader,
-    glCreateProgram,
-    glCreateShader,
-    glCullFace,
-    glDeleteBuffers,
-    glDeleteShader,
-    glDeleteVertexArrays,
-    glDepthFunc,
-    glDepthMask,
-    glDisable,
-    glDrawElements,
-    glDrawElementsInstanced,
-    glEnable,
-    glEnableVertexAttribArray,
-    glGenBuffers,
-    glGenVertexArrays,
-    glGetProgramInfoLog,
-    glGetProgramiv,
-    glGetShaderInfoLog,
-    glGetShaderiv,
-    glGetString,
-    glGetUniformLocation,
-    glLinkProgram,
-    glPolygonMode,
-    glShaderSource,
-    glUniform1f,
-    glUniform1i,
-    glUniform3f,
-    glUniformMatrix3fv,
-    glUniformMatrix4fv,
-    glUseProgram,
-    glVertexAttribDivisor,
-    glVertexAttribPointer,
-    glViewport,
-)
 from PyQt6 import QtCore, QtGui, QtWidgets
 from PyQt6.QtOpenGLWidgets import QOpenGLWidget
 
@@ -92,16 +16,163 @@ from .viewer_camera import ViewerCameraMixin
 from .viewer_interaction import ViewerInteractionMixin
 from .viewer_meshes import (
     FRAGMENT_SHADER_SRC,
+    IMPOSTOR_CYLINDER_FRAG,
+    IMPOSTOR_CYLINDER_VERT,
+    IMPOSTOR_SPHERE_FRAG,
+    IMPOSTOR_SPHERE_VERT,
+    SSAO_FRAGMENT_SHADER,
+    SSAO_VERTEX_SHADER,
     SURFACE_FRAGMENT_SHADER,
     SURFACE_VERTEX_SHADER,
     VERTEX_SHADER_SRC,
+    create_billboard_quad_mesh,
     create_cone_mesh,
     create_cylinder_mesh,
+    create_fullscreen_quad_mesh,
     create_sphere_mesh,
 )
 from .viewer_overlays import ViewerOverlaysMixin
 
 log = logging.getLogger(__name__)
+
+_GL_LOADED = False
+glViewport: Any = None
+
+_GL_NAMES = (
+    "GL_ALWAYS",
+    "GL_ARRAY_BUFFER",
+    "GL_BACK",
+    "GL_BLEND",
+    "GL_CLAMP_TO_EDGE",
+    "GL_COLOR_ATTACHMENT0",
+    "GL_COLOR_BUFFER_BIT",
+    "GL_COMPILE_STATUS",
+    "GL_CULL_FACE",
+    "GL_DEPTH_ATTACHMENT",
+    "GL_DEPTH_BUFFER_BIT",
+    "GL_DEPTH_COMPONENT",
+    "GL_DEPTH_COMPONENT24",
+    "GL_DEPTH_TEST",
+    "GL_DYNAMIC_DRAW",
+    "GL_ELEMENT_ARRAY_BUFFER",
+    "GL_FALSE",
+    "GL_FILL",
+    "GL_FLOAT",
+    "GL_FRAGMENT_SHADER",
+    "GL_FRAMEBUFFER",
+    "GL_FRAMEBUFFER_BINDING",
+    "GL_FRAMEBUFFER_COMPLETE",
+    "GL_FRONT",
+    "GL_FRONT_AND_BACK",
+    "GL_LESS",
+    "GL_LINE",
+    "GL_LINEAR",
+    "GL_LINK_STATUS",
+    "GL_MULTISAMPLE",
+    "GL_NEAREST",
+    "GL_ONE",
+    "GL_ONE_MINUS_SRC_ALPHA",
+    "GL_RENDERER",
+    "GL_RGBA",
+    "GL_RGBA8",
+    "GL_SCISSOR_TEST",
+    "GL_SRC_ALPHA",
+    "GL_STATIC_DRAW",
+    "GL_STENCIL_TEST",
+    "GL_TEXTURE0",
+    "GL_TEXTURE1",
+    "GL_TEXTURE_2D",
+    "GL_TEXTURE_MAG_FILTER",
+    "GL_TEXTURE_MIN_FILTER",
+    "GL_TEXTURE_WRAP_S",
+    "GL_TEXTURE_WRAP_T",
+    "GL_TRIANGLES",
+    "GL_TRUE",
+    "GL_UNSIGNED_BYTE",
+    "GL_UNSIGNED_INT",
+    "GL_VERTEX_SHADER",
+    "GL_ZERO",
+    "glActiveTexture",
+    "glAttachShader",
+    "glBindBuffer",
+    "glBindFramebuffer",
+    "glBindTexture",
+    "glBindVertexArray",
+    "glBlendFunc",
+    "glBlendFuncSeparate",
+    "glBufferData",
+    "glCheckFramebufferStatus",
+    "glClear",
+    "glClearColor",
+    "glCompileShader",
+    "glCreateProgram",
+    "glCreateShader",
+    "glCullFace",
+    "glDeleteBuffers",
+    "glDeleteFramebuffers",
+    "glDeleteShader",
+    "glDeleteTextures",
+    "glDeleteVertexArrays",
+    "glDepthFunc",
+    "glDepthMask",
+    "glDisable",
+    "glDrawElements",
+    "glDrawElementsInstanced",
+    "glEnable",
+    "glEnableVertexAttribArray",
+    "glFramebufferTexture2D",
+    "glGenBuffers",
+    "glGenFramebuffers",
+    "glGenTextures",
+    "glGenVertexArrays",
+    "glGetIntegerv",
+    "glGetProgramInfoLog",
+    "glGetProgramiv",
+    "glGetShaderInfoLog",
+    "glGetShaderiv",
+    "glGetString",
+    "glGetUniformLocation",
+    "glLinkProgram",
+    "glPolygonMode",
+    "glShaderSource",
+    "glTexImage2D",
+    "glTexParameteri",
+    "glUniform1f",
+    "glUniform1i",
+    "glUniform2f",
+    "glUniform3f",
+    "glUniformMatrix3fv",
+    "glUniformMatrix4fv",
+    "glUseProgram",
+    "glVertexAttribDivisor",
+    "glVertexAttribPointer",
+    "glViewport",
+)
+
+
+def _ensure_gl() -> None:
+    """Lazy-import OpenGL.GL symbols on first GL context initialization/paint."""
+    global _GL_LOADED
+    if _GL_LOADED:
+        return
+    import OpenGL.GL as _gl
+
+    g = globals()
+    for n in _GL_NAMES:
+        g[n] = getattr(_gl, n)
+    _GL_LOADED = True
+
+
+def __getattr__(name: str) -> Any:
+    if name in _GL_NAMES:
+        _ensure_gl()
+        g = globals()
+        if name not in g:
+            import OpenGL.GL as _gl
+
+            g[name] = getattr(_gl, name)
+        return g[name]
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMixin, QOpenGLWidget):
@@ -132,6 +203,7 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
         QtCore.pyqtSignal()
     )  # emitted when rotating a selected region finishes
     atom_double_clicked = QtCore.pyqtSignal(int)  # atom_index double-clicked
+    atom_middle_clicked = QtCore.pyqtSignal(int)  # atom_index middle-clicked
     bond_clicked = QtCore.pyqtSignal(int, int)  # (atom1_idx, atom2_idx) clicked
     bond_double_clicked = QtCore.pyqtSignal(int, int)  # (atom1_idx, atom2_idx) double-clicked
     bond_torsion_dragged = QtCore.pyqtSignal(int, int, float)  # (atom_u, atom_v, delta_deg)
@@ -281,7 +353,14 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
         self.style_mode: str = "Ball & Stick"  # Ball & Stick, Spacefill, Wireframe
         self.use_modern_shaders: bool = True
         self.use_depth_cueing: bool = True
+        self.enable_impostors: bool = True
+        self.auto_impostor_threshold: int = 2000
+        self.enable_ssao: bool = True
         self.show_publication_outlines: bool = False
+        self.steric_overlay: Optional[Dict[str, Any]] = None
+        self.show_steric_overlay: bool = False
+        self.symmetry_overlay: Optional[Any] = None
+        self.show_symmetry_elements: bool = False
 
         # Camera state
         self.rot_x: float = 15.0
@@ -314,6 +393,26 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
         self.cone_vbo = 0
         self.cone_ebo = 0
         self.cone_indices_count = 0
+
+        # GL 3.3+ Billboard Impostor & SSAO FBO resources
+        self.impostor_sphere_program = 0
+        self.impostor_cyl_program = 0
+        self.quad_vao = 0
+        self.quad_vbo = 0
+        self.quad_ebo = 0
+        self.quad_indices_count = 6
+        self.impostor_sphere_vao = 0
+        self.impostor_cyl_vao = 0
+
+        self.ssao_program = 0
+        self.ssao_quad_vao = 0
+        self.ssao_quad_vbo = 0
+        self.ssao_quad_ebo = 0
+        self._ssao_fbo = 0
+        self._ssao_color_tex = 0
+        self._ssao_depth_tex = 0
+        self._ssao_fbo_size: Tuple[int, int] = (0, 0)
+        self._ssao_fbo_supported: bool = True
 
         # Vibrational mode animation state
         self._active_isosurfaces: List[Any] = []
@@ -491,6 +590,8 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
 
     def _delocalized_bonds(self):
         """Delocalized (aromatic / resonance) bonds for the current structure, cached."""
+        if len(self.symbols) > 2500:
+            return {}
         try:
             key = (
                 tuple(self.symbols),
@@ -746,6 +847,7 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
         self._sanitize_bond_orders()
 
     def initializeGL(self):
+        _ensure_gl()
         glEnable(GL_DEPTH_TEST)
         glEnable(GL_MULTISAMPLE)
         glEnable(GL_BLEND)
@@ -892,6 +994,97 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
         glBindVertexArray(0)
         self._uniform_locs: Dict[str, int] = {}
 
+        # GL 3.3+ Billboard Impostor Sphere & Cylinder VAOs + Shaders (for 10,000+ atom performance)
+        try:
+            self.impostor_sphere_program = self._build_shader(
+                IMPOSTOR_SPHERE_VERT, IMPOSTOR_SPHERE_FRAG
+            )
+            self.impostor_cyl_program = self._build_shader(
+                IMPOSTOR_CYLINDER_VERT, IMPOSTOR_CYLINDER_FRAG
+            )
+            q_verts, q_inds = create_billboard_quad_mesh()
+            self.quad_indices_count = len(q_inds)
+            self.quad_vbo = glGenBuffers(1)
+            glBindBuffer(GL_ARRAY_BUFFER, self.quad_vbo)
+            glBufferData(GL_ARRAY_BUFFER, q_verts.nbytes, q_verts, GL_STATIC_DRAW)
+            self.quad_ebo = glGenBuffers(1)
+            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, self.quad_ebo)
+            glBufferData(GL_ELEMENT_ARRAY_BUFFER, q_inds.nbytes, q_inds, GL_STATIC_DRAW)
+
+            # Impostor sphere VAO (shares sphere_inst_vbo)
+            self.impostor_sphere_vao = glGenVertexArrays(1)
+            glBindVertexArray(self.impostor_sphere_vao)
+            glBindBuffer(GL_ARRAY_BUFFER, self.quad_vbo)
+            glEnableVertexAttribArray(0)
+            glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * 4, ctypes.c_void_p(0))
+            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, self.quad_ebo)
+            glBindBuffer(GL_ARRAY_BUFFER, self.sphere_inst_vbo)
+            inst_stride = 8 * 4
+            glEnableVertexAttribArray(2)
+            glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, inst_stride, ctypes.c_void_p(0))
+            glVertexAttribDivisor(2, 1)
+            glEnableVertexAttribArray(3)
+            glVertexAttribPointer(3, 1, GL_FLOAT, GL_FALSE, inst_stride, ctypes.c_void_p(3 * 4))
+            glVertexAttribDivisor(3, 1)
+            glEnableVertexAttribArray(4)
+            glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, inst_stride, ctypes.c_void_p(4 * 4))
+            glVertexAttribDivisor(4, 1)
+            glEnableVertexAttribArray(5)
+            glVertexAttribPointer(5, 1, GL_FLOAT, GL_FALSE, inst_stride, ctypes.c_void_p(7 * 4))
+            glVertexAttribDivisor(5, 1)
+
+            # Impostor cylinder VAO (shares cyl_inst_vbo)
+            self.impostor_cyl_vao = glGenVertexArrays(1)
+            glBindVertexArray(self.impostor_cyl_vao)
+            glBindBuffer(GL_ARRAY_BUFFER, self.quad_vbo)
+            glEnableVertexAttribArray(0)
+            glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * 4, ctypes.c_void_p(0))
+            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, self.quad_ebo)
+            glBindBuffer(GL_ARRAY_BUFFER, self.cyl_inst_vbo)
+            cyl_inst_stride = 11 * 4
+            glEnableVertexAttribArray(2)
+            glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, cyl_inst_stride, ctypes.c_void_p(0))
+            glVertexAttribDivisor(2, 1)
+            glEnableVertexAttribArray(3)
+            glVertexAttribPointer(3, 1, GL_FLOAT, GL_FALSE, cyl_inst_stride, ctypes.c_void_p(3 * 4))
+            glVertexAttribDivisor(3, 1)
+            glEnableVertexAttribArray(4)
+            glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, cyl_inst_stride, ctypes.c_void_p(4 * 4))
+            glVertexAttribDivisor(4, 1)
+            glEnableVertexAttribArray(5)
+            glVertexAttribPointer(5, 1, GL_FLOAT, GL_FALSE, cyl_inst_stride, ctypes.c_void_p(7 * 4))
+            glVertexAttribDivisor(5, 1)
+            glEnableVertexAttribArray(6)
+            glVertexAttribPointer(6, 3, GL_FLOAT, GL_FALSE, cyl_inst_stride, ctypes.c_void_p(8 * 4))
+            glVertexAttribDivisor(6, 1)
+            self.quad_vao = self.impostor_sphere_vao
+            glBindVertexArray(0)
+        except Exception as e:
+            log.debug("GL 3.3+ impostor setup skipped (fallback to tessellated meshes): %s", e)
+            self.impostor_sphere_program = 0
+            self.impostor_cyl_program = 0
+            self.quad_vao = 0
+
+        # SSAO / Depth-Fog post-pass shader & fullscreen quad
+        try:
+            self.ssao_program = self._build_shader(SSAO_VERTEX_SHADER, SSAO_FRAGMENT_SHADER)
+            fs_verts, fs_inds = create_fullscreen_quad_mesh()
+            self.ssao_quad_vao = glGenVertexArrays(1)
+            glBindVertexArray(self.ssao_quad_vao)
+            self.ssao_quad_vbo = glGenBuffers(1)
+            glBindBuffer(GL_ARRAY_BUFFER, self.ssao_quad_vbo)
+            glBufferData(GL_ARRAY_BUFFER, fs_verts.nbytes, fs_verts, GL_STATIC_DRAW)
+            self.ssao_quad_ebo = glGenBuffers(1)
+            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, self.ssao_quad_ebo)
+            glBufferData(GL_ELEMENT_ARRAY_BUFFER, fs_inds.nbytes, fs_inds, GL_STATIC_DRAW)
+            glEnableVertexAttribArray(0)
+            glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * 4, ctypes.c_void_p(0))
+            glBindVertexArray(0)
+        except Exception as e:
+            log.debug("SSAO post-pass setup skipped (fallback to direct rendering): %s", e)
+            self.ssao_program = 0
+            self._ssao_fbo_supported = False
+
     def _uloc(self, name: str) -> int:
         """Return cached GL uniform location for ``self.shader_program``."""
         locs = getattr(self, "_uniform_locs", None)
@@ -941,10 +1134,62 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
             self._cached_sphere_props = (radii, colors)
         return self._cached_sphere_props
 
+    @property
+    def depth_cue(self) -> bool:
+        return bool(getattr(self, "use_depth_cueing", True))
+
+    @depth_cue.setter
+    def depth_cue(self, value: bool) -> None:
+        self.use_depth_cueing = bool(value)
+
+    def should_use_impostors(self, require_gl: bool = False) -> bool:
+        """Return True when GL 3.3+ raycast billboard impostors should render spheres & bonds."""
+        n_atoms = len(self.symbols)
+        if require_gl:
+            has_shaders = bool(
+                getattr(self, "impostor_sphere_program", 0)
+                and getattr(self, "impostor_sphere_vao", 0)
+            )
+            if not has_shaders:
+                return False
+        if n_atoms >= int(getattr(self, "auto_impostor_threshold", 2000)):
+            return True
+        return bool(
+            getattr(self, "enable_impostors", True) and getattr(self, "use_modern_shaders", True)
+        )
+
+    def set_steric_overlay(
+        self, overlay_data: Optional[Dict[str, Any]], show: Optional[bool] = None
+    ) -> None:
+        """Set or clear 3D SEQCROW/SambVca steric overlay data (sphere, quadrants, cone)."""
+        self.steric_overlay = dict(overlay_data) if overlay_data is not None else None
+        if show is not None:
+            self.show_steric_overlay = bool(show)
+        else:
+            self.show_steric_overlay = overlay_data is not None
+        self.update()
+
+    def set_symmetry_overlay(
+        self, sym_data: Optional[Any], show: Optional[bool] = None
+    ) -> None:
+        """Set or clear 3D symmetry elements overlay (C_n axes, sigma planes, inversion center)."""
+        if sym_data is not None and not isinstance(sym_data, dict):
+            from .symmetry import extract_symmetry_elements_3d
+
+            sym_data = extract_symmetry_elements_3d(
+                self.symbols, self.get_render_coords(), sym_res=sym_data
+            )
+        self.symmetry_overlay = sym_data
+        if show is not None:
+            self.show_symmetry_elements = bool(show)
+        elif sym_data is None:
+            self.show_symmetry_elements = False
+        self.update()
+
     def _compute_atom_ao(self, coords: np.ndarray, radii: np.ndarray) -> np.ndarray:
         """Compute cached per-atom cavity ambient occlusion factor in [0.58, 1.0]."""
         n = len(coords)
-        if n <= 1:
+        if n <= 1 or n > 1500:
             return np.ones(n, dtype=np.float32)
         key = (n, float(coords[0, 0]), float(coords[-1, -1]), float(radii[0]))
         if (
@@ -1076,11 +1321,323 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
         glDeleteShader(fs)
         return prog
 
+    def _build_bond_instance_data(
+        self, render_coords: np.ndarray, is_white_bg: bool
+    ) -> np.ndarray:
+        """Pack (M, 11) float32 cylinder instance buffer [p1.xyz, rad, col.rgb, hl, p2.xyz]."""
+        n_rc = len(render_coords)
+        if not self.bonds or n_rc == 0:
+            return np.empty((0, 11), dtype=np.float32)
+
+        def _bond_contrast(c):
+            lum = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
+            if is_white_bg and lum < 0.42:
+                return (min(1.0, c[0] + 0.16), min(1.0, c[1] + 0.16), min(1.0, c[2] + 0.16))
+            if is_white_bg:
+                if lum > 0.80:
+                    return (min(c[0], 0.74), min(c[1], 0.76), min(c[2], 0.79))
+            else:
+                if lum < 0.60 and max(c) - min(c) < 0.12:
+                    return (
+                        min(1.0, c[0] + 0.12),
+                        min(1.0, c[1] + 0.12),
+                        min(1.0, c[2] + 0.12),
+                    )
+            return c
+
+        bg_mode = "white" if is_white_bg else "dark"
+        # Fast vectorized path for very large structures (>= 2,000 atoms) with single bonds
+        if n_rc >= 2000 and not getattr(self, "bond_orders", None):
+            bond_arr = np.asarray(self.bonds, dtype=np.int64)
+            valid = (
+                (bond_arr[:, 0] >= 0)
+                & (bond_arr[:, 0] < n_rc)
+                & (bond_arr[:, 1] >= 0)
+                & (bond_arr[:, 1] < n_rc)
+            )
+            bond_arr = bond_arr[valid]
+            if len(bond_arr) == 0:
+                return np.empty((0, 11), dtype=np.float32)
+            p1s = render_coords[bond_arr[:, 0]].astype(np.float32)
+            p2s = render_coords[bond_arr[:, 1]].astype(np.float32)
+            mids = 0.5 * (p1s + p2s)
+            cyl_rad = float(self.cylinder_radius)
+            if self.style_mode == "Licorice / Tube":
+                cyl_rad *= 1.35
+            elif self.style_mode == "Wireframe":
+                cyl_rad *= 0.35
+            _, atom_cols = self._get_cached_sphere_props(is_white_bg)
+            c1s = atom_cols[bond_arr[:, 0]]
+            c2s = atom_cols[bond_arr[:, 1]]
+            m_b = len(bond_arr)
+            out = np.empty((2 * m_b, 11), dtype=np.float32)
+            out[0::2, 0:3] = p1s
+            out[0::2, 3] = cyl_rad
+            out[0::2, 4:7] = c1s
+            out[0::2, 7] = 0.0
+            out[0::2, 8:11] = mids
+            out[1::2, 0:3] = mids
+            out[1::2, 3] = cyl_rad
+            out[1::2, 4:7] = c2s
+            out[1::2, 7] = 0.0
+            out[1::2, 8:11] = p2s
+            return out
+
+        right_cam, up_cam = self._get_camera_axes()
+        view_cam = np.cross(right_cam, up_cam)
+        deloc, adj_graph = self._get_cached_topo(n_rc)
+        cyl_instances = []
+
+        for i1, i2 in self.bonds:
+            if not (0 <= i1 < n_rc and 0 <= i2 < n_rc):
+                continue
+            p1 = render_coords[i1]
+            p2 = render_coords[i2]
+            v = p2 - p1
+            length = float(np.linalg.norm(v))
+            if length < 1e-4:
+                continue
+            v_norm = v / length
+
+            b_key = (min(i1, i2), max(i1, i2))
+            order = self.bond_orders.get(b_key, 1)
+
+            if order > 1 or b_key in deloc:
+                nbrs = [k for k in adj_graph.get(i1, []) if k != i2] + [
+                    k for k in adj_graph.get(i2, []) if k != i1
+                ]
+                in_plane_candidate = None
+                if nbrs:
+                    normals = []
+                    for k in nbrs:
+                        if not (0 <= k < n_rc):
+                            continue
+                        pk = render_coords[k]
+                        vec_k = pk - p1
+                        n_k = np.cross(v_norm, vec_k)
+                        len_nk = np.linalg.norm(n_k)
+                        if len_nk > 1e-3:
+                            normals.append(n_k / len_nk)
+                    if normals:
+                        avg_n = normals[0].copy()
+                        for nk in normals[1:]:
+                            if np.dot(nk, avg_n) < 0:
+                                avg_n -= nk
+                            else:
+                                avg_n += nk
+                        len_avg = np.linalg.norm(avg_n)
+                        if len_avg > 1e-3:
+                            avg_n /= len_avg
+                            cand = np.cross(avg_n, v_norm)
+                            len_cand = np.linalg.norm(cand)
+                            if len_cand > 1e-3:
+                                in_plane_candidate = cand / len_cand
+
+                cam_perp = np.cross(v_norm, up_cam)
+                if np.linalg.norm(cam_perp) < 1e-3:
+                    cam_perp = np.cross(v_norm, right_cam)
+                len_cp = np.linalg.norm(cam_perp)
+                cam_perp = (cam_perp / len_cp) if len_cp > 1e-4 else np.array([0.0, 1.0, 0.0])
+
+                if in_plane_candidate is not None:
+                    proj = in_plane_candidate - np.dot(in_plane_candidate, view_cam) * view_cam
+                    proj_mag = np.linalg.norm(proj)
+                    if proj_mag > 0.35:
+                        perp = in_plane_candidate
+                    else:
+                        alpha = float(np.clip((proj_mag - 0.10) / 0.25, 0.0, 1.0))
+                        blended = alpha * in_plane_candidate + (1.0 - alpha) * cam_perp
+                        len_b = np.linalg.norm(blended)
+                        perp = (blended / len_b) if len_b > 1e-4 else cam_perp
+                else:
+                    perp = cam_perp
+            else:
+                perp = np.array([0.0, 1.0, 0.0])
+
+            if b_key in deloc:
+                inward = deloc[b_key]
+                side = inward if inward is not None else perp
+                offsets = [(np.zeros(3), 1.0), (side * 0.12, 0.78)]
+                cyl_rad = self.cylinder_radius * 0.65
+            elif order == 1:
+                offsets = [(np.zeros(3), 1.0)]
+                cyl_rad = self.cylinder_radius
+            elif order == 2:
+                shift = 0.10
+                offsets = [(perp * shift, 1.0), (-perp * shift, 1.0)]
+                cyl_rad = self.cylinder_radius * 0.70
+            else:
+                shift = 0.13
+                offsets = [(np.zeros(3), 1.0), (perp * shift, 1.0), (-perp * shift, 1.0)]
+                cyl_rad = self.cylinder_radius * 0.60
+
+            if self.style_mode == "Licorice / Tube":
+                cyl_rad *= 1.35
+            elif self.style_mode == "Wireframe":
+                cyl_rad *= 0.35
+
+            c1 = _bond_contrast(get_color(self.symbols[i1], bg_mode=bg_mode))
+            c2 = _bond_contrast(get_color(self.symbols[i2], bg_mode=bg_mode))
+
+            is_bond_selected = (
+                not getattr(self, "export_clean_mode", False)
+                and self.selected_bond is not None
+                and (min(i1, i2), max(i1, i2))
+                == (min(self.selected_bond), max(self.selected_bond))
+            )
+            if is_bond_selected:
+                cyl_rad *= 1.25
+
+            for off, len_scale in offsets:
+                p1_off = p1 + off + v_norm * (0.5 * length * (1.0 - len_scale))
+                mid_off = 0.5 * (p1 + p2) + off
+                p2_off = mid_off + v_norm * (0.5 * length * len_scale)
+                if is_bond_selected:
+                    col1 = (1.0, 0.84, 0.0)
+                    col2 = (1.0, 0.84, 0.0)
+                    hl_val = 1.0
+                else:
+                    col1 = c1
+                    col2 = c2
+                    hl_val = 0.0
+                cyl_instances.append(
+                    (
+                        float(p1_off[0]),
+                        float(p1_off[1]),
+                        float(p1_off[2]),
+                        float(cyl_rad),
+                        float(col1[0]),
+                        float(col1[1]),
+                        float(col1[2]),
+                        hl_val,
+                        float(mid_off[0]),
+                        float(mid_off[1]),
+                        float(mid_off[2]),
+                    )
+                )
+                cyl_instances.append(
+                    (
+                        float(mid_off[0]),
+                        float(mid_off[1]),
+                        float(mid_off[2]),
+                        float(cyl_rad),
+                        float(col2[0]),
+                        float(col2[1]),
+                        float(col2[2]),
+                        hl_val,
+                        float(p2_off[0]),
+                        float(p2_off[1]),
+                        float(p2_off[2]),
+                    )
+                )
+
+        return np.array(cyl_instances, dtype=np.float32) if cyl_instances else np.empty((0, 11), dtype=np.float32)
+
+    def build_impostor_geometry(
+        self, is_white_bg: Optional[bool] = None
+    ) -> Tuple[np.ndarray, np.ndarray]:
+        """Build CPU-side sphere (N, 8) and cylinder (M, 11) impostor instance buffers."""
+        if is_white_bg is None:
+            is_white_bg = getattr(self, "bg_color_mode", "dark") == "white"
+        render_coords = self.get_render_coords()
+        charges_arr = (
+            self._charges_and_dipole()[0] if getattr(self, "show_charges", False) else None
+        )
+        clean_export = getattr(self, "export_clean_mode", False)
+        sph = (
+            self._build_sphere_instance_data(render_coords, charges_arr, is_white_bg, clean_export)
+            if len(self.symbols) > 0
+            else np.empty((0, 8), dtype=np.float32)
+        )
+        cyl = (
+            self._build_bond_instance_data(render_coords, is_white_bg)
+            if self.style_mode != "Spacefill"
+            else np.empty((0, 11), dtype=np.float32)
+        )
+        return sph, cyl
+
+    def _ensure_ssao_fbo(self, fb_w: int, fb_h: int) -> bool:
+        """Create or resize offscreen FBO with RGBA8 color + DEPTH24 textures for SSAO."""
+        if (
+            not getattr(self, "_ssao_fbo_supported", True)
+            or not getattr(self, "ssao_program", 0)
+            or not getattr(self, "ssao_quad_vao", 0)
+            or fb_w <= 0
+            or fb_h <= 0
+        ):
+            return False
+        if self._ssao_fbo and self._ssao_fbo_size == (fb_w, fb_h):
+            return True
+        try:
+            prev_fbo = int(glGetIntegerv(GL_FRAMEBUFFER_BINDING))
+            if self._ssao_fbo:
+                glDeleteFramebuffers(1, [int(self._ssao_fbo)])
+                self._ssao_fbo = 0
+            for tex_attr in ("_ssao_color_tex", "_ssao_depth_tex"):
+                old_t = getattr(self, tex_attr, 0)
+                if old_t:
+                    glDeleteTextures(1, [int(old_t)])
+                    setattr(self, tex_attr, 0)
+
+            fbo = int(glGenFramebuffers(1))
+            glBindFramebuffer(GL_FRAMEBUFFER, fbo)
+
+            c_tex = int(glGenTextures(1))
+            glBindTexture(GL_TEXTURE_2D, c_tex)
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, fb_w, fb_h, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, c_tex, 0)
+
+            d_tex = int(glGenTextures(1))
+            glBindTexture(GL_TEXTURE_2D, d_tex)
+            glTexImage2D(
+                GL_TEXTURE_2D,
+                0,
+                GL_DEPTH_COMPONENT24,
+                fb_w,
+                fb_h,
+                0,
+                GL_DEPTH_COMPONENT,
+                GL_FLOAT,
+                None,
+            )
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST)
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST)
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, d_tex, 0)
+
+            status = glCheckFramebufferStatus(GL_FRAMEBUFFER)
+            glBindFramebuffer(GL_FRAMEBUFFER, prev_fbo)
+            glBindTexture(GL_TEXTURE_2D, 0)
+
+            if status != GL_FRAMEBUFFER_COMPLETE:
+                glDeleteFramebuffers(1, [fbo])
+                glDeleteTextures(2, [c_tex, d_tex])
+                self._ssao_fbo_supported = False
+                return False
+
+            self._ssao_fbo = fbo
+            self._ssao_color_tex = c_tex
+            self._ssao_depth_tex = d_tex
+            self._ssao_fbo_size = (fb_w, fb_h)
+            return True
+        except Exception as e:
+            log.debug("SSAO FBO initialization failed, using direct render fallback: %s", e)
+            self._ssao_fbo_supported = False
+            return False
+
     def resizeGL(self, w: int, h: int):
+        if glViewport is None:
+            _ensure_gl()
         dpr = float(self.devicePixelRatioF()) if hasattr(self, "devicePixelRatioF") else 1.0
         glViewport(0, 0, max(1, int(round(w * dpr))), max(1, int(round(h * dpr))))
 
     def paintGL(self):
+        _ensure_gl()
         is_white_bg = getattr(self, "bg_color_mode", "dark") == "white"
         is_white_vp = is_white_bg and not getattr(self, "transparent_bg", False)
 
@@ -1211,10 +1768,32 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
 
         render_coords = self.get_render_coords()
 
+        dpr = float(self.devicePixelRatioF()) if hasattr(self, "devicePixelRatioF") else 1.0
+        fb_w = max(1, int(round(self.width() * dpr)))
+        fb_h = max(1, int(round(self.height() * dpr)))
+        use_ssao_pass = (
+            bool(getattr(self, "enable_ssao", True))
+            and not getattr(self, "transparent_bg", False)
+            and self._ensure_ssao_fbo(fb_w, fb_h)
+        )
+        prev_fbo = 0
+        if use_ssao_pass:
+            prev_fbo = int(glGetIntegerv(GL_FRAMEBUFFER_BINDING))
+            glBindFramebuffer(GL_FRAMEBUFFER, self._ssao_fbo)
+            glViewport(0, 0, fb_w, fb_h)
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
+
         glUseProgram(self.shader_program)
 
         proj_mat = self._get_projection_matrix()
         view_mat = self._get_view_matrix()
+        is_ortho_flag = 1 if getattr(self, "is_orthographic", False) else 0
+        bg_rgb = (
+            (0.97, 0.98, 0.99)
+            if getattr(self, "bg_color_mode", "white") == "white"
+            else (0.07, 0.09, 0.14)
+        )
+        use_impostors = self.should_use_impostors(require_gl=True)
 
         # Set uniforms (cached locations)
         loc_proj = self._uloc("u_proj")
@@ -1279,209 +1858,73 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
         if loc_cam_dist != -1:
             glUniform1f(loc_cam_dist, float(getattr(self, "zoom", 15.0)))
 
-        # 1. Render Bonds (Cylinders) via GPU instancing
+        # 1. Render Bonds (Cylinders) via GPU instancing (Impostors or Tessellated)
         if self.style_mode != "Spacefill":
-            glBindVertexArray(self.cyl_vao)
-            # Reference vectors for camera orientation
-            right_cam, up_cam = self._get_camera_axes()
-            view_cam = np.cross(right_cam, up_cam)
-            n_rc = len(render_coords)
-            deloc, adj_graph = self._get_cached_topo(n_rc)
-
-            cyl_instances = []
-            for i1, i2 in self.bonds:
-                if not (0 <= i1 < n_rc and 0 <= i2 < n_rc):
-                    continue
-                p1 = render_coords[i1]
-                p2 = render_coords[i2]
-                v = p2 - p1
-                length = np.linalg.norm(v)
-                if length < 1e-4:
-                    continue
-                v_norm = v / length
-
-                # Determine bond order: 1, 2, or 3
-                b_key = (min(i1, i2), max(i1, i2))
-                order = self.bond_orders.get(b_key, 1)
-
-                # Determine cylinder offsets perpendicular to bond vector:
-                # 1. Primary candidate: In-plane molecular perpendicular direction (Chemcraft / GaussView standard)
-                #    In planar fragments (like carbonyls, alkenes, aromatics), the double bond should lie
-                #    in the plane formed by the bonded atoms and their substituent neighbors.
-                nbrs = [k for k in adj_graph.get(i1, []) if k != i2] + [
-                    k for k in adj_graph.get(i2, []) if k != i1
-                ]
-                in_plane_candidate = None
-                if nbrs:
-                    normals = []
-                    for k in nbrs:
-                        if not (0 <= k < n_rc):
-                            continue
-                        pk = render_coords[k]
-                        vec_k = pk - p1
-                        n_k = np.cross(v_norm, vec_k)
-                        len_nk = np.linalg.norm(n_k)
-                        if len_nk > 1e-3:
-                            normals.append(n_k / len_nk)
-                    if normals:
-                        avg_n = normals[0].copy()
-                        for nk in normals[1:]:
-                            if np.dot(nk, avg_n) < 0:
-                                avg_n -= nk
-                            else:
-                                avg_n += nk
-                        len_avg = np.linalg.norm(avg_n)
-                        if len_avg > 1e-3:
-                            avg_n /= len_avg
-                            # In-plane perpendicular is perpendicular to both bond axis and molecular plane normal
-                            cand = np.cross(avg_n, v_norm)
-                            len_cand = np.linalg.norm(cand)
-                            if len_cand > 1e-3:
-                                in_plane_candidate = cand / len_cand
-
-                # 2. Camera-plane perpendicular (billboard fallback for edge-on views or isolated bonds)
-                cam_perp = np.cross(v_norm, up_cam)
-                if np.linalg.norm(cam_perp) < 1e-3:
-                    cam_perp = np.cross(v_norm, right_cam)
-                len_cp = np.linalg.norm(cam_perp)
-                cam_perp = (cam_perp / len_cp) if len_cp > 1e-4 else np.array([0.0, 1.0, 0.0])
-
-                if in_plane_candidate is not None:
-                    # Check how clearly the in-plane vector is visible from current camera angle:
-                    # Project onto screen plane (perpendicular to view line of sight)
-                    proj = in_plane_candidate - np.dot(in_plane_candidate, view_cam) * view_cam
-                    proj_mag = np.linalg.norm(proj)
-                    if proj_mag > 0.35:
-                        # Clear view: use in-plane molecular orientation so double bonds lie flat with atoms
-                        perp = in_plane_candidate
-                    else:
-                        # Edge-on view: blend smoothly to billboarded camera perp so double bonds don't eclipse/vanish
-                        alpha = float(np.clip((proj_mag - 0.10) / 0.25, 0.0, 1.0))
-                        blended = alpha * in_plane_candidate + (1.0 - alpha) * cam_perp
-                        len_b = np.linalg.norm(blended)
-                        perp = (blended / len_b) if len_b > 1e-4 else cam_perp
-                else:
-                    perp = cam_perp
-
-                # Each offset is (displacement, length_scale)
-                if b_key in deloc:
-                    # Aromatic / resonance bond (order 1.5): solid line + shorter parallel line
-                    inward = deloc[b_key]
-                    side = inward if inward is not None else perp
-                    # Rings: the second line sits cleanly inside the ring (Avogadro 2 / GaussView proportions)
-                    offsets = [(np.zeros(3), 1.0), (side * 0.12, 0.78)]
-                    cyl_rad = self.cylinder_radius * 0.65
-                elif order == 1:
-                    offsets = [(np.zeros(3), 1.0)]
-                    cyl_rad = self.cylinder_radius
-                elif order == 2:
-                    # GaussView / Avogadro 2 style: twin parallel cylinders separated by 0.11 A with refined radius
-                    shift = 0.10
-                    offsets = [(perp * shift, 1.0), (-perp * shift, 1.0)]
-                    cyl_rad = self.cylinder_radius * 0.70
-                else:  # order >= 3
-                    shift = 0.13
-                    offsets = [(np.zeros(3), 1.0), (perp * shift, 1.0), (-perp * shift, 1.0)]
-                    cyl_rad = self.cylinder_radius * 0.60
-
-                # Apply representation style modifiers
-                if self.style_mode == "Licorice / Tube":
-                    cyl_rad *= 1.35
-                elif self.style_mode == "Wireframe":
-                    cyl_rad *= 0.35
-
-                half_len = 0.5 * length
-                is_white_bg = getattr(self, "bg_color_mode", "dark") == "white"
-                raw_c1 = get_color(self.symbols[i1], bg_mode="white" if is_white_bg else "dark")
-                raw_c2 = get_color(self.symbols[i2], bg_mode="white" if is_white_bg else "dark")
-
-                # Ensure bond halves have crisp visibility and contrast against both dark and white backgrounds
-                def _bond_contrast(c):
-                    lum = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
-                    if is_white_bg and lum < 0.42:
-                        # Lighten dark Carbon bonds in white mode so balls and bonds are clearly distinct
-                        return (min(1.0, c[0] + 0.16), min(1.0, c[1] + 0.16), min(1.0, c[2] + 0.16))
-                    if is_white_bg:
-                        # Against pure white, darken near-white bonds slightly for clear definition
-                        if lum > 0.80:
-                            return (min(c[0], 0.74), min(c[1], 0.76), min(c[2], 0.79))
-                    else:
-                        # Against dark backgrounds, make Carbon bonds slightly lighter than Carbon balls
-                        if lum < 0.60 and max(c) - min(c) < 0.12:
-                            return (
-                                min(1.0, c[0] + 0.12),
-                                min(1.0, c[1] + 0.12),
-                                min(1.0, c[2] + 0.12),
-                            )
-                    return c
-
-                c1 = _bond_contrast(raw_c1)
-                c2 = _bond_contrast(raw_c2)
-
-                is_bond_selected = (
-                    not getattr(self, "export_clean_mode", False)
-                    and self.selected_bond is not None
-                    and (min(i1, i2), max(i1, i2))
-                    == (min(self.selected_bond), max(self.selected_bond))
-                )
-                if is_bond_selected:
-                    cyl_rad *= 1.25
-
-                for off, len_scale in offsets:
-                    # shorter lines are centred on the bond: shift start inward by (1 - scale) * L / 2
-                    p1_off = p1 + off + v_norm * (0.5 * length * (1.0 - len_scale))
-                    mid_off = 0.5 * (p1 + p2) + off
-                    p2_off = mid_off + v_norm * (0.5 * length * len_scale)
-
-                    if is_bond_selected:
-                        col1 = (1.0, 0.84, 0.0)
-                        col2 = (1.0, 0.84, 0.0)
-                        hl_val = 1.0
-                    else:
-                        col1 = c1
-                        col2 = c2
-                        hl_val = 0.0
-
-                    cyl_instances.append(
-                        (
-                            float(p1_off[0]),
-                            float(p1_off[1]),
-                            float(p1_off[2]),
-                            float(cyl_rad),
-                            float(col1[0]),
-                            float(col1[1]),
-                            float(col1[2]),
-                            hl_val,
-                            float(mid_off[0]),
-                            float(mid_off[1]),
-                            float(mid_off[2]),
-                        )
-                    )
-                    cyl_instances.append(
-                        (
-                            float(mid_off[0]),
-                            float(mid_off[1]),
-                            float(mid_off[2]),
-                            float(cyl_rad),
-                            float(col2[0]),
-                            float(col2[1]),
-                            float(col2[2]),
-                            hl_val,
-                            float(p2_off[0]),
-                            float(p2_off[1]),
-                            float(p2_off[2]),
-                        )
-                    )
-
-            if cyl_instances and self.cyl_vao and self.cyl_inst_vbo:
-                cyl_inst_arr = np.array(cyl_instances, dtype=np.float32)
+            cyl_inst_arr = self._build_bond_instance_data(render_coords, is_white_bg)
+            if len(cyl_inst_arr) > 0 and self.cyl_inst_vbo:
                 glBindBuffer(GL_ARRAY_BUFFER, self.cyl_inst_vbo)
                 glBufferData(GL_ARRAY_BUFFER, cyl_inst_arr.nbytes, cyl_inst_arr, GL_DYNAMIC_DRAW)
-                glUniform1i(loc_use_inst, 2)
-                glDrawElementsInstanced(
-                    GL_TRIANGLES, self.cyl_indices_count, GL_UNSIGNED_INT, None, len(cyl_instances)
-                )
-                glUniform1i(loc_use_inst, 0)
+                if (
+                    use_impostors
+                    and getattr(self, "impostor_cyl_program", 0)
+                    and getattr(self, "impostor_cyl_vao", 0)
+                ):
+                    glUseProgram(self.impostor_cyl_program)
+                    glUniformMatrix4fv(
+                        glGetUniformLocation(self.impostor_cyl_program, "u_proj"),
+                        1,
+                        GL_FALSE,
+                        proj_mat.data(),
+                    )
+                    glUniformMatrix4fv(
+                        glGetUniformLocation(self.impostor_cyl_program, "u_view"),
+                        1,
+                        GL_FALSE,
+                        view_mat.data(),
+                    )
+                    glUniform1i(
+                        glGetUniformLocation(self.impostor_cyl_program, "u_is_ortho"), is_ortho_flag
+                    )
+                    glUniform1i(
+                        glGetUniformLocation(self.impostor_cyl_program, "u_publication_outline"),
+                        1 if getattr(self, "show_publication_outlines", False) else 0,
+                    )
+                    glUniform1i(
+                        glGetUniformLocation(self.impostor_cyl_program, "u_depth_cue"),
+                        1 if getattr(self, "use_depth_cueing", True) else 0,
+                    )
+                    glUniform3f(
+                        glGetUniformLocation(self.impostor_cyl_program, "u_bg_color"),
+                        bg_rgb[0],
+                        bg_rgb[1],
+                        bg_rgb[2],
+                    )
+                    glUniform1f(
+                        glGetUniformLocation(self.impostor_cyl_program, "u_cam_dist"),
+                        float(getattr(self, "zoom", 15.0)),
+                    )
+                    glBindVertexArray(self.impostor_cyl_vao)
+                    glDrawElementsInstanced(
+                        GL_TRIANGLES,
+                        self.quad_indices_count,
+                        GL_UNSIGNED_INT,
+                        None,
+                        len(cyl_inst_arr),
+                    )
+                    glBindVertexArray(0)
+                    glUseProgram(self.shader_program)
+                elif self.cyl_vao:
+                    glBindVertexArray(self.cyl_vao)
+                    glUniform1i(loc_use_inst, 2)
+                    glDrawElementsInstanced(
+                        GL_TRIANGLES,
+                        self.cyl_indices_count,
+                        GL_UNSIGNED_INT,
+                        None,
+                        len(cyl_inst_arr),
+                    )
+                    glUniform1i(loc_use_inst, 0)
+                    glBindVertexArray(0)
 
         # 1b. Render Hydrogen Bonds (Dashed / segmented cyan cylinders) (Avogadro style)
         if (
@@ -1605,7 +2048,78 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
                 render_coords, charges_arr, is_white_bg, clean_export
             )
 
-            if self.sphere_vao and self.sphere_inst_vbo:
+            if use_impostors and self.sphere_inst_vbo:
+                glUseProgram(self.impostor_sphere_program)
+                glUniformMatrix4fv(
+                    glGetUniformLocation(self.impostor_sphere_program, "u_proj"),
+                    1,
+                    GL_FALSE,
+                    proj_mat.data(),
+                )
+                glUniformMatrix4fv(
+                    glGetUniformLocation(self.impostor_sphere_program, "u_view"),
+                    1,
+                    GL_FALSE,
+                    view_mat.data(),
+                )
+                glUniform1i(
+                    glGetUniformLocation(self.impostor_sphere_program, "u_is_ortho"), is_ortho_flag
+                )
+                glUniform1i(
+                    glGetUniformLocation(self.impostor_sphere_program, "u_publication_outline"),
+                    1 if getattr(self, "show_publication_outlines", False) else 0,
+                )
+                glUniform1i(
+                    glGetUniformLocation(self.impostor_sphere_program, "u_depth_cue"),
+                    1 if getattr(self, "use_depth_cueing", True) else 0,
+                )
+                glUniform3f(
+                    glGetUniformLocation(self.impostor_sphere_program, "u_bg_color"),
+                    bg_rgb[0],
+                    bg_rgb[1],
+                    bg_rgb[2],
+                )
+                glUniform1f(
+                    glGetUniformLocation(self.impostor_sphere_program, "u_cam_dist"),
+                    float(getattr(self, "zoom", 15.0)),
+                )
+                glBindVertexArray(self.impostor_sphere_vao)
+                glBindBuffer(GL_ARRAY_BUFFER, self.sphere_inst_vbo)
+                glBufferData(GL_ARRAY_BUFFER, inst_data.nbytes, inst_data, GL_DYNAMIC_DRAW)
+                glDrawElementsInstanced(
+                    GL_TRIANGLES, self.quad_indices_count, GL_UNSIGNED_INT, None, n_atoms
+                )
+                if (
+                    getattr(self, "show_ghost_atoms", False)
+                    and getattr(self, "show_unit_cell", True)
+                    and getattr(self, "unit_cell", None) is not None
+                    and not clean_export
+                ):
+                    uc = self.unit_cell
+                    M = uc.lattice_vectors
+                    face_shifts = [
+                        sx * M[0] + sy * M[1] + sz * M[2]
+                        for sx in (-1, 0, 1)
+                        for sy in (-1, 0, 1)
+                        for sz in (-1, 0, 1)
+                        if not (sx == 0 and sy == 0 and sz == 0)
+                    ]
+                    ghost_arr = self._build_ghost_instance_data(
+                        render_coords, face_shifts, is_white_bg
+                    )
+                    if len(ghost_arr) > 0:
+                        glBindBuffer(GL_ARRAY_BUFFER, self.sphere_inst_vbo)
+                        glBufferData(GL_ARRAY_BUFFER, ghost_arr.nbytes, ghost_arr, GL_DYNAMIC_DRAW)
+                        glDrawElementsInstanced(
+                            GL_TRIANGLES,
+                            self.quad_indices_count,
+                            GL_UNSIGNED_INT,
+                            None,
+                            len(ghost_arr),
+                        )
+                glBindVertexArray(0)
+                glUseProgram(self.shader_program)
+            elif self.sphere_vao and self.sphere_inst_vbo:
                 glBindVertexArray(self.sphere_vao)
                 glBindBuffer(GL_ARRAY_BUFFER, self.sphere_inst_vbo)
                 glBufferData(GL_ARRAY_BUFFER, inst_data.nbytes, inst_data, GL_DYNAMIC_DRAW)
@@ -1998,6 +2512,68 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
 
         glBindVertexArray(0)
         glUseProgram(0)
+
+        # 3b-4. SSAO + Depth-Fog Screen-Space Post-Pass
+        if use_ssao_pass:
+            glBindFramebuffer(GL_FRAMEBUFFER, prev_fbo)
+            glViewport(0, 0, fb_w, fb_h)
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
+            glDisable(GL_BLEND)
+            # Write scene depth from depth texture into default FBO via GL_ALWAYS so transparent surfaces occlude properly
+            glDepthFunc(GL_ALWAYS)
+            glDepthMask(GL_TRUE)
+            glUseProgram(self.ssao_program)
+
+            inv_proj, _ = proj_mat.inverted()
+            glUniformMatrix4fv(
+                glGetUniformLocation(self.ssao_program, "u_inv_proj"),
+                1,
+                GL_FALSE,
+                inv_proj.data(),
+            )
+            glUniform2f(
+                glGetUniformLocation(self.ssao_program, "u_texel_size"),
+                1.0 / float(fb_w),
+                1.0 / float(fb_h),
+            )
+            glUniform1i(
+                glGetUniformLocation(self.ssao_program, "u_enable_ssao"),
+                1 if getattr(self, "enable_ssao", True) else 0,
+            )
+            glUniform1i(
+                glGetUniformLocation(self.ssao_program, "u_depth_cue"),
+                1 if getattr(self, "use_depth_cueing", True) else 0,
+            )
+            glUniform3f(
+                glGetUniformLocation(self.ssao_program, "u_bg_color"),
+                bg_rgb[0],
+                bg_rgb[1],
+                bg_rgb[2],
+            )
+            glUniform1f(
+                glGetUniformLocation(self.ssao_program, "u_cam_dist"),
+                float(getattr(self, "zoom", 15.0)),
+            )
+
+            glActiveTexture(GL_TEXTURE0)
+            glBindTexture(GL_TEXTURE_2D, self._ssao_color_tex)
+            glUniform1i(glGetUniformLocation(self.ssao_program, "u_color_tex"), 0)
+
+            glActiveTexture(GL_TEXTURE1)
+            glBindTexture(GL_TEXTURE_2D, self._ssao_depth_tex)
+            glUniform1i(glGetUniformLocation(self.ssao_program, "u_depth_tex"), 1)
+
+            glBindVertexArray(self.ssao_quad_vao)
+            glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, None)
+            glBindVertexArray(0)
+            glActiveTexture(GL_TEXTURE1)
+            glBindTexture(GL_TEXTURE_2D, 0)
+            glActiveTexture(GL_TEXTURE0)
+            glBindTexture(GL_TEXTURE_2D, 0)
+            glUseProgram(0)
+            glDepthFunc(GL_LESS)
+            glEnable(GL_BLEND)
+            glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE)
 
         # 3c. Render 3D Volumetric Isosurfaces (Molecular Orbitals / ESP / Density)
         if getattr(self, "_retired_surface_gl_caches", None):

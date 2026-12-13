@@ -16,9 +16,6 @@ import os
 from typing import List, Optional
 
 import numpy as np
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
-from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as NavigationToolbar
-from matplotlib.figure import Figure
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .quasiharmonic import (
@@ -179,6 +176,10 @@ class QuasiHarmonicDialog(QtWidgets.QDialog):
         right_panel = QtWidgets.QWidget()
         right_lay = QtWidgets.QVBoxLayout(right_panel)
         right_lay.setContentsMargins(0, 0, 0, 0)
+
+        from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
+        from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as NavigationToolbar
+        from matplotlib.figure import Figure
 
         self.fig = Figure(facecolor="#18181b", tight_layout=True)
         self.canvas = FigureCanvas(self.fig)

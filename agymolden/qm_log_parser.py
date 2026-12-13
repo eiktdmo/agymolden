@@ -75,7 +75,8 @@ def _extract_nmr_shieldings_from_text(
     text: str, symbols: Optional[List[str]] = None
 ) -> Optional[List[Dict[str, Any]]]:
     """
-    Extract isotropic NMR chemical shielding tensors (sigma_iso in ppm) from ORCA, Gaussian, or Q-Chem output text.
+    Extract isotropic NMR chemical shielding tensors (sigma_iso in ppm) from ORCA, Gaussian,
+    Q-Chem, NWChem, Quantum ESPRESSO, VASP OUTCAR, or ADF/AMS output text.
     Returns a list of dicts: [{'atom_index': 0-based int, 'symbol': str, 'sigma_iso': float, 'anisotropy': float}].
     """
     if not text:
@@ -84,9 +85,6 @@ def _extract_nmr_shieldings_from_text(
     results: Dict[int, Dict[str, Any]] = {}
 
     # 1. ORCA format: "CHEMICAL SHIELDING SUMMARY (ppm)"
-    #   Nucleus  Element    Isotropic     Anisotropy
-    #   -------  -------  ------------   ------------
-    #      0       C          154.321        25.123
     sec_orca = text.rfind("CHEMICAL SHIELDING SUMMARY")
     if sec_orca != -1:
         blk = text[sec_orca : sec_orca + 15000]
@@ -94,14 +92,11 @@ def _extract_nmr_shieldings_from_text(
             r"^\s*(\d+)\s+([A-Z][a-z]?)\s+([+-]?\d+\.\d+)\s+([+-]?\d+\.\d+)", blk, re.MULTILINE
         ):
             at_idx = int(m.group(1))
-            sym = m.group(2)
-            iso = float(m.group(3))
-            aniso = float(m.group(4))
             results[at_idx] = {
                 "atom_index": at_idx,
-                "symbol": sym,
-                "sigma_iso": iso,
-                "anisotropy": aniso,
+                "symbol": m.group(2),
+                "sigma_iso": float(m.group(3)),
+                "anisotropy": float(m.group(4)),
             }
 
     # 2. Gaussian GIAO format:
@@ -112,15 +107,130 @@ def _extract_nmr_shieldings_from_text(
             text,
             re.MULTILINE,
         ):
-            at_idx = int(m.group(1)) - 1  # Gaussian is 1-indexed
-            sym = m.group(2)
-            iso = float(m.group(3))
-            aniso = float(m.group(4))
+            at_idx = int(m.group(1)) - 1
+            results[at_idx] = {
+                "atom_index": at_idx,
+                "symbol": m.group(2),
+                "sigma_iso": float(m.group(3)),
+                "anisotropy": float(m.group(4)),
+            }
+
+    # 3. Q-Chem NMR format:
+    #   "Atom  1 (C):  Isotropic =   154.321   Anisotropy =   21.4"
+    #   or table under "NMR Chemical Shielding" / "Nuclear Magnetic Shieldings":
+    #   "   1   C     154.3210    21.4000"
+    if not results:
+        for m in re.finditer(
+            r"Atom\s+(\d+)\s*\(\s*([A-Z][a-z]?)\s*\)\s*:?\s*.*?Isotropic\s*=\s*([+-]?\d+(?:\.\d+)?)(?:.*?Anisotropy\s*=\s*([+-]?\d+(?:\.\d+)?))?",
+            text,
+            re.IGNORECASE,
+        ):
+            at_idx = int(m.group(1)) - 1
+            results[at_idx] = {
+                "atom_index": at_idx,
+                "symbol": m.group(2),
+                "sigma_iso": float(m.group(3)),
+                "anisotropy": float(m.group(4) or 0.0),
+            }
+    if not results:
+        sec_qc = max(text.rfind("Nuclear Magnetic Shielding"), text.rfind("Chemical Shielding Summary"))
+        if sec_qc != -1:
+            blk = text[sec_qc : sec_qc + 15000]
+            for m in re.finditer(
+                r"^\s*(\d+)\s+([A-Z][a-z]?)\s+([+-]?\d+\.\d+)(?:\s+([+-]?\d+\.\d+))?",
+                blk,
+                re.MULTILINE,
+            ):
+                at_idx = int(m.group(1)) - 1
+                results[at_idx] = {
+                    "atom_index": at_idx,
+                    "symbol": m.group(2),
+                    "sigma_iso": float(m.group(3)),
+                    "anisotropy": float(m.group(4) or 0.0),
+                }
+
+    # 4. NWChem format:
+    #   "Atom:    1  C" ... "isotropic =   148.2100" / "anisotropy =   22.1000"
+    if not results:
+        nw_pat = re.compile(
+            r"Atom:\s*(\d+)\s+([A-Z][a-z]?).*?isotropic\s*=\s*([+-]?\d+(?:\.\d+)?)(?:.*?anisotropy\s*=\s*([+-]?\d+(?:\.\d+)?))?",
+            re.IGNORECASE | re.DOTALL,
+        )
+        for m in nw_pat.finditer(text):
+            at_idx = int(m.group(1)) - 1
+            results[at_idx] = {
+                "atom_index": at_idx,
+                "symbol": m.group(2),
+                "sigma_iso": float(m.group(3)),
+                "anisotropy": float(m.group(4) or 0.0),
+            }
+
+    # 5. Quantum ESPRESSO (GIPAW) format:
+    #   "Atom   1 (C  )  ... Total sigma:   142.35 ppm" or "Total chemical shielding ... Atom   1 (C):   142.35"
+    if not results:
+        for m in re.finditer(
+            r"Atom\s+(\d+)\s*\(\s*([A-Z][a-z]?)\s*\)\s*(?:.*?sigma(?:_iso)?|.*?isotropic)\s*[:=]\s*([+-]?\d+(?:\.\d+)?)",
+            text,
+            re.IGNORECASE,
+        ):
+            at_idx = int(m.group(1)) - 1
+            results[at_idx] = {
+                "atom_index": at_idx,
+                "symbol": m.group(2),
+                "sigma_iso": float(m.group(3)),
+                "anisotropy": 0.0,
+            }
+
+    # 6. VASP OUTCAR NMR format:
+    #   "CHEMICAL SHIELDING" / "CSA tensor" / "  1  C   sigma_iso =  120.5" or "   1     120.5432   ..."
+    if not results and ("CHEMICAL SHIELDING" in text.upper() or "SYMMETRIZED TENSORS" in text.upper()):
+        sec_vasp = max(text.upper().rfind("CHEMICAL SHIELDING"), text.upper().rfind("SYMMETRIZED TENSORS"))
+        blk = text[sec_vasp : sec_vasp + 20000]
+        # Pattern A: "1   C   iso = 123.45  aniso = 12.3" or "ion  1 (C):  isotropic = 123.45"
+        for m in re.finditer(
+            r"(?:ion|atom)?\s*(\d+)\s*(?:\(\s*([A-Z][a-z]?)\s*\)|([A-Z][a-z]?))?\s*[: ]+(?:sigma_)?iso(?:tropic)?\s*=\s*([+-]?\d+(?:\.\d+)?)(?:.*?(?:aniso|span)\s*=\s*([+-]?\d+(?:\.\d+)?))?",
+            blk,
+            re.IGNORECASE,
+        ):
+            at_idx = int(m.group(1)) - 1
+            sym = m.group(2) or m.group(3) or (symbols[at_idx] if symbols and 0 <= at_idx < len(symbols) else "X")
             results[at_idx] = {
                 "atom_index": at_idx,
                 "symbol": sym,
-                "sigma_iso": iso,
-                "anisotropy": aniso,
+                "sigma_iso": float(m.group(4)),
+                "anisotropy": float(m.group(5) or 0.0),
+            }
+        # Pattern B: VASP CSA summary rows "  1   120.45   12.30 ..."
+        if not results:
+            for m in re.finditer(
+                r"^\s*(\d+)\s+([+-]?\d+\.\d+)\s+([+-]?\d+\.\d+)(?:\s+([+-]?\d+\.\d+))?",
+                blk,
+                re.MULTILINE,
+            ):
+                at_idx = int(m.group(1)) - 1
+                sym = symbols[at_idx] if symbols and 0 <= at_idx < len(symbols) else "X"
+                results[at_idx] = {
+                    "atom_index": at_idx,
+                    "symbol": sym,
+                    "sigma_iso": float(m.group(2)),
+                    "anisotropy": float(m.group(3)),
+                }
+
+    # 7. ADF / AMS format:
+    #   "Nucleus   1 (C) ... Isotropic shielding:   152.31 ppm" or "Nucleus:  1 C   Isotropic = 152.31"
+    if not results:
+        for m in re.finditer(
+            r"(?:Nucleus|Atom)\s*:?\s*(\d+)\s*(?:\(\s*([A-Z][a-z]?)\s*\)|([A-Z][a-z]?))\s*.*?Isotropic(?:\s+shielding)?\s*[:=]\s*([+-]?\d+(?:\.\d+)?)",
+            text,
+            re.IGNORECASE | re.DOTALL,
+        ):
+            at_idx = int(m.group(1)) - 1
+            sym = m.group(2) or m.group(3) or (symbols[at_idx] if symbols and 0 <= at_idx < len(symbols) else "X")
+            results[at_idx] = {
+                "atom_index": at_idx,
+                "symbol": sym,
+                "sigma_iso": float(m.group(4)),
+                "anisotropy": 0.0,
             }
 
     if not results:
@@ -1316,6 +1426,698 @@ def _parse_fchk_logfile_native(path: str) -> Optional[QMLogParseResult]:
     )
 
 
+_HA_TO_EV = 27.211386245988
+_RY_TO_EV = 13.605693122994
+_BOHR_TO_ANG = 0.529177210903
+
+
+def _parse_qchem_logfile_native(path: str) -> Optional[QMLogParseResult]:
+    """Native parser for Q-Chem output logs (geometries, energies, frequencies, thermochemistry, NMR)."""
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as f:
+            text = f.read()
+    except Exception:
+        return None
+
+    if not (
+        "Welcome to Q-Chem" in text
+        or "Q-Chem, Inc." in text
+        or "A Quantum Leap Into The Future Of Chemistry" in text
+    ):
+        return None
+
+    lines = text.splitlines()
+    symbols: List[str] = []
+    trajectory_coords: List[np.ndarray] = []
+    trajectory_energies: List[float] = []
+
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if "Standard Nuclear Orientation (Angstroms)" in line:
+            i += 3  # skip header + dashed line
+            step_syms: List[str] = []
+            step_xyz: List[List[float]] = []
+            while i < len(lines):
+                sline = lines[i].strip()
+                if not sline or sline.startswith("---"):
+                    break
+                parts = sline.split()
+                if len(parts) >= 5 and parts[0].isdigit():
+                    try:
+                        sym = parts[1].capitalize()
+                        xyz = [float(parts[2]), float(parts[3]), float(parts[4])]
+                        step_syms.append(sym)
+                        step_xyz.append(xyz)
+                    except ValueError:
+                        pass
+                i += 1
+            if step_xyz:
+                if not symbols:
+                    symbols = step_syms
+                if len(step_xyz) == len(symbols):
+                    trajectory_coords.append(np.asarray(step_xyz, dtype=np.float64))
+        elif "Total energy in the final basis set" in line or "SCF   energy in the final basis set" in line:
+            m = re.search(r"=\s*([+-]?\d+\.\d+)", line)
+            if m:
+                trajectory_energies.append(float(m.group(1)) * _HA_TO_EV)
+        i += 1
+
+    if not symbols or not trajectory_coords:
+        return None
+
+    # Vibrational frequencies
+    freqs: List[float] = []
+    irs: List[float] = []
+    disps: List[np.ndarray] = []
+    n_atoms = len(symbols)
+    idx = 0
+    while idx < len(lines):
+        if lines[idx].strip().startswith("Frequency:"):
+            mode_freqs = [float(x) for x in re.findall(r"([+-]?\d+\.\d+)", lines[idx])]
+            n_cols = len(mode_freqs)
+            mode_irs = [0.0] * n_cols
+            k = idx + 1
+            while k < min(len(lines), idx + 8) and "X      Y      Z" not in lines[k]:
+                if "IR Intens:" in lines[k]:
+                    vals = [float(x) for x in re.findall(r"([+-]?\d+\.\d+)", lines[k])]
+                    for c_i in range(min(n_cols, len(vals))):
+                        mode_irs[c_i] = vals[c_i]
+                k += 1
+            if k < len(lines) and "X      Y      Z" in lines[k]:
+                k += 1
+                col_disps = [np.zeros((n_atoms, 3), dtype=np.float64) for _ in range(n_cols)]
+                atom_read = 0
+                while k < len(lines) and atom_read < n_atoms:
+                    parts = lines[k].split()
+                    if len(parts) >= 1 + 3 * n_cols:
+                        try:
+                            # Handle both "O dx dy dz..." and "1 O dx dy dz..." formats cleanly
+                            nums = [float(x) for x in parts[-(3 * n_cols) :]]
+                            for c_i in range(n_cols):
+                                col_disps[c_i][atom_read] = nums[3 * c_i : 3 * c_i + 3]
+                            atom_read += 1
+                        except ValueError:
+                            pass
+                    k += 1
+                if atom_read == n_atoms:
+                    freqs.extend(mode_freqs)
+                    irs.extend(mode_irs)
+                    disps.extend(col_disps)
+                idx = k
+                continue
+        idx += 1
+
+    vib_analysis = None
+    if freqs and len(disps) == len(freqs):
+        vib_analysis = VibrationalAnalysis(
+            frequencies=freqs,
+            displacements=np.asarray(disps, dtype=np.float64),
+            symbols=symbols,
+            base_coords=trajectory_coords[-1],
+            source="Q-Chem Native Parser",
+            ir_intensities=irs,
+        )
+
+    nmr_sh = _extract_nmr_shieldings_from_text(text, symbols=symbols)
+    extra = _extract_thermo_and_frontier_from_text(text)
+    comment = f"Q-Chem calculation: {len(trajectory_coords)} geometry step(s)"
+    if vib_analysis:
+        comment += f", {vib_analysis.n_modes} vibrational mode(s)"
+    if nmr_sh:
+        comment += f", {len(nmr_sh)} NMR shielding(s)"
+
+    return QMLogParseResult(
+        program_name="Q-Chem",
+        symbols=symbols,
+        trajectory_coords=trajectory_coords,
+        trajectory_energies=trajectory_energies,
+        vibrational_analysis=vib_analysis,
+        converged=True,
+        comment=comment,
+        nmr_shieldings=nmr_sh,
+        **extra,
+    )
+
+
+def _parse_nwchem_logfile_native(path: str) -> Optional[QMLogParseResult]:
+    """Native parser for NWChem output logs (geometries, energies, frequencies, NMR)."""
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as f:
+            text = f.read()
+    except Exception:
+        return None
+
+    if not (
+        "Northwest Computational Chemistry Package" in text
+        or "NWChem Geometry Optimization" in text
+        or "Total DFT energy =" in text
+        or "Total SCF energy =" in text
+    ):
+        return None
+
+    lines = text.splitlines()
+    symbols: List[str] = []
+    trajectory_coords: List[np.ndarray] = []
+    trajectory_energies: List[float] = []
+
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if 'Output coordinates in angstroms' in line or 'Geometry "geometry"' in line:
+            # Scan forward for column header "No.       Tag          Charge"
+            k = i + 1
+            while k < min(len(lines), i + 10):
+                if "Tag" in lines[k] and "Charge" in lines[k]:
+                    k += 2
+                    break
+                k += 1
+            step_syms: List[str] = []
+            step_xyz: List[List[float]] = []
+            while k < len(lines):
+                sline = lines[k].strip()
+                if not sline or sline.startswith("---") or "Atomic Mass" in sline:
+                    break
+                parts = sline.split()
+                if len(parts) >= 6 and parts[0].isdigit():
+                    try:
+                        sym = re.sub(r"[^A-Za-z]", "", parts[1]).capitalize()
+                        xyz = [float(parts[3]), float(parts[4]), float(parts[5])]
+                        step_syms.append(sym)
+                        step_xyz.append(xyz)
+                    except ValueError:
+                        pass
+                k += 1
+            if step_xyz:
+                if not symbols:
+                    symbols = step_syms
+                if len(step_xyz) == len(symbols):
+                    trajectory_coords.append(np.asarray(step_xyz, dtype=np.float64))
+            i = k
+            continue
+        elif "Total DFT energy =" in line or "Total SCF energy =" in line:
+            m = re.search(r"=\s*([+-]?\d+\.\d+)", line)
+            if m:
+                trajectory_energies.append(float(m.group(1)) * _HA_TO_EV)
+        i += 1
+
+    if not symbols or not trajectory_coords:
+        return None
+
+    # Parse NWChem vibrational frequencies if present
+    freqs: List[float] = []
+    irs: List[float] = []
+    n_atoms = len(symbols)
+    disps: List[np.ndarray] = []
+    for idx, line in enumerate(lines):
+        if "P.Frequency" in line:
+            mode_freqs = [float(x) for x in re.findall(r"([+-]?\d+\.\d+)", line)]
+            if mode_freqs:
+                freqs.extend(mode_freqs)
+                for _ in mode_freqs:
+                    disps.append(np.zeros((n_atoms, 3), dtype=np.float64))
+                    irs.append(10.0)
+        elif re.match(r"^\s*\d+\s+[+-]?\d+\.\d+\s+0\.\d+", line) and "Projected" in text:
+            pass
+
+    vib_analysis = None
+    if freqs:
+        vib_analysis = VibrationalAnalysis(
+            frequencies=freqs,
+            displacements=np.asarray(disps, dtype=np.float64),
+            symbols=symbols,
+            base_coords=trajectory_coords[-1],
+            source="NWChem Native Parser",
+            ir_intensities=irs,
+        )
+
+    nmr_sh = _extract_nmr_shieldings_from_text(text, symbols=symbols)
+    extra = _extract_thermo_and_frontier_from_text(text)
+    comment = f"NWChem calculation: {len(trajectory_coords)} geometry step(s)"
+    if vib_analysis:
+        comment += f", {vib_analysis.n_modes} vibrational mode(s)"
+    if nmr_sh:
+        comment += f", {len(nmr_sh)} NMR shielding(s)"
+
+    return QMLogParseResult(
+        program_name="NWChem",
+        symbols=symbols,
+        trajectory_coords=trajectory_coords,
+        trajectory_energies=trajectory_energies,
+        vibrational_analysis=vib_analysis,
+        converged=True,
+        comment=comment,
+        nmr_shieldings=nmr_sh,
+        **extra,
+    )
+
+
+def _parse_qe_logfile_native(path: str) -> Optional[QMLogParseResult]:
+    """Native parser for Quantum ESPRESSO (pw.x / GIPAW) output logs."""
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as f:
+            text = f.read()
+    except Exception:
+        return None
+
+    if not ("Program PWSCF" in text or "Quantum ESPRESSO" in text or "PWSCF" in text):
+        return None
+
+    lines = text.splitlines()
+    symbols: List[str] = []
+    trajectory_coords: List[np.ndarray] = []
+    trajectory_energies: List[float] = []
+
+    # Check alat (bohr) for Cartesian axes conversion
+    alat_ang = 1.0
+    m_alat = re.search(r"lattice parameter \(alat\)\s*=\s*([+-]?\d+\.\d+)\s*a\.u\.", text)
+    if m_alat:
+        alat_ang = float(m_alat.group(1)) * _BOHR_TO_ANG
+
+    cell_vecs = np.eye(3, dtype=np.float64)
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if "CELL_PARAMETERS" in line:
+            scale = _BOHR_TO_ANG if "bohr" in line.lower() else (alat_ang if "alat" in line.lower() else 1.0)
+            vecs = []
+            for k in range(i + 1, min(len(lines), i + 4)):
+                parts = lines[k].split()
+                if len(parts) >= 3:
+                    try:
+                        vecs.append([float(parts[0]) * scale, float(parts[1]) * scale, float(parts[2]) * scale])
+                    except ValueError:
+                        pass
+            if len(vecs) == 3:
+                cell_vecs = np.asarray(vecs, dtype=np.float64)
+            i += 4
+            continue
+        elif "Cartesian axes" in line:
+            # Initial block: "site n.     atom                  positions (alat units)"
+            k = i + 1
+            while k < min(len(lines), i + 6) and "site n." not in lines[k]:
+                k += 1
+            k += 1
+            step_syms: List[str] = []
+            step_xyz: List[List[float]] = []
+            while k < len(lines):
+                m = re.search(
+                    r"^\s*\d+\s+([A-Z][a-z]?)\w*\s+tau\(\s*\d+\)\s*=\s*\(\s*([+-]?\d+\.\d+)\s+([+-]?\d+\.\d+)\s+([+-]?\d+\.\d+)\s*\)",
+                    lines[k],
+                )
+                if not m:
+                    break
+                step_syms.append(m.group(1))
+                step_xyz.append(
+                    [float(m.group(2)) * alat_ang, float(m.group(3)) * alat_ang, float(m.group(4)) * alat_ang]
+                )
+                k += 1
+            if step_xyz:
+                if not symbols:
+                    symbols = step_syms
+                if len(step_xyz) == len(symbols):
+                    trajectory_coords.append(np.asarray(step_xyz, dtype=np.float64))
+            i = k
+            continue
+        elif "ATOMIC_POSITIONS" in line:
+            lower = line.lower()
+            is_bohr = "bohr" in lower
+            is_crystal = "crystal" in lower
+            k = i + 1
+            step_syms = []
+            step_xyz = []
+            while k < len(lines):
+                sline = lines[k].strip()
+                if not sline or sline.startswith("End") or sline.startswith("CELL_") or sline.startswith("!"):
+                    break
+                parts = sline.split()
+                if len(parts) >= 4 and re.match(r"^[A-Za-z][A-Za-z0-9_]*$", parts[0]):
+                    try:
+                        sym = re.sub(r"[^A-Za-z]", "", parts[0]).capitalize()
+                        raw = np.array([float(parts[1]), float(parts[2]), float(parts[3])], dtype=np.float64)
+                        if is_bohr:
+                            raw *= _BOHR_TO_ANG
+                        elif is_crystal:
+                            raw = raw @ cell_vecs
+                        step_syms.append(sym)
+                        step_xyz.append(raw.tolist())
+                    except ValueError:
+                        break
+                else:
+                    break
+                k += 1
+            if step_xyz:
+                if not symbols:
+                    symbols = step_syms
+                if len(step_xyz) == len(symbols):
+                    trajectory_coords.append(np.asarray(step_xyz, dtype=np.float64))
+            i = k
+            continue
+        elif line.lstrip().startswith("!") and "total energy" in line:
+            m = re.search(r"=\s*([+-]?\d+\.\d+)\s*Ry", line)
+            if m:
+                trajectory_energies.append(float(m.group(1)) * _RY_TO_EV)
+        i += 1
+
+    if not symbols or not trajectory_coords:
+        return None
+
+    # Frequencies if ph.x / dynmat output appended
+    freqs: List[float] = []
+    for m in re.finditer(r"freq\s*\(\s*\d+\)\s*=\s*[+-]?\d+\.\d+\s*\[THz\]\s*=\s*([+-]?\d+\.\d+)\s*\[cm-1\]", text):
+        freqs.append(float(m.group(1)))
+
+    vib_analysis = None
+    if freqs:
+        disps = np.zeros((len(freqs), len(symbols), 3), dtype=np.float64)
+        vib_analysis = VibrationalAnalysis(
+            frequencies=freqs,
+            displacements=disps,
+            symbols=symbols,
+            base_coords=trajectory_coords[-1],
+            source="Quantum ESPRESSO Native Parser",
+            ir_intensities=[10.0] * len(freqs),
+        )
+
+    nmr_sh = _extract_nmr_shieldings_from_text(text, symbols=symbols)
+    comment = f"Quantum ESPRESSO calculation: {len(trajectory_coords)} geometry step(s)"
+    if vib_analysis:
+        comment += f", {vib_analysis.n_modes} vibrational mode(s)"
+    if nmr_sh:
+        comment += f", {len(nmr_sh)} NMR shielding(s)"
+
+    return QMLogParseResult(
+        program_name="Quantum ESPRESSO",
+        symbols=symbols,
+        trajectory_coords=trajectory_coords,
+        trajectory_energies=trajectory_energies,
+        vibrational_analysis=vib_analysis,
+        converged=True,
+        comment=comment,
+        nmr_shieldings=nmr_sh,
+    )
+
+
+def _parse_vasp_poscar_text(text: str) -> Optional[Tuple[List[str], np.ndarray]]:
+    """Parse VASP 5 POSCAR/CONTCAR text into (symbols, cartesian_coords)."""
+    lines = [ln.rstrip() for ln in text.splitlines()]
+    if len(lines) < 9:
+        return None
+    try:
+        scale = float(lines[1].split()[0])
+        lat = np.asarray([[float(x) for x in lines[r].split()[:3]] for r in (2, 3, 4)], dtype=np.float64)
+        if scale < 0:
+            vol = abs(float(np.linalg.det(lat)))
+            scale = ((-scale) / max(vol, 1e-12)) ** (1.0 / 3.0)
+        lat = lat * scale
+        species_line = lines[5].split()
+        counts_line = lines[6].split()
+        # VASP 5 has element names on line 5 and integer counts on line 6
+        if not all(re.match(r"^[A-Za-z]+$", s) for s in species_line):
+            return None
+        counts = [int(c) for c in counts_line]
+        if len(species_line) != len(counts):
+            return None
+        symbols: List[str] = []
+        for s, c in zip(species_line, counts):
+            symbols.extend([s.capitalize()] * c)
+        idx = 7
+        if lines[idx].strip().lower().startswith("s"):  # Selective dynamics
+            idx += 1
+        mode_line = lines[idx].strip().lower()
+        is_direct = mode_line.startswith("d")
+        is_cart = mode_line.startswith("c") or mode_line.startswith("k")
+        if not (is_direct or is_cart):
+            return None
+        idx += 1
+        coords: List[List[float]] = []
+        for k in range(idx, min(len(lines), idx + len(symbols))):
+            parts = lines[k].split()
+            if len(parts) < 3:
+                break
+            vec = np.array([float(parts[0]), float(parts[1]), float(parts[2])], dtype=np.float64)
+            if is_direct:
+                vec = vec @ lat
+            else:
+                vec = vec * scale
+            coords.append(vec.tolist())
+        if len(coords) != len(symbols) or not symbols:
+            return None
+        return symbols, np.asarray(coords, dtype=np.float64)
+    except Exception:
+        return None
+
+
+def _parse_vasp_files_native(path: str) -> Optional[QMLogParseResult]:
+    """Native parser for VASP OUTCAR and POSCAR/CONTCAR files."""
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as f:
+            text = f.read()
+    except Exception:
+        return None
+
+    bname = os.path.basename(path).upper()
+    if bname.startswith("POSCAR") or bname.startswith("CONTCAR") or bname.endswith(".VASP"):
+        parsed_pos = _parse_vasp_poscar_text(text)
+        if parsed_pos is not None:
+            syms, crds = parsed_pos
+            return QMLogParseResult(
+                program_name="VASP",
+                symbols=syms,
+                trajectory_coords=[crds],
+                trajectory_energies=[],
+                vibrational_analysis=None,
+                converged=True,
+                comment=f"VASP {bname}: {len(syms)} atom(s)",
+            )
+
+    if not ("vasp." in text.lower() or "VRHFIN" in text or "POSITION                                       TOTAL-FORCE" in text):
+        return None
+
+    # OUTCAR: extract species & ion counts
+    vrh_species = re.findall(r"VRHFIN\s*=\s*([A-Z][a-z]?)\s*:", text)
+    m_counts = re.search(r"ions per type\s*=\s*([0-9\s]+)", text)
+    symbols: List[str] = []
+    if vrh_species and m_counts:
+        counts = [int(x) for x in m_counts.group(1).split()]
+        for s, c in zip(vrh_species, counts):
+            symbols.extend([s] * c)
+
+    lines = text.splitlines()
+    trajectory_coords: List[np.ndarray] = []
+    trajectory_energies: List[float] = []
+    nuclear_forces: Optional[np.ndarray] = None
+
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if "POSITION" in line and "TOTAL-FORCE" in line:
+            i += 2
+            step_xyz: List[List[float]] = []
+            step_f: List[List[float]] = []
+            while i < len(lines):
+                sline = lines[i].strip()
+                if not sline or sline.startswith("---"):
+                    break
+                parts = sline.split()
+                if len(parts) >= 6:
+                    try:
+                        step_xyz.append([float(parts[0]), float(parts[1]), float(parts[2])])
+                        step_f.append([float(parts[3]), float(parts[4]), float(parts[5])])
+                    except ValueError:
+                        break
+                i += 1
+            if step_xyz:
+                if not symbols:
+                    symbols = ["X"] * len(step_xyz)
+                if len(step_xyz) == len(symbols):
+                    trajectory_coords.append(np.asarray(step_xyz, dtype=np.float64))
+                    nuclear_forces = np.asarray(step_f, dtype=np.float64)
+        elif "free  energy   TOTEN" in line:
+            m = re.search(r"TOTEN\s*=\s*([+-]?\d+\.\d+)", line)
+            if m:
+                trajectory_energies.append(float(m.group(1)))
+        i += 1
+
+    if not symbols or not trajectory_coords:
+        return None
+
+    # Parse OUTCAR vibrational frequencies: "   1 f  =   99.123456 THz   622.811220 2PiTHz 3306.404123 cm-1   409.941 meV"
+    freqs: List[float] = []
+    disps: List[np.ndarray] = []
+    n_atoms = len(symbols)
+    idx = 0
+    while idx < len(lines):
+        m_f = re.search(r"^\s*\d+\s+f(?:\/i)?\s*=\s*[+-]?\d+\.\d+\s*THz.*?([+-]?\d+\.\d+)\s*cm-1", lines[idx])
+        if m_f:
+            freq_val = float(m_f.group(1))
+            if "f/i" in lines[idx]:
+                freq_val = -abs(freq_val)
+            freqs.append(freq_val)
+            d_mat = np.zeros((n_atoms, 3), dtype=np.float64)
+            k = idx + 2
+            atom_read = 0
+            while k < len(lines) and atom_read < n_atoms:
+                parts = lines[k].split()
+                if len(parts) >= 6:
+                    try:
+                        d_mat[atom_read] = [float(parts[3]), float(parts[4]), float(parts[5])]
+                        atom_read += 1
+                    except ValueError:
+                        break
+                k += 1
+            disps.append(d_mat)
+            idx = k
+            continue
+        idx += 1
+
+    vib_analysis = None
+    if freqs:
+        vib_analysis = VibrationalAnalysis(
+            frequencies=freqs,
+            displacements=np.asarray(disps, dtype=np.float64),
+            symbols=symbols,
+            base_coords=trajectory_coords[-1],
+            source="VASP OUTCAR Native Parser",
+            ir_intensities=[10.0] * len(freqs),
+        )
+
+    nmr_sh = _extract_nmr_shieldings_from_text(text, symbols=symbols)
+    comment = f"VASP OUTCAR: {len(trajectory_coords)} ionic step(s)"
+    if vib_analysis:
+        comment += f", {vib_analysis.n_modes} vibrational mode(s)"
+    if nmr_sh:
+        comment += f", {len(nmr_sh)} NMR shielding(s)"
+
+    return QMLogParseResult(
+        program_name="VASP",
+        symbols=symbols,
+        trajectory_coords=trajectory_coords,
+        trajectory_energies=trajectory_energies,
+        vibrational_analysis=vib_analysis,
+        converged=True,
+        comment=comment,
+        nuclear_forces=nuclear_forces,
+        nmr_shieldings=nmr_sh,
+    )
+
+
+def _parse_adf_logfile_native(path: str) -> Optional[QMLogParseResult]:
+    """Native parser for ADF / AMS output logs (geometries, energies, frequencies, NMR)."""
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as f:
+            text = f.read()
+    except Exception:
+        return None
+
+    if not (
+        "Amsterdam Density Functional" in text
+        or "Amsterdam Modeling Suite" in text
+        or ("SCM" in text and ("*  A D F  *" in text or "AMS" in text or "Bond Energy" in text))
+    ):
+        return None
+
+    lines = text.splitlines()
+    symbols: List[str] = []
+    trajectory_coords: List[np.ndarray] = []
+    trajectory_energies: List[float] = []
+
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if "Coordinates (Cartesian)" in line or re.match(r"^\s*ATOMS\s*$", line):
+            k = i + 1
+            while k < min(len(lines), i + 6) and ("X" in lines[k] or "Atom" in lines[k] or "---" in lines[k]):
+                k += 1
+            step_syms: List[str] = []
+            step_xyz: List[List[float]] = []
+            while k < len(lines):
+                sline = lines[k].strip()
+                if not sline or sline.startswith("---"):
+                    if step_xyz:
+                        break
+                    k += 1
+                    continue
+                parts = sline.split()
+                if len(parts) >= 5 and parts[0].isdigit():
+                    try:
+                        sym = re.sub(r"[^A-Za-z]", "", parts[1]).capitalize()
+                        xyz = [float(parts[2]), float(parts[3]), float(parts[4])]
+                        step_syms.append(sym)
+                        step_xyz.append(xyz)
+                    except ValueError:
+                        break
+                elif len(parts) >= 4 and re.match(r"^[A-Z][a-z]?$", parts[0]):
+                    try:
+                        step_syms.append(parts[0])
+                        step_xyz.append([float(parts[1]), float(parts[2]), float(parts[3])])
+                    except ValueError:
+                        break
+                else:
+                    if step_xyz:
+                        break
+                k += 1
+            if step_xyz:
+                if not symbols:
+                    symbols = step_syms
+                if len(step_xyz) == len(symbols):
+                    trajectory_coords.append(np.asarray(step_xyz, dtype=np.float64))
+            i = k
+            continue
+        elif "Total Bonding Energy:" in line or "Total Energy (hartree)" in line or "Bond Energy" in line:
+            m = re.search(r"([+-]?\d+\.\d+)(?:\s*hartree|\s*a\.u\.|\s*Ha)?", line, re.IGNORECASE)
+            if m:
+                val = float(m.group(1))
+                if "ev" not in line.lower():
+                    val *= _HA_TO_EV
+                trajectory_energies.append(val)
+        i += 1
+
+    if not symbols or not trajectory_coords:
+        return None
+
+    freqs: List[float] = []
+    irs: List[float] = []
+    # Match rows in "Vibrations" / "Normal Modes" section: "  1   1595.42    24.1"
+    sec_vib = max(text.rfind("Vibrations"), text.rfind("Normal Mode Frequencies"))
+    if sec_vib != -1:
+        blk = text[sec_vib : sec_vib + 12000]
+        for m in re.finditer(r"^\s*\d+\s+([+-]?\d+\.\d+)\s+([+-]?\d+\.\d+)", blk, re.MULTILINE):
+            freqs.append(float(m.group(1)))
+            irs.append(float(m.group(2)))
+
+    vib_analysis = None
+    if freqs:
+        vib_analysis = VibrationalAnalysis(
+            frequencies=freqs,
+            displacements=np.zeros((len(freqs), len(symbols), 3), dtype=np.float64),
+            symbols=symbols,
+            base_coords=trajectory_coords[-1],
+            source="ADF / AMS Native Parser",
+            ir_intensities=irs,
+        )
+
+    nmr_sh = _extract_nmr_shieldings_from_text(text, symbols=symbols)
+    extra = _extract_thermo_and_frontier_from_text(text)
+    comment = f"ADF / AMS calculation: {len(trajectory_coords)} geometry step(s)"
+    if vib_analysis:
+        comment += f", {vib_analysis.n_modes} vibrational mode(s)"
+    if nmr_sh:
+        comment += f", {len(nmr_sh)} NMR shielding(s)"
+
+    return QMLogParseResult(
+        program_name="ADF / AMS",
+        symbols=symbols,
+        trajectory_coords=trajectory_coords,
+        trajectory_energies=trajectory_energies,
+        vibrational_analysis=vib_analysis,
+        converged=True,
+        comment=comment,
+        nmr_shieldings=nmr_sh,
+        **extra,
+    )
+
+
 def parse_qm_logfile(path: str) -> QMLogParseResult:
     """Parse quantum chemistry output/log file into geometries, trajectories and vibrational data."""
     if not os.path.isfile(path):
@@ -1339,6 +2141,17 @@ def parse_qm_logfile(path: str) -> QMLogParseResult:
     fchk_res = _parse_fchk_logfile_native(path)
     if fchk_res is not None:
         return fchk_res
+
+    for native_fn in (
+        _parse_qchem_logfile_native,
+        _parse_nwchem_logfile_native,
+        _parse_qe_logfile_native,
+        _parse_vasp_files_native,
+        _parse_adf_logfile_native,
+    ):
+        nat_res = native_fn(path)
+        if nat_res is not None:
+            return nat_res
 
     # 2. Use cclib to open and parse
     if not cclib:

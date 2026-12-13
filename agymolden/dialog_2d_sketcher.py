@@ -521,6 +521,12 @@ class SketchCanvas2D(QtWidgets.QWidget):
             "I": 1,
         }.get(symbol, 4)
 
+    def _can_add_bond_order(self, atom_idx: int, delta_order: int) -> bool:
+        if delta_order <= 0:
+            return True
+        sym = self.atoms[atom_idx].symbol
+        return self._atom_bond_order_sum(atom_idx) + delta_order <= self._atom_max_valence(sym)
+
     def _has_bond_between(self, u_i: int, v_i: int) -> bool:
         return any(
             (b.atom1 == u_i and b.atom2 == v_i) or (b.atom1 == v_i and b.atom2 == u_i)
@@ -957,8 +963,24 @@ class SketchCanvas2D(QtWidgets.QWidget):
                     None,
                 )
                 if existing:
-                    existing.order = (existing.order % 3) + 1
+                    next_order = (existing.order % 3) + 1
+                    delta = next_order - existing.order
+                    if delta > 0 and (
+                        not self._can_add_bond_order(start_i, delta)
+                        or not self._can_add_bond_order(hit_atom, delta)
+                    ):
+                        existing.order = 1
+                        self.status_hint.emit("Valence limit reached: reset bond order to single.")
+                    else:
+                        existing.order = next_order
                 else:
+                    if not self._can_add_bond_order(start_i, self.current_bond_order) or not self._can_add_bond_order(
+                        hit_atom, self.current_bond_order
+                    ):
+                        self.status_hint.emit("Cannot add bond: valence limit reached.")
+                        self.drag_start_idx = None
+                        self.update()
+                        return
                     self.bonds.append(
                         SketchBond2D(
                             atom1=min(start_i, hit_atom),
@@ -971,6 +993,13 @@ class SketchCanvas2D(QtWidgets.QWidget):
                 # Dragged to empty space: spawn atom connected to start
                 dist = math.hypot(pos.x() - self.atoms[start_i].x, pos.y() - self.atoms[start_i].y)
                 if dist > 14.0:
+                    if not self._can_add_bond_order(start_i, self.current_bond_order) or (
+                        self.current_bond_order > self._atom_max_valence(self.current_element)
+                    ):
+                        self.status_hint.emit("Cannot add atom: valence limit reached.")
+                        self.drag_start_idx = None
+                        self.update()
+                        return
                     self.push_undo_state()
                     new_idx = len(self.atoms)
                     self.atoms.append(
@@ -1831,6 +1860,11 @@ class Sketcher2DPane(QtWidgets.QWidget):
                 init_coords[i, 2] = np.random.uniform(-0.1, 0.1)
 
             init_coords -= np.mean(init_coords, axis=0)
+            if bonds:
+                b_lens = [float(np.linalg.norm(init_coords[u] - init_coords[v])) for u, v in bonds]
+                valid_lens = [d for d in b_lens if d > 1e-4]
+                if valid_lens:
+                    init_coords *= 1.45 / float(np.median(valid_lens))
 
             curr_syms = list(symbols)
             curr_coords = init_coords
@@ -1848,6 +1882,7 @@ class Sketcher2DPane(QtWidgets.QWidget):
                         curr_coords,
                         user_bonds=curr_bonds or None,
                         user_bond_orders=curr_bo or None,
+                        strict=True,
                     )
                     orig_bonds = list(curr_bonds)
                     curr_syms = h_syms

@@ -50,22 +50,37 @@ class PreferencesDialog(QtWidgets.QDialog):
         v_layout.addRow("Anti-Aliasing (MSAA):", self.spin_msaa)
 
         self.chk_modern_shaders = QtWidgets.QCheckBox(
-            "Enable Modern Impostor Shaders (Dual-Source Glossy)"
+            "Enable GL 3.3+ Impostor Spheres/Cylinders (Auto for 2,000+ atoms)"
         )
         self.chk_modern_shaders.setToolTip(
-            "Render glossy, depth-correct sphere and cylinder impostors using GPU fragment shaders (ChimeraX/PyMOL style).\n"
-            "Uncheck to keep 100% legacy OpenGL fixed-function rendering."
+            "Render analytical, depth-correct sphere and cylinder impostors using OpenGL 3.3+ shaders.\n"
+            "Uncheck to use triangle mesh geometry for smaller structures."
         )
         v_layout.addRow("", self.chk_modern_shaders)
 
+        self.chk_ssao = QtWidgets.QCheckBox(
+            "Enable Screen-Space Ambient Occlusion (SSAO) Cavity Shading"
+        )
+        self.chk_ssao.setToolTip(
+            "Apply lightweight FBO screen-space ambient occlusion in pockets and molecular crevices."
+        )
+        v_layout.addRow("", self.chk_ssao)
+
         self.chk_depth_cue = QtWidgets.QCheckBox(
-            "Enable Screen-Space Depth Cueing & Cavity Ambient Occlusion"
+            "Enable Atmospheric Depth Cueing / Fog"
         )
         self.chk_depth_cue.setToolTip(
-            "Apply soft contact shadowing in molecular cavities and atmospheric depth falloff (QuteMol/PyMOL style)\n"
-            "to maximize 3D depth perception for macromolecules and complexes."
+            "Apply atmospheric depth falloff in 3D space to maximize depth perception for macromolecules."
         )
         v_layout.addRow("", self.chk_depth_cue)
+
+        self.chk_sym_overlay = QtWidgets.QCheckBox(
+            "Show Live 3D Symmetry Elements (C_n axes, σ planes, i) by Default"
+        )
+        self.chk_sym_overlay.setToolTip(
+            "Render detected C_n rotational axes, mirror planes, and inversion center in the 3D viewport."
+        )
+        v_layout.addRow("", self.chk_sym_overlay)
 
         self.combo_default_dpi = QtWidgets.QComboBox()
         self.combo_default_dpi.addItem("300 DPI (Standard Journal Submission)", 300)
@@ -150,6 +165,33 @@ class PreferencesDialog(QtWidgets.QDialog):
 
         tabs.addTab(tab_calc, "⚡ Calculations")
 
+        # Tab 3: Customizable Keyboard Shortcuts
+        tab_keys = QtWidgets.QWidget()
+        k_layout = QtWidgets.QVBoxLayout(tab_keys)
+        k_layout.setSpacing(8)
+        k_info = QtWidgets.QLabel(
+            "Customize keyboard shortcuts for 3D rendering modes and overlays:"
+        )
+        k_info.setWordWrap(True)
+        k_layout.addWidget(k_info)
+
+        from .mw_theme_and_shortcuts import ThemeAndShortcutsMixin
+
+        k_form = QtWidgets.QFormLayout()
+        self.shortcut_edits = {}
+        self._shortcut_specs = list(ThemeAndShortcutsMixin.CUSTOM_SHORTCUT_SPECS)
+        for sc_key, sc_label, default_seq, _attr in self._shortcut_specs:
+            ed = QtWidgets.QKeySequenceEdit(QtGui.QKeySequence(default_seq))
+            k_form.addRow(sc_label + ":", ed)
+            self.shortcut_edits[sc_key] = ed
+        k_layout.addLayout(k_form)
+
+        btn_reset_keys = QtWidgets.QPushButton("Reset Shortcuts to Defaults")
+        btn_reset_keys.clicked.connect(self._reset_shortcut_defaults)
+        k_layout.addWidget(btn_reset_keys, alignment=QtCore.Qt.AlignmentFlag.AlignLeft)
+        k_layout.addStretch()
+        tabs.addTab(tab_keys, "⌨️ Shortcuts")
+
         layout.addWidget(tabs)
 
         # Buttons
@@ -183,10 +225,22 @@ class PreferencesDialog(QtWidgets.QDialog):
         if idx_msaa >= 0:
             self.spin_msaa.setCurrentIndex(idx_msaa)
 
-        self.chk_modern_shaders.setChecked(
-            self.settings.value("viewport/modern_shaders", True, type=bool)
+        imp_val = self.settings.value(
+            "viewport/impostors",
+            self.settings.value("viewport/modern_shaders", True, type=bool),
+            type=bool,
         )
+        self.chk_modern_shaders.setChecked(imp_val)
+        self.chk_ssao.setChecked(self.settings.value("viewport/ssao", True, type=bool))
         self.chk_depth_cue.setChecked(self.settings.value("viewport/depth_cue", True, type=bool))
+        self.chk_sym_overlay.setChecked(
+            self.settings.value("viewport/symmetry_overlay", False, type=bool)
+        )
+
+        for sc_key, _sc_label, default_seq, _attr in getattr(self, "_shortcut_specs", []):
+            seq = str(self.settings.value(f"shortcuts/{sc_key}", default_seq, type=str) or "")
+            if sc_key in self.shortcut_edits:
+                self.shortcut_edits[sc_key].setKeySequence(QtGui.QKeySequence(seq))
 
         dpi = self.settings.value("export/default_dpi", 300, type=int)
         idx_dpi = self.combo_default_dpi.findData(dpi)
@@ -227,7 +281,14 @@ class PreferencesDialog(QtWidgets.QDialog):
         self.settings.setValue("viewport/show_indices", self.chk_indices.isChecked())
         self.settings.setValue("viewport/msaa", self.spin_msaa.currentData())
         self.settings.setValue("viewport/modern_shaders", self.chk_modern_shaders.isChecked())
+        self.settings.setValue("viewport/impostors", self.chk_modern_shaders.isChecked())
+        self.settings.setValue("viewport/ssao", self.chk_ssao.isChecked())
         self.settings.setValue("viewport/depth_cue", self.chk_depth_cue.isChecked())
+        self.settings.setValue("viewport/symmetry_overlay", self.chk_sym_overlay.isChecked())
+        for sc_key, ed in getattr(self, "shortcut_edits", {}).items():
+            self.settings.setValue(
+                f"shortcuts/{sc_key}", ed.keySequence().toString(QtGui.QKeySequence.SequenceFormat.PortableText)
+            )
         self.settings.setValue("export/default_dpi", self.combo_default_dpi.currentData())
         self.settings.setValue("calc/default_engine", self.combo_default_engine.currentData())
         self.settings.setValue("viewport/mouse_mode", self.combo_mouse_mode.currentData())
@@ -250,10 +311,31 @@ class PreferencesDialog(QtWidgets.QDialog):
                 parent.viewer.show_labels = self.chk_labels.isChecked()
                 parent.viewer.show_indices = self.chk_indices.isChecked()
                 parent.viewer.use_modern_shaders = self.chk_modern_shaders.isChecked()
-                parent.viewer.use_depth_cueing = self.chk_depth_cue.isChecked()
+                parent.viewer.enable_impostors = self.chk_modern_shaders.isChecked()
+                parent.viewer.enable_ssao = self.chk_ssao.isChecked()
+                parent.viewer.depth_cue = self.chk_depth_cue.isChecked()
+                parent.viewer.show_symmetry_elements = self.chk_sym_overlay.isChecked()
                 parent.viewer.mouse_mode = self.combo_mouse_mode.currentData()
                 parent.viewer.update()
+            for attr, val in (
+                ("act_toggle_impostors", self.chk_modern_shaders.isChecked()),
+                ("act_toggle_ssao", self.chk_ssao.isChecked()),
+                ("act_toggle_depth_cue", self.chk_depth_cue.isChecked()),
+                ("act_toggle_symmetry_overlay", self.chk_sym_overlay.isChecked()),
+            ):
+                act = getattr(parent, attr, None)
+                if act is not None:
+                    act.blockSignals(True)
+                    act.setChecked(bool(val))
+                    act.blockSignals(False)
+            if hasattr(parent, "apply_custom_shortcuts"):
+                parent.apply_custom_shortcuts()
             if hasattr(parent, "spin_sym_tol"):
                 parent.spin_sym_tol.setValue(self.spin_sym_tol.value())
 
         self.accept()
+
+    def _reset_shortcut_defaults(self):
+        for sc_key, _sc_label, default_seq, _attr in getattr(self, "_shortcut_specs", []):
+            if sc_key in self.shortcut_edits:
+                self.shortcut_edits[sc_key].setKeySequence(QtGui.QKeySequence(default_seq))

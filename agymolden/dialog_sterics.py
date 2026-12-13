@@ -6,17 +6,16 @@ import logging
 import os
 from typing import List, Optional
 
-import matplotlib.patches
 import numpy as np
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
-from matplotlib.figure import Figure
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .sterics import (
     StericBuriedVolumeResult,
     SterimolResult,
+    build_steric_overlay_data,
     compute_buried_volume,
     compute_sterimol,
+    compute_tolman_cone_angle,
 )
 
 
@@ -29,6 +28,7 @@ class StericsDialog(QtWidgets.QDialog):
         symbols: Optional[List[str]] = None,
         coords: Optional[np.ndarray] = None,
         selected_atoms: Optional[List[int]] = None,
+        viewer=None,
     ):
         super().__init__(parent)
         self.setWindowTitle("🛡️ Catalysis Sterics: Buried Volume (%V_bur) & Sterimol (L, B1, B5)")
@@ -38,6 +38,7 @@ class StericsDialog(QtWidgets.QDialog):
         self.symbols = list(symbols) if symbols else []
         self.coords = np.array(coords, copy=True) if coords is not None else np.empty((0, 3))
         self.selected_atoms = selected_atoms or []
+        self.viewer = viewer if viewer is not None else getattr(parent, "viewer", None)
 
         self._build_ui()
         self._populate_atoms()
@@ -90,12 +91,35 @@ class StericsDialog(QtWidgets.QDialog):
         self.combo_sub.currentIndexChanged.connect(self._compute_all)
         c_lay.addWidget(self.combo_sub, 1)
 
+        self.chk_include_h = QtWidgets.QCheckBox("Include H")
+        self.chk_include_h.setChecked(True)
+        self.chk_include_h.setToolTip("Include hydrogen atoms in %V_bur and Tolman cone angle calculations")
+        self.chk_include_h.toggled.connect(self._compute_all)
+        c_lay.addWidget(self.chk_include_h)
+
+        self.chk_3d_overlay = QtWidgets.QCheckBox("3D Steric Map Overlay")
+        self.chk_3d_overlay.setChecked(
+            bool(getattr(self.viewer, "show_steric_overlay", False)) if self.viewer else False
+        )
+        self.chk_3d_overlay.setToolTip(
+            "Project %V_bur sphere wireframe, quadrant sectors, and Tolman cone onto the 3D viewport"
+        )
+        self.chk_3d_overlay.toggled.connect(self._on_toggle_3d_overlay)
+        c_lay.addWidget(self.chk_3d_overlay)
+
+        btn_compute = QtWidgets.QPushButton("Compute %V_bur")
+        btn_compute.clicked.connect(self._compute_all)
+        c_lay.addWidget(btn_compute)
+
         layout.addWidget(ctrl_box)
 
         # Splitter: 2D Contour Topographic Map (Left) vs Quadrants & Sterimol Table (Right)
         splitter = QtWidgets.QSplitter(QtCore.Qt.Orientation.Horizontal)
 
         # Left: Matplotlib Topographic Map
+        from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
+        from matplotlib.figure import Figure
+
         map_panel = QtWidgets.QFrame()
         m_lay = QtWidgets.QVBoxLayout(map_panel)
         m_lay.setContentsMargins(0, 0, 0, 0)
@@ -178,15 +202,22 @@ class StericsDialog(QtWidgets.QDialog):
             return
 
         r = self.spin_radius.value()
+        inc_h = self.chk_include_h.isChecked() if hasattr(self, "chk_include_h") else True
         z_axis = (c_idx, sub_idx) if (sub_idx is not None and sub_idx != c_idx) else None
 
         vbur_res = compute_buried_volume(
-            self.symbols, self.coords, center_idx=c_idx, sphere_radius=r, z_axis_atoms=z_axis
+            self.symbols,
+            self.coords,
+            center_idx=c_idx,
+            sphere_radius=r,
+            z_axis_atoms=z_axis,
+            include_hydrogens=inc_h,
         )
         self._last_vbur = vbur_res
 
-        # Sterimol
+        # Sterimol & Tolman Cone Angle
         ster_res = None
+        cone_deg = 0.0
         if sub_idx is not None and sub_idx != c_idx:
             try:
                 ster_res = compute_sterimol(
@@ -194,12 +225,47 @@ class StericsDialog(QtWidgets.QDialog):
                 )
             except Exception:
                 logging.getLogger(__name__).debug("Ignored exception", exc_info=True)
+            try:
+                cone_deg = compute_tolman_cone_angle(
+                    self.symbols,
+                    self.coords,
+                    center_idx=c_idx,
+                    attached_idx=sub_idx,
+                    include_hydrogens=inc_h,
+                )
+            except Exception:
+                logging.getLogger(__name__).debug("Ignored exception", exc_info=True)
         self._last_sterimol = ster_res
+        self._last_cone_deg = cone_deg
+        self._last_overlay_data = build_steric_overlay_data(
+            self.symbols,
+            self.coords,
+            center_idx=c_idx,
+            sphere_radius=r,
+            attached_idx=sub_idx if sub_idx != c_idx else None,
+            include_hydrogens=inc_h,
+            vbur_result=vbur_res,
+            sterimol_result=ster_res,
+            cone_angle_deg=cone_deg,
+        )
+        if self.viewer is not None and hasattr(self, "chk_3d_overlay") and self.chk_3d_overlay.isChecked():
+            self.viewer.set_steric_overlay(self._last_overlay_data, show=True)
 
         self._render_topographic_map(vbur_res)
-        self._populate_table(vbur_res, ster_res)
+        self._populate_table(vbur_res, ster_res, cone_deg=cone_deg)
+
+    def _on_toggle_3d_overlay(self, checked: bool):
+        if self.viewer is None:
+            return
+        if checked:
+            overlay = getattr(self, "_last_overlay_data", None)
+            self.viewer.set_steric_overlay(overlay, show=True)
+        else:
+            self.viewer.set_steric_overlay(None, show=False)
 
     def _render_topographic_map(self, res: StericBuriedVolumeResult):
+        import matplotlib.patches
+
         self.fig.clear()
         ax = self.fig.add_subplot(111)
         ax.set_facecolor("#0f172a")
@@ -281,7 +347,12 @@ class StericsDialog(QtWidgets.QDialog):
         self.fig.tight_layout()
         self.canvas.draw()
 
-    def _populate_table(self, vbur: StericBuriedVolumeResult, ster: Optional[SterimolResult]):
+    def _populate_table(
+        self,
+        vbur: StericBuriedVolumeResult,
+        ster: Optional[SterimolResult],
+        cone_deg: float = 0.0,
+    ):
         rows = [
             ("Coordination Center", f"{self.symbols[vbur.center_idx]}{vbur.center_idx + 1}"),
             ("Sphere Radius (R)", f"{vbur.sphere_radius:.2f} Å"),
@@ -302,6 +373,8 @@ class StericsDialog(QtWidgets.QDialog):
                     ("Sterimol Max Width (B5)", f"<b>{ster.b5_value:.2f} Å</b>"),
                 ]
             )
+        if cone_deg > 0.0:
+            rows.append(("Tolman Cone Angle (θ)", f"<b>{cone_deg:.1f} °</b>"))
 
         self.tbl_metrics.setRowCount(len(rows))
         for r, (prop, val) in enumerate(rows):

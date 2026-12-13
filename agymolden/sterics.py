@@ -45,6 +45,7 @@ def compute_buried_volume(
     mesh_spacing: float = 0.12,
     include_center_atom: bool = False,
     z_axis_atoms: Optional[Tuple[int, int]] = None,
+    include_hydrogens: bool = True,
 ) -> StericBuriedVolumeResult:
     """
     Computes %V_bur and quadrant distribution using 3D voxel grid integration.
@@ -93,6 +94,8 @@ def compute_buried_volume(
 
     for i in range(n):
         if not include_center_atom and i == center_idx:
+            continue
+        if not include_hydrogens and symbols[i].upper() == "H":
             continue
         c_i = rel_coords[i]
         d_to_center = np.linalg.norm(c_i)
@@ -218,3 +221,104 @@ def compute_sterimol(
         b5_value=float(b5_max),
         axis_vector=z_hat,
     )
+
+
+def compute_tolman_cone_angle(
+    symbols: List[str],
+    coords: np.ndarray,
+    center_idx: int = 0,
+    attached_idx: int = 1,
+    include_hydrogens: bool = True,
+) -> float:
+    """Compute Tolman ligand cone angle (degrees) using coordination.py analytical envelope."""
+    from .coordination import compute_sterimol_and_cone_angle
+
+    n = len(symbols)
+    if n < 2 or not (0 <= center_idx < n) or not (0 <= attached_idx < n) or center_idx == attached_idx:
+        return 0.0
+    sub_idxs = [
+        i for i in range(n) if i != center_idx and (include_hydrogens or symbols[i].upper() != "H")
+    ]
+    res = compute_sterimol_and_cone_angle(
+        symbols,
+        coords,
+        primary_idx=center_idx,
+        attached_idx=attached_idx,
+        substituent_indices=sub_idxs,
+    )
+    return float(res.get("cone_angle_deg", 0.0))
+
+
+def build_steric_overlay_data(
+    symbols: List[str],
+    coords: np.ndarray,
+    center_idx: int,
+    sphere_radius: float = 3.5,
+    attached_idx: Optional[int] = None,
+    include_hydrogens: bool = True,
+    vbur_result: Optional[StericBuriedVolumeResult] = None,
+    sterimol_result: Optional[SterimolResult] = None,
+    cone_angle_deg: Optional[float] = None,
+) -> Dict[str, object]:
+    """Assemble 3D steric map overlay payload for MoleculeViewer.set_steric_overlay()."""
+    coords_arr = np.asarray(coords, dtype=np.float64)
+    n = len(symbols)
+    if n == 0 or not (0 <= center_idx < n):
+        return {}
+
+    z_atoms = (
+        (center_idx, attached_idx)
+        if (attached_idx is not None and 0 <= attached_idx < n and attached_idx != center_idx)
+        else None
+    )
+    if vbur_result is None:
+        vbur_result = compute_buried_volume(
+            symbols,
+            coords_arr,
+            center_idx=center_idx,
+            sphere_radius=sphere_radius,
+            z_axis_atoms=z_atoms,
+            include_hydrogens=include_hydrogens,
+        )
+
+    if z_atoms is not None:
+        vec_z = coords_arr[z_atoms[1]] - coords_arr[z_atoms[0]]
+        nz = float(np.linalg.norm(vec_z))
+        z_hat = (vec_z / nz) if nz > 1e-6 else np.array([0.0, 0.0, 1.0])
+    else:
+        z_hat = np.array([0.0, 0.0, 1.0])
+
+    cand = np.array([1.0, 0.0, 0.0]) if abs(z_hat[0]) < 0.9 else np.array([0.0, 1.0, 0.0])
+    x_hat = np.cross(cand, z_hat)
+    x_hat /= max(float(np.linalg.norm(x_hat)), 1e-8)
+    y_hat = np.cross(z_hat, x_hat)
+
+    if cone_angle_deg is None and z_atoms is not None:
+        cone_angle_deg = compute_tolman_cone_angle(
+            symbols,
+            coords_arr,
+            center_idx=center_idx,
+            attached_idx=z_atoms[1],
+            include_hydrogens=include_hydrogens,
+        )
+
+    ster_dict = None
+    if sterimol_result is not None:
+        ster_dict = {
+            "L": float(sterimol_result.l_value),
+            "B1": float(sterimol_result.b1_value),
+            "B5": float(sterimol_result.b5_value),
+        }
+
+    return {
+        "center": coords_arr[center_idx].tolist(),
+        "center_idx": int(center_idx),
+        "sphere_radius": float(vbur_result.sphere_radius),
+        "percent_v_bur": float(vbur_result.percent_v_bur),
+        "quadrants": dict(vbur_result.quadrants),
+        "axis_vector": z_hat.tolist(),
+        "x_hat": x_hat.tolist(),
+        "y_hat": y_hat.tolist(),
+        "cone_angle_deg": float(cone_angle_deg or 0.0),
+        "sterimol": ster_dict,
+    }

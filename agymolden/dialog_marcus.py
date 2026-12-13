@@ -19,8 +19,6 @@ import math
 from typing import Optional
 
 import numpy as np
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
-from matplotlib.figure import Figure
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 from .solvation import SOLVENT_DATABASE
@@ -181,6 +179,9 @@ class MarcusElectronTransferDialog(QtWidgets.QDialog):
         plot_panel = QtWidgets.QFrame()
         p_lay = QtWidgets.QVBoxLayout(plot_panel)
         p_lay.setContentsMargins(0, 0, 0, 0)
+        from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
+        from matplotlib.figure import Figure
+
         self.fig = Figure(figsize=(5.4, 4.6), dpi=100, facecolor="#1e293b")
         self.canvas = FigureCanvas(self.fig)
         p_lay.addWidget(self.canvas)

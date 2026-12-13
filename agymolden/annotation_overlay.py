@@ -207,9 +207,27 @@ class AnnotationOverlay(QtWidgets.QWidget):
 
         self.btn_undo = QtWidgets.QPushButton("↩")
         self.btn_undo.setFixedWidth(28)
-        self.btn_undo.setToolTip("Undo last stroke")
+        self.btn_undo.setToolTip("Undo last stroke (Ctrl+Z)")
         self.btn_undo.clicked.connect(self.undo_stroke)
         lay.addWidget(self.btn_undo)
+        QtGui.QShortcut(
+            QtGui.QKeySequence("Ctrl+Z"),
+            self,
+            lambda: self.undo_stroke() if (self.isVisible() and self._drawing_enabled) else None,
+            context=QtCore.Qt.ShortcutContext.WindowShortcut,
+        )
+        QtGui.QShortcut(
+            QtGui.QKeySequence("Ctrl+Shift+Z"),
+            self,
+            lambda: self.redo_stroke() if (self.isVisible() and self._drawing_enabled) else None,
+            context=QtCore.Qt.ShortcutContext.WindowShortcut,
+        )
+        QtGui.QShortcut(
+            QtGui.QKeySequence("Ctrl+Y"),
+            self,
+            lambda: self.redo_stroke() if (self.isVisible() and self._drawing_enabled) else None,
+            context=QtCore.Qt.ShortcutContext.WindowShortcut,
+        )
 
         self.btn_redo = QtWidgets.QPushButton("↪")
         self.btn_redo.setFixedWidth(28)
@@ -537,6 +555,20 @@ class AnnotationOverlay(QtWidgets.QWidget):
     def stroke_count(self) -> int:
         return len(self._strokes)
 
+    def _cycle_pen_color(self):
+        """Cycle through PALETTE ink colors (used by 2nd stylus barrel button / MiddleButton)."""
+        colors = [hex_col for _name, hex_col in self.PALETTE]
+        if not colors:
+            return
+        raw_cur = getattr(self, "_color", colors[0])
+        cur = raw_cur.name().lower() if isinstance(raw_cur, QtGui.QColor) else str(raw_cur).lower()
+        colors_lower = [c.lower() for c in colors]
+        try:
+            idx = (colors_lower.index(cur) + 1) % len(colors)
+        except ValueError:
+            idx = 0
+        self.set_color(colors[idx])
+
     def undo_stroke(self):
         if self._strokes:
             self._redo_stack.append(self._strokes.pop())
@@ -831,8 +863,13 @@ class AnnotationOverlay(QtWidgets.QWidget):
             prev = pts[-1][0]
             if (cur_pos.x() - prev.x()) ** 2 + (cur_pos.y() - prev.y()) ** 2 < 0.75:
                 return
+        prev_pt = pts[-1][0] if pts else cur_pos
         pts.append((QtCore.QPointF(cur_pos), max(0.05, min(1.0, float(pressure)))))
-        self.update()
+        pad = int(self._base_width * 2.5 + 16)
+        p1 = self._to_screen_pos(prev_pt) if self._active_stroke.doc_locked else prev_pt
+        p2 = self._to_screen_pos(cur_pos) if self._active_stroke.doc_locked else cur_pos
+        dirty = QtCore.QRectF(p1, p2).normalized().adjusted(-pad, -pad, pad, pad).toAlignedRect()
+        self.update(dirty)
 
     def _end_stroke(self):
         if self._tool == "select":
@@ -903,7 +940,7 @@ class AnnotationOverlay(QtWidgets.QWidget):
             if event.pointerType() == QtGui.QPointingDevice.PointerType.Eraser:
                 return True
         btns = event.buttons() | event.button()
-        return bool(btns & (QtCore.Qt.MouseButton.RightButton | QtCore.Qt.MouseButton.MiddleButton))
+        return bool(btns & QtCore.Qt.MouseButton.RightButton)
 
     def _handle_tablet_event(self, event: QtGui.QTabletEvent):
         etype = event.type()
@@ -926,6 +963,14 @@ class AnnotationOverlay(QtWidgets.QWidget):
         pressure = raw_pressure if raw_pressure > 0.0 else 0.6
 
         if etype == QtCore.QEvent.Type.TabletPress:
+            if event.button() in (
+                QtCore.Qt.MouseButton.MiddleButton,
+                QtCore.Qt.MouseButton.BackButton,
+                QtCore.Qt.MouseButton.ForwardButton,
+            ):
+                self._cycle_pen_color()
+                event.accept()
+                return
             self._tablet_down = True
             self._begin_stroke(pos, pressure=pressure, force_eraser=is_eraser)
             event.accept()
@@ -976,6 +1021,10 @@ class AnnotationOverlay(QtWidgets.QWidget):
             event.ignore()
             return
         is_eraser = self._is_stylus_eraser_event(event)
+        if event.button() == QtCore.Qt.MouseButton.MiddleButton:
+            self._cycle_pen_color()
+            event.accept()
+            return
         if event.button() == QtCore.Qt.MouseButton.LeftButton or is_eraser:
             self._begin_stroke(event.position(), pressure=0.6, force_eraser=is_eraser)
             event.accept()
@@ -1027,6 +1076,8 @@ class AnnotationOverlay(QtWidgets.QWidget):
     ):
         if not self._strokes:
             return
+        clip_rect = painter.clipBoundingRect()
+        has_clip = not clip_rect.isEmpty()
         for stroke in self._strokes:
             if only_doc_locked and not stroke.doc_locked:
                 continue
@@ -1036,6 +1087,13 @@ class AnnotationOverlay(QtWidgets.QWidget):
                 pts = stroke.points
             if not pts:
                 continue
+            if has_clip:
+                xs = [p.x() for p, _ in pts]
+                ys = [p.y() for p, _ in pts]
+                pad = max(20.0, stroke.base_width * 4.5)
+                s_rect = QtCore.QRectF(min(xs) - pad, min(ys) - pad, (max(xs) - min(xs)) + 2 * pad, (max(ys) - min(ys)) + 2 * pad)
+                if not s_rect.intersects(clip_rect):
+                    continue
 
             if stroke.tool == "eraser":
                 painter.setCompositionMode(QtGui.QPainter.CompositionMode.CompositionMode_Clear)

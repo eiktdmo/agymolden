@@ -10,13 +10,8 @@ Provides:
 
 from typing import Dict, List, Optional, Set, Tuple
 
-import matplotlib
 import numpy as np
 from PyQt6 import QtCore, QtGui, QtWidgets
-
-matplotlib.use("QtAgg")
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
-from matplotlib.figure import Figure
 
 from .conformer_scan import DihedralScanResult, run_dihedral_rotor_scan
 
@@ -103,6 +98,12 @@ class DihedralScanDialog(QtWidgets.QDialog):
             and getattr(self.parent().viewer, "bg_color_mode", "") == "white"
             else "#1e1e24"
         )
+        import matplotlib
+
+        matplotlib.use("QtAgg")
+        from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
+        from matplotlib.figure import Figure
+
         self.fig = Figure(figsize=(5, 3.5), dpi=95, facecolor=face)
         self.canvas = FigureCanvas(self.fig)
         self.ax = self.fig.add_subplot(111)

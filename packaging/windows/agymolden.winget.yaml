@@ -1,0 +1,35 @@
+PackageIdentifier: AgyApps.AgyMolden
+PackageVersion: 1.2.2
+PackageLocale: en-US
+Publisher: Prof. Andres Reyes (AgyApps)
+PublisherUrl: https://github.com/eiktdmo/agymolden
+PublisherSupportUrl: https://github.com/eiktdmo/agymolden/issues
+PackageName: AgyMolden
+PackageUrl: https://github.com/eiktdmo/agymolden
+License: MIT
+ShortDescription: Molden-inspired 3D Z-Matrix molecular builder and quantum chemistry suite
+Description: >-
+  AgyMolden is a cross-platform PyQt6 / OpenGL 3.3+ quantum chemistry workbench
+  featuring billboard impostor-sphere & SSAO rendering for 10,000+ atoms,
+  SEQCROW-style steric/catalysis descriptors (%V_bur, Sterimol, Tolman Cone Angle),
+  multi-engine log parsing (ORCA, Gaussian, Q-Chem, NWChem, QE, VASP, ADF/AMS),
+  NMR spectrum plotting, live 3D symmetry element overlays, and QC Doctor diagnostics.
+Tags:
+  - chemistry
+  - quantum-chemistry
+  - molden
+  - molecular-modeling
+  - z-matrix
+  - orca
+  - gaussian
+  - opengl
+Installers:
+  - Architecture: x64
+    InstallerType: inno
+    InstallerUrl: https://github.com/eiktdmo/agymolden/releases/download/v1.2.2/AgyMolden-1.2.2-windows-x64-setup.exe
+    InstallerSha256: 0000000000000000000000000000000000000000000000000000000000000000
+    InstallerSwitches:
+      Silent: /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+      SilentWithProgress: /SILENT /SUPPRESSMSGBOXES /NORESTART
+ManifestType: singleton
+ManifestVersion: 1.6.0

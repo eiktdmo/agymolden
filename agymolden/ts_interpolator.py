@@ -12,7 +12,6 @@ Implements:
 from typing import List, Optional, Tuple
 
 import numpy as np
-from scipy.optimize import minimize
 
 
 def kabsch_align(reference: np.ndarray, mobile: np.ndarray) -> np.ndarray:
@@ -126,6 +125,8 @@ def interpolate_idpp(
             rng = np.random.RandomState(seed=42 + k)
             perturbation = rng.normal(scale=0.08, size=(n_atoms, 3))
             init_coords = init_coords + perturbation
+
+        from scipy.optimize import minimize
 
         res = minimize(
             fun=_idpp_objective_and_grad,

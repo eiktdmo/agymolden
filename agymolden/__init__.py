@@ -590,7 +590,11 @@ def main(argv=None):
     fmt.setSwapBehavior(QtGui.QSurfaceFormat.SwapBehavior.DoubleBuffer)
     fmt.setSwapInterval(1)
     QtGui.QSurfaceFormat.setDefaultFormat(fmt)
+    from agymolden.native_style import apply_native_style, configure_platform_env
+
+    configure_platform_env()
     app = QtWidgets.QApplication([sys.argv[0]] + qt_args)
+    apply_native_style(app, mode="dark")
     _icon_path = Path(__file__).resolve().parent.parent / "assets" / "icon-256.png"
     if _icon_path.exists():
         app.setWindowIcon(QtGui.QIcon(str(_icon_path)))

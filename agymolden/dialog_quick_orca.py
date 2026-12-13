@@ -148,7 +148,7 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         coords: Optional[np.ndarray] = None,
     ):
         super().__init__(parent if isinstance(parent, QtWidgets.QWidget) else None)
-        self.setWindowTitle("🚀 ORCA Quantum Chemistry Studio & Input Generator")
+        self.setWindowTitle("ORCA Quantum Chemistry Studio & Input Generator")
         from .theme import fit_dialog_to_screen
 
         fit_dialog_to_screen(self, 780, 900, full_height=True)
@@ -617,7 +617,8 @@ class QuickOrcaDialog(QtWidgets.QDialog):
         self.btn_save_only.clicked.connect(self._on_save_input_only)
         btn_box.addWidget(self.btn_save_only)
 
-        self.btn_run = QtWidgets.QPushButton("🚀 Run ORCA Now")
+        self.btn_run = QtWidgets.QPushButton("Run ORCA Now")
+        self.btn_run.setObjectName("primaryButton")
         self.btn_run.setStyleSheet(
             "background-color: #2563eb; color: white; font-weight: bold; font-size: 13px; padding: 8px 20px; border-radius: 4px;"
         )

@@ -41,6 +41,7 @@ jobs:
 
       - name: Install Python Dependencies & PyInstaller
         run: |
+          python -m pip install --upgrade pip
           pip install -e ".[all]" pyinstaller
 
       - name: Build Standalone Bundle with PyInstaller
@@ -76,6 +77,7 @@ jobs:
 
       - name: Install Python Dependencies & PyInstaller
         run: |
+          python -m pip install --upgrade pip
           pip install -e ".[all]" pyinstaller
 
       - name: Build Standalone Bundle with PyInstaller
@@ -111,6 +113,7 @@ jobs:
 
       - name: Install Python Dependencies & PyInstaller
         run: |
+          python -m pip install --upgrade pip
           pip install -e ".[all]" pyinstaller
 
       - name: Build Standalone Bundle with PyInstaller
@@ -119,7 +122,7 @@ jobs:
 
       - name: Archive Bundle (macOS)
         run: |
-          tar -czvf dist/agymolden-macos.tar.gz -C dist agymolden.app
+          tar -czvf dist/agymolden-macos.tar.gz -C dist AgyMolden.app
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4

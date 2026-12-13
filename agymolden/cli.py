@@ -681,4 +681,13 @@ def build_cli_parser() -> argparse.ArgumentParser:
         help="Run ChemMCP Model Context Protocol JSON-RPC 2.0 server over stdio for AI assistants",
     )
 
+    # 9. render
+    p_render = subparsers.add_parser(
+        "render",
+        help="Render an XYZ structure to a PNG figure headlessly (supports .agyfig recipes)",
+    )
+    p_render.add_argument("file", help="Input .xyz structure file")
+    p_render.add_argument("-o", "--output", required=True, help="Output .png file path")
+    p_render.add_argument("--recipe", help="Optional .agyfig recipe JSON file")
+
     return parser

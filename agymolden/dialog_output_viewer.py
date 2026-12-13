@@ -21,6 +21,8 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
         super().__init__(parent)
         self.file_path = os.path.abspath(file_path) if file_path else ""
         self.line_indices: List[Tuple[str, int]] = []  # (Section title, 0-based line index)
+        self._parsed_result = None
+        self._nmr_dialog = None
 
         title = (
             f"QM Output Viewer – {os.path.basename(self.file_path)}"
@@ -63,6 +65,13 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
         if self.file_path:
             self.lbl_path.setToolTip(self.file_path)
         top_bar.addWidget(self.lbl_path, stretch=1)
+
+        self.lbl_engine_badge = QtWidgets.QLabel("Engine: —")
+        self.lbl_engine_badge.setStyleSheet(
+            "background-color: #1e293b; color: #38bdf8; font-weight: bold; "
+            "padding: 3px 8px; border-radius: 4px; font-size: 11px;"
+        )
+        top_bar.addWidget(self.lbl_engine_badge)
 
         self.btn_open_file = QtWidgets.QPushButton("📂 Open...")
         self.btn_open_file.setToolTip("Open a different QM output or log file (.out, .log, .txt)")
@@ -198,6 +207,14 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
         jump_grid.addWidget(self.btn_jump_vibs, 1, 1, 1, 2)
         left_layout.addLayout(jump_grid)
 
+        lbl_tree = QtWidgets.QLabel("<b>🌲 Parsed Structure & Data Tree:</b>")
+        left_layout.addWidget(lbl_tree)
+
+        self.tree_parsed = QtWidgets.QTreeWidget()
+        self.tree_parsed.setHeaderHidden(True)
+        self.tree_parsed.setMaximumHeight(190)
+        left_layout.addWidget(self.tree_parsed)
+
         lbl_sec = QtWidgets.QLabel("<b>📑 Key Sections & Steps:</b>")
         left_layout.addWidget(lbl_sec)
 
@@ -236,6 +253,17 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
         )
         self.btn_doctor.clicked.connect(self._on_qc_doctor_clicked)
         bot_bar.addWidget(self.btn_doctor)
+
+        self.btn_plot_nmr = QtWidgets.QPushButton("🧲 Plot NMR Spectrum")
+        self.btn_plot_nmr.setStyleSheet(
+            "background-color: #7c3aed; color: #ffffff; font-weight: bold;"
+        )
+        self.btn_plot_nmr.setToolTip(
+            "Open interactive 1D NMR spectrum plotter pre-populated with extracted isotropic shieldings"
+        )
+        self.btn_plot_nmr.setEnabled(False)
+        self.btn_plot_nmr.clicked.connect(self._on_plot_nmr_clicked)
+        bot_bar.addWidget(self.btn_plot_nmr)
 
         self.btn_open_agemacs = QtWidgets.QPushButton("🚀 Open in Agemacs")
         self.btn_open_agemacs.setStyleSheet(
@@ -471,6 +499,7 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
 
         self.txt_viewer.setPlainText(content)
         self._index_sections(content)
+        self._refresh_parsed_tree()
         if follow:
             import time
 
@@ -782,6 +811,105 @@ class QMOutputViewerDialog(QtWidgets.QDialog):
         """Return the top-level window for child dialogs/message boxes so docked widgets never parent native portals."""
         win = self.window()
         return win if isinstance(win, QtWidgets.QWidget) else self
+
+    def _refresh_parsed_tree(self):
+        """Parse loaded log via qm_log_parser to populate engine badge, hierarchical tree, and NMR button."""
+        if not hasattr(self, "tree_parsed"):
+            return
+        self.tree_parsed.clear()
+        self._parsed_result = None
+        if hasattr(self, "btn_plot_nmr"):
+            self.btn_plot_nmr.setEnabled(False)
+        if not self.file_path or not os.path.isfile(self.file_path):
+            if hasattr(self, "lbl_engine_badge"):
+                self.lbl_engine_badge.setText("Engine: —")
+            return
+
+        try:
+            from .qm_log_parser import parse_qm_logfile
+
+            res = parse_qm_logfile(self.file_path)
+            self._parsed_result = res
+        except Exception:
+            if hasattr(self, "lbl_engine_badge"):
+                self.lbl_engine_badge.setText("Engine: Raw Text")
+            return
+
+        if hasattr(self, "lbl_engine_badge"):
+            self.lbl_engine_badge.setText(f"Engine: {res.program_name}")
+
+        root_geo = QtWidgets.QTreeWidgetItem(
+            self.tree_parsed,
+            [f"Geometry ({len(res.symbols)} atoms, {len(res.trajectory_coords)} step(s))"],
+        )
+        if res.trajectory_energies:
+            root_e = QtWidgets.QTreeWidgetItem(
+                self.tree_parsed,
+                [f"Energies ({len(res.trajectory_energies)} step(s), final={res.trajectory_energies[-1]:.4f} eV)"],
+            )
+            for s_idx, ev in enumerate(res.trajectory_energies[-8:]):
+                step_num = max(1, len(res.trajectory_energies) - len(res.trajectory_energies[-8:]) + s_idx + 1)
+                QtWidgets.QTreeWidgetItem(root_e, [f"Step {step_num}: {ev:.6f} eV"])
+
+        if res.vibrational_analysis and res.vibrational_analysis.n_modes > 0:
+            va = res.vibrational_analysis
+            root_vib = QtWidgets.QTreeWidgetItem(
+                self.tree_parsed, [f"Vibrational Frequencies ({va.n_modes} mode(s))"]
+            )
+            for m_idx, freq in enumerate(va.frequencies[:15]):
+                QtWidgets.QTreeWidgetItem(root_vib, [f"Mode {m_idx + 1}: {freq:.2f} cm⁻¹"])
+
+        if res.nmr_shieldings:
+            root_nmr = QtWidgets.QTreeWidgetItem(
+                self.tree_parsed, [f"NMR Isotropic Shieldings ({len(res.nmr_shieldings)} nuclei)"]
+            )
+            for sh in res.nmr_shieldings[:20]:
+                QtWidgets.QTreeWidgetItem(
+                    root_nmr,
+                    [f"{sh.get('symbol', '?')}{int(sh.get('atom_index', 0)) + 1}: σ_iso = {float(sh.get('sigma_iso', 0.0)):.2f} ppm"],
+                )
+            if hasattr(self, "btn_plot_nmr"):
+                self.btn_plot_nmr.setEnabled(True)
+
+        if any(
+            getattr(res, k, None) is not None
+            for k in ("zpe_ha", "enthalpy_ha", "gibbs_ha", "homo_ev", "lumo_ev")
+        ):
+            root_prop = QtWidgets.QTreeWidgetItem(self.tree_parsed, ["Thermochemistry & Frontier"])
+            if res.zpe_ha is not None:
+                QtWidgets.QTreeWidgetItem(root_prop, [f"ZPE: {res.zpe_ha:.6f} Ha"])
+            if res.enthalpy_ha is not None:
+                QtWidgets.QTreeWidgetItem(root_prop, [f"Enthalpy: {res.enthalpy_ha:.6f} Ha"])
+            if res.gibbs_ha is not None:
+                QtWidgets.QTreeWidgetItem(root_prop, [f"Gibbs G: {res.gibbs_ha:.6f} Ha"])
+            if res.homo_ev is not None:
+                QtWidgets.QTreeWidgetItem(root_prop, [f"HOMO: {res.homo_ev:.3f} eV"])
+            if res.lumo_ev is not None:
+                QtWidgets.QTreeWidgetItem(root_prop, [f"LUMO: {res.lumo_ev:.3f} eV"])
+
+        self.tree_parsed.expandToDepth(0)
+
+    def _on_plot_nmr_clicked(self):
+        from .dialog_nmr import NMRDialog
+
+        res = getattr(self, "_parsed_result", None)
+        shieldings = getattr(res, "nmr_shieldings", None) if res is not None else None
+        if not shieldings:
+            QtWidgets.QMessageBox.information(
+                self._dialog_parent(),
+                "Plot NMR Spectrum",
+                "No NMR isotropic shieldings were extracted from this file.",
+            )
+            return None
+        dlg = NMRDialog(
+            self._dialog_parent(),
+            shieldings=shieldings,
+            log_path=self.file_path or None,
+        )
+        self._nmr_dialog = dlg
+        dlg.show()
+        dlg.raise_()
+        return dlg
 
     def _on_qc_doctor_clicked(self):
         """Analyze the current output file with QC Doctor."""

@@ -8,15 +8,17 @@ from typing import Dict, List, Optional, Set, Tuple
 
 import numpy as np
 
-try:
-    from scipy.spatial import cKDTree
-
-    _HAS_CKDTREE = True
-except ImportError:
-    _HAS_CKDTREE = False
-
 from .elements import get_cov_radius, get_vdw_radius
 from .topology import norm_bond
+
+
+def _get_ckdtree():
+    try:
+        from scipy.spatial import cKDTree
+
+        return cKDTree
+    except ImportError:
+        return None
 
 
 def find_steric_clashes(
@@ -61,7 +63,8 @@ def find_steric_clashes(
     # Maximum possible van der Waals radius sum cutoff (~4.5 A)
     max_search_radius = 4.2
 
-    if _HAS_CKDTREE:
+    cKDTree = _get_ckdtree()
+    if cKDTree is not None:
         tree = cKDTree(coords[:n])
         pairs = tree.query_pairs(r=max_search_radius)
         for i, j in pairs:
@@ -108,7 +111,8 @@ def find_spatial_neighbors(
     """Find all atom indices within a spherical radius around query_point."""
     if len(coords) == 0:
         return []
-    if _HAS_CKDTREE:
+    cKDTree = _get_ckdtree()
+    if cKDTree is not None:
         tree = cKDTree(coords)
         indices = tree.query_ball_point(query_point, r=radius)
         return list(indices) if isinstance(indices, list) else indices.tolist()

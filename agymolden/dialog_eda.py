@@ -5,12 +5,7 @@ from __future__ import annotations
 import os
 from typing import Optional
 
-import matplotlib
 from PyQt6 import QtCore, QtGui, QtWidgets
-
-matplotlib.use("QtAgg")
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
-from matplotlib.figure import Figure
 
 from .eda_tools import EDAResult, parse_eda_text
 
@@ -67,6 +62,12 @@ class EDADialog(QtWidgets.QDialog):
         layout.addLayout(top_row)
 
         # Plot Canvas
+        import matplotlib
+
+        matplotlib.use("QtAgg")
+        from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
+        from matplotlib.figure import Figure
+
         self.fig = Figure(facecolor="#0f172a")
         self.canvas = FigureCanvas(self.fig)
         self.canvas.setSizePolicy(

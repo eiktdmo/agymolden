@@ -613,11 +613,24 @@ def test_mo_ladder_is_full_width_and_popout_works(main_win):
     assert win.mo_ladder_widget.minimumHeight() >= 280
     assert hasattr(win, "btn_popout_mo_ladder")
 
+    from types import SimpleNamespace
+
+    win.mo_ladder_widget.set_orbitals(
+        [
+            SimpleNamespace(energy=-0.4, occupancy=1.0, sym="1a", spin="Alpha"),
+            SimpleNamespace(energy=0.1, occupancy=0.0, sym="2a", spin="Beta"),
+        ],
+        homo_idx=0,
+    )
+
     dlg = win._on_popout_mo_ladder()
     try:
         assert dlg is not None
         assert not dlg.isModal()
         assert dlg.width() >= 360 and dlg.height() >= 460
+        assert dlg._pop_ladder._spin_labels == win.mo_ladder_widget._spin_labels
+        pixmap = dlg._pop_ladder.grab()
+        assert not pixmap.isNull()
     finally:
         dlg.close()
 

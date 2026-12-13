@@ -74,7 +74,12 @@ class MainWindow(
         avail = screen.availableGeometry() if screen is not None else QtCore.QRect(0, 0, 1280, 850)
         self.resize(min(1280, avail.width()), min(850, avail.height()))
         self.setAcceptDrops(True)
-        self.setStyleSheet(DARK_THEME_QSS)
+        _app = QtWidgets.QApplication.instance()
+        if _app is not None and _app.style().objectName().lower() == "breeze":
+            from .theme import NATIVE_BREEZE_MINIMAL_QSS
+            self.setStyleSheet(NATIVE_BREEZE_MINIMAL_QSS)
+        else:
+            self.setStyleSheet(DARK_THEME_QSS)
 
         # Core molecule state (delegated to self.model as single source of truth)
         self.model = MoleculeModel(self)
@@ -121,6 +126,33 @@ class MainWindow(
         self._create_menus()
         self._create_toolbar()
         self._update_viewer_drag_label()
+        if hasattr(self, "apply_custom_shortcuts"):
+            self.apply_custom_shortcuts()
+        try:
+            from .session_state import get_settings
+
+            prefs = get_settings("Preferences")
+            imp = prefs.value("viewport/impostors", prefs.value("viewport/modern_shaders", True, type=bool), type=bool)
+            ssao = prefs.value("viewport/ssao", True, type=bool)
+            dcue = prefs.value("viewport/depth_cue", True, type=bool)
+            sym_ov = prefs.value("viewport/symmetry_overlay", False, type=bool)
+            self.viewer.enable_impostors = bool(imp)
+            self.viewer.enable_ssao = bool(ssao)
+            self.viewer.depth_cue = bool(dcue)
+            self.viewer.show_symmetry_elements = bool(sym_ov)
+            for attr, val in (
+                ("act_toggle_impostors", imp),
+                ("act_toggle_ssao", ssao),
+                ("act_toggle_depth_cue", dcue),
+                ("act_toggle_symmetry_overlay", sym_ov),
+            ):
+                act = getattr(self, attr, None)
+                if act is not None:
+                    act.blockSignals(True)
+                    act.setChecked(bool(val))
+                    act.blockSignals(False)
+        except Exception:
+            pass
 
         # Install event filter on this window so Ctrl+Z / Ctrl+Y always fire regardless of focused child widget
         self.installEventFilter(self)

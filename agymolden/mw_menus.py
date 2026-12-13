@@ -1371,7 +1371,60 @@ class MenusMixin:
             "Detects and renders 3D non-covalent interactions (π-π ring stacking in purple, halogen bonds in orange) (Alt+Shift+N)"
         )
         act_toggle_nci.triggered.connect(self._on_toggle_nci)
+        self.act_toggle_nci = act_toggle_nci
         menu_view.addAction(act_toggle_nci)
+
+        self.act_toggle_symmetry_overlay = QtGui.QAction(
+            "🔷 Show 3D Symmetry Elements (C_n, σ, i)", self
+        )
+        self.act_toggle_symmetry_overlay.setCheckable(True)
+        self.act_toggle_symmetry_overlay.setChecked(
+            bool(getattr(self.viewer, "show_symmetry_elements", False))
+        )
+        self.act_toggle_symmetry_overlay.setShortcut("Alt+Shift+Y")
+        self.act_toggle_symmetry_overlay.setToolTip(
+            "Render live 3D rotational axes (C_n), translucent mirror planes (σ), and inversion center (i) (Alt+Shift+Y)"
+        )
+        self.act_toggle_symmetry_overlay.triggered.connect(self._on_toggle_symmetry_overlay)
+        menu_view.addAction(self.act_toggle_symmetry_overlay)
+
+        self.act_toggle_impostors = QtGui.QAction(
+            "⚡ GL3.3 Impostor Spheres & Cylinders", self
+        )
+        self.act_toggle_impostors.setCheckable(True)
+        self.act_toggle_impostors.setChecked(
+            bool(getattr(self.viewer, "enable_impostors", True))
+        )
+        self.act_toggle_impostors.setShortcut("Alt+Shift+I")
+        self.act_toggle_impostors.setToolTip(
+            "Enable OpenGL 3.3 billboard impostor sphere & cylinder shaders for ultra-fast large-system rendering (Alt+Shift+I)"
+        )
+        self.act_toggle_impostors.triggered.connect(self._on_toggle_impostors)
+        menu_view.addAction(self.act_toggle_impostors)
+
+        self.act_toggle_ssao = QtGui.QAction(
+            "🌫️ Screen-Space Ambient Occlusion (SSAO)", self
+        )
+        self.act_toggle_ssao.setCheckable(True)
+        self.act_toggle_ssao.setChecked(bool(getattr(self.viewer, "enable_ssao", True)))
+        self.act_toggle_ssao.setShortcut("Alt+Shift+O")
+        self.act_toggle_ssao.setToolTip(
+            "Enable lightweight screen-space ambient occlusion cavity shadowing (Alt+Shift+O)"
+        )
+        self.act_toggle_ssao.triggered.connect(self._on_toggle_ssao)
+        menu_view.addAction(self.act_toggle_ssao)
+
+        self.act_toggle_depth_cue = QtGui.QAction(
+            "🔭 Atmospheric Depth Cueing / Fog", self
+        )
+        self.act_toggle_depth_cue.setCheckable(True)
+        self.act_toggle_depth_cue.setChecked(bool(getattr(self.viewer, "depth_cue", True)))
+        self.act_toggle_depth_cue.setShortcut("Alt+Shift+D")
+        self.act_toggle_depth_cue.setToolTip(
+            "Enable atmospheric depth cueing / fog for improved 3D depth separation (Alt+Shift+D)"
+        )
+        self.act_toggle_depth_cue.triggered.connect(self._on_toggle_depth_cue)
+        menu_view.addAction(self.act_toggle_depth_cue)
 
         menu_view.addSeparator()
 

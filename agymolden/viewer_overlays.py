@@ -67,6 +67,14 @@ class ViewerOverlaysMixin:
             or surface_extrema
             or bool(getattr(self, "tweezers_active", False))
             or bool(getattr(self, "atom_move_drag_active", False))
+            or (
+                getattr(self, "show_steric_overlay", False)
+                and getattr(self, "steric_overlay", None) is not None
+            )
+            or (
+                getattr(self, "show_symmetry_elements", False)
+                and getattr(self, "symmetry_overlay", None) is not None
+            )
         ):
             painter = QtGui.QPainter(self)
             painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
@@ -1318,6 +1326,18 @@ class ViewerOverlaysMixin:
                 painter.setPen(QtGui.QColor("#0f172a" if is_white_vp else "#f8fafc"))
                 painter.drawText(m_rect.x() + 10, m_rect.y() + 5 + m_fm.ascent(), hud_meas)
 
+            if (
+                getattr(self, "show_steric_overlay", False)
+                and getattr(self, "steric_overlay", None) is not None
+            ):
+                self._draw_steric_overlay(painter, mvp, w, h, is_white_vp)
+
+            if (
+                getattr(self, "show_symmetry_elements", False)
+                and getattr(self, "symmetry_overlay", None) is not None
+            ):
+                self._draw_symmetry_overlay(painter, mvp, w, h, is_white_vp)
+
             if getattr(self, "_drag_hover", False):
                 self._draw_drop_overlay(painter, w, h)
 
@@ -1346,4 +1366,290 @@ class ViewerOverlaysMixin:
         painter.drawRoundedRect(QtCore.QRect(bx, by, bw, bh), 8, 8)
         painter.setPen(QtGui.QColor("#f8fafc"))
         painter.drawText(bx + 14, by + 8 + fm.ascent(), msg)
+        painter.restore()
+
+    def _project_3d_point(
+        self, pt, mvp: QtGui.QMatrix4x4, w: int, h: int
+    ) -> tuple[float, float] | None:
+        """Project a 3D world point (x, y, z) to 2D widget pixel coordinates."""
+        p4 = mvp * QtGui.QVector4D(float(pt[0]), float(pt[1]), float(pt[2]), 1.0)
+        if p4.w() <= 0.05:
+            return None
+        ndc = p4 / p4.w()
+        sx = (ndc.x() * 0.5 + 0.5) * w
+        sy = (-ndc.y() * 0.5 + 0.5) * h
+        return (float(sx), float(sy))
+
+    def _draw_steric_overlay(
+        self,
+        painter: QtGui.QPainter,
+        mvp: QtGui.QMatrix4x4,
+        w: int,
+        h: int,
+        is_white_vp: bool,
+    ) -> None:
+        """Render 3D steric map overlay: buried-volume sphere, quadrant badges, and Tolman cone."""
+        data = getattr(self, "steric_overlay", None)
+        if not isinstance(data, dict) or not data:
+            return
+
+        painter.save()
+        painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+
+        center = np.asarray(data.get("center", [0.0, 0.0, 0.0]), dtype=np.float64)
+        radius = float(data.get("sphere_radius", 3.5))
+        z_hat = np.asarray(data.get("axis_vector", [0.0, 0.0, 1.0]), dtype=np.float64)
+        x_hat = np.asarray(data.get("x_hat", [1.0, 0.0, 0.0]), dtype=np.float64)
+        y_hat = np.asarray(data.get("y_hat", [0.0, 1.0, 0.0]), dtype=np.float64)
+        quadrants = data.get("quadrants") or {}
+        vbur_total = float(data.get("percent_v_bur", 0.0))
+        cone_deg = float(data.get("cone_angle_deg", 0.0))
+
+        # 1. Draw equatorial + meridional wire rings for the buried-volume sphere
+        ring_pen = QtGui.QPen(
+            QtGui.QColor(56, 189, 248, 175) if not is_white_vp else QtGui.QColor(2, 132, 199, 175),
+            1.6,
+            QtCore.Qt.PenStyle.DashLine,
+        )
+        painter.setPen(ring_pen)
+        painter.setBrush(QtCore.Qt.BrushStyle.NoBrush)
+        thetas = np.linspace(0.0, 2.0 * np.pi, 49)
+        for u_vec, v_vec in ((x_hat, y_hat), (x_hat, z_hat), (y_hat, z_hat)):
+            poly = QtGui.QPolygonF()
+            for th in thetas:
+                pt3 = center + radius * (math.cos(float(th)) * u_vec + math.sin(float(th)) * v_vec)
+                pt2 = self._project_3d_point(pt3, mvp, w, h)
+                if pt2 is not None:
+                    poly.append(QtCore.QPointF(pt2[0], pt2[1]))
+            if poly.size() >= 3:
+                painter.drawPolyline(poly)
+
+        # 2. Draw 4 translucent quadrant wedges on the equatorial disk (NE, NW, SW, SE)
+        quad_specs = [
+            ("NE", "Q1_NE", 0.0, 0.5 * math.pi, QtGui.QColor(244, 63, 94)),
+            ("NW", "Q2_NW", 0.5 * math.pi, math.pi, QtGui.QColor(249, 115, 22)),
+            ("SW", "Q3_SW", math.pi, 1.5 * math.pi, QtGui.QColor(234, 179, 8)),
+            ("SE", "Q4_SE", 1.5 * math.pi, 2.0 * math.pi, QtGui.QColor(16, 185, 129)),
+        ]
+        c2d = self._project_3d_point(center, mvp, w, h)
+        font_badge = QtGui.QFont("DejaVu Sans", 8, QtGui.QFont.Weight.Bold)
+        painter.setFont(font_badge)
+        for q_name, q_alt, a0, a1, base_col in quad_specs:
+            q_val = float(quadrants.get(q_alt, quadrants.get(q_name, vbur_total)))
+            alpha = int(min(135, max(35, 35 + q_val * 1.1)))
+            fill_col = QtGui.QColor(base_col.red(), base_col.green(), base_col.blue(), alpha)
+            edge_col = QtGui.QColor(base_col.red(), base_col.green(), base_col.blue(), 200)
+            wedge = QtGui.QPolygonF()
+            if c2d is not None:
+                wedge.append(QtCore.QPointF(c2d[0], c2d[1]))
+            for th in np.linspace(a0, a1, 13):
+                pt3 = center + radius * (math.cos(float(th)) * x_hat + math.sin(float(th)) * y_hat)
+                pt2 = self._project_3d_point(pt3, mvp, w, h)
+                if pt2 is not None:
+                    wedge.append(QtCore.QPointF(pt2[0], pt2[1]))
+            if wedge.size() >= 3:
+                painter.setPen(QtGui.QPen(edge_col, 1.2))
+                painter.setBrush(fill_col)
+                painter.drawPolygon(wedge)
+
+            # Quadrant percentage label at r * 0.65 along mid-angle
+            mid_a = 0.5 * (a0 + a1)
+            lbl3 = center + (radius * 0.68) * (math.cos(mid_a) * x_hat + math.sin(mid_a) * y_hat)
+            lbl2 = self._project_3d_point(lbl3, mvp, w, h)
+            if lbl2 is not None:
+                txt = f"{q_name}: {q_val:.1f}%"
+                fm = painter.fontMetrics()
+                tw = fm.horizontalAdvance(txt) + 8
+                th_px = fm.height() + 4
+                rx = int(lbl2[0] - tw / 2)
+                ry = int(lbl2[1] - th_px / 2)
+                painter.setPen(QtGui.QPen(edge_col, 1.0))
+                painter.setBrush(
+                    QtGui.QColor(255, 255, 255, 215) if is_white_vp else QtGui.QColor(15, 23, 42, 215)
+                )
+                painter.drawRoundedRect(QtCore.QRect(rx, ry, tw, th_px), 4, 4)
+                painter.setPen(QtGui.QColor("#0f172a") if is_white_vp else QtGui.QColor("#f8fafc"))
+                painter.drawText(rx + 4, ry + 2 + fm.ascent(), txt)
+
+        # 3. Draw Tolman cone outline rays if cone angle is available
+        if cone_deg > 1.0:
+            half_rad = math.radians(min(cone_deg, 355.0) * 0.5)
+            cone_len = radius * 1.15
+            cone_r = cone_len * math.sin(half_rad)
+            cone_z = cone_len * math.cos(half_rad)
+            cone_pen = QtGui.QPen(
+                QtGui.QColor(168, 85, 247, 200), 1.6, QtCore.Qt.PenStyle.DotLine
+            )
+            painter.setPen(cone_pen)
+            painter.setBrush(QtCore.Qt.BrushStyle.NoBrush)
+            rim_poly = QtGui.QPolygonF()
+            for idx, th in enumerate(np.linspace(0.0, 2.0 * np.pi, 37)):
+                pt3 = (
+                    center
+                    + cone_z * z_hat
+                    + cone_r * (math.cos(float(th)) * x_hat + math.sin(float(th)) * y_hat)
+                )
+                pt2 = self._project_3d_point(pt3, mvp, w, h)
+                if pt2 is not None:
+                    rim_poly.append(QtCore.QPointF(pt2[0], pt2[1]))
+                    if idx % 9 == 0 and c2d is not None:
+                        painter.drawLine(
+                            QtCore.QPointF(c2d[0], c2d[1]), QtCore.QPointF(pt2[0], pt2[1])
+                        )
+            if rim_poly.size() >= 3:
+                painter.drawPolyline(rim_poly)
+
+        # 4. Summary pill near projected center
+        if c2d is not None:
+            summary_parts = [f"%V_bur = {vbur_total:.1f}%"]
+            if cone_deg > 1.0:
+                summary_parts.append(f"θ = {cone_deg:.1f}°")
+            ster = data.get("sterimol")
+            if isinstance(ster, dict):
+                summary_parts.append(f"L={ster.get('L', 0):.2f} B5={ster.get('B5', 0):.2f}")
+            summary = " | ".join(summary_parts)
+            painter.setFont(QtGui.QFont("DejaVu Sans", 9, QtGui.QFont.Weight.Bold))
+            fm = painter.fontMetrics()
+            tw = fm.horizontalAdvance(summary) + 16
+            th_px = fm.height() + 8
+            sx = int(max(12, min(w - tw - 12, c2d[0] - tw / 2)))
+            sy = int(max(12, min(h - th_px - 12, c2d[1] + 24)))
+            painter.setPen(QtGui.QPen(QtGui.QColor("#38bdf8"), 1.3))
+            painter.setBrush(
+                QtGui.QColor(255, 255, 255, 230) if is_white_vp else QtGui.QColor(15, 23, 42, 230)
+            )
+            painter.drawRoundedRect(QtCore.QRect(sx, sy, tw, th_px), 6, 6)
+            painter.setPen(QtGui.QColor("#0f172a") if is_white_vp else QtGui.QColor("#f8fafc"))
+            painter.drawText(sx + 8, sy + 4 + fm.ascent(), summary)
+
+        painter.restore()
+
+    def _draw_symmetry_overlay(
+        self,
+        painter: QtGui.QPainter,
+        mvp: QtGui.QMatrix4x4,
+        w: int,
+        h: int,
+        is_white_vp: bool,
+    ) -> None:
+        """Render live 3D symmetry elements: C_n axes, translucent sigma mirror planes, and inversion center i."""
+        data = getattr(self, "symmetry_overlay", None)
+        if not isinstance(data, dict) or not data:
+            return
+
+        painter.save()
+        painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+
+        # 1. Translucent sigma mirror planes first (back-to-front approximation)
+        sigma_planes = data.get("sigma_planes") or []
+        for idx, pl in enumerate(sigma_planes):
+            center = np.asarray(pl.get("center", [0.0, 0.0, 0.0]), dtype=np.float64)
+            t1 = np.asarray(pl.get("tangent1", [1.0, 0.0, 0.0]), dtype=np.float64)
+            t2 = np.asarray(pl.get("tangent2", [0.0, 1.0, 0.0]), dtype=np.float64)
+            ext = float(pl.get("extent", 2.4))
+            corners_3d = [
+                center + ext * t1 + ext * t2,
+                center - ext * t1 + ext * t2,
+                center - ext * t1 - ext * t2,
+                center + ext * t1 - ext * t2,
+            ]
+            poly = QtGui.QPolygonF()
+            for c3 in corners_3d:
+                c2 = self._project_3d_point(c3, mvp, w, h)
+                if c2 is not None:
+                    poly.append(QtCore.QPointF(c2[0], c2[1]))
+            if poly.size() == 4:
+                is_sh = "h" in str(pl.get("label", ""))
+                col_base = QtGui.QColor(20, 184, 166) if is_sh else QtGui.QColor(56, 189, 248)
+                painter.setPen(
+                    QtGui.QPen(
+                        QtGui.QColor(col_base.red(), col_base.green(), col_base.blue(), 195),
+                        1.4,
+                        QtCore.Qt.PenStyle.DashLine,
+                    )
+                )
+                painter.setBrush(
+                    QtGui.QColor(col_base.red(), col_base.green(), col_base.blue(), 38)
+                )
+                painter.drawPolygon(poly)
+                lbl_pos = self._project_3d_point(corners_3d[0], mvp, w, h)
+                if lbl_pos is not None:
+                    painter.setFont(QtGui.QFont("DejaVu Sans", 8, QtGui.QFont.Weight.Bold))
+                    painter.setPen(
+                        QtGui.QColor("#0f766e" if is_sh else "#0284c7")
+                        if is_white_vp
+                        else QtGui.QColor("#5eead4" if is_sh else "#7dd3fc")
+                    )
+                    painter.drawText(
+                        int(lbl_pos[0]) + 4,
+                        int(lbl_pos[1]) - 4,
+                        str(pl.get("label", f"σ{idx + 1}")),
+                    )
+
+        # 2. C_n rotational axes with dual arrowheads & order badges
+        cn_axes = data.get("cn_axes") or []
+        for ax in cn_axes:
+            orig = np.asarray(ax.get("origin", [0.0, 0.0, 0.0]), dtype=np.float64)
+            direction = np.asarray(ax.get("direction", [0.0, 0.0, 1.0]), dtype=np.float64)
+            ext = float(ax.get("extent", 2.8))
+            is_prin = bool(ax.get("is_principal", False))
+            p_pos = self._project_3d_point(orig + ext * direction, mvp, w, h)
+            p_neg = self._project_3d_point(orig - ext * direction, mvp, w, h)
+            if p_pos is None or p_neg is None:
+                continue
+
+            col = QtGui.QColor("#f59e0b" if is_prin else "#a855f7")
+            pen = QtGui.QPen(col, 2.8 if is_prin else 2.0)
+            painter.setPen(pen)
+            painter.drawLine(
+                QtCore.QPointF(p_neg[0], p_neg[1]), QtCore.QPointF(p_pos[0], p_pos[1])
+            )
+
+            # Axis tip dot + label badge
+            painter.setBrush(col)
+            painter.drawEllipse(QtCore.QPointF(p_pos[0], p_pos[1]), 4.5, 4.5)
+            lbl = str(ax.get("label", f"C{ax.get('order', 2)}"))
+            painter.setFont(QtGui.QFont("DejaVu Sans", 8, QtGui.QFont.Weight.Bold))
+            fm = painter.fontMetrics()
+            tw = fm.horizontalAdvance(lbl) + 8
+            th_px = fm.height() + 4
+            bx = int(p_pos[0] + 6)
+            by = int(p_pos[1] - th_px / 2)
+            painter.setPen(QtGui.QPen(col, 1.1))
+            painter.setBrush(
+                QtGui.QColor(255, 255, 255, 225) if is_white_vp else QtGui.QColor(15, 23, 42, 225)
+            )
+            painter.drawRoundedRect(QtCore.QRect(bx, by, tw, th_px), 4, 4)
+            painter.setPen(QtGui.QColor("#0f172a") if is_white_vp else QtGui.QColor("#fef3c7"))
+            painter.drawText(bx + 4, by + 2 + fm.ascent(), lbl)
+
+        # 3. Inversion center i marker
+        inv = data.get("inversion_center") or {}
+        if inv.get("present"):
+            inv_p = self._project_3d_point(inv.get("position", [0.0, 0.0, 0.0]), mvp, w, h)
+            if inv_p is not None:
+                pt = QtCore.QPointF(inv_p[0], inv_p[1])
+                painter.setPen(QtGui.QPen(QtGui.QColor(244, 63, 94, 180), 2.0))
+                painter.setBrush(QtGui.QColor(244, 63, 94, 70))
+                painter.drawEllipse(pt, 9.0, 9.0)
+                painter.setFont(QtGui.QFont("DejaVu Sans", 9, QtGui.QFont.Weight.Bold))
+                painter.setPen(QtGui.QColor("#be123c") if is_white_vp else QtGui.QColor("#fda4af"))
+                painter.drawText(int(inv_p[0]) + 11, int(inv_p[1]) - 6, "i")
+
+        # 4. Top-left point-group HUD badge
+        pg = str(data.get("point_group", "")).strip()
+        if pg:
+            hud = f"Symmetry: {pg} ({len(cn_axes)} C_n, {len(sigma_planes)} σ{', i' if inv.get('present') else ''})"
+            painter.setFont(QtGui.QFont("DejaVu Sans", 8, QtGui.QFont.Weight.Bold))
+            fm = painter.fontMetrics()
+            tw = fm.horizontalAdvance(hud) + 14
+            th_px = fm.height() + 6
+            painter.setPen(QtGui.QPen(QtGui.QColor("#a855f7"), 1.2))
+            painter.setBrush(
+                QtGui.QColor(255, 255, 255, 220) if is_white_vp else QtGui.QColor(15, 23, 42, 220)
+            )
+            painter.drawRoundedRect(QtCore.QRect(14, 14, tw, th_px), 5, 5)
+            painter.setPen(QtGui.QColor("#0f172a") if is_white_vp else QtGui.QColor("#f3e8ff"))
+            painter.drawText(21, 17 + fm.ascent(), hud)
+
         painter.restore()

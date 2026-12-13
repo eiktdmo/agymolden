@@ -6,7 +6,8 @@ import os
 import numpy as np
 from PyQt6 import QtCore, QtGui, QtWidgets
 
-from .theme import DARK_THEME_QSS, LIGHT_THEME_QSS
+from .native_style import build_breeze_palette
+from .theme import DARK_THEME_QSS, LIGHT_THEME_QSS, NATIVE_BREEZE_MINIMAL_QSS
 
 log = logging.getLogger(__name__)
 
@@ -114,6 +115,28 @@ class ThemeAndShortcutsMixin:
                     self.combo_theme.blockSignals(False)
             if hasattr(self, "act_theme_dark"):
                 self.act_theme_dark.setChecked(True)
+
+        is_breeze = app is not None and app.style().objectName().lower() == "breeze"
+        if is_breeze:
+            breeze_pal = build_breeze_palette("light" if theme == "white" else "dark")
+            if breeze_pal is not None:
+                pal = breeze_pal
+            if theme == "white":
+                qss = (
+                    NATIVE_BREEZE_MINIMAL_QSS
+                    + "\nQMenuBar, QToolBar { background-color: #f1f5f9; color: #1e293b; border-bottom: 1px solid #cbd5e1; }\n"
+                    + "QMenuBar::item { background-color: transparent; color: #1e293b; }\n"
+                    + "QMenuBar::item:selected { background-color: #e2e8f0; color: #0f172a; }\n"
+                    + "QToolButton { color: #1e293b; }\n"
+                )
+            else:
+                qss = (
+                    NATIVE_BREEZE_MINIMAL_QSS
+                    + "\nQMenuBar, QToolBar { background-color: #202326; color: #fcfcfc; border-bottom: 1px solid #373b40; }\n"
+                    + "QMenuBar::item { background-color: transparent; color: #fcfcfc; }\n"
+                    + "QMenuBar::item:selected { background-color: #373b40; color: #ffffff; }\n"
+                    + "QToolButton { color: #fcfcfc; }\n"
+                )
 
         self.setPalette(pal)
         self.setStyleSheet(qss)
@@ -234,6 +257,28 @@ class ThemeAndShortcutsMixin:
         ov_win = getattr(self, "_output_viewer_win", None)
         if ov_win is not None and hasattr(ov_win, "refresh_theme"):
             ov_win.refresh_theme(is_white)
+        if hasattr(self, "combo_workspace_mode"):
+            if is_white:
+                self.combo_workspace_mode.setStyleSheet(
+                    "QComboBox { background-color: #ffffff; color: #0369a1; font-weight: bold; border: 1px solid #cbd5e1; border-radius: 4px; padding: 2px 6px; }"
+                    "QComboBox::drop-down { border: none; }"
+                )
+            else:
+                self.combo_workspace_mode.setStyleSheet(
+                    "QComboBox { background-color: #0f172a; color: #38bdf8; font-weight: bold; border: 1px solid #334155; border-radius: 4px; padding: 2px 6px; }"
+                    "QComboBox::drop-down { border: none; }"
+                )
+        if hasattr(self, "lbl_active_env"):
+            if is_white:
+                self.lbl_active_env.setStyleSheet(
+                    "background-color: #f0fdf4; color: #047857; border: 1px solid #86efac; "
+                    "border-radius: 3px; padding: 1px 6px; font-weight: bold; font-size: 11px; margin-right: 6px;"
+                )
+            else:
+                self.lbl_active_env.setStyleSheet(
+                    "background-color: #0f172a; color: #10b981; border: 1px solid #334155; "
+                    "border-radius: 3px; padding: 1px 6px; font-weight: bold; font-size: 11px; margin-right: 6px;"
+                )
         if hasattr(self, "btn_status_theme"):
             if is_white:
                 self.btn_status_theme.setText("🌙 Dark")
@@ -259,7 +304,7 @@ class ThemeAndShortcutsMixin:
 
         for comp_name in ("spectrum_widget", "ir_widget", "uvvis_widget"):
             w = getattr(self, comp_name, None)
-            if w and hasattr(w, "fig") and hasattr(w, "ax"):
+            if w and getattr(w, "fig", None) is not None and getattr(w, "ax", None) is not None:
                 w.fig.patch.set_facecolor(fig_face)
                 w.ax.set_facecolor(ax_face)
                 w.ax.tick_params(colors=tick_color)
@@ -268,7 +313,7 @@ class ThemeAndShortcutsMixin:
                 for spine in w.ax.spines.values():
                     spine.set_color(grid_color)
                 w.ax.grid(True, color=grid_color, linestyle="--", alpha=0.6)
-                if hasattr(w, "canvas"):
+                if getattr(w, "canvas", None) is not None:
                     w.canvas.draw_idle()
 
         if hasattr(self, "_settings"):
@@ -1140,3 +1185,103 @@ class ThemeAndShortcutsMixin:
                     return True
 
         return super().eventFilter(watched, event)
+
+    # ── Configurable Shortcut Registry & Phase 2 Viewport Toggles ──────────
+    CUSTOM_SHORTCUT_SPECS = [
+        ("toggle_impostors", "Toggle GL3.3 Impostor Spheres/Cylinders", "Alt+Shift+I", "act_toggle_impostors"),
+        ("toggle_ssao", "Toggle Screen-Space Ambient Occlusion (SSAO)", "Alt+Shift+O", "act_toggle_ssao"),
+        ("toggle_depth_cue", "Toggle Atmospheric Depth Cueing / Fog", "Alt+Shift+D", "act_toggle_depth_cue"),
+        ("toggle_symmetry_overlay", "Toggle 3D Symmetry Elements (C_n, σ, i)", "Alt+Shift+Y", "act_toggle_symmetry_overlay"),
+        ("toggle_nci", "Toggle 3D Non-Covalent Interactions", "Alt+Shift+N", "act_toggle_nci"),
+    ]
+
+    def apply_custom_shortcuts(self) -> None:
+        """Apply persisted shortcut overrides from QSettings('Preferences') to MainWindow actions."""
+        try:
+            from .session_state import get_settings
+
+            settings = get_settings("Preferences")
+            for key, _label, default_seq, attr_name in self.CUSTOM_SHORTCUT_SPECS:
+                act = getattr(self, attr_name, None)
+                if act is None:
+                    continue
+                seq = str(settings.value(f"shortcuts/{key}", default_seq, type=str) or "").strip()
+                act.setShortcut(QtGui.QKeySequence(seq))
+        except Exception:
+            pass
+
+    def _on_toggle_impostors(self, checked: bool) -> None:
+        if hasattr(self, "viewer") and self.viewer is not None:
+            self.viewer.enable_impostors = bool(checked)
+            self.viewer.use_modern_shaders = bool(checked)
+            self.viewer.update()
+        if hasattr(self, "act_toggle_impostors"):
+            self.act_toggle_impostors.blockSignals(True)
+            self.act_toggle_impostors.setChecked(bool(checked))
+            self.act_toggle_impostors.blockSignals(False)
+        try:
+            from .session_state import get_settings
+
+            s = get_settings("Preferences")
+            s.setValue("viewport/modern_shaders", bool(checked))
+            s.setValue("viewport/impostors", bool(checked))
+        except Exception:
+            pass
+
+    def _on_toggle_ssao(self, checked: bool) -> None:
+        if hasattr(self, "viewer") and self.viewer is not None:
+            self.viewer.enable_ssao = bool(checked)
+            self.viewer.update()
+        if hasattr(self, "act_toggle_ssao"):
+            self.act_toggle_ssao.blockSignals(True)
+            self.act_toggle_ssao.setChecked(bool(checked))
+            self.act_toggle_ssao.blockSignals(False)
+        try:
+            from .session_state import get_settings
+
+            get_settings("Preferences").setValue("viewport/ssao", bool(checked))
+        except Exception:
+            pass
+
+    def _on_toggle_depth_cue(self, checked: bool) -> None:
+        if hasattr(self, "viewer") and self.viewer is not None:
+            self.viewer.depth_cue = bool(checked)
+            self.viewer.update()
+        if hasattr(self, "act_toggle_depth_cue"):
+            self.act_toggle_depth_cue.blockSignals(True)
+            self.act_toggle_depth_cue.setChecked(bool(checked))
+            self.act_toggle_depth_cue.blockSignals(False)
+        try:
+            from .session_state import get_settings
+
+            get_settings("Preferences").setValue("viewport/depth_cue", bool(checked))
+        except Exception:
+            pass
+
+    def _on_toggle_symmetry_overlay(self, checked: bool) -> None:
+        viewer = getattr(self, "viewer", None)
+        if viewer is None:
+            return
+        if not checked:
+            viewer.set_symmetry_overlay(None, show=False)
+        else:
+            sym_res = getattr(self, "_current_sym_res", None) or getattr(self, "current_sym_result", None)
+            if sym_res is None and len(getattr(self, "zatoms", [])) > 0:
+                try:
+                    from .symmetry import find_symmetry_operations
+
+                    tol = float(self.spin_sym_tol.value()) if hasattr(self, "spin_sym_tol") else 0.15
+                    syms = [a.symbol for a in self.zatoms]
+                    sym_res = find_symmetry_operations(syms, self.coords, tolerance=tol)
+                    self._current_sym_res = sym_res
+                except Exception:
+                    sym_res = None
+            if sym_res is not None:
+                viewer.set_symmetry_overlay(sym_res, show=True)
+            else:
+                viewer.show_symmetry_elements = True
+                viewer.update()
+        if hasattr(self, "act_toggle_symmetry_overlay"):
+            self.act_toggle_symmetry_overlay.blockSignals(True)
+            self.act_toggle_symmetry_overlay.setChecked(bool(checked))
+            self.act_toggle_symmetry_overlay.blockSignals(False)

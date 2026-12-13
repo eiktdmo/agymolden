@@ -1079,7 +1079,14 @@ class CalculationsOrbitalsMixin:
 
         symbols = [a.symbol for a in self.zatoms] if self.zatoms else self.symbols
         coords = self.coords
-        dlg = StericsDialog(parent=self, symbols=symbols, coords=coords)
+        sel = list(getattr(self.viewer, "multi_selected", [])) if getattr(self, "viewer", None) else []
+        dlg = StericsDialog(
+            parent=self,
+            symbols=symbols,
+            coords=coords,
+            selected_atoms=sel,
+            viewer=getattr(self, "viewer", None),
+        )
         dlg.exec()
 
     def _on_open_marcus_dialog(self):
