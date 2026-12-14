@@ -2,11 +2,14 @@
 title agymol (AgyMolden) One-Click Windows Installer
 setlocal enabledelayedexpansion
 
+set "NO_PAUSE=0"
+if /i "%~1"=="--no-pause" set "NO_PAUSE=1"
+
 REM Guard against UNC paths or running directly from inside an unextracted .zip
 cd /d "%~dp0" || (
     echo [ERROR] Could not change directory to "%~dp0".
     echo If you are running from a network/UNC path or inside a .zip, extract to a local folder first.
-    pause
+    if "%NO_PAUSE%"=="0" pause
     exit /b 1
 )
 
@@ -22,7 +25,7 @@ REM ------------------------------------------------------------------
 REM 1. Detect Mode: Local Repo Mode vs. Standalone 1-File Web Mode
 REM ------------------------------------------------------------------
 set "INSTALL_DIR="
-if exist "!SCRIPT_DIR!\pyproject.toml" (
+if exist "%~dp0pyproject.toml" (
     set "INSTALL_DIR=!SCRIPT_DIR!"
     echo [MODE] Local repository detected: "!INSTALL_DIR!"
 ) else (
@@ -55,7 +58,7 @@ if exist "!SCRIPT_DIR!\pyproject.toml" (
         echo.
         echo [ERROR] Failed to download AgyMolden from GitHub.
         echo Please check your internet connection and try again.
-        pause
+        if "%NO_PAUSE%"=="0" pause
         exit /b 1
     )
 
@@ -77,20 +80,20 @@ if exist "!SCRIPT_DIR!\pyproject.toml" (
     if "!EXT_OK!"=="0" (
         echo.
         echo [ERROR] Failed to extract "!ZIP_FILE!".
-        pause
+        if "%NO_PAUSE%"=="0" pause
         exit /b 1
     )
 
     if exist "!EXTRACT_TMP!\agymolden-main\pyproject.toml" (
-        robocopy "!EXTRACT_TMP!\agymolden-main" "!INSTALL_DIR!" /E /NFL /NDL /NJH /NJS /NC /NS /NP >nul
+        robocopy "!EXTRACT_TMP!\agymolden-main" "!INSTALL_DIR!" /E /XD .venv .git __pycache__ /NFL /NDL /NJH /NJS /NC /NS /NP >nul
         if !errorlevel! geq 8 (
             echo [ERROR] Failed to copy extracted files to "!INSTALL_DIR!".
-            pause
+            if "%NO_PAUSE%"=="0" pause
             exit /b 1
         )
     ) else (
         echo [ERROR] Unexpected archive layout in downloaded zip.
-        pause
+        if "%NO_PAUSE%"=="0" pause
         exit /b 1
     )
 
@@ -101,7 +104,7 @@ if exist "!SCRIPT_DIR!\pyproject.toml" (
 
 cd /d "!INSTALL_DIR!" || (
     echo [ERROR] Could not enter "!INSTALL_DIR!".
-    pause
+    if "%NO_PAUSE%"=="0" pause
     exit /b 1
 )
 echo.
@@ -124,14 +127,23 @@ if !errorlevel! equ 0 (
 
 REM Probe standard per-user and system install paths if not in PATH
 if "!PY_CMD!"=="" (
-    for %%R in ("%LOCALAPPDATA%\Programs\Python" "%ProgramFiles%") do (
-        for /d %%D in ("%%~R\Python3*") do (
-            if exist "%%D\python.exe" (
-                "%%D\python.exe" -c "import sys, venv; assert sys.version_info >= (3, 9)" >nul 2>&1
-                if !errorlevel! equ 0 (
-                    set "PY_CMD=%%D\python.exe"
-                    set "PY_IS_EXE=1"
-                )
+    for /f "delims=" %%D in ('dir /b /ad "%LOCALAPPDATA%\Programs\Python\Python3*" 2^>nul') do (
+        if exist "%LOCALAPPDATA%\Programs\Python\%%D\python.exe" (
+            "%LOCALAPPDATA%\Programs\Python\%%D\python.exe" -c "import sys, venv; assert sys.version_info >= (3, 9)" >nul 2>&1
+            if !errorlevel! equ 0 (
+                set "PY_CMD=%LOCALAPPDATA%\Programs\Python\%%D\python.exe"
+                set "PY_IS_EXE=1"
+            )
+        )
+    )
+)
+if "!PY_CMD!"=="" (
+    for /d %%D in ("%ProgramFiles%\Python3*") do (
+        if exist "%%D\python.exe" (
+            "%%D\python.exe" -c "import sys, venv; assert sys.version_info >= (3, 9)" >nul 2>&1
+            if !errorlevel! equ 0 (
+                set "PY_CMD=%%D\python.exe"
+                set "PY_IS_EXE=1"
             )
         )
     )
@@ -148,11 +160,11 @@ if "!PY_CMD!"=="" (
         winget install -e --id Python.Python.3.12 --source winget --scope user --accept-source-agreements --accept-package-agreements
         if !errorlevel! equ 0 (
             echo [SUCCESS] Python 3.12 installed!
-            for /d %%D in ("%LOCALAPPDATA%\Programs\Python\Python3*") do (
-                if exist "%%D\python.exe" (
-                    "%%D\python.exe" -c "import sys, venv; assert sys.version_info >= (3, 9)" >nul 2>&1
+            for /f "delims=" %%D in ('dir /b /ad "%LOCALAPPDATA%\Programs\Python\Python3*" 2^>nul') do (
+                if exist "%LOCALAPPDATA%\Programs\Python\%%D\python.exe" (
+                    "%LOCALAPPDATA%\Programs\Python\%%D\python.exe" -c "import sys, venv; assert sys.version_info >= (3, 9)" >nul 2>&1
                     if !errorlevel! equ 0 (
-                        set "PY_CMD=%%D\python.exe"
+                        set "PY_CMD=%LOCALAPPDATA%\Programs\Python\%%D\python.exe"
                         set "PY_IS_EXE=1"
                     )
                 )
@@ -169,7 +181,7 @@ if "!PY_CMD!"=="" (
     echo.
     echo [IMPORTANT] Check the box "Add Python to PATH" during setup, then double-click this file again!
     echo.
-    pause
+    if "%NO_PAUSE%"=="0" pause
     exit /b 1
 )
 
@@ -192,7 +204,7 @@ if not exist "!VENV_PY!" (
     )
     if !errorlevel! neq 0 (
         echo [ERROR] Failed to create virtual environment.
-        pause
+        if "%NO_PAUSE%"=="0" pause
         exit /b 1
     )
 ) else (
@@ -211,7 +223,7 @@ if !errorlevel! neq 0 (
     echo.
     echo [ERROR] Failed to install AgyMolden dependencies.
     echo Please check your internet connection and try again.
-    pause
+    if "%NO_PAUSE%"=="0" pause
     exit /b 1
 )
 echo.
@@ -227,14 +239,22 @@ if !errorlevel! neq 0 (
     echo If PyQt6 failed to load DLLs, install the Microsoft Visual C++ Redistributable:
     echo   https://aka.ms/vs/17/release/vc_redist.x64.exe
     echo.
-    pause
+    if "%NO_PAUSE%"=="0" pause
     exit /b 1
 )
 echo.
 
 REM ------------------------------------------------------------------
-REM 5. Create Desktop & Start Menu One-Click Shortcuts
+REM 5. Register CLI Launcher (agymol / agymolden) & Create Shortcuts
 REM ------------------------------------------------------------------
+set "BIN_DIR=%LOCALAPPDATA%\Programs\AgyApps"
+if not exist "!BIN_DIR!" mkdir "!BIN_DIR!" >nul 2>&1
+(
+    echo @echo off
+    echo start "" "!VENV_PYW!" -m agymolden %%*
+) > "!BIN_DIR!\agymol.bat"
+copy /y "!BIN_DIR!\agymol.bat" "!BIN_DIR!\agymolden.bat" >nul 2>&1
+
 echo Creating Desktop and Start Menu shortcuts...
 set "ICON_PATH=!INSTALL_DIR!\agymolden\resources\agymolden.ico"
 if not exist "!ICON_PATH!" set "ICON_PATH="
@@ -242,9 +262,9 @@ if not exist "!ICON_PATH!" set "ICON_PATH="
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
     "$Wsh = New-Object -ComObject WScript.Shell; " ^
     "$Desktop = [Environment]::GetFolderPath('Desktop'); " ^
-    "$StartMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'; " ^
+    "$StartMenu = [Environment]::GetFolderPath('Programs'); " ^
     "foreach ($Dir in @($Desktop, $StartMenu)) { " ^
-    "  if (Test-Path $Dir) { " ^
+    "  if ($Dir -and (Test-Path $Dir)) { " ^
     "    $Lnk = $Wsh.CreateShortcut((Join-Path $Dir 'agymol.lnk')); " ^
     "    $Lnk.TargetPath = $env:VENV_PYW; " ^
     "    $Lnk.Arguments = '-m agymolden'; " ^
@@ -253,7 +273,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
     "    if ($env:ICON_PATH) { $Lnk.IconLocation = $env:ICON_PATH; } " ^
     "    $Lnk.Save(); " ^
     "  } " ^
-    "}"
+    "}; " ^
+    "$UserPath = [Environment]::GetEnvironmentVariable('Path', 'User'); " ^
+    "if (-not $UserPath) { [Environment]::SetEnvironmentVariable('Path', $env:BIN_DIR, 'User'); } " ^
+    "elseif (($UserPath -split ';') -notcontains $env:BIN_DIR) { [Environment]::SetEnvironmentVariable('Path', ($UserPath + ';' + $env:BIN_DIR), 'User'); }"
 if !errorlevel! neq 0 (
     echo [WARNING] Could not create one or more shortcuts. You can still launch via:
     echo   "!VENV_PYW!" -m agymolden
@@ -264,8 +287,8 @@ if !errorlevel! neq 0 (
 echo.
 echo ========================================================
 echo   Installation Complete! You can now launch "agymol"
-echo   from your Desktop or Start Menu.
+echo   from your Desktop, Start Menu, or terminal ("agymol").
 echo ========================================================
 echo.
-pause
+if "%NO_PAUSE%"=="0" pause
 exit /b 0

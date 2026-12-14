@@ -602,6 +602,7 @@ def adjust_hydrogens_to_valence(
     target_atom_indices: Optional[List[int]] = None,
     user_bond_orders: Optional[Dict[Tuple[int, int], int]] = None,
     user_bonds: Optional[List[Tuple[int, int]]] = None,
+    strict: bool = False,
 ) -> Tuple[List[str], np.ndarray]:
     """
     Avogadro-style valence adjustment:
