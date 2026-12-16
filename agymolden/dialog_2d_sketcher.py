@@ -1728,49 +1728,101 @@ class Sketcher2DPane(QtWidgets.QWidget):
         smi = self.canvas.get_canonical_smiles()
         self.lbl_smiles_badge.setText(smi)
 
+    def import_smiles(self, raw_smiles: str) -> None:
+        """Load a SMILES string into the 2D sketcher canvas (RDKit or pure-Python fallback)."""
+        text = raw_smiles.strip()
+        if not text:
+            return
+        try:
+            from rdkit import Chem
+            from rdkit.Chem import AllChem
+
+            mol = Chem.MolFromSmiles(text)
+            if mol is None:
+                raise ValueError(f"Invalid SMILES: {text}")
+            try:
+                Chem.Kekulize(mol, clearAromaticFlags=True)
+            except Exception:
+                pass
+            AllChem.Compute2DCoords(mol)
+            conf = mol.GetConformer()
+            self.canvas.push_undo_state()
+            self.canvas.atoms.clear()
+            self.canvas.bonds.clear()
+            cx = self.canvas.width() / 2.0 if self.canvas.width() > 0 else 240.0
+            cy = self.canvas.height() / 2.0 if self.canvas.height() > 0 else 190.0
+            for i in range(mol.GetNumAtoms()):
+                pos = conf.GetAtomPosition(i)
+                self.canvas.atoms.append(
+                    SketchAtom2D(
+                        x=cx + pos.x * 38.0,
+                        y=cy - pos.y * 38.0,
+                        symbol=mol.GetAtomWithIdx(i).GetSymbol(),
+                    )
+                )
+            bo_map = {
+                Chem.BondType.SINGLE: 1,
+                Chem.BondType.DOUBLE: 2,
+                Chem.BondType.TRIPLE: 3,
+                Chem.BondType.AROMATIC: 1,
+            }
+            for b in mol.GetBonds():
+                self.canvas.bonds.append(
+                    SketchBond2D(
+                        atom1=b.GetBeginAtomIdx(),
+                        atom2=b.GetEndAtomIdx(),
+                        order=bo_map.get(b.GetBondType(), 1),
+                    )
+                )
+            self.canvas.update()
+            self.canvas.molecule_changed.emit()
+            return
+        except ImportError:
+            pass
+
+        from .chem_identifiers import parse_smiles_or_inchi_to_3d
+
+        syms, coords, bonds, bo = parse_smiles_or_inchi_to_3d(text)
+        heavy_indices = [i for i, s in enumerate(syms) if s != "H"]
+        if not heavy_indices:
+            heavy_indices = list(range(len(syms)))
+        idx_map = {old_i: new_i for new_i, old_i in enumerate(heavy_indices)}
+        heavy_xy = coords[heavy_indices, :2]
+        center_xy = heavy_xy.mean(axis=0)
+        cx = self.canvas.width() / 2.0 if self.canvas.width() > 0 else 240.0
+        cy = self.canvas.height() / 2.0 if self.canvas.height() > 0 else 190.0
+
+        self.canvas.push_undo_state()
+        self.canvas.atoms.clear()
+        self.canvas.bonds.clear()
+        for old_i, xy in zip(heavy_indices, heavy_xy):
+            self.canvas.atoms.append(
+                SketchAtom2D(
+                    x=float(cx + (xy[0] - center_xy[0]) * 38.0),
+                    y=float(cy - (xy[1] - center_xy[1]) * 38.0),
+                    symbol=syms[old_i],
+                )
+            )
+        for u, v in bonds:
+            if u in idx_map and v in idx_map:
+                key = (min(u, v), max(u, v))
+                self.canvas.bonds.append(
+                    SketchBond2D(
+                        atom1=idx_map[u],
+                        atom2=idx_map[v],
+                        order=int(bo.get(key, 1)),
+                    )
+                )
+        self.canvas.update()
+        self.canvas.molecule_changed.emit()
+
     def _on_import_smiles(self):
         text, ok = QtWidgets.QInputDialog.getText(
             self, "Import SMILES", "Enter SMILES string (e.g. c1ccccc1, CC(=O)O, C1=CC=CC=C1):"
         )
         if ok and text.strip():
             try:
-                from rdkit import Chem
-                from rdkit.Chem import AllChem
-
-                mol = Chem.MolFromSmiles(text.strip())
-                if mol is not None:
-                    AllChem.Compute2DCoords(mol)
-                    conf = mol.GetConformer()
-                    self.canvas.push_undo_state()
-                    self.canvas.atoms.clear()
-                    self.canvas.bonds.clear()
-                    cx = self.canvas.width() / 2.0 if self.canvas.width() > 0 else 240.0
-                    cy = self.canvas.height() / 2.0 if self.canvas.height() > 0 else 190.0
-                    for i in range(mol.GetNumAtoms()):
-                        pos = conf.GetAtomPosition(i)
-                        self.canvas.atoms.append(
-                            SketchAtom2D(
-                                x=cx + pos.x * 38.0,
-                                y=cy - pos.y * 38.0,
-                                symbol=mol.GetAtomWithIdx(i).GetSymbol(),
-                            )
-                        )
-                    bo_map = {
-                        Chem.BondType.SINGLE: 1,
-                        Chem.BondType.DOUBLE: 2,
-                        Chem.BondType.TRIPLE: 3,
-                        Chem.BondType.AROMATIC: 1,
-                    }
-                    for b in mol.GetBonds():
-                        self.canvas.bonds.append(
-                            SketchBond2D(
-                                atom1=b.GetBeginAtomIdx(),
-                                atom2=b.GetEndAtomIdx(),
-                                order=bo_map.get(b.GetBondType(), 1),
-                            )
-                        )
-                    self.canvas.update()
-                    self.canvas.molecule_changed.emit()
+                self.import_smiles(text.strip())
             except Exception as e:
                 QtWidgets.QMessageBox.warning(
                     self, "SMILES Parse Error", f"Could not parse SMILES: {e}"

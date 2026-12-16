@@ -589,15 +589,6 @@ class QMCalculationDialog(QtWidgets.QDialog):
         btn_row1.addWidget(btn_run)
 
         mw = self.parent()
-        if mw is not None and hasattr(mw, "_on_quick_run_orca"):
-            btn_quick_orca = QtWidgets.QPushButton("🚀 Run ORCA")
-            btn_quick_orca.setMinimumHeight(28)
-            btn_quick_orca.setStyleSheet("color: #2563eb; font-weight: bold; padding: 4px 8px;")
-            btn_quick_orca.setToolTip(
-                "Open Quick ORCA calculation studio (Methods, Basis sets, ESP, Opt, Freq)"
-            )
-            btn_quick_orca.clicked.connect(mw._on_quick_run_orca)
-            btn_row1.addWidget(btn_quick_orca)
         if mw is not None and hasattr(mw, "_on_open_brorsen_dialog"):
             btn_brorsen = QtWidgets.QPushButton("🧪 BRORSEN")
             btn_brorsen.setMinimumHeight(28)

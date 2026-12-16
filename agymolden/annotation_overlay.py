@@ -54,6 +54,9 @@ class AnnotationOverlay(QtWidgets.QWidget):
         self._strokes: List[AnnotationStroke] = []
         self._redo_stack: List[AnnotationStroke] = []
         self._active_stroke: Optional[AnnotationStroke] = None
+        self._stroke_cache: Optional[QtGui.QPixmap] = None
+        self._stroke_cache_dirty: bool = True
+        self._cached_stroke_count: int = -1
         self._tablet_down: bool = False
         self._shape_snap: bool = False
         self._eraser_mode: str = "stroke"  # "stroke" | "pixel"
@@ -865,6 +868,27 @@ class AnnotationOverlay(QtWidgets.QWidget):
                 return
         prev_pt = pts[-1][0] if pts else cur_pos
         pts.append((QtCore.QPointF(cur_pos), max(0.05, min(1.0, float(pressure)))))
+        if (
+            self._active_stroke.tool == "pen"
+            and not self._active_stroke.doc_locked
+            and self._stroke_cache is not None
+            and len(pts) >= 2
+        ):
+            bp = QtGui.QPainter(self._stroke_cache)
+            bp.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing, True)
+            p_prev, pr_prev = pts[-2]
+            p_cur, pr_cur = pts[-1]
+            w = max(1.0, self._active_stroke.base_width * (0.4 + 0.9 * ((pr_prev + pr_cur) * 0.5)))
+            pen = QtGui.QPen(
+                self._active_stroke.color,
+                w,
+                QtCore.Qt.PenStyle.SolidLine,
+                QtCore.Qt.PenCapStyle.RoundCap,
+                QtCore.Qt.PenJoinStyle.RoundJoin,
+            )
+            bp.setPen(pen)
+            bp.drawLine(p_prev, p_cur)
+            bp.end()
         pad = int(self._base_width * 2.5 + 16)
         p1 = self._to_screen_pos(prev_pt) if self._active_stroke.doc_locked else prev_pt
         p2 = self._to_screen_pos(cur_pos) if self._active_stroke.doc_locked else cur_pos
@@ -1072,13 +1096,18 @@ class AnnotationOverlay(QtWidgets.QWidget):
     # Painting
     # ------------------------------------------------------------------
     def _paint_strokes(
-        self, painter: QtGui.QPainter, only_doc_locked: bool = False, raw_doc_coords: bool = False
+        self,
+        painter: QtGui.QPainter,
+        only_doc_locked: bool = False,
+        raw_doc_coords: bool = False,
+        strokes: Optional[List[AnnotationStroke]] = None,
     ):
-        if not self._strokes:
+        target_strokes = self._strokes if strokes is None else strokes
+        if not target_strokes:
             return
         clip_rect = painter.clipBoundingRect()
         has_clip = not clip_rect.isEmpty()
-        for stroke in self._strokes:
+        for stroke in target_strokes:
             if only_doc_locked and not stroke.doc_locked:
                 continue
             if stroke.doc_locked and not raw_doc_coords:
@@ -1194,27 +1223,52 @@ class AnnotationOverlay(QtWidgets.QWidget):
 
         painter.setCompositionMode(QtGui.QPainter.CompositionMode.CompositionMode_SourceOver)
 
-    def paintEvent(self, _event: QtGui.QPaintEvent):
+    def paintEvent(self, event: QtGui.QPaintEvent):
         if not self._strokes and self._select_rect is None and not self._selected_indices:
             return
         painter = QtGui.QPainter(self)
+        if not event.rect().isEmpty():
+            painter.setClipRect(event.rect())
         painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing, True)
         painter.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform, True)
         if self._strokes:
-            # Render at native HiDPI resolution so strokes are razor-sharp, not pixelated.
+            # Cache committed strokes in a HiDPI QImage so active pen movement never
+            # re-allocates or repaints the entire canvas on every stylus/mouse event.
+            active = self._active_stroke
+            has_active = active is not None and self._strokes[-1] is active
+            committed = self._strokes[:-1] if has_active else self._strokes
             dpr = max(1.0, float(self.devicePixelRatioF()))
-            buf = QtGui.QImage(
-                int(round(self.width() * dpr)),
-                int(round(self.height() * dpr)),
-                QtGui.QImage.Format.Format_ARGB32_Premultiplied,
-            )
-            buf.setDevicePixelRatio(dpr)
-            buf.fill(QtCore.Qt.GlobalColor.transparent)
-            bp = QtGui.QPainter(buf)
-            bp.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing, True)
-            self._paint_strokes(bp)
-            bp.end()
-            painter.drawImage(0, 0, buf)
+            w_px = max(1, int(round(self.width() * dpr)))
+            h_px = max(1, int(round(self.height() * dpr)))
+            if committed:
+                if (
+                    self._stroke_cache_dirty
+                    or self._stroke_cache is None
+                    or self._stroke_cache.width() != w_px
+                    or self._stroke_cache.height() != h_px
+                    or self._cached_stroke_count != len(committed)
+                ):
+                    buf = QtGui.QImage(
+                        w_px, h_px, QtGui.QImage.Format.Format_ARGB32_Premultiplied
+                    )
+                    buf.setDevicePixelRatio(dpr)
+                    buf.fill(QtCore.Qt.GlobalColor.transparent)
+                    bp = QtGui.QPainter(buf)
+                    bp.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing, True)
+                    self._paint_strokes(bp, strokes=committed)
+                    bp.end()
+                    self._stroke_cache = QtGui.QPixmap.fromImage(buf)
+                    self._stroke_cache_dirty = False
+                    self._cached_stroke_count = len(committed)
+                r = event.rect()
+                if not r.isEmpty():
+                    src = QtCore.QRectF(r.x() * dpr, r.y() * dpr, r.width() * dpr, r.height() * dpr)
+                    painter.drawPixmap(QtCore.QRectF(r), self._stroke_cache, src)
+                else:
+                    painter.drawPixmap(0, 0, self._stroke_cache)
+            if has_active and active is not None:
+                if not (active.tool == "pen" and not active.doc_locked and self._stroke_cache is not None):
+                    self._paint_strokes(painter, strokes=[active])
 
         # Highlight selected strokes with a clear dashed bounding box
         if self._selected_indices and self._drawing_enabled:

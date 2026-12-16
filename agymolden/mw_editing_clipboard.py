@@ -108,21 +108,22 @@ class EditingClipboardToolsMixin:
                     from .zmatrix import parse_xyz
 
                     parsed_syms, parsed_coords = parse_xyz(clip_text)
-                    if parsed_syms and len(parsed_coords) == len(parsed_syms):
-                        clip_parsed_syms = parsed_syms
-                        clip_parsed_coords = np.array(parsed_coords, dtype=np.float64)
-                        # If active molecule is currently empty, load XYZ directly as full molecule
-                        if len(self.zatoms) == 0:
-                            from .controllers.import_controller import ImportController
+                    if not (parsed_syms and len(parsed_coords) == len(parsed_syms)):
+                        raise ValueError("Not XYZ")
+                    clip_parsed_syms = parsed_syms
+                    clip_parsed_coords = np.array(parsed_coords, dtype=np.float64)
+                    # If active molecule is currently empty, load XYZ directly as full molecule
+                    if len(self.zatoms) == 0:
+                        from .controllers.import_controller import ImportController
 
-                            ImportController(self).load_xyz_data(
-                                clip_parsed_syms, clip_parsed_coords, source_label="Pasted XYZ"
-                            )
-                            return
-                        f_coords = clip_parsed_coords
-                        anchor_c = f_coords[0] if len(f_coords) > 0 else np.zeros(3)
-                        rel_c = (f_coords - anchor_c).tolist()
-                        frag = {
+                        ImportController(self).load_xyz_data(
+                            clip_parsed_syms, clip_parsed_coords, source_label="Pasted XYZ"
+                        )
+                        return
+                    f_coords = clip_parsed_coords
+                    anchor_c = f_coords[0] if len(f_coords) > 0 else np.zeros(3)
+                    rel_c = (f_coords - anchor_c).tolist()
+                    frag = {
                             "name": f"Clipboard ({len(parsed_syms)} atoms)",
                             "symbols": parsed_syms,
                             "coords": rel_c,
