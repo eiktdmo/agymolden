@@ -211,10 +211,10 @@ def extract_species_from_log_file(
     file_path: str, role: str = "reactant", name: Optional[str] = None
 ) -> SpeciesThermo:
     """Parses a calculation log file (ORCA, Gaussian, PySCF) to extract Gibbs, Enthalpy, ZPE, and E_el."""
-    from .qm_log_parser import parse_qm_log
+    from .qm_log_parser import parse_qm_logfile
 
     base_name = name or os.path.splitext(os.path.basename(file_path))[0]
-    result = parse_qm_log(file_path)
+    result = parse_qm_logfile(file_path)
 
     # Determine electronic energy from trajectory or default
     e_el = None

@@ -707,9 +707,9 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
                         ncis.append(("Halogen Bond", px, py, dist_xy))
 
         # 2. Pi-Pi Ring Stacking
-        from .ring_perception import RingPerception
-
         try:
+            from .ring_perception import RingPerception
+
             rp = RingPerception(self.symbols, coords, self.bonds)
             rings = rp.find_rings(max_size=6)
             aromatic_rings = [r for r in rings if len(r) in (5, 6)]

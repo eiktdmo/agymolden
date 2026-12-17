@@ -70,9 +70,9 @@ class QuasiHarmonicDialog(QtWidgets.QDialog):
 
     def _load_frequencies_from_file(self, path: str):
         try:
-            from .qm_log_parser import parse_qm_log
+            from .qm_log_parser import parse_qm_logfile
 
-            res = parse_qm_log(path)
+            res = parse_qm_logfile(path)
             if res.vibrational_analysis and res.vibrational_analysis.frequencies:
                 self.frequencies = [
                     float(f) for f in res.vibrational_analysis.frequencies if float(f) > 0
@@ -215,9 +215,9 @@ class QuasiHarmonicDialog(QtWidgets.QDialog):
             "QM Output (*.log *.out *.txt);;All Files (*)",
         )
         if path:
-            from .qm_log_parser import parse_qm_log
+            from .qm_log_parser import parse_qm_logfile
 
-            res = parse_qm_log(path)
+            res = parse_qm_logfile(path)
             if res.vibrational_analysis and res.vibrational_analysis.frequencies:
                 self.frequencies = [
                     float(f) for f in res.vibrational_analysis.frequencies if float(f) > 0

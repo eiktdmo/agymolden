@@ -258,6 +258,15 @@ class VibrationalAnalysis:
         return len(self.frequencies)
 
     @property
+    def masses(self) -> List[float]:
+        return [
+            COMMON_ISOTOPE_MASSES[s.capitalize()][0][1]
+            if s.capitalize() in COMMON_ISOTOPE_MASSES
+            else 12.0
+            for s in self.symbols
+        ]
+
+    @property
     def n_atoms(self) -> int:
         return len(self.symbols)
 

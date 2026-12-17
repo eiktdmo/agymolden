@@ -397,8 +397,15 @@ def build_huckel_3d_mo_grid(
 class HuckelOrbitalCanvas(QtWidgets.QWidget):
     """2D LCAO pi-orbital lobe & pi-bond-order visualizer with clean non-overlapping outward labels."""
 
-    def __init__(self, parent: Optional[QtWidgets.QWidget] = None):
+    def __init__(
+        self,
+        parent: Optional[QtWidgets.QWidget] = None,
+        initial_symbols: Optional[List[str]] = None,
+        initial_coords: Optional[np.ndarray] = None,
+    ):
         super().__init__(parent)
+        self._initial_symbols = initial_symbols
+        self._initial_coords = initial_coords
         self.setMinimumSize(340, 280)
         self._atoms: List[Tuple[str, str, float, int, float, float]] = []
         self._bonds: List[Tuple[int, int, float]] = []
@@ -569,8 +576,15 @@ class HuckelOrbitalCanvas(QtWidgets.QWidget):
 class HuckelTeachingDialog(QtWidgets.QDialog):
     """Non-modal Hückel MO Theory (HMO) Teaching Studio with Heteroatoms."""
 
-    def __init__(self, parent: Optional[QtWidgets.QWidget] = None):
+    def __init__(
+        self,
+        parent: Optional[QtWidgets.QWidget] = None,
+        initial_symbols: Optional[List[str]] = None,
+        initial_coords: Optional[np.ndarray] = None,
+    ):
         super().__init__(parent)
+        self._initial_symbols = initial_symbols
+        self._initial_coords = initial_coords
         self.setWindowTitle("Hückel Molecular Orbital (HMO) Teaching Studio")
         self.setModal(False)
         self.resize(1040, 680)

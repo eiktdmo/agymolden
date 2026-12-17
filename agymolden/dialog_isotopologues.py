@@ -21,7 +21,7 @@ class IsotopologueDialog(QtWidgets.QDialog):
         on_apply_shifts: Optional[Callable] = None,
     ):
         super().__init__(parent)
-        self.setWindowTitle("⚖️ Isotopologue Vibrational Shifts & KIE (Telloni–Redlich)")
+        self.setWindowTitle("⚖️ Isotopologue Vibrational Shifts & KIE (Teller–Redlich)")
         self.resize(760, 520)
 
         self.analysis = vibrational_analysis
@@ -36,7 +36,7 @@ class IsotopologueDialog(QtWidgets.QDialog):
         layout.setSpacing(10)
 
         desc = QtWidgets.QLabel(
-            "<b>Telloni–Redlich Isotopic Frequency Shifter & Kinetic Isotope Effect (KIE) Analyzer</b><br>"
+            "<b>Teller–Redlich Isotopic Frequency Shifter & Kinetic Isotope Effect (KIE) Analyzer</b><br>"
             "<span style='color: #94a3b8; font-size: 11px;'>"
             "Assign custom isotopic masses (e.g., ¹H ➔ ²D / ³T, ¹²C ➔ ¹³C, ¹⁶O ➔ ¹⁸O). "
             "Re-diagonalizes the mass-weighted Hessian in normal-mode space to calculate shifted frequencies and ZPE changes.</span>"
@@ -162,14 +162,17 @@ class IsotopologueDialog(QtWidgets.QDialog):
             f"{'Mode':<6} {'Orig Freq (cm^-1)':<20} {'Shifted Freq (cm^-1)':<22} {'Shift Delta_nu':<16} {'% Shift':<10}",
             "-" * 76,
         ]
-        for f_orig, f_iso, d_nu, pct in zip(
-            res.frequencies_original,
-            res.frequencies_isotope,
-            res.shifts_cm,
-            res.percent_shifts,
+        for idx, (f_orig, f_iso, d_nu, pct) in enumerate(
+            zip(
+                res.frequencies_original,
+                res.frequencies_isotope,
+                res.shifts_cm,
+                res.percent_shifts,
+            ),
+            start=1,
         ):
             lines.append(
-                f"{f_orig:12.2f}        {f_iso:12.2f}            {d_nu:+8.2f}         {pct:6.2f} %"
+                f"{idx:<6} {f_orig:12.2f}        {f_iso:12.2f}            {d_nu:+8.2f}         {pct:6.2f} %"
             )
         lines.append("=" * 76)
 

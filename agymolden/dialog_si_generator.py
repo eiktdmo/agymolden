@@ -197,12 +197,12 @@ class SIGeneratorDialog(QtWidgets.QDialog):
         if not paths:
             return
 
-        from .qm_log_parser import parse_qm_log
+        from .qm_log_parser import parse_qm_logfile
 
         for p in paths:
             try:
                 base = os.path.splitext(os.path.basename(p))[0]
-                res = parse_qm_log(p)
+                res = parse_qm_logfile(p)
                 coords = res.trajectory_coords[-1] if res.trajectory_coords else np.empty((0, 3))
                 e_ha = res.trajectory_energies[-1] / 627.5095 if res.trajectory_energies else None
                 freqs = res.vibrational_analysis.frequencies if res.vibrational_analysis else None

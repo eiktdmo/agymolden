@@ -678,19 +678,20 @@ class IRCReactionSweeperDialog(QtWidgets.QDialog):
         symbols = self.pathway.symbols
         self.geometry_adopted.emit(symbols, coords)
 
-        # Direct adoption if parent has _push_undo_state & zatoms
+        # Direct adoption if parent has _push_undo_state & coords
         parent = self.parent()
-        if parent and hasattr(parent, "_push_undo_state") and hasattr(parent, "zatoms"):
+        if parent and hasattr(parent, "_push_undo_state"):
             parent._push_undo_state()
-            from .bonding import detect_connectivity
-
-            detected_bonds = detect_connectivity(symbols, coords, strict=False)
-            parent.zatoms = parent._cartesian_to_zatoms(symbols, coords, detected_bonds)
-            parent._update_zmatrix_table()
-            parent.viewer.set_atoms(parent.zatoms)
-            parent.viewer.update()
-            if hasattr(parent, "lbl_status"):
-                parent.lbl_status.setText(f"Adopted {label} into Z-Matrix table.")
+            parent.coords = np.array(coords, copy=True)
+            if hasattr(parent, "viewer") and hasattr(parent.viewer, "set_molecule"):
+                parent.viewer.set_molecule(symbols, coords)
+            elif hasattr(parent, "viewer") and hasattr(parent.viewer, "coords"):
+                parent.viewer.coords = np.array(coords, copy=True)
+                if hasattr(parent.viewer, "compute_bonds"):
+                    parent.viewer.compute_bonds()
+                parent.viewer.update()
+            if hasattr(parent, "statusBar"):
+                parent.statusBar().showMessage(f"Adopted {label} into active editor.", 4000)
 
         QtWidgets.QMessageBox.information(
             self,
