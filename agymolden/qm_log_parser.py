@@ -1353,7 +1353,9 @@ def _parse_fchk_logfile_native(path: str) -> Optional[QMLogParseResult]:
                 i += 1
             coords_bohr = vals[:n_vals]
             continue
-        elif line.startswith("Cartesian Gradient") or line.startswith("Cartesian Force"):
+        elif line.startswith("Cartesian Gradient") or (
+            line.startswith("Cartesian Force") and not line.startswith("Cartesian Force Constants")
+        ):
             m = re.search(r"N=\s*(\d+)", line)
             n_vals = int(m.group(1)) if m else 0
             i += 1

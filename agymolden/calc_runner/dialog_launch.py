@@ -1140,6 +1140,13 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
         settings.setValue(f"{prof_key}/slurm_mem", cfg.slurm_mem)
         settings.setValue(f"{prof_key}/slurm_time", cfg.slurm_time)
         settings.setValue("last_verified_profile", prof_key)
+        try:
+            from .shared_remotes import upsert_shared_remote
+
+            cfg.alias = profile_name
+            upsert_shared_remote(cfg)
+        except Exception:
+            pass
 
         # Refresh combo_remote_host with all saved profiles
         self._populate_remote_profiles()
@@ -1185,6 +1192,12 @@ class BrorsenLaunchDialog(QtWidgets.QDialog):
                 isinstance(data_cfg, RemoteHostConfig) and data_cfg.hostname == h_name
             ):
                 settings.remove(group)
+                try:
+                    from .shared_remotes import delete_shared_remote
+
+                    delete_shared_remote(alias or h_name)
+                except Exception:
+                    pass
                 break
 
         self._populate_remote_profiles()

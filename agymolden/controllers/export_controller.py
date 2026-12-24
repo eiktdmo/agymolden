@@ -190,12 +190,19 @@ class ExportController:
             coords = np.array(self.mw.coords, dtype=np.float64, copy=True)
             bonds = list(self.mw._current_explicit_bonds())
             view_mat = None
-            if (
-                hasattr(self.mw, "viewer")
-                and self.mw.viewer
-                and hasattr(self.mw.viewer, "rotation_matrix")
-            ):
-                view_mat = self.mw.viewer.rotation_matrix[:3, :3]
+            if hasattr(self.mw, "viewer") and self.mw.viewer:
+                if hasattr(self.mw.viewer, "rot_quat"):
+                    rm = self.mw.viewer.rot_quat.toRotationMatrix()
+                    view_mat = np.array(
+                        [
+                            [rm[0, 0], rm[0, 1], rm[0, 2]],
+                            [rm[1, 0], rm[1, 1], rm[1, 2]],
+                            [rm[2, 0], rm[2, 1], rm[2, 2]],
+                        ],
+                        dtype=np.float64,
+                    )
+                elif hasattr(self.mw.viewer, "rotation_matrix"):
+                    view_mat = self.mw.viewer.rotation_matrix[:3, :3]
 
             svg_txt = export_molecule_to_svg(
                 symbols=symbols,

@@ -256,7 +256,8 @@ if not exist "!BIN_DIR!" mkdir "!BIN_DIR!" >nul 2>&1
 copy /y "!BIN_DIR!\agymol.bat" "!BIN_DIR!\agymolden.bat" >nul 2>&1
 
 echo Creating Desktop and Start Menu shortcuts...
-set "ICON_PATH=!INSTALL_DIR!\agymolden\resources\agymolden.ico"
+set "ICON_PATH=!INSTALL_DIR!\assets\agymolden.ico"
+if not exist "!ICON_PATH!" set "ICON_PATH=!INSTALL_DIR!\agymolden\resources\agymolden.ico"
 if not exist "!ICON_PATH!" set "ICON_PATH="
 
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^

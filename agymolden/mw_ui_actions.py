@@ -469,7 +469,9 @@ class UIActionsAndCompanionMixin:
                 btn.blockSignals(True)
                 btn.setChecked(o_val == order)
                 btn.blockSignals(False)
-        sel = list(getattr(self.viewer, "selected_atoms", []) or [])
+        sel = list(getattr(self.viewer, "multi_selected", None) or [])
+        if not sel and getattr(self.viewer, "selected_atom_idx", -1) >= 0:
+            sel = [self.viewer.selected_atom_idx]
         if len(sel) == 2 and hasattr(self, "set_bond_order"):
             self.set_bond_order(sel[0], sel[1], target_bo=order)
         elif len(getattr(self, "zatoms", []) or []) == 2 and hasattr(self, "set_bond_order"):

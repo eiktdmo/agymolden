@@ -131,8 +131,11 @@ class ChainedWorkflowPipeline(QtCore.QObject):
     def abort(self):
         """Abort current running stage and halt pipeline."""
         self.is_aborted = True
-        if self.active_runner and hasattr(self.active_runner, "abort"):
-            self.active_runner.abort()
+        if self.active_runner:
+            if hasattr(self.active_runner, "stop_job"):
+                self.active_runner.stop_job()
+            elif hasattr(self.active_runner, "abort"):
+                self.active_runner.abort()
         self.pipeline_finished.emit(False, "Pipeline aborted by user.")
 
     def _advance_to_next_stage(self):
@@ -175,7 +178,6 @@ class ChainedWorkflowPipeline(QtCore.QObject):
             n_procs=self.base_params.n_procs,
             dispersion=self.base_params.dispersion,
             solvent=self.base_params.solvent,
-            solvent_model=self.base_params.solvent_model,
             title=f"Stage {self.current_stage_idx + 1}: {stage.name}",
         )
         for k, v in stage.extra_params.items():
@@ -199,7 +201,7 @@ class ChainedWorkflowPipeline(QtCore.QObject):
 
         self.active_runner = runner
         runner.line_received.connect(self.line_received)
-        runner.step_received.connect(self.step_received)
+        runner.step_updated.connect(self.step_received)
         runner.finished.connect(self._on_stage_runner_finished)
 
         success = runner.start_job(input_path, work_dir=self.work_dir)

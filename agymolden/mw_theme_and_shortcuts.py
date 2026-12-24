@@ -1180,9 +1180,6 @@ class ThemeAndShortcutsMixin:
                     # Ctrl+Shift+V: Direct load XYZ coordinates from clipboard into program
                     self._on_paste_as_new_molecule()
                     return True
-                elif key == QtCore.Qt.Key.Key_K and not is_shift:
-                    self._on_flush_memory()
-                    return True
 
         return super().eventFilter(watched, event)
 

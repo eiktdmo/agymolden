@@ -1,5 +1,7 @@
 """Menu bar builder mixin for MainWindow (extracted from mw_ui.py for maintainability)."""
 
+import os
+
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 
@@ -650,6 +652,12 @@ class MenusMixin:
         menu_tools_thermo = menu_tools.addMenu("🌡️ &Thermochemistry && Kinetics...")
         menu_tools_elec = menu_tools.addMenu("⚛️ &Electronic Structure && Spectroscopy...")
         menu_tools_pub = menu_tools.addMenu("📄 &Publication && Benchmarking...")
+        self._advanced_menus = [
+            menu_tools_struct,
+            menu_tools_thermo,
+            menu_tools_elec,
+            menu_tools_pub,
+        ]
 
         act_quick_orca = QtGui.QAction("🚀 Quick Run &ORCA Calculation...", self)
         act_quick_orca.setShortcut("Ctrl+R")
@@ -703,6 +711,21 @@ class MenusMixin:
         )
         act_remote_transfer.triggered.connect(self._on_open_remote_file_manager)
         menu_tools_qm.addAction(act_remote_transfer)
+
+        act_agydesk = QtGui.QAction("🔍 Search / Find Duplicate Calcs in &AgyDesk...", self)
+        act_agydesk.setToolTip("Open AgyDesk scoped to the current calculation folder")
+        act_agydesk.triggered.connect(self._on_open_in_agydesk)
+        menu_tools_qm.addAction(act_agydesk)
+
+        act_agyfiles = QtGui.QAction("📂 Reveal Calculation Folder in Agy&Files", self)
+        act_agyfiles.setToolTip("Open the current calculation file or folder in AgyFiles")
+        act_agyfiles.triggered.connect(self._on_reveal_in_agyfiles)
+        menu_tools_qm.addAction(act_agyfiles)
+
+        act_send_fig_agemacs = QtGui.QAction("🖼️ Send 3D Figure to &Agemacs (LaTeX)", self)
+        act_send_fig_agemacs.setToolTip("Export current 3D view as 300 DPI PNG and insert into Agemacs LaTeX")
+        act_send_fig_agemacs.triggered.connect(self._on_send_figure_to_agemacs)
+        menu_tools_qm.addAction(act_send_fig_agemacs)
 
         act_qm_engines = QtGui.QAction("🔧 Configure &QM Engines & Routes...", self)
         act_qm_engines.setToolTip(
@@ -1736,3 +1759,47 @@ class MenusMixin:
         act_about = QtGui.QAction("&About AgyMol", self)
         act_about.triggered.connect(self._on_about)
         menu_help.addAction(act_about)
+
+    def _active_file_or_dir(self) -> str:
+        for attr in ("current_file_path", "_last_loaded_qm_log_path", "_active_molden_path"):
+            val = getattr(self, attr, None)
+            if val and os.path.exists(str(val)):
+                return str(val)
+        return os.getcwd()
+
+    def _on_open_in_agydesk(self) -> None:
+        from .companion import open_in_agydesk
+
+        target = self._active_file_or_dir()
+        root_dir = target if os.path.isdir(target) else os.path.dirname(target)
+        res = open_in_agydesk(root_dir or os.getcwd(), tab="search")
+        if res == "missing":
+            QtWidgets.QMessageBox.information(
+                self, "AgyDesk Not Found", "Could not locate 'agydesk' on PATH or in sibling AgyApps."
+            )
+
+    def _on_reveal_in_agyfiles(self) -> None:
+        from .companion import reveal_in_agyfiles
+
+        res = reveal_in_agyfiles(self._active_file_or_dir())
+        if res == "missing":
+            QtWidgets.QMessageBox.information(
+                self, "AgyFiles Not Found", "Could not locate 'agyfiles' on PATH or in sibling AgyApps."
+            )
+
+    def _on_send_figure_to_agemacs(self) -> None:
+        import tempfile
+        from .companion import send_ipc_payload_to_agemacs
+
+        cur = self._active_file_or_dir()
+        base_dir = cur if os.path.isdir(cur) else os.path.dirname(cur)
+        stem = os.path.splitext(os.path.basename(cur))[0] or "agymol_figure"
+        out_path = os.path.join(base_dir or tempfile.gettempdir(), f"{stem}_3d.png")
+        try:
+            self.export_image(out_path, bg_mode="white", scale=2, clean_only=True, dpi=300)
+            if send_ipc_payload_to_agemacs({"action": "insert_figure", "file": out_path, "caption": stem}):
+                self.statusBar().showMessage(f"Sent figure to Agemacs: {os.path.basename(out_path)}", 4000)
+            else:
+                self.statusBar().showMessage(f"Saved figure {out_path} (Agemacs not running)", 4000)
+        except Exception as exc:
+            QtWidgets.QMessageBox.warning(self, "Send Figure to Agemacs", str(exc))

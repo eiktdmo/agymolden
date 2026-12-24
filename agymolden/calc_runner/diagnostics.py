@@ -38,6 +38,7 @@ def patch_input_file_with_remedy(
         content = f.read()
 
     lines = content.splitlines()
+    orig_lines = list(lines)
     new_lines = []
     injected = False
     eng = (engine or "orca").lower()
@@ -60,7 +61,21 @@ def patch_input_file_with_remedy(
             new_lines.append(geom_block)
 
     elif "gaussian" in eng:
-        route_kw = diag.suggested_keywords.get("scf") or diag.suggested_keywords.get("opt")
+        mem_kw = diag.suggested_keywords.get("mem")
+        basis_kw = diag.suggested_keywords.get("basis")
+        route_kw = diag.suggested_keywords.get("scf") or diag.suggested_keywords.get("opt") or basis_kw
+        if mem_kw:
+            replaced_mem = False
+            tmp_lines = []
+            for line in lines:
+                if line.strip().lower().startswith("%mem=") and not replaced_mem:
+                    tmp_lines.append(mem_kw)
+                    replaced_mem = True
+                else:
+                    tmp_lines.append(line)
+            if not replaced_mem:
+                tmp_lines.insert(0, mem_kw)
+            lines = tmp_lines
         for line in lines:
             if line.strip().startswith("#") and route_kw and route_kw not in line:
                 new_lines.append(f"{line.strip()} {route_kw}")
@@ -68,10 +83,23 @@ def patch_input_file_with_remedy(
                 new_lines.append(line)
 
     elif "psi4" in eng:
-        set_kw = diag.suggested_keywords.get("scf") or diag.suggested_keywords.get("opt")
-        new_lines = lines + ["", f"set {set_kw}"]
+        set_kw = diag.suggested_keywords.get("scf") or diag.suggested_keywords.get("opt") or ""
+        add_lines = []
+        for raw_item in str(set_kw).splitlines():
+            item = raw_item.strip()
+            if not item:
+                continue
+            if item.lower().startswith("set "):
+                item = item[4:].strip()
+            stmt = f"set {item}"
+            if stmt not in content:
+                add_lines.append(stmt)
+        new_lines = lines + ([""] + add_lines if add_lines else [])
     else:
         new_lines = lines
+
+    if new_lines == orig_lines:
+        return False
 
     with open(input_path, "w", encoding="utf-8") as f:
         f.write("\n".join(new_lines) + "\n")
@@ -89,14 +117,26 @@ def diagnose_qm_error(
     if not raw_log:
         return None
 
-    eng = (engine or "orca").lower()
-    if eng == "xtb" or ("xtb" in raw_log.lower() and "orca" not in raw_log.lower()):
+    eng = (engine or "").strip().lower()
+    if "xtb" in eng:
         return diagnose_xtb_error(raw_log, exit_code=exit_code)
-    elif eng == "psi4" or ("psi4" in raw_log.lower() and "orca" not in raw_log.lower()):
+    if "psi4" in eng:
         return diagnose_psi4_error(raw_log, exit_code=exit_code)
-    elif eng == "gaussian" or ("gaussian" in raw_log.lower() and "orca" not in raw_log.lower()):
+    if "gauss" in eng:
         return diagnose_gaussian_error(raw_log, exit_code=exit_code)
-    elif eng == "pyscf" or ("pyscf" in raw_log.lower() and "orca" not in raw_log.lower()):
+    if "pyscf" in eng:
+        return diagnose_pyscf_error(raw_log, exit_code=exit_code)
+    if "orca" in eng:
+        return diagnose_orca_error(raw_log, exit_code=exit_code)
+
+    low = raw_log.lower()
+    if "xtb" in low and "orca" not in low:
+        return diagnose_xtb_error(raw_log, exit_code=exit_code)
+    if "psi4" in low and "orca" not in low:
+        return diagnose_psi4_error(raw_log, exit_code=exit_code)
+    if "gaussian" in low and "orca" not in low:
+        return diagnose_gaussian_error(raw_log, exit_code=exit_code)
+    if "pyscf" in low and "orca" not in low:
         return diagnose_pyscf_error(raw_log, exit_code=exit_code)
     return diagnose_orca_error(raw_log, exit_code=exit_code)
 
@@ -393,23 +433,7 @@ def diagnose_orca_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiagnost
     if not raw_log:
         return None
 
-    # 1. MPI / Parallel execution issues
-    if re.search(
-        r"(ORCA finished by error in ORCA_Init|orterun|mpirun|Open MPI|prun.*failed|No such file or directory.*opal)",
-        raw_log,
-        re.IGNORECASE,
-    ):
-        return QMDiagnosticResult(
-            title="Parallel Execution / MPI Configuration Issue",
-            summary="ORCA encountered a problem launching its parallel helper processes (OpenMPI / %pal nprocs).",
-            remedy=(
-                "• Try running with serial execution first (%pal nprocs 1 end).\n"
-                "• Verify that OpenMPI binaries (mpirun) match the exact version ORCA was compiled with.\n"
-                "• On Linux/macOS, check if full path to ORCA directory is in your PATH and LD_LIBRARY_PATH."
-            ),
-        )
-
-    # 2. SCF Convergence failure
+    # 1. SCF Convergence failure
     if re.search(
         r"(SCF NOT CONVERGED|SCF failed to converge|This wavefunction IS NOT FULLY CONVERGED|DIIS error)",
         raw_log,
@@ -534,6 +558,22 @@ def diagnose_orca_error(raw_log: str, exit_code: int = 1) -> Optional[QMDiagnost
                 "• Switch from heavy diffuse sets (e.g. aug-cc-pVTZ) to def2-TZVP."
             ),
             suggested_keywords={"scf": "%scf TolLinDep 1e-5 end"},
+        )
+
+    # 9b. MPI / Parallel execution issues (checked after explicit SCF/OOM/syntax errors)
+    if re.search(
+        r"(ORCA finished by error in ORCA_Init|ORTE_ERROR|ORTE was unable|unable to find.*mpirun|not enough slots available|mpirun.*(?:failed|not found|exited)|prun.*failed|No such file or directory.*opal)",
+        raw_log,
+        re.IGNORECASE,
+    ):
+        return QMDiagnosticResult(
+            title="Parallel Execution / MPI Configuration Issue",
+            summary="ORCA encountered a problem launching its parallel helper processes (OpenMPI / %pal nprocs).",
+            remedy=(
+                "• Try running with serial execution first (%pal nprocs 1 end).\n"
+                "• Verify that OpenMPI binaries (mpirun) match the exact version ORCA was compiled with.\n"
+                "• On Linux/macOS, check if full path to ORCA directory is in your PATH and LD_LIBRARY_PATH."
+            ),
         )
 
     # 10. Executable not found

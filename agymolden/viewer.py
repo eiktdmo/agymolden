@@ -1931,7 +1931,10 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
             getattr(self, "show_hbonds", False)
             and len(self.symbols) > 2
             and len(render_coords) == len(self.symbols)
+            and self.cyl_vao
         ):
+            glBindVertexArray(self.cyl_vao)
+            glUniform1i(loc_use_inst, 0)
             hbonds = self._detect_hydrogen_bonds(render_coords)
             cyl_rad_hb = 0.032
             glUniform1i(loc_hl, 0)
@@ -1985,7 +1988,10 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
             getattr(self, "show_nci", False)
             and len(self.symbols) > 3
             and len(render_coords) == len(self.symbols)
+            and self.cyl_vao
         ):
+            glBindVertexArray(self.cyl_vao)
+            glUniform1i(loc_use_inst, 0)
             ncis = self._detect_non_covalent_interactions(render_coords)
             glUniform1i(loc_hl, 0)
             cyl_rad_nci = 0.030
@@ -2034,6 +2040,7 @@ class MoleculeViewer(ViewerInteractionMixin, ViewerCameraMixin, ViewerOverlaysMi
                     glUniformMatrix4fv(loc_model, 1, GL_FALSE, m_dash.data())
                     glUniformMatrix3fv(loc_norm, 1, GL_FALSE, m_dash.normalMatrix().data())
                     glDrawElements(GL_TRIANGLES, self.cyl_indices_count, GL_UNSIGNED_INT, None)
+            glBindVertexArray(0)
 
         # 2. Render Atoms (Spheres) via GPU Instancing (single draw call for all spheres)
         charges_arr = (

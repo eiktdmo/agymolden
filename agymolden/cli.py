@@ -294,7 +294,9 @@ def cmd_install_desktop(args: argparse.Namespace) -> int:
     os_type = platform.system().lower()
     py_exe = os.path.abspath(sys.executable)
     pkg_dir = os.path.dirname(os.path.abspath(__file__))
-    icon_path = os.path.join(pkg_dir, "icons", "app_icon.png")
+    icon_path = os.path.join(os.path.dirname(pkg_dir), "assets", "icon-256.png")
+    if not os.path.isfile(icon_path):
+        icon_path = os.path.join(pkg_dir, "icons", "app_icon.png")
     if not os.path.isfile(icon_path):
         icon_path = os.path.join(pkg_dir, "icons", "app.png")
 
@@ -573,6 +575,28 @@ def cmd_bundle(args: argparse.Namespace) -> int:
     except Exception as e:
         sys.stderr.write(f"Error creating bundle: {e}\n")
         return 1
+
+
+def cmd_render(args: argparse.Namespace) -> int:
+    """Headlessly render an XYZ structure to a PNG figure using --render-image."""
+    import subprocess
+
+    if not os.path.isfile(args.file):
+        sys.stderr.write(f"Error: Input file not found: {args.file}\n")
+        return 1
+    cmd = [
+        sys.executable,
+        "-m",
+        "agymolden",
+        args.file,
+        "--render-image",
+        args.output,
+    ]
+    env = os.environ.copy()
+    if not env.get("DISPLAY") and not env.get("WAYLAND_DISPLAY"):
+        env.setdefault("QT_QPA_PLATFORM", "offscreen")
+    proc = subprocess.run(cmd, env=env)
+    return int(proc.returncode)
 
 
 def cmd_mcp(args: argparse.Namespace) -> int:

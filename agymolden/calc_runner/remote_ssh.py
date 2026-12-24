@@ -150,7 +150,29 @@ def get_all_remote_hosts() -> List[RemoteHostConfig]:
     all_hosts: List[RemoteHostConfig] = []
     seen = set()
 
-    # 1. Load saved user profiles from QSettings FIRST
+    def _host_keys(cfg: RemoteHostConfig) -> set:
+        keys = set()
+        if cfg.hostname:
+            keys.add(cfg.hostname.lower())
+            if cfg.user:
+                keys.add(f"{cfg.user}@{cfg.hostname}".lower())
+        if cfg.alias:
+            keys.add(cfg.alias.lower())
+        return keys
+
+    # 1. Load shared ~/.config/agyapps/remotes.json profiles FIRST
+    try:
+        from .shared_remotes import load_shared_remote_hosts
+
+        for cfg in load_shared_remote_hosts():
+            ks = _host_keys(cfg)
+            if not (ks & seen):
+                all_hosts.append(cfg)
+                seen.update(ks)
+    except Exception as e:
+        log.warning(f"Error reading shared remotes.json: {e}")
+
+    # 2. Load saved user profiles from QSettings
     try:
         from agymolden.session_state import get_settings
 
@@ -179,27 +201,26 @@ def get_all_remote_hosts() -> List[RemoteHostConfig]:
                 slurm_mem=str(settings.value(f"{group}/slurm_mem", "8GB")),
                 slurm_time=str(settings.value(f"{group}/slurm_time", "24:00:00")),
             )
-            key = cfg.alias or f"{cfg.user}@{cfg.hostname}"
-            if key not in seen:
+            ks = _host_keys(cfg)
+            if not (ks & seen):
                 all_hosts.append(cfg)
-                seen.add(key)
-                seen.add(cfg.hostname)
+                seen.update(ks)
     except Exception as e:
         log.warning(f"Error reading QSettings RemoteProfiles: {e}")
 
-    # 2. Add ~/.ssh/config hosts
+    # 3. Add ~/.ssh/config hosts
     for h in parse_ssh_config_hosts():
-        key = f"{h.user}@{h.hostname}"
-        if key not in seen:
+        ks = _host_keys(h)
+        if not (ks & seen):
             all_hosts.append(h)
-            seen.add(key)
+            seen.update(ks)
 
-    # 3. Add learned connections from bash history
+    # 4. Add learned connections from bash history
     for h in parse_history_remote_connections():
-        key = f"{h.user}@{h.hostname}"
-        if key not in seen:
+        ks = _host_keys(h)
+        if not (ks & seen):
             all_hosts.append(h)
-            seen.add(key)
+            seen.update(ks)
 
     return all_hosts
 
@@ -348,6 +369,8 @@ class RemoteSshRunner(BaseCalcRunner):
         self.host_cfg: Optional[RemoteHostConfig] = None
         self.remote_script: str = "newBRORSEN.v04.10.py"
         self.extra_flags: List[str] = []
+        self._active_slurm_job_id: str = ""
+        self._remote_pid_file: str = ""
         self._curr_cycle: int = 0
         self._geom_buffer: List[Tuple[str, float, float, float]] = []
         self._parsing_geom: bool = False
@@ -375,6 +398,8 @@ class RemoteSshRunner(BaseCalcRunner):
         self.work_dir = work_dir or os.path.dirname(self.input_file)
         self.steps.clear()
         self._raw_log_buffer.clear()
+        self._active_slurm_job_id = ""
+        self._remote_pid_file = ""
         self._curr_cycle = 0
         self._geom_buffer.clear()
         self._parsing_geom = False
@@ -574,6 +599,7 @@ class RemoteSshRunner(BaseCalcRunner):
                     sub_out = r_sub.stdout.strip()
                     m_jid = re.search(r"Submitted\s+batch\s+job\s+(\d+)", sub_out, re.IGNORECASE)
                     slurm_job_id = m_jid.group(1) if m_jid else ""
+                    self._active_slurm_job_id = slurm_job_id
                 except Exception as e:
                     return False, f"SLURM submission error: {e}"
 
@@ -596,7 +622,10 @@ class RemoteSshRunner(BaseCalcRunner):
                 q_py = quote_command(self.host_cfg.remote_python)
                 q_script = shlex.quote(self.remote_script)
                 if self.host_cfg.use_nohup:
-                    exec_body = f"nohup {nice_prefix}{q_py} -u -W ignore {q_script} {flags_str} {q_base_in} 2>&1 | tee {shlex.quote(stem + '.stdout.log')}"
+                    pid_name = f"{stem}.pid"
+                    self._remote_pid_file = f"{clean_rem_dir}/{pid_name}"
+                    q_pid = shlex.quote(pid_name)
+                    exec_body = f"echo $$ > {q_pid} && nohup {nice_prefix}{q_py} -u -W ignore {q_script} {flags_str} {q_base_in} 2>&1 | tee {shlex.quote(stem + '.stdout.log')}"
                 else:
                     exec_body = (
                         f"{nice_prefix}{q_py} -u -W ignore {q_script} {flags_str} {q_base_in}"
@@ -641,6 +670,44 @@ class RemoteSshRunner(BaseCalcRunner):
             ),
         )
         return True
+
+    def stop_job(self):
+        """Cancel active remote SLURM/nohup job (best-effort) and terminate local SSH."""
+        if self.host_cfg and (self._active_slurm_job_id or self._remote_pid_file):
+            import threading
+
+            host_cfg = self.host_cfg
+            slurm_id = self._active_slurm_job_id
+            pid_file = self._remote_pid_file
+            self._active_slurm_job_id = ""
+            self._remote_pid_file = ""
+
+            def _cancel_remote():
+                target = f"{host_cfg.user}@{host_cfg.hostname}" if host_cfg.user else host_cfg.hostname
+                opts = ["ssh", "-o", "ConnectTimeout=5", "-o", "ServerAliveInterval=3"]
+                if host_cfg.password:
+                    opts.extend(["-o", "StrictHostKeyChecking=accept-new"])
+                else:
+                    opts.extend(["-o", "BatchMode=yes"])
+                if host_cfg.identity_file and os.path.isfile(host_cfg.identity_file):
+                    opts.extend(["-i", host_cfg.identity_file, "-o", "IdentitiesOnly=yes"])
+                port = int(getattr(host_cfg, "port", 22) or 22)
+                if port != 22:
+                    opts.extend(["-p", str(port)])
+                if slurm_id:
+                    jid = shlex.quote(str(slurm_id))
+                    rcmd = f"scancel {jid} 2>/dev/null || qdel {jid} 2>/dev/null"
+                else:
+                    pf = shlex.quote(pid_file)
+                    rcmd = f"if [ -f {pf} ]; then kill -TERM $(cat {pf}) 2>/dev/null || true; rm -f {pf}; fi"
+                full_cmd, env = _wrap_ssh_command(opts + ["--", target, rcmd], host_cfg.password)
+                try:
+                    subprocess.run(full_cmd, capture_output=True, timeout=8, env=env)
+                except Exception:
+                    pass
+
+            threading.Thread(target=_cancel_remote, daemon=True).start()
+        super().stop_job()
 
     def _on_process_finished(self, exit_code: int, exit_status):
         """When remote process terminates, pull back artifacts synchronously or defer finished signal until downloaded."""

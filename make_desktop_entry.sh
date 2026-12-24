@@ -6,7 +6,9 @@ OUT="${XDG_DATA_HOME:-$HOME/.local/share}/applications/agymolden.desktop"
 mkdir -p "$(dirname "$OUT")"
 
 ICON_VAL="applications-science"
-if [ -f "$DIR/agymolden/icons/app_icon.png" ]; then
+if [ -f "$DIR/assets/icon-256.png" ]; then
+    ICON_VAL="$DIR/assets/icon-256.png"
+elif [ -f "$DIR/agymolden/icons/app_icon.png" ]; then
     ICON_VAL="$DIR/agymolden/icons/app_icon.png"
 elif [ -f "$DIR/agymolden/icons/app.png" ]; then
     ICON_VAL="$DIR/agymolden/icons/app.png"

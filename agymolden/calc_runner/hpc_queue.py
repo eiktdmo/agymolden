@@ -20,7 +20,7 @@ from typing import Any, Dict, List, Optional
 
 from PyQt6 import QtCore, QtGui, QtWidgets
 
-from .remote_ssh import RemoteHostConfig, parse_ssh_config_hosts
+from .remote_ssh import RemoteHostConfig, get_all_remote_hosts
 
 log = logging.getLogger(__name__)
 
@@ -87,13 +87,65 @@ def parse_squeue_output(raw_text: str) -> List[HpcJobRecord]:
     return records
 
 
+def _build_hpc_ssh_argv(
+    host_cfg: RemoteHostConfig, remote_cmd: str
+) -> tuple[list[str], dict[str, str], str]:
+    """Build SSH argv + env + display target from a RemoteHostConfig."""
+    from .remote_ssh import _wrap_ssh_command
+
+    if host_cfg.hostname:
+        target = f"{host_cfg.user}@{host_cfg.hostname}" if host_cfg.user else host_cfg.hostname
+    else:
+        target = host_cfg.alias
+    cmd_argv = ["ssh", "-o", "ConnectTimeout=5"]
+    if host_cfg.password:
+        cmd_argv.extend(["-o", "StrictHostKeyChecking=accept-new"])
+    else:
+        cmd_argv.extend(["-o", "BatchMode=yes"])
+    if host_cfg.identity_file and os.path.isfile(host_cfg.identity_file):
+        cmd_argv.extend(["-i", host_cfg.identity_file, "-o", "IdentitiesOnly=yes"])
+    port = int(getattr(host_cfg, "port", 22) or 22)
+    if port != 22:
+        cmd_argv.extend(["-p", str(port)])
+    cmd_argv.extend(["--", target, remote_cmd])
+    wrapped, env = _wrap_ssh_command(cmd_argv, host_cfg.password)
+    return wrapped, env, target
+
+
+class _HpcCmdWorker(QtCore.QThread):
+    done = QtCore.pyqtSignal(bool, str, str)
+
+    def __init__(self, argv: list[str], env: dict[str, str], timeout: int, parent=None):
+        super().__init__(parent)
+        self._argv = argv
+        self._env = env
+        self._timeout = timeout
+
+    def run(self):
+        try:
+            res = subprocess.run(
+                self._argv,
+                capture_output=True,
+                text=True,
+                timeout=self._timeout,
+                env=self._env,
+            )
+            self.done.emit(res.returncode == 0, res.stdout.strip(), res.stderr.strip())
+        except subprocess.TimeoutExpired:
+            self.done.emit(False, "", "timeout")
+        except Exception as exc:
+            self.done.emit(False, "", str(exc))
+
+
 class HpcQueueWidget(QtWidgets.QWidget):
     """Interactive GUI widget for remote HPC queue monitoring."""
 
     def __init__(self, parent: Optional[QtWidgets.QWidget] = None):
         super().__init__(parent)
-        self.hosts: List[RemoteHostConfig] = parse_ssh_config_hosts()
+        self.hosts: List[RemoteHostConfig] = get_all_remote_hosts()
         self.jobs: List[HpcJobRecord] = []
+        self._busy: bool = False
+        self._worker: Optional[_HpcCmdWorker] = None
         self._init_ui()
 
         # Polling timer (default 30 seconds, off by default)
@@ -154,48 +206,47 @@ class HpcQueueWidget(QtWidgets.QWidget):
             header.setStretchLastSection(True)
         self.table.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
-        self.table.setStyleSheet(
-            "QTableWidget { background-color: #0f172a; color: #f8fafc; gridline-color: #334155; }"
-            "QHeaderView::section { background-color: #1e293b; color: #94a3b8; padding: 4px; border: 1px solid #334155; }"
-            "QTableWidget::item:selected { background-color: #2563eb; color: #ffffff; }"
-        )
         layout.addWidget(self.table, stretch=1)
 
         # Status footer
         self.lbl_status = QtWidgets.QLabel("Queue idle. Click 'Refresh' to query remote cluster.")
-        self.lbl_status.setStyleSheet("color: #94a3b8; font-size: 11px;")
+        self.lbl_status.setStyleSheet("font-size: 11px;")
         layout.addWidget(self.lbl_status)
 
     def refresh_queue(self):
-        """Query remote cluster for running/pending jobs."""
+        """Query remote cluster for running/pending jobs asynchronously."""
+        if getattr(self, "_busy", False):
+            return
         host_cfg = self.combo_hosts.currentData()
         if not host_cfg or not isinstance(host_cfg, RemoteHostConfig):
             self.lbl_status.setText("No remote SSH host configured in ~/.ssh/config.")
             return
 
-        target = host_cfg.alias or host_cfg.hostname
-        user_arg = f"-u {host_cfg.user}" if host_cfg.user else ""
+        user_arg = f"-u {shlex.quote(host_cfg.user)}" if host_cfg.user else ""
         # Format: JOBID|NAME|USER|STATE|TIME|TIME_LIMIT|PARTITION|NODELIST(REASON)
-        cmd = f"ssh -o BatchMode=yes -o ConnectTimeout=5 {target} 'squeue {user_arg} -o \"%i|%j|%u|%T|%M|%l|%P|%R\" 2>/dev/null || qstat 2>/dev/null'"
+        remote_cmd = f"squeue {user_arg} -o '%i|%j|%u|%T|%M|%l|%P|%R' 2>/dev/null || qstat 2>/dev/null"
+        cmd_argv, ssh_env, target = _build_hpc_ssh_argv(host_cfg, remote_cmd)
 
+        self._busy = True
         self.lbl_status.setText(f"Querying {target}...")
-        QtWidgets.QApplication.processEvents()
+        worker = _HpcCmdWorker(cmd_argv, ssh_env, timeout=8, parent=self)
+        self._worker = worker
 
-        try:
-            res = subprocess.run(
-                shlex.split(cmd),
-                capture_output=True,
-                text=True,
-                timeout=8,
-            )
-            raw = res.stdout.strip()
-            self.jobs = parse_squeue_output(raw)
+        def _on_done(ok: bool, out: str, err: str) -> None:
+            self._busy = False
+            if err == "timeout":
+                self.lbl_status.setText(f"Connection to {target} timed out (check VPN / SSH).")
+                return
+            if not ok and not out:
+                self.lbl_status.setText(f"Failed to query queue: {err or 'SSH error'}")
+                return
+            self.jobs = parse_squeue_output(out)
             self._populate_table()
             self.lbl_status.setText(f"Connected to {target}: {len(self.jobs)} job(s) in queue.")
-        except subprocess.TimeoutExpired:
-            self.lbl_status.setText(f"Connection to {target} timed out (check VPN / SSH).")
-        except Exception as e:
-            self.lbl_status.setText(f"Failed to query queue: {e}")
+
+        worker.done.connect(_on_done)
+        worker.finished.connect(worker.deleteLater)
+        worker.start()
 
     def _populate_table(self):
         self.table.setRowCount(len(self.jobs))
@@ -231,7 +282,7 @@ class HpcQueueWidget(QtWidgets.QWidget):
         if not host_cfg or not isinstance(host_cfg, RemoteHostConfig):
             return
 
-        target = host_cfg.alias or host_cfg.hostname
+        target = host_cfg.hostname or host_cfg.alias
         ret = QtWidgets.QMessageBox.question(
             self,
             "Confirm Cancellation",
@@ -239,9 +290,13 @@ class HpcQueueWidget(QtWidgets.QWidget):
             QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No,
         )
         if ret == QtWidgets.QMessageBox.StandardButton.Yes:
-            cancel_cmd = f"ssh -o BatchMode=yes {target} 'scancel {job.job_id} 2>/dev/null || qdel {job.job_id} 2>/dev/null'"
+            jid_q = shlex.quote(str(job.job_id))
+            cancel_argv, cancel_env, _ = _build_hpc_ssh_argv(
+                host_cfg,
+                f"scancel {jid_q} 2>/dev/null || qdel {jid_q} 2>/dev/null",
+            )
             try:
-                subprocess.run(shlex.split(cancel_cmd), timeout=6)
+                subprocess.run(cancel_argv, timeout=6, env=cancel_env)
                 self.lbl_status.setText(f"Sent cancellation signal to Job {job.job_id}.")
                 QtCore.QTimer.singleShot(1500, self.refresh_queue)
             except Exception as e:

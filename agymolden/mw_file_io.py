@@ -650,6 +650,11 @@ class FileIOMixin(FileIOQMAndTrajectoryMixin, FileIOFormatsMixin):
             w = getattr(self, attr, None)
             if w is not None:
                 w.setVisible(not simple)
+        for m in getattr(self, "_advanced_menus", []):
+            try:
+                m.menuAction().setVisible(not simple)
+            except Exception:
+                pass
         if hasattr(self, "act_simple_mode") and self.act_simple_mode.isChecked() != simple:
             self.act_simple_mode.blockSignals(True)
             self.act_simple_mode.setChecked(simple)

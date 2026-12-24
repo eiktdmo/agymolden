@@ -224,8 +224,12 @@ def extract_species_from_log_file(
 
     # Extract imaginary frequency magnitude if TS
     imag_freq = None
-    if result.frequencies:
-        imags = [abs(f) for f in result.frequencies if f < -15.0]
+    va = getattr(result, "vibrational_analysis", None)
+    freqs = getattr(result, "frequencies", None) or (
+        getattr(va, "frequencies", None) if va is not None else None
+    )
+    if freqs:
+        imags = [abs(f) for f in freqs if f < -15.0]
         if imags:
             imag_freq = float(imags[0])
 

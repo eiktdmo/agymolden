@@ -7,8 +7,6 @@ from typing import List, Optional
 import numpy as np
 from PyQt6 import QtCore, QtGui, QtWidgets
 
-from .brorsen_builder import BrorsenInputBuilderDialog
-from .dialog_qm_input import QMCalculationDialog
 from .dialog_service import dialog_service
 from .elements import ELEMENT_DATA, normalize_symbol
 from .forcefield import (
@@ -69,6 +67,8 @@ class FileIOQMAndTrajectoryMixin:
             if cached_scan:
                 sel = [i for i in cached_scan if 0 <= i < len(symbols)]
                 auto_enable_scan = True
+        from .dialog_qm_input import QMCalculationDialog
+
         dlg = QMCalculationDialog(
             self,
             symbols=symbols,
@@ -108,6 +108,8 @@ class FileIOQMAndTrajectoryMixin:
         """Open the newBRORSEN Input Builder dialog (Positrons, NEO, and CCSD(T))."""
         symbols = [a.symbol for a in self.zatoms] if self.zatoms else []
         coords = self.coords if self.zatoms else np.zeros((0, 3), dtype=float)
+        from .brorsen_builder import BrorsenInputBuilderDialog
+
         dlg = BrorsenInputBuilderDialog(
             self,
             symbols=symbols,
@@ -403,6 +405,8 @@ class FileIOQMAndTrajectoryMixin:
     def _on_open_brorsen_input_file_direct(self, path: str):
         symbols = [a.symbol for a in self.zatoms] if self.zatoms else []
         coords = self.coords if hasattr(self, "coords") else None
+        from .brorsen_builder import BrorsenInputBuilderDialog
+
         dlg = BrorsenInputBuilderDialog(
             self,
             symbols=symbols,
@@ -433,6 +437,8 @@ class FileIOQMAndTrajectoryMixin:
 
         symbols = [a.symbol for a in self.zatoms] if self.zatoms else []
         coords = self.coords if hasattr(self, "coords") else None
+        from .brorsen_builder import BrorsenInputBuilderDialog
+
         dlg = BrorsenInputBuilderDialog(
             self,
             symbols=symbols,

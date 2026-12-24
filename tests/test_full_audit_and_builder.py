@@ -119,8 +119,9 @@ def test_all_agemacs_invocation_paths_and_real_ipc(main_win, tmp_path, monkeypat
     # 1. Real QLocalServer IPC test
     received_msgs = []
     srv = QtNetwork.QLocalServer()
-    QtNetwork.QLocalServer.removeServer("agemacs_companion_ipc")
-    assert srv.listen("agemacs_companion_ipc")
+    srv_name = companion.ipc_server_name("agemacs_companion_ipc")
+    QtNetwork.QLocalServer.removeServer(srv_name)
+    assert srv.listen(srv_name)
 
     def _on_conn():
         while srv.hasPendingConnections():

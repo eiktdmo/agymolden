@@ -75,10 +75,13 @@ def run_in_background(
             pass
 
     def close_dialog():
-        dlg.hide()
-        dlg.reset()
-        dlg.close()
-        dlg.deleteLater()
+        try:
+            dlg.hide()
+            dlg.reset()
+            dlg.close()
+            dlg.deleteLater()
+        except RuntimeError:
+            pass
 
     def finish(callback, payload):
         if state["finished"]:
@@ -111,4 +114,12 @@ def run_in_background(
     worker.finished.connect(cleanup_worker)
     worker.finished.connect(worker.deleteLater)
     worker.start()
-    QtCore.QTimer.singleShot(350, lambda: dlg.show() if not state["finished"] else None)
+
+    def _maybe_show_dlg():
+        if not state["finished"]:
+            try:
+                dlg.show()
+            except RuntimeError:
+                pass
+
+    QtCore.QTimer.singleShot(350, _maybe_show_dlg)

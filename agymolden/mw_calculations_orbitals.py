@@ -954,7 +954,11 @@ class CalculationsOrbitalsMixin:
                     symbols.append(parts[0])
                     coords.append([float(parts[1]), float(parts[2]), float(parts[3])])
             if symbols:
-                self.load_cartesian_molecule(symbols, np.array(coords, dtype=np.float64))
+                from .zmatrix import cartesian_to_zmatrix
+
+                exact = np.array(coords, dtype=np.float64)
+                zatoms = cartesian_to_zmatrix(symbols, exact)
+                self.set_molecule_from_zatoms(zatoms, exact_coords=exact)
                 self.statusBar().showMessage(
                     f"✔ Successfully loaded {len(symbols)} atoms from Sample Gallery.", 5000
                 )

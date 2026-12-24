@@ -768,6 +768,8 @@ class EditingClipboardToolsMixin:
 
     def _on_open_irc_sweeper(self, pathway: Optional[Any] = None):
         """Open Interactive IRC Reaction Sweeper & Energy Profile Dialog (Ctrl+Shift+I)."""
+        if isinstance(pathway, bool):
+            pathway = None
         from .dialog_irc_sweeper import IRCReactionSweeperDialog
         from .irc_sweeper import assemble_irc_pathway
 

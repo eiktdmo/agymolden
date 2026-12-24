@@ -912,6 +912,7 @@ def optimize_geometry_rdkit_mmff(
     bonds: Optional[List[Tuple[int, int]]] = None,
     max_iter: int = 250,
     frozen_indices: Optional[Set[int]] = None,
+    bond_orders: Optional[Dict[Tuple[int, int], float]] = None,
 ) -> Optional[Tuple[np.ndarray, float]]:
     """
     Attempt molecular geometry optimization using RDKit's MMFF94 / UFF engine.
@@ -934,7 +935,18 @@ def optimize_geometry_rdkit_mmff(
 
         for u, v in conn:
             if 0 <= u < len(symbols) and 0 <= v < len(symbols) and u != v:
-                mol.AddBond(u, v, Chem.BondType.SINGLE)
+                bo = 1.0
+                if bond_orders:
+                    bo = float(bond_orders.get((u, v), bond_orders.get((v, u), 1.0)))
+                if bo >= 2.5:
+                    btype = Chem.BondType.TRIPLE
+                elif bo >= 1.75:
+                    btype = Chem.BondType.DOUBLE
+                elif bo >= 1.35:
+                    btype = Chem.BondType.AROMATIC
+                else:
+                    btype = Chem.BondType.SINGLE
+                mol.AddBond(u, v, btype)
 
         Chem.SanitizeMol(mol)
 

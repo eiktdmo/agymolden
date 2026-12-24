@@ -415,6 +415,7 @@ def main(argv=None):
         "install-desktop",
         "mcp",
         "--mcp",
+        "render",
     ):
         if raw_args[0] in ("mcp", "--mcp"):
             from .mcp_server import run_mcp_server_stdio
@@ -431,6 +432,7 @@ def main(argv=None):
             cmd_install_desktop,
             cmd_mcp,
             cmd_parse,
+            cmd_render,
         )
 
         cli_p = build_cli_parser()
@@ -451,6 +453,8 @@ def main(argv=None):
             sys.exit(cmd_install_desktop(cli_args))
         elif cli_args.subcommand == "mcp":
             sys.exit(cmd_mcp(cli_args))
+        elif cli_args.subcommand == "render":
+            sys.exit(cmd_render(cli_args))
 
     parser = argparse.ArgumentParser(
         prog="agymolden",

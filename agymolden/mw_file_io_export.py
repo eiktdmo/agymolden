@@ -192,7 +192,7 @@ class FileIOFormatsMixin:
         viewer_st = {
             "theme": getattr(self, "current_theme", "white"),
             "style": getattr(self, "current_style", "Ball & Stick"),
-            "show_labels": getattr(self.viewer, "show_atom_labels", False),
+            "show_labels": getattr(self.viewer, "show_labels", False),
         }
 
         try:

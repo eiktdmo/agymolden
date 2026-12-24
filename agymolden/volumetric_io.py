@@ -96,26 +96,32 @@ def parse_cube_file(path: str) -> VolumetricData:
     origin_bohr = np.array([float(toks3[1]), float(toks3[2]), float(toks3[3])], dtype=np.float64)
     origin_ang = origin_bohr * BOHR_TO_ANGSTROM
 
-    # Lines 4-6: Nvoxels, Step_x, Step_y, Step_z
+    # Lines 4-6: Nvoxels, Step_x, Step_y, Step_z (negative N means Angstrom steps)
     toks4 = lines[3].split()
-    nx = int(toks4[0])
+    nx_raw = int(toks4[0])
+    nx = abs(nx_raw)
+    scale_x = 1.0 if nx_raw < 0 else BOHR_TO_ANGSTROM
     step_x = (
         np.array([float(toks4[1]), float(toks4[2]), float(toks4[3])], dtype=np.float64)
-        * BOHR_TO_ANGSTROM
+        * scale_x
     )
 
     toks5 = lines[4].split()
-    ny = int(toks5[0])
+    ny_raw = int(toks5[0])
+    ny = abs(ny_raw)
+    scale_y = 1.0 if ny_raw < 0 else BOHR_TO_ANGSTROM
     step_y = (
         np.array([float(toks5[1]), float(toks5[2]), float(toks5[3])], dtype=np.float64)
-        * BOHR_TO_ANGSTROM
+        * scale_y
     )
 
     toks6 = lines[5].split()
-    nz = int(toks6[0])
+    nz_raw = int(toks6[0])
+    nz = abs(nz_raw)
+    scale_z = 1.0 if nz_raw < 0 else BOHR_TO_ANGSTROM
     step_z = (
         np.array([float(toks6[1]), float(toks6[2]), float(toks6[3])], dtype=np.float64)
-        * BOHR_TO_ANGSTROM
+        * scale_z
     )
 
     # Atoms: lines 7 to 6 + n_atoms

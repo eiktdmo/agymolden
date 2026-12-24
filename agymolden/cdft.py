@@ -132,10 +132,10 @@ def compute_condensed_fukui(
     # 1. Finite-difference charges available
     if charges_neutral is not None and charges_cation is not None and charges_anion is not None:
         if len(charges_neutral) == n and len(charges_cation) == n and len(charges_anion) == n:
-            # f- = q(N) - q(N-1)
-            f_minus = np.array(charges_neutral) - np.array(charges_cation)
-            # f+ = q(N+1) - q(N)
-            f_plus = np.array(charges_anion) - np.array(charges_neutral)
+            # f- = q(N-1) - q(N)  (electron loss -> cation has higher charge)
+            f_minus = np.array(charges_cation, dtype=np.float64) - np.array(charges_neutral, dtype=np.float64)
+            # f+ = q(N) - q(N+1)  (electron gain -> anion has lower charge)
+            f_plus = np.array(charges_neutral, dtype=np.float64) - np.array(charges_anion, dtype=np.float64)
             f_zero = 0.5 * (f_plus + f_minus)
             dual = f_plus - f_minus
             return LocalCDFTDescriptors(symbols, f_plus, f_minus, f_zero, dual)

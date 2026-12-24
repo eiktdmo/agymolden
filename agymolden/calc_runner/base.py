@@ -57,8 +57,20 @@ def _sanitize_qm_subprocess_env(q_env) -> None:
         "QT_AUTO_SCREEN_SCALE_FACTOR",
         "QT_ENABLE_HIGHDPI_SCALING",
         "QT_SCALE_FACTOR_ROUNDING_POLICY",
+        "QT_PLUGIN_PATH",
     ):
         q_env.remove(var)
+
+    if q_env.contains("XDG_DATA_DIRS"):
+        xdg_parts = [
+            p
+            for p in q_env.value("XDG_DATA_DIRS").split(os.pathsep)
+            if p and "/tmp/.mount_" not in p
+        ]
+        if xdg_parts:
+            q_env.insert("XDG_DATA_DIRS", os.pathsep.join(xdg_parts))
+        else:
+            q_env.remove("XDG_DATA_DIRS")
 
     if q_env.contains("LD_LIBRARY_PATH_ORIG"):
         orig_ld = q_env.value("LD_LIBRARY_PATH_ORIG")
