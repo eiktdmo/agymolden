@@ -223,10 +223,9 @@ class UIMixin(UIInspectorTabsMixin, MenusMixin, UIActionsAndCompanionMixin):
 
         # Transparent teaching / Wacom stylus annotation overlay covering the entire workspace
         # (3D viewport + Inspector / Vibrations / Spectra / Orbitals / Z-Matrix panes)
-        from .annotation_overlay import AnnotationOverlay, install_global_annotation_shortcut
-
-        self.annotation_overlay = AnnotationOverlay(central_widget)
-        install_global_annotation_shortcut()
+        # Defer AnnotationOverlay construction until F8 or first access (saves ~120ms startup)
+        self._annotation_host = central_widget
+        self._annotation_overlay = None
 
         # Viewer quick controls ribbon (responsive wrapping layout so buttons never hide when right panel is widened)
         ribbon_widget = _FlowWidget()

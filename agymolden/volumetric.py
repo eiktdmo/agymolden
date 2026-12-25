@@ -832,17 +832,17 @@ def compute_molden_esp_grid(
     c = cubegen.Cube(mol, nx=nx, ny=ny, nz=nz, **cube_kw)
     coords = c.get_coords()
 
-    # Nuclear potential: V_nuc = sum_A Z_A / |r - R_A|
+    # Chunked nuclear + electronic potential: avoids allocating (N_grid, N_atoms, 3) at once
     xyz_bohr = mol.atom_coords()
     znuc = mol.atom_charges().astype(np.float64)
-    r_nuc = np.linalg.norm(coords[:, None, :] - xyz_bohr[None, :, :], axis=2)
-    v_nuc = np.sum(znuc[None, :] / np.maximum(r_nuc, 1e-8), axis=1)
-
-    # Electronic potential: V_elec = int rho(r') / |r - r'| dr' via chunked int1e_grids
     chunk = 4000
+    v_nuc = np.empty(len(coords), dtype=np.float64)
     v_elec = np.empty(len(coords), dtype=np.float64)
     for i in range(0, len(coords), chunk):
-        ints = mol.intor("int1e_grids", grids=coords[i : i + chunk])
+        c_blk = coords[i : i + chunk]
+        r_nuc = np.linalg.norm(c_blk[:, None, :] - xyz_bohr[None, :, :], axis=2)
+        v_nuc[i : i + chunk] = np.sum(znuc[None, :] / np.maximum(r_nuc, 1e-8), axis=1)
+        ints = mol.intor("int1e_grids", grids=c_blk)
         v_elec[i : i + chunk] = np.einsum("gij,ij->g", ints, dm)
 
     v_esp = (v_nuc - v_elec).reshape((c.nx, c.ny, c.nz)).astype(np.float32)

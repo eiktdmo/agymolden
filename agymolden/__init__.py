@@ -27,9 +27,20 @@ _REQUIRED = {
 def _install_window_resize_filter(app, QtCore, QtWidgets) -> None:
     """Enable size grips on dialogs and Ctrl+Arrow width/height resizing on all windows."""
 
+    _watched = frozenset(
+        (
+            QtCore.QEvent.Type.Polish,
+            QtCore.QEvent.Type.Show,
+            QtCore.QEvent.Type.ShortcutOverride,
+            QtCore.QEvent.Type.KeyPress,
+        )
+    )
+
     class _WindowResizeFilter(QtCore.QObject):
         def eventFilter(self, obj, event):
             etype = event.type()
+            if etype not in _watched:
+                return False
             if (
                 etype == QtCore.QEvent.Type.Polish
                 and isinstance(obj, QtWidgets.QDialog)
@@ -225,14 +236,12 @@ def _install_linux_grab_guard(app, QtCore, QtWidgets) -> None:
 
 
 def _check_dependencies() -> None:
-    """Exit with a readable message if a required package is missing."""
-    import importlib
+    """Exit with a readable message if a required package is missing (zero eager imports)."""
+    import importlib.util
 
     missing = []
     for module, pip_name in _REQUIRED.items():
-        try:
-            importlib.import_module(module)
-        except ImportError:
+        if importlib.util.find_spec(module) is None:
             missing.append(pip_name)
     if missing:
         sys.stderr.write(
@@ -403,6 +412,20 @@ def _configure_linux_display_platform(
         os.environ.setdefault("QT_SCALE_FACTOR_ROUNDING_POLICY", "PassThrough")
 
 
+def _try_reuse_running_instance(args) -> bool:
+    """Send IPC request to an already-running AgyMolden window for instant open."""
+    try:
+        from .companion import _send_local_ipc
+
+        if getattr(args, "file", None):
+            payload = {"action": "open", "file": str(Path(args.file).resolve())}
+        else:
+            payload = {"action": "focus"}
+        return bool(_send_local_ipc("agymolden_companion_ipc", payload))
+    except Exception:
+        return False
+
+
 def main(argv=None):
     raw_args = sys.argv[1:] if argv is None else argv
     if raw_args and raw_args[0] in (
@@ -497,6 +520,11 @@ def main(argv=None):
         type=int,
         default=None,
         help="base UI font size in points (8-22)",
+    )
+    parser.add_argument(
+        "--new-window",
+        action="store_true",
+        help="Force opening a new window instead of reusing a running instance",
     )
     parser.add_argument("--debug", action="store_true", help="verbose logging to the console")
     parser.add_argument("--version", action="version", version=f"AgyMol {__version__}")
@@ -598,6 +626,8 @@ def main(argv=None):
 
     configure_platform_env()
     app = QtWidgets.QApplication([sys.argv[0]] + qt_args)
+    if not args.render_image and not args.new_window and _try_reuse_running_instance(args):
+        sys.exit(0)
     apply_native_style(app, mode="dark")
     _icon_path = Path(__file__).resolve().parent.parent / "assets" / "icon-256.png"
     if _icon_path.exists():

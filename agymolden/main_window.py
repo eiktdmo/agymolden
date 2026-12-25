@@ -74,12 +74,7 @@ class MainWindow(
         avail = screen.availableGeometry() if screen is not None else QtCore.QRect(0, 0, 1280, 850)
         self.resize(min(1280, avail.width()), min(850, avail.height()))
         self.setAcceptDrops(True)
-        _app = QtWidgets.QApplication.instance()
-        if _app is not None and _app.style().objectName().lower() == "breeze":
-            from .theme import NATIVE_BREEZE_MINIMAL_QSS
-            self.setStyleSheet(NATIVE_BREEZE_MINIMAL_QSS)
-        else:
-            self.setStyleSheet(DARK_THEME_QSS)
+        # Theme stylesheet is applied once in _restore_window_state() at end of __init__
 
         # Core molecule state (delegated to self.model as single source of truth)
         self.model = MoleculeModel(self)
@@ -327,6 +322,19 @@ class MainWindow(
         except Exception as e:
             log.debug("Crash recovery check failed: %s", e)
 
+    @property
+    def annotation_overlay(self):
+        if getattr(self, "_annotation_overlay", None) is None:
+            from .annotation_overlay import AnnotationOverlay
+
+            host = getattr(self, "_annotation_host", None) or self.centralWidget() or self
+            self._annotation_overlay = AnnotationOverlay(host)
+        return self._annotation_overlay
+
+    @annotation_overlay.setter
+    def annotation_overlay(self, value):
+        self._annotation_overlay = value
+
     def _restore_window_state(self):
         settings = self._settings()
         geom = settings.value("main_window_geom")
@@ -344,8 +352,10 @@ class MainWindow(
         if state:
             self.restoreState(state)
         saved_theme = settings.value("color_theme", "white")
-        if saved_theme in ("dark", "white"):
-            self.set_color_theme(str(saved_theme))
+        self.set_color_theme(str(saved_theme) if saved_theme in ("dark", "white") else "dark")
+        from .annotation_overlay import install_global_annotation_shortcut
+
+        install_global_annotation_shortcut()
         if not os.environ.get("PYTEST_CURRENT_TEST"):
             try:
                 from .session_state import get_settings

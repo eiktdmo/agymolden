@@ -212,67 +212,128 @@ def detect_connectivity(
     if n >= 40:
         import sys
 
-        # High-performance spatial indexing (reuse cKDTree if already loaded or n >= 1500; else O(N) hash avoids scipy startup import penalty)
+        coords_arr = np.asarray(coords, dtype=np.float64)
+        cov_arr = np.asarray(cov_radii, dtype=np.float64)
+        is_mono = np.fromiter((s in MONOVALENT for s in symbols), dtype=bool, count=n)
+        is_dummy = np.fromiter((s == "X" for s in symbols), dtype=bool, count=n)
+        heavy_mask = (~is_mono) & (~is_dummy)
+        max_heavy_r = float(cov_arr[heavy_mask].max()) if np.any(heavy_mask) else 1.5
+        max_mono_r = float(cov_arr[is_mono].max()) if np.any(is_mono) else 1.5
+        heavy_cutoff = min(4.8, 2.0 * max_heavy_r * 1.25 + 0.15)
+        mono_cutoff = min(3.5, (max_mono_r + max_heavy_r) * 1.30 + 0.15)
+
         ckdtree_cls = (
             _get_ckdtree()
-            if (_HAS_CKDTREE and ("scipy.spatial" in sys.modules or n >= 1500))
+            if (_HAS_CKDTREE and ("scipy.spatial" in sys.modules or n >= 400))
             else None
         )
         if ckdtree_cls is not None:
-            tree = ckdtree_cls(coords)
-            candidate_pairs = tree.query_pairs(r=4.8)
-            ball_query = tree.query_ball_point
+            heavy_indices = np.flatnonzero(heavy_mask)
+            heavy_tree = ckdtree_cls(coords_arr[heavy_indices]) if len(heavy_indices) > 0 else None
+
+            if heavy_tree is not None and len(heavy_indices) >= 2:
+                pairs = heavy_tree.query_pairs(r=heavy_cutoff, output_type="ndarray")
+                if len(pairs) > 0:
+                    ii = heavy_indices[pairs[:, 0]]
+                    jj = heavy_indices[pairs[:, 1]]
+                    diff = coords_arr[ii] - coords_arr[jj]
+                    d2 = np.einsum("ij,ij->i", diff, diff)
+                    max_cov = (cov_arr[ii] + cov_arr[jj]) * 1.25 + 0.15
+                    keep = (d2 > 0.16) & (d2 <= max_cov * max_cov)
+                    if np.any(keep):
+                        for u_np, v_np in zip(ii[keep], jj[keep]):
+                            u = int(u_np)
+                            v = int(v_np)
+                            if user_bonds:
+                                if len(user_adj[u]) >= DEFAULT_VALENCES.get(symbols[u], 4):
+                                    continue
+                                if len(user_adj[v]) >= DEFAULT_VALENCES.get(symbols[v], 4):
+                                    continue
+                            bonds_set.add((u, v) if u < v else (v, u))
+
+            bonded_atoms = {u for b in bonds_set for u in b}
+            unbonded_mono = np.array(
+                [int(m) for m in np.flatnonzero(is_mono) if int(m) not in bonded_atoms],
+                dtype=np.intp,
+            )
+            if heavy_tree is not None and len(unbonded_mono) > 0:
+                k_q = min(4, len(heavy_indices))
+                dists, idxs = heavy_tree.query(
+                    coords_arr[unbonded_mono],
+                    k=k_q,
+                    distance_upper_bound=mono_cutoff,
+                )
+                if k_q == 1:
+                    dists = dists[:, None]
+                    idxs = idxs[:, None]
+                nh = len(heavy_indices)
+                for row_i, m_np in enumerate(unbonded_mono):
+                    m_idx = int(m_np)
+                    r_m = cov_radii[m_idx]
+                    d_row = dists[row_i]
+                    j_row = idxs[row_i]
+                    best_partner = None
+                    best_dist = 1e9
+                    for k_i in range(k_q):
+                        dist = float(d_row[k_i])
+                        col_idx = int(j_row[k_i])
+                        if not math.isfinite(dist) or col_idx >= nh:
+                            continue
+                        j = int(heavy_indices[col_idx])
+                        max_cov = (r_m + cov_radii[j]) * 1.30 + 0.15
+                        if dist <= max_cov and dist < best_dist:
+                            best_dist = dist
+                            best_partner = j
+                    if best_partner is not None:
+                        bonds_set.add((min(m_idx, best_partner), max(m_idx, best_partner)))
         else:
-            candidate_pairs, ball_query = _detect_pairs_spatial_hash(coords, r_cutoff=4.8)
-
-        pts_list = coords.tolist()
-        for i, j in candidate_pairs:
-            si, sj = symbols[i], symbols[j]
-            if si in MONOVALENT or sj in MONOVALENT or si == "X" or sj == "X":
-                continue
-            max_val_i = DEFAULT_VALENCES.get(si, 4)
-            if user_bonds and len(user_adj[i]) >= max_val_i:
-                continue
-            max_val_j = DEFAULT_VALENCES.get(sj, 4)
-            if user_bonds and len(user_adj[j]) >= max_val_j:
-                continue
-            pi = pts_list[i]
-            pj = pts_list[j]
-            dx = pi[0] - pj[0]
-            dy = pi[1] - pj[1]
-            dz = pi[2] - pj[2]
-            dist = math.sqrt(dx * dx + dy * dy + dz * dz)
-            max_cov = (cov_radii[i] + cov_radii[j]) * 1.25 + 0.15
-            if 0.4 < dist <= max_cov:
-                bonds_set.add((min(i, j), max(i, j)))
-
-        bonded_atoms = {u for b in bonds_set for u in b}
-        for m_idx in range(n):
-            sm = symbols[m_idx]
-            if sm not in MONOVALENT:
-                continue
-            if m_idx in bonded_atoms:
-                continue
-
-            r_m = cov_radii[m_idx]
-            pm = pts_list[m_idx]
-            nearby_indices = ball_query(coords[m_idx], r=3.5)
-            best_partner = None
-            best_dist = 1e9
-            for j in nearby_indices:
-                if j == m_idx or symbols[j] in MONOVALENT or symbols[j] == "X":
+            candidate_pairs, ball_query = _detect_pairs_spatial_hash(
+                coords_arr, r_cutoff=max(heavy_cutoff, mono_cutoff)
+            )
+            pts_list = coords_arr.tolist()
+            for i, j in candidate_pairs:
+                si, sj = symbols[i], symbols[j]
+                if si in MONOVALENT or sj in MONOVALENT or si == "X" or sj == "X":
                     continue
+                if user_bonds:
+                    if len(user_adj[i]) >= DEFAULT_VALENCES.get(si, 4):
+                        continue
+                    if len(user_adj[j]) >= DEFAULT_VALENCES.get(sj, 4):
+                        continue
+                pi = pts_list[i]
                 pj = pts_list[j]
-                dx = pm[0] - pj[0]
-                dy = pm[1] - pj[1]
-                dz = pm[2] - pj[2]
+                dx = pi[0] - pj[0]
+                dy = pi[1] - pj[1]
+                dz = pi[2] - pj[2]
                 dist = math.sqrt(dx * dx + dy * dy + dz * dz)
-                max_cov = (r_m + cov_radii[j]) * 1.30 + 0.15
-                if dist <= max_cov and dist < best_dist:
-                    best_dist = dist
-                    best_partner = j
-            if best_partner is not None:
-                bonds_set.add((min(m_idx, best_partner), max(m_idx, best_partner)))
+                max_cov = (cov_radii[i] + cov_radii[j]) * 1.25 + 0.15
+                if 0.4 < dist <= max_cov:
+                    bonds_set.add((min(i, j), max(i, j)))
+
+            bonded_atoms = {u for b in bonds_set for u in b}
+            for m_idx in range(n):
+                sm = symbols[m_idx]
+                if sm not in MONOVALENT or m_idx in bonded_atoms:
+                    continue
+                r_m = cov_radii[m_idx]
+                pm = pts_list[m_idx]
+                nearby_indices = ball_query(coords_arr[m_idx], r=mono_cutoff)
+                best_partner = None
+                best_dist = 1e9
+                for j in nearby_indices:
+                    if j == m_idx or symbols[j] in MONOVALENT or symbols[j] == "X":
+                        continue
+                    pj = pts_list[j]
+                    dx = pm[0] - pj[0]
+                    dy = pm[1] - pj[1]
+                    dz = pm[2] - pj[2]
+                    dist = math.sqrt(dx * dx + dy * dy + dz * dz)
+                    max_cov = (r_m + cov_radii[j]) * 1.30 + 0.15
+                    if dist <= max_cov and dist < best_dist:
+                        best_dist = dist
+                        best_partner = j
+                if best_partner is not None:
+                    bonds_set.add((min(m_idx, best_partner), max(m_idx, best_partner)))
     else:
         # Direct pairwise evaluation for small molecules (n < 40)
         for i in range(n):

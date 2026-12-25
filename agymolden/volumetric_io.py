@@ -77,93 +77,90 @@ class IsosurfaceMesh:
 
 def parse_cube_file(path: str) -> VolumetricData:
     """Parse standard Gaussian volumetric .cube file into 3D grid and molecular coordinates."""
-    with open(path, "r") as f:
-        lines = f.readlines()
+    with open(path, "r", encoding="utf-8", errors="replace") as f:
+        header = [f.readline() for _ in range(6)]
+        if any(ln == "" for ln in header):
+            raise ValueError(f"File {path} is too short to be a valid Gaussian .cube file.")
 
-    if len(lines) < 6:
-        raise ValueError(f"File {path} is too short to be a valid Gaussian .cube file.")
+        title = header[0].strip()
+        comment = header[1].strip()
 
-    title = lines[0].strip()
-    comment = lines[1].strip()
+        toks3 = header[2].split()
+        n_atoms_raw = int(toks3[0])
+        n_atoms = abs(n_atoms_raw)
+        has_mo_header = n_atoms_raw < 0
 
-    # Line 3: Natoms, Origin_x, Origin_y, Origin_z (in Bohr by convention; sign of Natoms indicates extra orbital headers)
-    toks3 = lines[2].split()
-    n_atoms_raw = int(toks3[0])
-    n_atoms = abs(n_atoms_raw)
-    has_mo_header = n_atoms_raw < 0
+        origin_bohr = np.array([float(toks3[1]), float(toks3[2]), float(toks3[3])], dtype=np.float64)
+        origin_ang = origin_bohr * BOHR_TO_ANGSTROM
 
-    # In standard .cube files, coordinates are in atomic units (Bohr)
-    origin_bohr = np.array([float(toks3[1]), float(toks3[2]), float(toks3[3])], dtype=np.float64)
-    origin_ang = origin_bohr * BOHR_TO_ANGSTROM
-
-    # Lines 4-6: Nvoxels, Step_x, Step_y, Step_z (negative N means Angstrom steps)
-    toks4 = lines[3].split()
-    nx_raw = int(toks4[0])
-    nx = abs(nx_raw)
-    scale_x = 1.0 if nx_raw < 0 else BOHR_TO_ANGSTROM
-    step_x = (
-        np.array([float(toks4[1]), float(toks4[2]), float(toks4[3])], dtype=np.float64)
-        * scale_x
-    )
-
-    toks5 = lines[4].split()
-    ny_raw = int(toks5[0])
-    ny = abs(ny_raw)
-    scale_y = 1.0 if ny_raw < 0 else BOHR_TO_ANGSTROM
-    step_y = (
-        np.array([float(toks5[1]), float(toks5[2]), float(toks5[3])], dtype=np.float64)
-        * scale_y
-    )
-
-    toks6 = lines[5].split()
-    nz_raw = int(toks6[0])
-    nz = abs(nz_raw)
-    scale_z = 1.0 if nz_raw < 0 else BOHR_TO_ANGSTROM
-    step_z = (
-        np.array([float(toks6[1]), float(toks6[2]), float(toks6[3])], dtype=np.float64)
-        * scale_z
-    )
-
-    # Atoms: lines 7 to 6 + n_atoms
-    atomic_num_to_sym = {
-        d["atomic_number"]: s for s, d in ELEMENT_DATA.items() if "atomic_number" in d
-    }
-    symbols = []
-    atom_coords_ang = np.empty((n_atoms, 3), dtype=np.float64)
-
-    curr_line = 6
-    for i in range(n_atoms):
-        parts = lines[curr_line].split()
-        at_num = int(parts[0])
-        sym = atomic_num_to_sym.get(at_num, f"X{at_num}")
-        symbols.append(sym)
-        c_bohr = np.array([float(parts[2]), float(parts[3]), float(parts[4])], dtype=np.float64)
-        atom_coords_ang[i] = c_bohr * BOHR_TO_ANGSTROM
-        curr_line += 1
-
-    mo_index = None
-    if has_mo_header and curr_line < len(lines):
-        mo_parts = lines[curr_line].split()
-        if mo_parts:
-            try:
-                mo_index = int(mo_parts[1]) if len(mo_parts) > 1 else int(mo_parts[0])
-            except ValueError:
-                pass
-        curr_line += 1
-
-    # Remaining lines contain the 3D grid data in Fortran format
-    raw_vals = []
-    for line in lines[curr_line:]:
-        for val_str in line.split():
-            raw_vals.append(float(val_str))
-
-    total_voxels = nx * ny * nz
-    if len(raw_vals) < total_voxels:
-        raise ValueError(
-            f"Expected {total_voxels} grid data points in cube file, but found only {len(raw_vals)}."
+        toks4 = header[3].split()
+        nx_raw = int(toks4[0])
+        nx = abs(nx_raw)
+        scale_x = 1.0 if nx_raw < 0 else BOHR_TO_ANGSTROM
+        step_x = (
+            np.array([float(toks4[1]), float(toks4[2]), float(toks4[3])], dtype=np.float64)
+            * scale_x
         )
 
-    grid_arr = np.array(raw_vals[:total_voxels], dtype=np.float32).reshape((nx, ny, nz))
+        toks5 = header[4].split()
+        ny_raw = int(toks5[0])
+        ny = abs(ny_raw)
+        scale_y = 1.0 if ny_raw < 0 else BOHR_TO_ANGSTROM
+        step_y = (
+            np.array([float(toks5[1]), float(toks5[2]), float(toks5[3])], dtype=np.float64)
+            * scale_y
+        )
+
+        toks6 = header[5].split()
+        nz_raw = int(toks6[0])
+        nz = abs(nz_raw)
+        scale_z = 1.0 if nz_raw < 0 else BOHR_TO_ANGSTROM
+        step_z = (
+            np.array([float(toks6[1]), float(toks6[2]), float(toks6[3])], dtype=np.float64)
+            * scale_z
+        )
+
+        atomic_num_to_sym = {
+            d["atomic_number"]: s for s, d in ELEMENT_DATA.items() if "atomic_number" in d
+        }
+        symbols = []
+        atom_coords_ang = np.empty((n_atoms, 3), dtype=np.float64)
+
+        for i in range(n_atoms):
+            parts = f.readline().split()
+            at_num = int(parts[0])
+            sym = atomic_num_to_sym.get(at_num, f"X{at_num}")
+            symbols.append(sym)
+            atom_coords_ang[i, 0] = float(parts[2]) * BOHR_TO_ANGSTROM
+            atom_coords_ang[i, 1] = float(parts[3]) * BOHR_TO_ANGSTROM
+            atom_coords_ang[i, 2] = float(parts[4]) * BOHR_TO_ANGSTROM
+
+        mo_index = None
+        if has_mo_header:
+            mo_line = f.readline()
+            mo_parts = mo_line.split()
+            if mo_parts:
+                try:
+                    mo_index = int(mo_parts[1]) if len(mo_parts) > 1 else int(mo_parts[0])
+                except ValueError:
+                    pass
+
+        body = f.read()
+
+    total_voxels = nx * ny * nz
+    try:
+        arr = np.fromstring(body, dtype=np.float32, sep=" ")
+    except ValueError:
+        arr = np.empty(0, dtype=np.float32)
+    if arr.size < total_voxels and ("D" in body or "d" in body):
+        arr = np.fromstring(body.replace("D", "E").replace("d", "e"), dtype=np.float32, sep=" ")
+
+    if arr.size < total_voxels:
+        raise ValueError(
+            f"Expected {total_voxels} grid data points in cube file, but found only {arr.size}."
+        )
+
+    grid_arr = arr[:total_voxels].reshape((nx, ny, nz))
 
     return VolumetricData(
         title=title,
@@ -217,11 +214,13 @@ def write_cube_file(path: str, vol_data: VolumetricData):
                 f"{at_num:5d}{float(at_num):12.6f}{c_bohr[0]:12.6f}{c_bohr[1]:12.6f}{c_bohr[2]:12.6f}\n"
             )
 
-        # Flat array written with 6 numbers per line
-        flat = vol_data.grid_data.flatten()
-        for idx in range(0, len(flat), 6):
-            chunk = flat[idx : idx + 6]
-            f.write(" ".join(f"{v:13.5e}" for v in chunk) + "\n")
+        # Flat array written with 6 numbers per line via vectorized np.savetxt
+        flat = np.asarray(vol_data.grid_data, dtype=np.float64).ravel()
+        full_rows = (flat.size // 6) * 6
+        if full_rows:
+            np.savetxt(f, flat[:full_rows].reshape(-1, 6), fmt="%13.5e", delimiter=" ")
+        if full_rows < flat.size:
+            f.write(" ".join(f"{v:13.5e}" for v in flat[full_rows:]) + "\n")
 
 
 def compute_grid_difference(

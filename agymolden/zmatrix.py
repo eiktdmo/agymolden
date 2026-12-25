@@ -177,6 +177,46 @@ def calculate_dihedral(
     return float(math.degrees(math.atan2(y, x)))
 
 
+def _dist_sq_tuple(p1, p2) -> float:
+    dx = p1[0] - p2[0]
+    dy = p1[1] - p2[1]
+    dz = p1[2] - p2[2]
+    return dx * dx + dy * dy + dz * dz
+
+
+def _angle_deg_tuple(p_i, p_r1, p_r2) -> float:
+    v1x = p_i[0] - p_r1[0]
+    v1y = p_i[1] - p_r1[1]
+    v1z = p_i[2] - p_r1[2]
+    v2x = p_r2[0] - p_r1[0]
+    v2y = p_r2[1] - p_r1[1]
+    v2z = p_r2[2] - p_r1[2]
+    n1 = math.sqrt(v1x * v1x + v1y * v1y + v1z * v1z)
+    n2 = math.sqrt(v2x * v2x + v2y * v2y + v2z * v2z)
+    if n1 < 1e-12 or n2 < 1e-12:
+        return 0.0
+    cos_a = (v1x * v2x + v1y * v2y + v1z * v2z) / (n1 * n2)
+    if cos_a > 1.0:
+        cos_a = 1.0
+    elif cos_a < -1.0:
+        cos_a = -1.0
+    return math.degrees(math.acos(cos_a))
+
+
+def _outward_indices(center: int, limit: int, exclude: Tuple[int, ...]):
+    delta = 1
+    while True:
+        lo = center - delta
+        hi = center + delta
+        if lo < 0 and hi >= limit:
+            break
+        if lo >= 0 and lo not in exclude:
+            yield lo
+        if hi < limit and hi not in exclude:
+            yield hi
+        delta += 1
+
+
 def cartesian_to_zmatrix(
     symbols: List[str],
     coords: np.ndarray,
@@ -252,92 +292,131 @@ def cartesian_to_zmatrix(
     for u, v in bonds:
         adj[u].append(v)
         adj[v].append(u)
+    adj_sets = [set(adj[k]) for k in range(n)]
+    coords_arr = np.asarray(coords, dtype=np.float64)
+    coords_list = coords_arr.tolist()
+    is_h = np.fromiter((s == "H" for s in symbols), dtype=bool, count=n)
 
     for i in range(n):
+        pi = coords_list[i]
         if i == 0:
             zatoms.append(ZAtom(symbol=symbols[0]))
         elif i == 1:
             prior_bonded = [j for j in adj[i] if j < i]
             if prior_bonded:
-                # Prefer heavy atoms over H, and closer distance
-                prior_bonded.sort(
-                    key=lambda j: (
-                        0 if symbols[j] != "H" else 1,
-                        calculate_bond_distance(coords[i], coords[j]),
-                    )
+                ref1 = min(
+                    prior_bonded,
+                    key=lambda j: (0 if symbols[j] != "H" else 1, _dist_sq_tuple(pi, coords_list[j])),
                 )
-                ref1 = prior_bonded[0]
             else:
                 ref1 = 0
-            d = calculate_bond_distance(coords[i], coords[ref1])
+            d = math.sqrt(_dist_sq_tuple(pi, coords_list[ref1]))
             zatoms.append(ZAtom(symbol=symbols[1], ref1=ref1, dist=d))
         elif i == 2:
             prior_bonded = [j for j in adj[i] if j < i]
             if prior_bonded:
-                prior_bonded.sort(
-                    key=lambda j: (
-                        0 if symbols[j] != "H" else 1,
-                        calculate_bond_distance(coords[i], coords[j]),
-                    )
+                ref1 = min(
+                    prior_bonded,
+                    key=lambda j: (0 if symbols[j] != "H" else 1, _dist_sq_tuple(pi, coords_list[j])),
                 )
-                ref1 = prior_bonded[0]
             else:
                 ref1 = 1
-            # ref2: prefer bonded to ref1
+            adj_r1 = adj_sets[ref1]
             cands = [j for j in range(i) if j != ref1]
-            cands.sort(key=lambda j: (0 if j in adj[ref1] else 1, abs(j - ref1)))
-            ref2 = cands[0]
-            d = calculate_bond_distance(coords[i], coords[ref1])
-            ang = calculate_angle(coords[i], coords[ref1], coords[ref2])
+            ref2 = min(cands, key=lambda j: (0 if j in adj_r1 else 1, abs(j - ref1), j))
+            pr1 = coords_list[ref1]
+            pr2 = coords_list[ref2]
+            d = math.sqrt(_dist_sq_tuple(pi, pr1))
+            ang = _angle_deg_tuple(pi, pr1, pr2)
             zatoms.append(ZAtom(symbol=symbols[2], ref1=ref1, dist=d, ref2=ref2, angle=ang))
         else:
             prior_bonded = [j for j in adj[i] if j < i]
             if prior_bonded:
-                prior_bonded.sort(
-                    key=lambda j: (
-                        0 if symbols[j] != "H" else 1,
-                        calculate_bond_distance(coords[i], coords[j]),
-                    )
+                ref1 = min(
+                    prior_bonded,
+                    key=lambda j: (0 if symbols[j] != "H" else 1, _dist_sq_tuple(pi, coords_list[j])),
                 )
-                ref1 = prior_bonded[0]
             else:
-                # Fallback to closest prior atom
-                prior_atoms = list(range(i))
-                prior_atoms.sort(
-                    key=lambda j: (
-                        0 if symbols[j] != "H" else 1,
-                        calculate_bond_distance(coords[i], coords[j]),
-                    )
+                diffs = coords_arr[:i] - coords_arr[i]
+                d2 = np.einsum("ij,ij->i", diffs, diffs)
+                non_h_mask = ~is_h[:i]
+                if np.any(non_h_mask):
+                    non_h_idx = np.flatnonzero(non_h_mask)
+                    ref1 = int(non_h_idx[int(np.argmin(d2[non_h_mask]))])
+                else:
+                    ref1 = int(np.argmin(d2))
+
+            pr1 = coords_list[ref1]
+            adj_r1 = adj_sets[ref1]
+
+            # Exact optimal ref2: (collinear, is_bonded, abs(j - ref1), j)
+            bonded2 = sorted(
+                (j for j in adj_r1 if j < i and j != ref1),
+                key=lambda j: (abs(j - ref1), j),
+            )
+            ref2 = None
+            for j in bonded2:
+                ang_j = _angle_deg_tuple(pi, pr1, coords_list[j])
+                if 5.0 <= ang_j <= 175.0:
+                    ref2 = j
+                    break
+            if ref2 is None:
+                for j in _outward_indices(ref1, i, (ref1,)):
+                    if j in adj_r1:
+                        continue
+                    ang_j = _angle_deg_tuple(pi, pr1, coords_list[j])
+                    if 5.0 <= ang_j <= 175.0:
+                        ref2 = j
+                        break
+            if ref2 is None:
+                ref2 = bonded2[0] if bonded2 else next(_outward_indices(ref1, i, (ref1,)))
+
+            pr2 = coords_list[ref2]
+            adj_r2 = adj_sets[ref2]
+
+            # Exact optimal ref3: (collinear, is_bonded, abs(j - ref2), j)
+            bonded_r2 = sorted(
+                (j for j in adj_r2 if j < i and j != ref1 and j != ref2),
+                key=lambda j: (abs(j - ref2), j),
+            )
+            ref3 = None
+            for j in bonded_r2:
+                ang_j = _angle_deg_tuple(pr1, pr2, coords_list[j])
+                if 5.0 <= ang_j <= 175.0:
+                    ref3 = j
+                    break
+            if ref3 is None:
+                bonded_r1 = sorted(
+                    (j for j in adj_r1 if j < i and j != ref1 and j != ref2 and j not in adj_r2),
+                    key=lambda j: (abs(j - ref2), j),
                 )
-                ref1 = prior_atoms[0]
+                for j in bonded_r1:
+                    ang_j = _angle_deg_tuple(pr1, pr2, coords_list[j])
+                    if 5.0 <= ang_j <= 175.0:
+                        ref3 = j
+                        break
+                if ref3 is None:
+                    for j in _outward_indices(ref2, i, (ref1, ref2)):
+                        if j in adj_r2 or j in adj_r1:
+                            continue
+                        ang_j = _angle_deg_tuple(pr1, pr2, coords_list[j])
+                        if 5.0 <= ang_j <= 175.0:
+                            ref3 = j
+                            break
+                if ref3 is None:
+                    ref3 = (
+                        bonded_r2[0]
+                        if bonded_r2
+                        else (
+                            bonded_r1[0]
+                            if bonded_r1
+                            else next(_outward_indices(ref2, i, (ref1, ref2)))
+                        )
+                    )
 
-            # ref2: candidate from < i, distinct from ref1. Prefer bonded to ref1 and non-collinear
-            cands2 = [j for j in range(i) if j != ref1]
-
-            def angle_score2(j: int):
-                ang = calculate_angle(coords[i], coords[ref1], coords[j])
-                is_bonded = 0 if j in adj[ref1] else 1
-                collinear = 10 if (ang < 5.0 or ang > 175.0) else 0
-                return (collinear, is_bonded, abs(j - ref1))
-
-            cands2.sort(key=angle_score2)
-            ref2 = cands2[0]
-
-            # ref3: candidate from < i, distinct from ref1 and ref2. Prefer bonded to ref2/ref1 and non-collinear
-            cands3 = [j for j in range(i) if j not in (ref1, ref2)]
-
-            def angle_score3(j: int):
-                ang = calculate_angle(coords[ref1], coords[ref2], coords[j])
-                is_bonded = 0 if j in adj[ref2] else (1 if j in adj[ref1] else 2)
-                collinear = 10 if (ang < 5.0 or ang > 175.0) else 0
-                return (collinear, is_bonded, abs(j - ref2))
-
-            cands3.sort(key=angle_score3)
-            ref3 = cands3[0]
-
-            d = calculate_bond_distance(coords[i], coords[ref1])
-            ang = calculate_angle(coords[i], coords[ref1], coords[ref2])
-            dih = calculate_dihedral(coords[i], coords[ref1], coords[ref2], coords[ref3])
+            d = math.sqrt(_dist_sq_tuple(pi, pr1))
+            ang = _angle_deg_tuple(pi, pr1, pr2)
+            dih = calculate_dihedral(coords_arr[i], coords_arr[ref1], coords_arr[ref2], coords_arr[ref3])
             zatoms.append(
                 ZAtom(
                     symbol=symbols[i],
@@ -826,6 +905,7 @@ def parse_multi_xyz(
     lines = content.splitlines()
     frames: List[Tuple[str, np.ndarray]] = []
     base_symbols: List[str] = []
+    sym_cache: Dict[str, Optional[str]] = {}
     i = 0
     n_lines = len(lines)
 
@@ -841,27 +921,37 @@ def parse_multi_xyz(
             continue
 
         comment = lines[i + 1].strip() if i + 1 < n_lines else ""
-        frame_coords = []
-        frame_syms = []
+        flat_coords: List[float] = []
+        frame_syms: List[str] = []
 
         for line_idx in range(i + 2, min(i + 2 + n_atoms, n_lines)):
-            toks = lines[line_idx].strip().replace(",", " ").split()
+            toks = lines[line_idx].replace(",", " ").split()
             if len(toks) >= 4:
-                sym = _normalize_xyz_token(toks[0])
+                raw_sym = toks[0]
+                if raw_sym in sym_cache:
+                    sym = sym_cache[raw_sym]
+                else:
+                    sym = _normalize_xyz_token(raw_sym)
+                    sym_cache[raw_sym] = sym
                 if sym:
                     try:
-                        x = _parse_xyz_float(toks[1])
-                        y = _parse_xyz_float(toks[2])
-                        z = _parse_xyz_float(toks[3])
-                        frame_syms.append(sym)
-                        frame_coords.append([x, y, z])
+                        x = float(toks[1])
+                        y = float(toks[2])
+                        z = float(toks[3])
                     except ValueError:
-                        pass
+                        try:
+                            x = _parse_xyz_float(toks[1])
+                            y = _parse_xyz_float(toks[2])
+                            z = _parse_xyz_float(toks[3])
+                        except ValueError:
+                            continue
+                    frame_syms.append(sym)
+                    flat_coords.extend((x, y, z))
 
-        if len(frame_coords) == n_atoms:
+        if len(frame_syms) == n_atoms:
             if not base_symbols:
                 base_symbols = frame_syms
-            frames.append((comment, np.array(frame_coords, dtype=np.float64)))
+            frames.append((comment, np.asarray(flat_coords, dtype=np.float64).reshape(n_atoms, 3)))
             i += 2 + n_atoms
         else:
             i += 1

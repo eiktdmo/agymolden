@@ -139,10 +139,15 @@ class ThemeAndShortcutsMixin:
                 )
 
         self.setPalette(pal)
-        self.setStyleSheet(qss)
         if app is not None:
             app.setPalette(pal)
-            app.setStyleSheet(qss)
+            if self.styleSheet():
+                self.setStyleSheet("")
+            if app.styleSheet() != qss:
+                app.setStyleSheet(qss)
+        else:
+            if self.styleSheet() != qss:
+                self.setStyleSheet(qss)
 
         is_white = theme == "white"
         # Dynamic theme-sensitive label, welcome banner, and checkable ribbon toggle styles

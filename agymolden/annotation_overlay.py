@@ -1317,6 +1317,15 @@ def get_or_create_overlay(window: QtWidgets.QWidget) -> AnnotationOverlay:
     return overlay
 
 
+_ANNOTATION_KEY_EVENTS = frozenset(
+    (
+        QtCore.QEvent.Type.ShortcutOverride,
+        QtCore.QEvent.Type.KeyPress,
+        QtCore.QEvent.Type.KeyRelease,
+    )
+)
+
+
 class GlobalAnnotationShortcutFilter(QtCore.QObject):
     """App-wide F8 toggle, Esc close, and hold-Space mouse passthrough for AnnotationOverlay."""
 
@@ -1324,17 +1333,25 @@ class GlobalAnnotationShortcutFilter(QtCore.QObject):
         active_win = QtWidgets.QApplication.activeWindow()
         win = obj.window() if isinstance(obj, QtWidgets.QWidget) else active_win
         if isinstance(win, QtWidgets.QWidget):
-            ov = getattr(win, "annotation_overlay", None)
+            ov = getattr(win, "_annotation_overlay", None)
+            if isinstance(ov, AnnotationOverlay):
+                return ov
+            ov = win.__dict__.get("annotation_overlay")
             if isinstance(ov, AnnotationOverlay):
                 return ov
         if isinstance(active_win, QtWidgets.QWidget):
-            ov = getattr(active_win, "annotation_overlay", None)
+            ov = getattr(active_win, "_annotation_overlay", None)
+            if isinstance(ov, AnnotationOverlay):
+                return ov
+            ov = active_win.__dict__.get("annotation_overlay")
             if isinstance(ov, AnnotationOverlay):
                 return ov
         return None
 
     def eventFilter(self, obj, event):
         etype = event.type()
+        if etype not in _ANNOTATION_KEY_EVENTS:
+            return False
         if etype == QtCore.QEvent.Type.ShortcutOverride:
             key = event.key()
             mods = event.modifiers()
@@ -1379,7 +1396,7 @@ class GlobalAnnotationShortcutFilter(QtCore.QObject):
                     if not event.isAutoRepeat():
                         ov.set_temp_passthrough(False)
                     return True
-        return super().eventFilter(obj, event)
+        return False
 
 
 def install_global_annotation_shortcut(
