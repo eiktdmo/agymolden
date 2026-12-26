@@ -13,6 +13,7 @@ Features:
 """
 
 import logging
+import os
 import shlex
 import subprocess
 from dataclasses import dataclass

@@ -2178,8 +2178,17 @@ class VolumetricSurfaceDialog(QtWidgets.QDialog):
                     )
                     self._update_surface()
                 else:
-                    mo = self.current_molden_data.orbitals[idx]
-                    self._generate_synthetic_mo_grid(mo)
+                    log.warning("Exact GTO evaluation returned None for MO #%d", idx + 1)
+                    self.lbl_info.setText(
+                        f"<span style='color:#f59e0b;'><b>Cannot evaluate MO #{idx + 1}:</b> "
+                        "exact Molden [GTO] basis data could not be evaluated.</span>"
+                    )
+
+            def _on_mo_error(exc):
+                log.error("MO #%d evaluation failed: %s", idx + 1, exc)
+                self.lbl_info.setText(
+                    f"<span style='color:#ef4444;'><b>MO #{idx + 1} evaluation failed:</b> {exc}</span>"
+                )
 
             run_in_background(
                 self,
@@ -2187,13 +2196,16 @@ class VolumetricSurfaceDialog(QtWidgets.QDialog):
                 f"Evaluating MO #{idx + 1} on 3D grid...",
                 _eval_mo,
                 _on_mo_done,
-                lambda e: None,
+                _on_mo_error,
             )
             return
 
-        # Fallback to synthetic basis representation if GTO section is missing or unparseable
-        mo = self.current_molden_data.orbitals[idx]
-        self._generate_synthetic_mo_grid(mo)
+        # Do not silently fabricate synthetic Gaussian orbitals when GTO data is missing
+        log.warning("Molden [GTO] basis section missing or unparseable for MO #%d", idx + 1)
+        self.lbl_info.setText(
+            f"<span style='color:#f59e0b;'><b>Cannot evaluate MO #{idx + 1}:</b> "
+            "Molden [GTO] basis section is missing or unparseable.</span>"
+        )
 
     def _generate_synthetic_mo_grid(self, mo: MoldenMO):
         """Construct a 3D volumetric grid from atom coordinates and atomic orbital coefficients."""

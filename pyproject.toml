@@ -54,6 +54,10 @@ qm = [
     "cclib>=1.7",
     "basis_set_exchange>=0.9",
 ]
+dev = [
+    "pytest>=7",
+    "ruff",
+]
 mlip = [
     "ase>=3.22",
     "torchani>=2.2",
@@ -97,6 +101,7 @@ exclude = [
     "scratch",
     "legacy",
     "newBRORSEN.v04.09.py",
+    "newBRORSEN.v04.12.py",
 ]
 
 [tool.ruff.lint]

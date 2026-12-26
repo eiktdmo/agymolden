@@ -1190,12 +1190,21 @@ class CalculationsOrbitalsMixin:
         dlg.project_charges_to_viewer.connect(_on_project_q)
         dlg.exec()
 
+    def _resolve_active_file_path(self) -> str:
+        """Return the currently open file path across MainWindow attribute variants."""
+        return (
+            getattr(self, "current_file_path", "")
+            or getattr(self, "current_file", "")
+            or getattr(self, "last_open_file", "")
+            or ""
+        )
+
     def _on_open_nmr_dialog(self):
         """Open NMR Chemical Shift Referencing & 1D Spectrum Plotter."""
         from .dialog_nmr import NMRDialog
 
         # Try to find shieldings from current file if it's a QM log
-        cur_path = getattr(self, "current_file", "") or getattr(self, "last_open_file", "")
+        cur_path = self._resolve_active_file_path()
         dlg = NMRDialog(
             parent=self, log_path=cur_path if cur_path and os.path.exists(cur_path) else None
         )
@@ -1219,7 +1228,7 @@ class CalculationsOrbitalsMixin:
         """Open Intrinsic Bond Orbitals (IBO / IAO) & Lewis Localization Dialog."""
         from .dialog_ibo import IBODialog
 
-        molden_path = getattr(self, "current_file", "") or getattr(self, "last_open_file", "")
+        molden_path = self._resolve_active_file_path()
         if not (
             molden_path
             and os.path.exists(molden_path)
@@ -1229,13 +1238,21 @@ class CalculationsOrbitalsMixin:
             molden_path = None
 
         dlg = IBODialog(parent=self, molden_path=molden_path)
+
+        def _on_ibo_selected(ibo_idx: int):
+            self.statusBar().showMessage(f"Selected IBO #{ibo_idx + 1} for 3D inspection.", 4000)
+            if hasattr(self, "viewer"):
+                self.viewer.update()
+
+        if hasattr(dlg, "ibo_selected"):
+            dlg.ibo_selected.connect(_on_ibo_selected)
         dlg.exec()
 
     def _on_open_qtaim_dialog(self):
         """Open QTAIM Topology & Bond Critical Points Dialog."""
         from .dialog_qtaim import QTAIMDialog
 
-        molden_path = getattr(self, "current_file", "") or getattr(self, "last_open_file", "")
+        molden_path = self._resolve_active_file_path()
         if not (
             molden_path
             and os.path.exists(molden_path)
@@ -1254,8 +1271,7 @@ class CalculationsOrbitalsMixin:
         vol_data = getattr(vol_dlg, "current_vol_data", None) if vol_dlg is not None else None
         molden_path = (
             getattr(self, "_active_molden_path", None)
-            or getattr(self, "current_file", "")
-            or getattr(self, "last_open_file", "")
+            or self._resolve_active_file_path()
         )
         if not (
             molden_path
@@ -1291,7 +1307,7 @@ class CalculationsOrbitalsMixin:
         """Open Quasi-Harmonic Thermochemistry Dialog."""
         from .dialog_quasiharmonic import QuasiHarmonicDialog
 
-        cur_path = getattr(self, "current_file", "") or getattr(self, "last_open_file", "")
+        cur_path = self._resolve_active_file_path()
         dlg = QuasiHarmonicDialog(
             parent=self, log_path=cur_path if cur_path and os.path.exists(cur_path) else None
         )
@@ -1303,7 +1319,7 @@ class CalculationsOrbitalsMixin:
         from .si_generator import SISpecies
 
         initial_species = []
-        cur_path = getattr(self, "current_file", "") or getattr(self, "last_open_file", "")
+        cur_path = self._resolve_active_file_path()
         if cur_path and os.path.exists(cur_path):
             symbols = [a.symbol for a in self.zatoms] if self.zatoms else self.symbols
             coords = self.coords
@@ -1356,7 +1372,7 @@ class CalculationsOrbitalsMixin:
 
     def _on_open_nci_3d_action(self):
         """Compute and render 3D Real-Space NCI / RDG isosurface directly in the 3D viewport."""
-        cur_path = getattr(self, "current_file", "") or getattr(self, "last_open_file", "")
+        cur_path = self._resolve_active_file_path()
         if not (
             cur_path
             and os.path.exists(cur_path)
@@ -1432,10 +1448,18 @@ class CalculationsOrbitalsMixin:
         """Open Natural Transition Orbitals (NTO) Dialog."""
         from .dialog_nto import NTODialog
 
-        cur_path = getattr(self, "current_file", "") or getattr(self, "last_open_file", "")
+        cur_path = self._resolve_active_file_path()
         dlg = NTODialog(
             parent=self, log_path=cur_path if cur_path and os.path.exists(cur_path) else None
         )
+
+        def _on_nto_selected(nto_idx: int):
+            self.statusBar().showMessage(f"Selected NTO state #{nto_idx + 1} for 3D inspection.", 4000)
+            if hasattr(self, "viewer"):
+                self.viewer.update()
+
+        if hasattr(dlg, "nto_selected"):
+            dlg.nto_selected.connect(_on_nto_selected)
         dlg.exec()
 
     def _on_open_mcp_info(self):

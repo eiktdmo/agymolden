@@ -572,7 +572,7 @@ class FileIOFormatsMixin:
     ):
         """Quickly render and copy high-resolution viewport image to system clipboard (GaussView/Chemcraft style)."""
         try:
-            bg_mode = "dark" if not transparent else "dark"
+            bg_mode = getattr(self.viewer, "bg_color_mode", "dark")
             img = self.export_image(
                 path="",
                 transparent=transparent,

@@ -252,10 +252,14 @@ class PythonScriptRunnerDialog(QtWidgets.QDialog):
             self, "Save Plugin", "Plugin filename (e.g. center_mass.py):"
         )
         if ok and name:
-            if not name.endswith(".py"):
-                name += ".py"
+            safe_name = os.path.basename(name.strip())
+            if not safe_name or safe_name in (".", "..") or "/" in safe_name or "\\" in safe_name:
+                QtWidgets.QMessageBox.warning(self, "Invalid Name", "Please provide a valid plugin filename.")
+                return
+            if not safe_name.endswith(".py"):
+                safe_name += ".py"
             pdir = get_user_plugin_dir()
-            target = os.path.join(pdir, name)
+            target = os.path.join(pdir, safe_name)
             try:
                 with open(target, "w", encoding="utf-8") as f:
                     f.write(text)

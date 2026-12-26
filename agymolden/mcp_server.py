@@ -59,8 +59,14 @@ def handle_mcp_request(
     )
 
     try:
+        # JSON-RPC 2.0 notifications (no "id" field) must not receive a response
+        if req_id is None and method.startswith("notifications/"):
+            return None
+
         # Standard MCP protocol initialization & discovery
         if method == "initialize":
+            from . import __version__
+
             return {
                 "jsonrpc": "2.0",
                 "id": req_id,
@@ -68,7 +74,7 @@ def handle_mcp_request(
                     "protocolVersion": "2024-11-05",
                     "serverInfo": {
                         "name": "AgyMol-ChemMCP",
-                        "version": "1.2.0",
+                        "version": __version__,
                     },
                     "capabilities": {
                         "tools": {},

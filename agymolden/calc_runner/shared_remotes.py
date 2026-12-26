@@ -41,10 +41,19 @@ def load_shared_raw(path: Optional[Path] = None) -> Dict[str, Any]:
     return {"version": 1, "remotes": [], "vpns": []}
 
 
+def _safe_int(val: Any, default: int) -> int:
+    try:
+        if val is None or val == "":
+            return default
+        return int(val)
+    except (TypeError, ValueError):
+        return default
+
+
 def _write_shared_raw(data: Dict[str, Any], path: Optional[Path] = None) -> Path:
     target = path or shared_remotes_path()
     target.parent.mkdir(parents=True, exist_ok=True)
-    tmp = target.with_suffix(".json.tmp")
+    tmp = target.with_name(f"{target.name}.{os.getpid()}.tmp")
     tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
     if os.name != "nt":
         try:
@@ -83,14 +92,14 @@ def load_shared_remote_hosts(path: Optional[Path] = None) -> List[RemoteHostConf
                 port=port,
                 remote_workdir=str(item.get("remote_path") or "~/agymolden_scratch"),
                 remote_python=str(item.get("remote_python") or "python3"),
-                remote_wrapper=str(item.get("remote_wrapper") or "newBRORSEN.v04.10.py"),
+                remote_wrapper=str(item.get("remote_wrapper") or "newBRORSEN.v04.12.py"),
                 vpn_command=str(item.get("vpn_command") or ""),
                 use_nice=bool(item.get("use_nice", True)),
-                nice_value=int(item.get("nice_value", 10)),
+                nice_value=_safe_int(item.get("nice_value"), 10),
                 use_nohup=bool(item.get("use_nohup", True)),
                 use_slurm=bool(item.get("use_slurm", False)),
                 slurm_partition=str(item.get("slurm_partition") or ""),
-                slurm_cpus=int(item.get("slurm_cpus", 4)),
+                slurm_cpus=_safe_int(item.get("slurm_cpus"), 4),
                 slurm_mem=str(item.get("slurm_mem") or "8GB"),
                 slurm_time=str(item.get("slurm_time") or "24:00:00"),
             )

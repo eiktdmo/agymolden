@@ -102,12 +102,6 @@ class OrcaRunner(BaseCalcRunner):
 
         self._requested_nprocs = self._extract_nprocs(raw_inp_text)
 
-        try:
-            self._out_fh = open(self.log_file, "a" if is_serial_retry else "w", encoding="utf-8")
-        except OSError as e:
-            log.warning(f"Could not open {self.log_file} for writing: {e}")
-            self._out_fh = None
-
         # Refresh binary route in case user configured it after OrcaRunner was instantiated
         if not self.orca_bin or self.orca_bin == "orca":
             self.orca_bin = find_orca_binary() or "orca"
@@ -145,6 +139,12 @@ class OrcaRunner(BaseCalcRunner):
                 f"ORCA executable not found ('{exec_bin}'). Set its path in QM Engines or Quick ORCA.",
             )
             return False
+
+        try:
+            self._out_fh = open(self.log_file, "a" if is_serial_retry else "w", encoding="utf-8")
+        except OSError as e:
+            log.warning(f"Could not open {self.log_file} for writing: {e}")
+            self._out_fh = None
 
         extra_args = [
             (

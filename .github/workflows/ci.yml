@@ -1,6 +1,9 @@
 name: Continuous Integration
 
 on:
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
     inputs:
       run_cross_os:
@@ -49,7 +52,7 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
-          python -m pytest -v tests/test_phase2_mol_upgrades.py tests/test_surfaces_and_orca_ui.py tests/test_volumetric.py tests/test_cycle_welder.py tests/test_format_roundtrip.py tests/test_layout_resolutions.py tests/test_apex_triad.py tests/test_diagnostics.py tests/test_verified_input_generators.py tests/test_ui_usability_fixes.py tests/test_sterics_and_marcus.py
+          python -m pytest -v tests/test_phase2_mol_upgrades.py tests/test_surfaces_and_orca_ui.py tests/test_volumetric.py tests/test_cycle_welder.py tests/test_format_roundtrip.py tests/test_layout_resolutions.py tests/test_apex_triad.py tests/test_diagnostics.py tests/test_verified_input_generators.py tests/test_ui_usability_fixes.py tests/test_sterics_and_marcus.py tests/test_audit_regressions.py tests/test_companion_and_diagnostics.py tests/test_shared_remotes.py tests/test_compute_perf.py tests/test_startup_perf.py tests/test_high_roi_features.py
 
       - name: Wheel Build & Isolated Import Smoke Test
         run: |
@@ -100,4 +103,4 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
-          python -m pytest -v tests/test_phase2_mol_upgrades.py tests/test_surfaces_and_orca_ui.py tests/test_volumetric.py tests/test_cycle_welder.py tests/test_format_roundtrip.py tests/test_layout_resolutions.py tests/test_apex_triad.py tests/test_diagnostics.py tests/test_verified_input_generators.py tests/test_ui_usability_fixes.py tests/test_sterics_and_marcus.py
+          python -m pytest -v tests/test_phase2_mol_upgrades.py tests/test_surfaces_and_orca_ui.py tests/test_volumetric.py tests/test_cycle_welder.py tests/test_format_roundtrip.py tests/test_layout_resolutions.py tests/test_apex_triad.py tests/test_diagnostics.py tests/test_verified_input_generators.py tests/test_ui_usability_fixes.py tests/test_sterics_and_marcus.py tests/test_audit_regressions.py tests/test_companion_and_diagnostics.py tests/test_shared_remotes.py tests/test_compute_perf.py tests/test_startup_perf.py tests/test_high_roi_features.py

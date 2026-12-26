@@ -37,6 +37,7 @@ class ThemeAndShortcutsMixin:
     def set_color_theme(self, theme: str):
         """Switch between dark and white themes for the entire UI, dialogs, and 3D viewport."""
         theme = theme.lower()
+        self.current_theme = theme
         app = QtWidgets.QApplication.instance()
         pal = QtGui.QPalette()
         if theme == "white":

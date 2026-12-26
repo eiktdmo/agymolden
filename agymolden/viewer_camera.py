@@ -72,7 +72,7 @@ class ViewerCameraMixin:
         """Center the camera pan on the selected atoms, or fall back to auto_center()."""
         if self.coords is None or len(self.coords) == 0:
             return
-        sel_raw = list(getattr(self, "multi_selected", None) or [])
+        sel_raw = list(getattr(self, "multi_selected", None) or getattr(self, "selected_atoms", None) or [])
         if not sel_raw and getattr(self, "selected_atom_idx", -1) >= 0:
             sel_raw = [self.selected_atom_idx]
         sel = [i for i in sel_raw if 0 <= i < len(self.coords)]
